@@ -200,6 +200,27 @@ def test_frequencies_percent_sums_to_100():
         assert get_cell(result, "frequencies", [last], "cumulative_percent") == 100.0
 
 
+def test_frequencies_non_integer_values():
+    """T-36: 정수가 아닌 값도 빈도표를 만든다. 행 키에는 '.' 이 없고 수치는 value 셀에 있다."""
+    x = np.array([2.5, 1.0, -0.25, 2.5, 1e-05, 3.0, 0.1])
+    result = frequencies(make_context(7), "v", x)
+    assert_valid_result(result)
+    assert result["status"] == "ok"
+    rows = [c["row"][0] for c in result["tables"][0]["cells"] if c["col"] == "count"]
+    assert rows == ["v=-0p25", "v=1e-05", "v=0p1", "1", "v=2p5", "3", "total"]
+    for row, value in zip(rows, [-0.25, 1e-05, 0.1, 1.0, 2.5, 3.0]):
+        assert get_cell(result, "frequencies", [row], "value") == value
+    assert get_cell(result, "frequencies", ["v=2p5"], "count") == 2
+    assert get_cell(result, "frequencies", ["3"], "cumulative_percent") == 100.0
+    # 정수가 아닌 값은 골든에 없으므로 미검증
+    assert result["verification"]["status"] == "unverified"
+    assert "values='non_integer'" in result["verification"]["reason"]
+    # 정수 값만 있으면 키·셀이 T-36 이전과 같다 (value 셀 없음)
+    ints = frequencies(make_context(3), "v", [2.0, 1.0, 2.0])
+    assert {c["col"] for c in ints["tables"][0]["cells"]} == {"count", "percent", "cumulative_percent"}
+    assert ints["verification"]["status"] == "verified"
+
+
 def test_frequencies_value_labels():
     x = np.array([2.0, -0.0, 1.0, 2.0, -1.0, 10.0])
     result = frequencies(make_context(6), "v", x)
@@ -363,7 +384,6 @@ def test_correlations_errors():
 
 def test_frequencies_errors():
     _assert_error(frequencies(make_context(3), "x", [1.0, np.nan, 2.0]), "missing_values")
-    _assert_error(frequencies(make_context(3), "x", [1.0, 1.5, 2.0]), "non_integer_value")
     _assert_error(frequencies(make_context(0), "x", []), "too_few_cases")
     _assert_error(frequencies(make_context(4), "x", [1.0, 2.0]), "n_mismatch")
     _assert_error(frequencies(make_context(2), "a/b", [1.0, 2.0]), "invalid_name")

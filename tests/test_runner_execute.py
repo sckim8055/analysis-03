@@ -386,8 +386,12 @@ def test_statcore_errors_pass_through_with_part():
     smp = _sample(extra={"c": [3.0] * N}, extra_book={"c": {"role": "demographic"}})
     detail = _error(_run({"type": "correlations", "variables": ["x", "c"]}, sample=smp), "zero_variance")
     assert detail == {"variables": ["c"]}
-    detail = _error(_run({"type": "frequencies", "variables": ["gender", "x"]}), "non_integer_value")
-    assert detail["part"] == 2 and detail["label"] == {"variable": "x"}
+    # T-36: 정수가 아닌 값의 빈도표는 이제 오류가 아니다 (행 키 v=…). 부분 번호가 붙는 오류 전달은
+    # 교차분석의 정수가 아닌 범주 코드로 확인한다.
+    _ok(_run({"type": "frequencies", "variables": ["gender", "x"]}))
+    detail = _error(_run({"type": "crosstabs", "rows": ["gender"], "columns": ["grp3", "x"]}),
+                    "non_integer_code")
+    assert detail["part"] == 2 and detail["label"] == {"row": "gender", "column": "x"}
 
 
 def test_invalid_analysis_items():

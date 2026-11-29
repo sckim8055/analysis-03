@@ -179,4 +179,5 @@ def cronbach_alpha(
                 )
             else:
                 builder.add_cell(table, row, "alpha_if_deleted", a, "estimate")
+    builder.classify({})
     return builder.build()

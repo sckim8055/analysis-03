@@ -3,6 +3,17 @@
 모든 계산 엔진 함수가 반환하는 결과 dict 가 형식 v1 을 따르는지 검사한다.
 첫 문제에서 멈추지 않고 모든 문제를 모아 반환한다. 빈 목록이면 유효하다.
 각 문제 문자열은 위치를 포함한다. 예: ``tables[0].cells[3].value: NaN은 허용되지 않음``
+
+T-36 에서 더한 규칙 (형식은 더하기만 했으므로 schema_version 은 "1.0" 그대로; 이전에 저장된 결과도 유효)
+- status 가 ok 인데 level 이 error 인 메시지가 있으면 거부. status 가 error 이면 표가 없어야 하고
+  (수치가 있든 없든) verification 이 verified 일 수 없다.
+- 셀의 reason 은 비어 있지 않은 문자열이어야 한다 (value 가 null 일 때만 있음).
+- 유한하지 않은 수는 어디에도 둘 수 없다 (셀 값, options, 메시지 detail, inputs.group.value;
+  그 밖의 자리는 문자열·정수만 허용).
+- verification 의 선택 키 status·basis·reason: status 는 level 과 같고, verified 이면 basis,
+  unverified 이면 reason 이 필요하다.
+- 표·셀의 선택 키 verification = {"status": "unverified", "reason": …}: 결과가 verified 일 때만.
+- engine 의 선택 키 environment = {"python", "numpy", "scipy", "platform"} (문자열).
 """
 
 from __future__ import annotations
@@ -56,16 +67,22 @@ _TOP_KEYS = (
     ),
     (),
 )
-_ENGINE_KEYS = (("version", "lock_hash"), ())
+_ENGINE_KEYS = (("version", "lock_hash"), ("environment",))
+# engine.environment: 결과를 계산한 환경 (T-36). 내용 해시에는 들어가지 않는다 (serialize.py).
+_ENVIRONMENT_KEYS = (("python", "numpy", "scipy", "platform"), ())
 _INPUTS_KEYS = (
     ("sample_hash", "measurement_hash", "model_hash", "n", "group", "seed"),
     (),
 )
 _GROUP_KEYS = (("var", "value"), ())
 _MESSAGE_KEYS = (("level", "code", "detail"), ())
-_VERIFICATION_KEYS = (("level", "golden"), ())
-_TABLE_KEYS = (("id", "spss_table", "cells"), ())
-_CELL_KEYS = (("row", "col", "value", "kind"), ("p_ref", "reason"))
+# verification 의 status·basis·reason 은 T-36 에서 더한 선택 키다 (이전에 저장된 결과도 유효하도록).
+# status 가 있으면 level 과 같아야 하고, verified 이면 basis, unverified 이면 reason 이 필요하다.
+_VERIFICATION_KEYS = (("level", "golden"), ("status", "basis", "reason"))
+# 표·셀 단위 미검증 표시 (T-36, 선택 키): {"status": "unverified", "reason": …}
+_PART_VERIFICATION_KEYS = (("status", "reason"), ())
+_TABLE_KEYS = (("id", "spss_table", "cells"), ("verification",))
+_CELL_KEYS = (("row", "col", "value", "kind"), ("p_ref", "reason", "verification"))
 _DECISION_KEYS = (("hypothesis", "criterion", "result", "basis"), ())
 
 
@@ -166,6 +183,16 @@ def _expect_str(value: Any, path: str, problems: list[str]) -> bool:
     return False
 
 
+def _expect_nonempty_str(value: Any, path: str, problems: list[str]) -> bool:
+    """공백이 아닌 글자가 하나 이상 있는 문자열이어야 한다."""
+    if not _expect_str(value, path, problems):
+        return False
+    if value.strip() == "":
+        problems.append(f"{path}: 비어 있을 수 없음")
+        return False
+    return True
+
+
 def _expect_str_or_null(value: Any, path: str, problems: list[str]) -> None:
     if value is not None and not isinstance(value, str):
         problems.append(f"{path}: 문자열 또는 null 이어야 함")
@@ -216,6 +243,13 @@ def _check_engine(engine: Any, problems: list[str]) -> None:
     for key in ("version", "lock_hash"):
         if key in engine:
             _expect_str(engine[key], f"engine.{key}", problems)
+    if "environment" in engine:
+        env = engine["environment"]
+        if _expect_dict(env, "engine.environment", problems):
+            _check_keys(env, "engine.environment", _ENVIRONMENT_KEYS, problems)
+            for key in _ENVIRONMENT_KEYS[0]:
+                if key in env:
+                    _expect_nonempty_str(env[key], f"engine.environment.{key}", problems)
 
 
 def _check_inputs(inputs: Any, problems: list[str]) -> None:
@@ -275,9 +309,10 @@ def _check_messages(messages: Any, problems: list[str]) -> bool:
     return has_error
 
 
-def _check_verification(verification: Any, problems: list[str]) -> None:
+def _check_verification(verification: Any, problems: list[str]) -> str | None:
+    """verification 을 검사하고, 유효한 level 이면 그 값을 반환한다."""
     if not _expect_dict(verification, "verification", problems):
-        return
+        return None
     _check_keys(verification, "verification", _VERIFICATION_KEYS, problems)
     level_ok = "level" in verification and _expect_enum(
         verification["level"], VERIFICATION_LEVELS, "verification.level", problems
@@ -291,6 +326,42 @@ def _check_verification(verification: Any, problems: list[str]) -> None:
                 problems.append(
                     "verification.golden: level 이 verified 이면 비어 있을 수 없음"
                 )
+    level = verification["level"] if level_ok else None
+
+    if "status" not in verification:
+        # T-36 이전 형식: basis, reason 없이 level, golden 만 있다.
+        for key in ("basis", "reason"):
+            if key in verification:
+                problems.append(f"verification.{key}: status 가 없으면 둘 수 없음")
+        return level
+    status = verification["status"]
+    if not _expect_enum(status, VERIFICATION_LEVELS, "verification.status", problems):
+        return level
+    if level is not None and status != level:
+        problems.append(
+            f"verification.status: level 과 같아야 함 (status {status!r}, level {level!r})"
+        )
+    need, forbid = ("basis", "reason") if status == "verified" else ("reason", "basis")
+    if need in verification:
+        _expect_nonempty_str(verification[need], f"verification.{need}", problems)
+    else:
+        problems.append(f"verification.{need}: status 가 {status} 이면 필요함")
+    if forbid in verification:
+        problems.append(f"verification.{forbid}: status 가 {status} 이면 둘 수 없음")
+    return level
+
+
+def _check_part_verification(value: Any, path: str, problems: list[str]) -> None:
+    """표·셀 단위 verification: {"status": "unverified", "reason": 비어 있지 않은 문자열}."""
+    if not _expect_dict(value, path, problems):
+        return
+    _check_keys(value, path, _PART_VERIFICATION_KEYS, problems)
+    if "status" in value and value["status"] != "unverified":
+        problems.append(
+            f"{path}.status: 표·셀 단위로는 'unverified' 만 허용됨 ({value['status']!r})"
+        )
+    if "reason" in value:
+        _expect_nonempty_str(value["reason"], f"{path}.reason", problems)
 
 
 def _check_equations(equations: Any, problems: list[str]) -> None:
@@ -352,10 +423,12 @@ def _check_cell(cell: dict, path: str, problems: list[str]) -> None:
             if value is not None:
                 problems.append(f"{path}.reason: value 가 null 일 때만 허용됨")
             else:
-                _expect_str(cell["reason"], f"{path}.reason", problems)
+                _expect_nonempty_str(cell["reason"], f"{path}.reason", problems)
 
     if "p_ref" in cell:
         _expect_str(cell["p_ref"], f"{path}.p_ref", problems)
+    if "verification" in cell:
+        _check_part_verification(cell["verification"], f"{path}.verification", problems)
 
 
 def _check_tables(
@@ -385,6 +458,8 @@ def _check_tables(
 
         if "spss_table" in table:
             _expect_str_or_null(table["spss_table"], f"{tpath}.spss_table", problems)
+        if "verification" in table:
+            _check_part_verification(table["verification"], f"{tpath}.verification", problems)
 
         cells_index: dict[tuple[tuple[str, ...], str], dict] = {}
         cells = table.get("cells")
@@ -508,8 +583,9 @@ def validate(result: Any) -> list[str]:
     has_error_message = False
     if "messages" in result:
         has_error_message = _check_messages(result["messages"], problems)
+    level = None
     if "verification" in result:
-        _check_verification(result["verification"], problems)
+        level = _check_verification(result["verification"], problems)
     if "equations" in result:
         _check_equations(result["equations"], problems)
 
@@ -528,5 +604,32 @@ def validate(result: Any) -> list[str]:
             problems.append("tables: status 가 error 이면 비어 있어야 함")
         if isinstance(result.get("decisions"), list) and result["decisions"]:
             problems.append("decisions: status 가 error 이면 비어 있어야 함")
+        if level == "verified":
+            problems.append("verification.level: status 가 error 이면 verified 일 수 없음")
+
+    if status_ok and result["status"] == "ok" and isinstance(result.get("messages"), list):
+        for i, msg in enumerate(result["messages"]):
+            if isinstance(msg, dict) and msg.get("level") == "error":
+                problems.append(
+                    f"messages[{i}].level: status 가 ok 이면 level 이 error 인 메시지를 둘 수 없음"
+                )
+
+    # 표·셀 단위 미검증 표시는 결과 전체가 verified 일 때만 뜻이 있다.
+    if level is not None and level != "verified" and isinstance(result.get("tables"), list):
+        for i, table in enumerate(result["tables"]):
+            if not isinstance(table, dict):
+                continue
+            if "verification" in table:
+                problems.append(
+                    f"tables[{i}].verification: 결과의 verification.level 이 verified 일 때만 둘 수 있음"
+                )
+            cells = table.get("cells")
+            if isinstance(cells, list):
+                for j, cell in enumerate(cells):
+                    if isinstance(cell, dict) and "verification" in cell:
+                        problems.append(
+                            f"tables[{i}].cells[{j}].verification: 결과의 verification.level 이 "
+                            "verified 일 때만 둘 수 있음"
+                        )
 
     return problems

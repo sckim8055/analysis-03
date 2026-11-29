@@ -324,6 +324,7 @@ def explore(ctx: dict, values, name: str) -> dict:
             table, row, "sw_statistic", None, "statistic", reason=REASON_ZERO_VARIANCE
         )
         builder.add_cell(table, row, "sw_p", None, "p", reason=REASON_ZERO_VARIANCE)
+        builder.classify({})
         return builder.build()
 
     ks_d = ks_lilliefors_statistic(xs)
@@ -334,6 +335,10 @@ def explore(ctx: dict, values, name: str) -> dict:
         p, method = lilliefors_p(ks_d, n)
         if p is None:
             builder.add_cell(table, row, "ks_p", None, "p", reason=REASON_LILLIEFORS_015_020)
+            builder.mark_unverified(
+                table, row, "ks_p",
+                "Lilliefors p 의 .15–.2 구간은 SPSS 22 규칙을 골든으로 확인하지 못함 (null)",
+            )
         else:
             builder.add_cell(table, row, "ks_p", p, "p")
         # 1 이면 ks_p 는 실제 유의확률의 하한(.2) 이다 (SPSS 각주 '*').
@@ -351,4 +356,5 @@ def explore(ctx: dict, values, name: str) -> dict:
             table, row, "sw_statistic", float(sw.statistic), "statistic", p_ref="sw_p"
         )
         builder.add_cell(table, row, "sw_p", min(1.0, float(sw.pvalue)), "p")
+    builder.classify({})
     return builder.build()

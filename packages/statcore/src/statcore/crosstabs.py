@@ -214,4 +214,5 @@ def crosstab(ctx: dict, row_values, col_values, row_name: str, col_name: str) ->
     builder.add_cell(table, ["cramers_v"], "value", cramers_v, "statistic", p_ref="p")
     builder.add_cell(table, ["cramers_v"], "p", pearson_p, "p")
     builder.add_cell(table, ["n_valid"], "value", n, "n")
+    builder.classify({"two_by_two": two_by_two})
     return builder.build()

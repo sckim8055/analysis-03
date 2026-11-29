@@ -9,7 +9,11 @@
 - 모든 문자열(키 포함)은 NFC 로 정규화한다.
 - tables 는 id 순, 각 표의 cells 는 (row, col) 순으로 정렬한다.
   순서에 의미가 있는 목록(messages, equations, decisions, row, basis, golden)은 그대로 둔다.
-- 시간, 기계에 따라 달라지는 값은 넣지 않는다.
+- 시간, 기계에 따라 달라지는 값은 넣지 않는다. 예외: ``engine.environment`` (T-36) 는
+  결과를 계산한 환경(Python·numpy·scipy 버전, 운영체제·기계)을 기록하려고 to_bytes 에는 들어가지만
+  **result_hash 에는 들어가지 않는다** (``hash_payload`` 가 빼고 해시한다). 그래서 내용 해시는
+  입력·옵션·결과만의 함수이고, 같은 결과를 다른 기계에서 계산해 환경만 다르면 해시가 같다.
+  (선형대수 루틴 때문에 마지막 비트가 다르면 결과 값이 다르므로 해시도 다르다.)
 """
 
 from __future__ import annotations
@@ -109,9 +113,26 @@ def to_bytes(result: dict) -> bytes:
     return text.encode("utf-8")
 
 
+# 내용 해시에서 빼는 engine 키 (계산 환경 기록; 결과 내용이 아님)
+HASH_EXCLUDED_ENGINE_KEYS = ("environment",)
+
+
+def hash_payload(result: dict) -> dict:
+    """result_hash 가 해시하는 dict: engine 에서 HASH_EXCLUDED_ENGINE_KEYS 를 뺀 얕은 복사본."""
+    engine = result.get("engine") if isinstance(result, dict) else None
+    if not isinstance(engine, dict) or not any(k in engine for k in HASH_EXCLUDED_ENGINE_KEYS):
+        return result
+    out = dict(result)
+    out["engine"] = {k: v for k, v in engine.items() if k not in HASH_EXCLUDED_ENGINE_KEYS}
+    return out
+
+
 def result_hash(result: dict) -> str:
-    """'sha256:' + to_bytes 의 SHA-256 16진수."""
-    return "sha256:" + hashlib.sha256(to_bytes(result)).hexdigest()
+    """'sha256:' + to_bytes(hash_payload(result)) 의 SHA-256 16진수.
+
+    engine.environment 는 해시하지 않는다 (모듈 설명 참고).
+    """
+    return "sha256:" + hashlib.sha256(to_bytes(hash_payload(result))).hexdigest()
 
 
 def _reject_constant(name: str) -> Any:

@@ -23,14 +23,20 @@ REASON_ZERO_VARIANCE = "분산이 0 이면 정의되지 않음"
 REASON_DIAGONAL = "diagonal"
 
 
-def _value_label(value: float) -> str | None:
-    """빈도표 행 이름: 정수는 '.0' 없이. 정수가 아니면 None.
+def _value_label(value: float) -> str:
+    """빈도표 행 이름 (값의 정규 키).
 
-    결과 형식 v1 의 행 이름에는 '.' 을 쓸 수 없으므로 정수가 아닌 값은 행 이름으로 만들 수 없다.
+    - 정수: '.0' 없는 정수 문자열 (``2``, ``-1``; -0.0 도 ``0``). T-36 이전과 같다.
+    - 정수가 아닌 값: ``v=`` + Python 최단 왕복 표현(repr)에서 '.' 을 'p' 로 바꾼 것
+      (``2.5`` → ``v=2p5``, ``-0.25`` → ``v=-0p25``, ``1e-05`` → ``v=1e-05``).
+      결과 형식 v1 의 행 이름에는 '.' 을 쓸 수 없기 때문이다. repr 에는 'p' 가 없으므로
+      서로 다른 값은 서로 다른 키가 되고, 정수 키(숫자와 '-' 만)와도 겹치지 않는다.
+      실제 수치는 같은 행의 ``value`` 셀에 있다.
     """
-    if not float(value).is_integer():
-        return None
-    return str(int(value))  # -0.0 도 "0"
+    v = float(value)
+    if v.is_integer():
+        return str(int(v))  # -0.0 도 "0"
+    return "v=" + repr(v).replace(".", "p")
 
 
 def _is_constant(x: np.ndarray) -> bool:
@@ -47,8 +53,9 @@ def frequencies(ctx: dict, name: str, values) -> dict:
     """빈도표: 서로 다른 값마다 빈도, 퍼센트, 누적 퍼센트 + 총계 행.
 
     결측이 없으므로 SPSS 의 '퍼센트' 와 '올바른 퍼센트' 는 같다 (percent 하나로 낸다).
-    행 이름은 값의 문자열 (정수는 '.0' 없이). 정수가 아닌 값이 있으면 오류
-    ``non_integer_value`` (행 이름에 '.' 을 쓸 수 없음).
+    행 이름은 ``_value_label`` 의 정규 키 (정수는 '.0' 없는 문자열, 정수가 아니면 ``v=2p5`` 꼴).
+    정수가 아닌 값이 하나라도 있으면 모든 값 행에 수치 ``value`` 셀(kind other)을 더하고,
+    검증 갈래는 ``values=non_integer`` (골든 FREQUENCIES 는 정수 코드만 있어 미검증)이다.
     """
     builder = ResultBuilder(
         "frequencies", ctx["engine"], ctx["inputs"], options={"variable": name}
@@ -63,17 +70,16 @@ def frequencies(ctx: dict, name: str, values) -> dict:
 
     distinct, counts = np.unique(x, return_counts=True)  # 오름차순
     labels = [_value_label(v) for v in distinct]
-    bad = [float(v) for v, lab in zip(distinct, labels) if lab is None]
-    if bad:
-        builder.fail("non_integer_value", {"variable": name, "values": bad[:10]})
-        return builder.build()
+    non_integer = any(not float(v).is_integer() for v in distinct)
 
     table = "frequencies"
     builder.set_spss_table(table, name)
     cumulative = 0
-    for label, count in zip(labels, counts):
+    for value, label, count in zip(distinct, labels, counts):
         count = int(count)
         cumulative += count
+        if non_integer:
+            builder.add_cell(table, [label], "value", float(value), "other")
         builder.add_cell(table, [label], "count", count, "count")
         builder.add_cell(table, [label], "percent", count / n * 100.0, "percent")
         builder.add_cell(
@@ -81,6 +87,7 @@ def frequencies(ctx: dict, name: str, values) -> dict:
         )
     builder.add_cell(table, ["total"], "count", int(n), "count")
     builder.add_cell(table, ["total"], "percent", n / n * 100.0, "percent")
+    builder.classify({"values": "non_integer" if non_integer else "integer"})
     return builder.build()
 
 
@@ -173,6 +180,7 @@ def descriptives(ctx: dict, variables: Mapping[str, object]) -> dict:
                 ) - 3.0 * (n - 1) ** 2 / ((n - 2) * (n - 3))
                 builder.add_cell(table, row, "kurtosis", g2, "estimate")
             builder.add_cell(table, row, "kurtosis_se", _kurtosis_se(n), "se")
+    builder.classify({})
     return builder.build()
 
 
@@ -243,4 +251,5 @@ def correlations(ctx: dict, variables: Mapping[str, object]) -> dict:
                 builder.add_cell(table, row, "r", r, "statistic", p_ref="p")
                 builder.add_cell(table, row, "p", p, "p")
             builder.add_cell(table, row, "n", int(n), "n")
+    builder.classify({})
     return builder.build()

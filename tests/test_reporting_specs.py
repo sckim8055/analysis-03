@@ -21,7 +21,6 @@ from reporting.numfmt import DisplaySettings, round_half_up, stars
 from reporting.table import (
     NOTE_P000,
     NOTE_STARS,
-    NOTE_UNVERIFIED,
     TableSpec,
     render,
     to_html,
@@ -214,7 +213,9 @@ def test_descriptives_layout():
     xa = table.rows[0].cells
     assert xa[1].text == "320"
     assert xa[4].text == round_half_up(get_cell(res, "descriptives", ["xa"], "mean"), 3)
-    assert table.notes == [NOTE_UNVERIFIED]
+    # T-36: 골든 DESCRIPTIVES 와 같은 갈래이므로 verified — 미검증 각주가 없다.
+    assert res["verification"]["level"] == "verified"
+    assert table.notes == []
 
 
 def test_descriptives_nulls_explained():

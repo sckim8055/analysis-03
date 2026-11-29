@@ -135,6 +135,7 @@ def sobel_test(ctx: dict, a, se_a, b, se_b, order: int = 2) -> dict:
             builder.fail("invalid_input", {"argument": key, "problem": "표준오차는 0 보다 커야 함"})
             return builder.build()
     _add_sobel(builder, float(a), float(se_a), float(b), float(se_b), order)
+    builder.classify({"input": "summary", "order": int(order)})
     return builder.build()
 
 
@@ -210,6 +211,7 @@ def sobel_from_data(ctx: dict, x, m, y, covariates=None, order: int = 2) -> dict
         float(fit_y.se[2]),
         order,
     )
+    builder.classify({"input": "data", "order": int(order), "covariates": bool(cov_names)})
     return builder.build()
 
 
@@ -366,4 +368,5 @@ def baron_kenny(
             "step3_x_coefficient": float(c3),
         },
     )
+    builder.classify({"covariates": bool(cov_names)})
     return builder.build()

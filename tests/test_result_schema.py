@@ -418,7 +418,17 @@ def test_builder_reproduces_example_and_get_cell():
     b.add_cell("coefficients", ["block1", "trust"], "t", 20.5, "statistic", p_ref="p")
     b.add_cell("coefficients", ["block1", "trust"], "p", 1e-60, "p")
     r = b.build()
-    assert r == EXAMPLE
+    # T-36: 빌더는 계산 환경(engine.environment)과 verification 의 status·reason 을 더한다.
+    # 그 둘을 빼면 예시와 같고, 내용 해시는 예시의 고정 해시와 같다 (환경은 해시하지 않음).
+    from statcore.environment import environment
+
+    assert r["engine"]["environment"] == environment()
+    assert r["verification"]["status"] == "unverified" and r["verification"]["reason"]
+    legacy = copy.deepcopy(r)
+    del legacy["engine"]["environment"]
+    legacy["verification"] = {"level": "unverified", "golden": []}
+    assert legacy == EXAMPLE
+    assert result_hash(legacy) == result_hash({**legacy, "engine": r["engine"]}) == EXAMPLE_HASH
     assert get_cell(r, "coefficients", ["block1", "trust"], "t") == 20.5
     with pytest.raises(KeyError):
         get_cell(r, "coefficients", ["block1", "trust"], "beta")

@@ -235,6 +235,7 @@ def independent_t(ctx: dict, values, groups, group_a, group_b) -> dict:
         builder.add_cell(table, ["default"], "use_welch", None, "other", reason=REASON_CHOICE_LEVENE)
     else:
         builder.add_cell(table, ["default"], "use_welch", 1 if lev_p < ALPHA else 0, "other")
+    builder.classify({})
     return builder.build()
 
 
@@ -319,6 +320,7 @@ def paired_t(ctx: dict, a, b) -> dict:
     builder.add_cell(table, row, "t", t, "statistic", p_ref="p")
     builder.add_cell(table, row, "df", int(df), "df")
     builder.add_cell(table, row, "p", _t_two_tailed(t, df), "p")
+    builder.classify({})
     return builder.build()
 
 
@@ -532,4 +534,5 @@ def oneway_anova(ctx: dict, values, groups) -> dict:
         flag = 1 if lev_p < ALPHA else 0
         builder.add_cell(table, row, "use_games_howell", flag, "other")
         builder.add_cell(table, row, "use_welch_f", flag, "other")
+    builder.classify({})
     return builder.build()

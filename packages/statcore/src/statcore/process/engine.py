@@ -568,4 +568,33 @@ def process_model(
 
     if outcome is not None:
         _add_bootstrap(b, outcome, int(boot), conf)
+    b.classify(_verification_features(spec, model, m, cov, center, moments, mcw, conf, total, normal,
+                                      stand, jn, contrast))
     return b.build()
+
+
+def _verification_features(spec, model, m, cov, center, moments, mcw, conf, total, normal, stand, jn,
+                           contrast) -> dict:
+    """검증 등록부(statcore.verified) 와 대조할 갈래 값.
+
+    효과가 없는 옵션은 None: 조절변수가 없으면 center·moments, 연속형 조절변수가 없으면 moments.
+    부트스트랩 여부는 갈래가 아니다 (점추정은 같고, 부트스트랩 표는 등록부가 표 단위로 미검증 표시).
+    """
+    kinds = (spec.w_kind, spec.z_kind)
+    moderated = any(k is not None for k in kinds)
+    return {
+        "model": int(model),
+        "mediators": len(m),
+        "w": spec.w_kind,
+        "z": spec.z_kind,
+        "center": int(center) if moderated else None,
+        "moments": int(moments) if "continuous" in kinds else None,
+        "mcw": int(mcw),
+        "conf": float(conf),
+        "total": int(total),
+        "normal": int(normal),
+        "stand": int(stand),
+        "jn": int(jn),
+        "contrast": int(contrast),
+        "covariates": bool(cov),
+    }

@@ -424,6 +424,15 @@ def efa(
     builder.set_spss_table("sort_order", None)
     for position, idx in enumerate(order):
         builder.add_cell("sort_order", [names[idx]], "position", position + 1, "other")
+    builder.classify(
+        {
+            "n_factors": int(n_factors) if n_factors is not None else None,
+            "min_eigenvalue": float(min_eigenvalue) if n_factors is None else None,
+            "max_iter": int(max_iter),
+            "rotation": rotation,
+            "single_factor": k == 1,
+        }
+    )
     return builder.build()
 
 
@@ -500,4 +509,5 @@ def harman_single_factor(
     )
     builder.add_cell(table, row, "threshold", float(threshold), "other")
     builder.add_cell(table, row, "below_threshold", 1 if pct < threshold else 0, "other")
+    builder.classify({})
     return builder.build()

@@ -21,7 +21,12 @@
 - ``too_few_cases``: n ≤ 최종 모형의 모수 개수 (잔차 자유도가 1 미만)
 - ``zero_variance``: 종속변수의 분산이 0
 - ``singular_design``: 예측변수가 상수이거나 앞선 예측변수들의 선형결합
-  (detail 의 variable 이 문제 예측변수, tolerance 는 순차 공차)
+  (detail 의 variable 이 첫 문제 예측변수, tolerance 는 순차 공차. 위계적 회귀는 variables·tolerances
+  (문제 예측변수 전부)와 spss_behavior 를 더한다: SPSS 22 는 공차 .0001 미만 예측변수를 빼고 계속하지만
+  이 엔진은 오류로 멈춘다)
+
+검증 표시 (statcore.verified): 공차가 .0001 미만인 예측변수가 있으면 (SPSS 는 그 변수를 뺌) 결과는
+unverified. 공선성 진단의 고유값이 겹친 차원의 분산 비율은 셀 단위 unverified.
 - ``perfect_fit``: 잔차제곱합이 0 (t, F 를 정의할 수 없음)
 """
 
@@ -46,6 +51,20 @@ SINGULAR_TOL = 1e-10
 
 # 잔차제곱합 / 총제곱합 이 이 값 이하이면 완전 적합으로 본다.
 PERFECT_FIT_TOL = 1e-20
+
+# SPSS 22 REGRESSION 의 입력 기준 /CRITERIA TOLERANCE 기본값. 공차가 이보다 작은 예측변수는
+# SPSS 가 모형에서 빼고 '제외된 변수' 표에 둔 채 분석을 계속한다. 이 엔진은 그렇게 하지 않으므로
+# (SINGULAR_TOL 미만은 오류, 그 사이는 계산) 공차가 이보다 작으면 결과를 미검증으로 표시한다.
+SPSS_TOLERANCE = 1e-4
+
+SPSS_SINGULAR_NOTE = (
+    "SPSS 22 REGRESSION 은 공차(TOLERANCE)가 .0001 미만인 예측변수를 모형에서 빼고 "
+    "'제외된 변수' 표에 둔 채 분석을 계속한다. 이 엔진은 완전 공선 예측변수를 빼지 않고 "
+    "오류로 멈춘다 — 위 변수를 모형에서 빼고 다시 실행하면 SPSS 의 나머지 결과와 대응한다."
+)
+
+# 공선성 진단의 두 고유값이 이 상대 차(최대 고유값 대비) 안이면 겹친 것으로 본다.
+EIGEN_TIE_REL = 1e-8
 
 
 # ---------------------------------------------------------------------------
@@ -130,6 +149,37 @@ def collinear_predictor(
         if value < SINGULAR_TOL:
             return names[j], float(value)
     return None
+
+
+def collinear_predictors(
+    columns: Sequence[np.ndarray], names: Sequence[str]
+) -> list[tuple[str, float]]:
+    """입력 순서대로 보아, 상수이거나 앞서 남긴 예측변수들의 선형결합인 예측변수 전부.
+
+    문제 예측변수는 남기지 않고(SPSS 가 빼는 것처럼) 다음 예측변수를 본다. 반환은
+    [(이름, 남긴 예측변수와 상수에 대한 공차)]. 첫 원소는 ``collinear_predictor`` 와 같다.
+    """
+    out: list[tuple[str, float]] = []
+    kept: list[np.ndarray] = []
+    for col, name in zip(columns, names):
+        c = np.asarray(col, dtype=np.float64)
+        if bool(np.all(c == c[0])):
+            out.append((name, 0.0))
+            continue
+        d = c - c.sum() / c.shape[0]
+        d = d / np.sqrt(float(np.dot(d, d)))
+        if kept:
+            basis = np.column_stack(kept)
+            coef, *_ = np.linalg.lstsq(basis, d, rcond=None)
+            r = d - basis @ coef
+            tol = float(np.dot(r, r))
+        else:
+            tol = 1.0
+        if tol < SINGULAR_TOL:
+            out.append((name, tol))
+        else:
+            kept.append(d)
+    return out
 
 
 def ols_fit(y, X_columns: Sequence, names: Sequence[str]) -> OlsFit:
@@ -274,8 +324,15 @@ def check_design(
     y_name: str,
     columns: Sequence[np.ndarray],
     names: Sequence[str],
+    *,
+    spss_note: bool = False,
 ) -> bool:
-    """사례 수, 종속변수 분산, 설계행렬 특이 여부를 검사한다. 문제가 있으면 fail."""
+    """사례 수, 종속변수 분산, 설계행렬 특이 여부를 검사한다. 문제가 있으면 fail.
+
+    ``singular_design`` 의 detail: variable (첫 문제 예측변수), tolerance (그 순차 공차).
+    spss_note=True (SPSS REGRESSION 재현) 이면 variables·tolerances (문제 예측변수 전부:
+    앞의 문제 변수를 뺀 뒤에도 문제인 것까지)와 spss_behavior (SPSS 는 빼고 계속한다는 설명)를 더한다.
+    """
     n = y.shape[0]
     if not check_min_cases(builder, n, len(columns) + 2):
         return False
@@ -284,7 +341,15 @@ def check_design(
         return False
     problem = collinear_predictor(columns, names)
     if problem is not None:
-        builder.fail("singular_design", {"variable": problem[0], "tolerance": problem[1]})
+        detail: dict = {"variable": problem[0], "tolerance": problem[1]}
+        if spss_note:
+            found = collinear_predictors(columns, names)
+            if not found or found[0][0] != problem[0]:
+                found = [problem]  # 수치상 판정이 다르면 첫 변수만 (방어적)
+            detail["variables"] = [name for name, _tol in found]
+            detail["tolerances"] = [tol for _name, tol in found]
+            detail["spss_behavior"] = SPSS_SINGULAR_NOTE
+        builder.fail("singular_design", detail)
         return False
     return True
 
@@ -374,7 +439,7 @@ def hierarchical_regression(
     yv = arrays[y_name]
     n = yv.shape[0]
     columns = [arrays[name] for name in ordered]
-    if not check_design(builder, yv, y_name, columns, ordered):
+    if not check_design(builder, yv, y_name, columns, ordered, spss_note=True):
         return builder.build()
 
     # 단계별 예측변수 (누적)
@@ -407,6 +472,7 @@ def hierarchical_regression(
 
     prev_r2 = 0.0
     prev_k = 0
+    low_tolerance: dict[str, float] = {}  # SPSS 가 뺐을 예측변수 (공차 < .0001)
     for s, (names, fit) in enumerate(zip(steps, fits), start=1):
         step = str(s)
         k = fit.k
@@ -461,6 +527,8 @@ def hierarchical_regression(
                 tol = tols[j - 1]
                 builder.add_cell(co_t, row, "tolerance", tol, "other")
                 builder.add_cell(co_t, row, "vif", 1.0 / tol, "other")
+                if tol < SPSS_TOLERANCE:
+                    low_tolerance[term] = min(tol, low_tolerance.get(term, tol))
 
         # 제외된 변수 (뒤 블록의 변수를 하나씩 더해 본 모형)
         if s < len(steps):
@@ -484,6 +552,12 @@ def hierarchical_regression(
 
         # 공선성 진단
         eig, cond, prop = collinearity_diagnostics(cols)
+        tied = {
+            i
+            for i in range(eig.shape[0])
+            for j in range(eig.shape[0])
+            if i != j and abs(eig[i] - eig[j]) <= EIGEN_TIE_REL * eig[0]
+        }
         for i in range(eig.shape[0]):
             dim = str(i + 1)
             builder.add_cell(cd_t, [step, dim], "eigenvalue", eig[i], "estimate")
@@ -492,7 +566,24 @@ def hierarchical_regression(
                 builder.add_cell(
                     cd_t, [step, dim, term], "variance_proportion", prop[i, j], "other"
                 )
+                if i in tied:
+                    builder.mark_unverified(
+                        cd_t, [step, dim, term], "variance_proportion",
+                        "고유값이 겹쳐 고유벡터가 유일하지 않음 — 분산 비율이 반올림 오차로 정해져 "
+                        "SPSS 와 대조할 수 없음 (골든 S1 REGRESSION 2 의 제외 셀과 같은 경우)",
+                    )
 
         prev_r2, prev_k = r2, k
 
+    builder.classify({"spss_tolerance_ok": not low_tolerance})
+    if low_tolerance:
+        builder.set_verification(
+            "unverified",
+            [],
+            reason=(
+                "공차 .0001 미만 예측변수가 있음 ("
+                + ", ".join(f"{name} {tol:.3g}" for name, tol in low_tolerance.items())
+                + "): SPSS 22 는 이 변수를 모형에서 빼므로 결과가 SPSS 와 다름"
+            ),
+        )
     return builder.build()
