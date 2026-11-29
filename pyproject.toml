@@ -1,0 +1,30 @@
+[project]
+name = "analysis-03"
+version = "0.1.0"
+description = "설문 기반 사회과학 계량통계 플랫폼"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "numpy",
+    "scipy",
+    "pyreadstat",
+    "statcore",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.uv]
+# 루트 프로젝트는 배포용 패키지가 아니므로 빌드하지 않는다.
+package = false
+
+[tool.uv.workspace]
+members = ["packages/statcore"]
+
+[tool.uv.sources]
+statcore = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

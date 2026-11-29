@@ -1,0 +1,24 @@
+# 가상환경
+.venv/
+venv/
+
+# 비밀 정보
+.env
+.env.*
+
+# 파이썬 캐시·빌드 산출물
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# 실제 응답 데이터 기반 골든셋 (로컬 전용, 커밋 금지)
+golden/real/
+
+# 편집기·OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

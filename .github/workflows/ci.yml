@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: uv 설치
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+
+      - name: 의존성 설치 (lock 파일 고정)
+        run: uv sync --locked
+
+      # 훅은 --no-verify 로 건너뛸 수 있으므로 CI 검사가 최종 방어선이다.
+      - name: 응답 데이터 파일 검사
+        run: uv run python tools/check_no_data.py
+
+      - name: 테스트
+        run: uv run pytest -q

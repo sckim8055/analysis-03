@@ -1,0 +1,10 @@
+# 기본: 텍스트는 LF 로 정규화
+* text=auto eol=lf
+
+# SPSS 신택스는 CRLF 유지
+*.sps text eol=crlf
+
+# SPSS 바이너리 파일
+*.sav binary
+*.zsav binary
+*.spv binary

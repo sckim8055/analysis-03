@@ -1,0 +1,17 @@
+[project]
+name = "statcore"
+version = "0.1.0"
+description = "analysis-03 통계 계산 핵심 패키지"
+requires-python = ">=3.14,<3.15"
+# statcore 는 numpy, scipy 에만 의존한다 (pyreadstat 은 입출력용이므로 넣지 않는다).
+dependencies = [
+    "numpy",
+    "scipy",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/statcore"]
