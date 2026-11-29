@@ -12,6 +12,7 @@ members = [
     "analysis-03",
     "dataprep",
     "exporting",
+    "modelspec",
     "reporting",
     "repro",
     "statcore",
@@ -24,6 +25,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "dataprep" },
     { name = "exporting" },
+    { name = "modelspec" },
     { name = "numpy" },
     { name = "pyreadstat" },
     { name = "reporting" },
@@ -41,6 +43,7 @@ dev = [
 requires-dist = [
     { name = "dataprep", editable = "packages/dataprep" },
     { name = "exporting", editable = "packages/exporting" },
+    { name = "modelspec", editable = "packages/modelspec" },
     { name = "numpy" },
     { name = "pyreadstat" },
     { name = "reporting", editable = "packages/reporting" },
@@ -158,6 +161,17 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ab/90/017016f79464f43ea365ec3c54c9e276f873f3cd9951956839d784c5388c/lxml-6.2.0-cp314-cp314t-win_amd64.whl", hash = "sha256:10ec8564965d62cd09cfaa7f4e187d2732e50c8926eaa8b27b5609ab4dd4ee4b", size = 4477709, upload-time = "2026-11-27T15:06:21.809Z" },
     { url = "https://files.pythonhosted.org/packages/52/0a/9155fcb1659d4e3af5b304a9999ef1b6b73e9f8f800d68d267fa929eee0e/lxml-6.2.0-cp314-cp314t-win_arm64.whl", hash = "sha256:89c2064950dbdc1eea20670af09e78eeb9e79d8ff9e7b037a5e534a1dfe14ef5", size = 3982883, upload-time = "2026-11-27T15:06:23.517Z" },
 ]
+
+[[package]]
+name = "modelspec"
+version = "0.1.0"
+source = { editable = "packages/modelspec" }
+dependencies = [
+    { name = "statcore" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "statcore", editable = "packages/statcore" }]
 
 [[package]]
 name = "narwhals"
