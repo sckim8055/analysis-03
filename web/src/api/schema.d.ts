@@ -187,7 +187,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Evaluate */
+        /**
+         * Evaluate
+         * @description 가설 판정. 계획은 지금 문서(와 저장된 계획의 설정)로 만들고, 실행은 run_ids 를 주면 그 실행,
+         *     주지 않으면 계획으로 제출한 실행 기록에서 찾아 계획의 분석에 대응시킨다 (planner.match_runs).
+         */
         post: operations["evaluate_api_v1_projects__project_id__hypotheses_evaluate_post"];
         delete?: never;
         options?: never;
@@ -257,6 +261,67 @@ export interface paths {
         put?: never;
         /** Model Match */
         post: operations["model_match_api_v1_projects__project_id__model_match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_api_v1_projects__project_id__plan_get"];
+        put?: never;
+        /**
+         * Make Plan
+         * @description 저장된 model·hypotheses·mapping 문서로 계획을 만들어 문서 종류 plan 으로 저장한다 (버전).
+         */
+        post: operations["make_plan_api_v1_projects__project_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/plan/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Plan
+         * @description 계획한 분석을 모두 제출한다 (같은 요청은 같은 실행 — 다시 불러도 새 작업이 생기지 않음).
+         */
+        post: operations["run_plan_api_v1_projects__project_id__plan_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/plan/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Status
+         * @description 분석마다 실행 상태·진행률과 낡음 (planning 모듈 문서의 이유 코드).
+         */
+        get: operations["plan_status_api_v1_projects__project_id__plan_status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -468,6 +533,14 @@ export interface components {
             /** Body */
             body: unknown;
         };
+        /**
+         * EvaluateRequest
+         * @description run_ids 를 주지 않으면 저장된 계획의 실행 기록에서 찾는다.
+         */
+        EvaluateRequest: {
+            /** Run Ids */
+            run_ids?: string[] | null;
+        };
         /** Group */
         Group: {
             /** Value */
@@ -509,6 +582,99 @@ export interface components {
             reason: string;
             /** Status */
             status: string;
+        };
+        /** PlanRequest */
+        PlanRequest: {
+            settings?: components["schemas"]["PlanSettingsBody"] | null;
+        };
+        /** PlanRunRequest */
+        PlanRunRequest: {
+            /**
+             * Sample Snapshot Id
+             * Format: uuid
+             */
+            sample_snapshot_id: string;
+            /**
+             * Which
+             * @default all
+             * @enum {string}
+             */
+            which: "standard" | "hypotheses" | "all";
+        };
+        /**
+         * PlanSettingsBody
+         * @description planner.settings 의 사용자 설정 (project_seed 와 비교 집단 코드는 서버가 채운다).
+         */
+        PlanSettingsBody: {
+            /**
+             * Boot
+             * @default 5000
+             */
+            boot: number;
+            /**
+             * Center
+             * @default 2
+             * @enum {integer}
+             */
+            center: 0 | 1 | 2;
+            /** Comparison Codes */
+            comparison_codes?: (number)[] | null;
+            /** Comparison Group */
+            comparison_group?: string | null;
+            /**
+             * Conf
+             * @default 95
+             */
+            conf: number;
+            /**
+             * Efa Extraction
+             * @default eigen
+             * @enum {string}
+             */
+            efa_extraction: "eigen" | "designed";
+            /**
+             * Efa Mineigen
+             * @default 1
+             */
+            efa_mineigen: number;
+            /**
+             * Efa Scope
+             * @default pooled
+             * @enum {string}
+             */
+            efa_scope: "pooled" | "variable";
+            /**
+             * Group Efa
+             * @default false
+             */
+            group_efa: boolean;
+            /**
+             * Mediation Criterion
+             * @default bootstrap
+             * @enum {string}
+             */
+            mediation_criterion: "bootstrap" | "sobel" | "baron_kenny";
+            /**
+             * Moments
+             * @default true
+             */
+            moments: boolean;
+            /** Multicategorical */
+            multicategorical?: {
+                [key: string]: 1 | 2 | 3 | 4;
+            };
+            /**
+             * Sub Factor Entry
+             * @default simultaneous
+             * @enum {string}
+             */
+            sub_factor_entry: "simultaneous" | "single";
+            /**
+             * Unit
+             * @default variable
+             * @enum {string}
+             */
+            unit: "variable" | "sub_factor";
         };
         /** ProjectCreate */
         ProjectCreate: {
@@ -1028,7 +1194,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RunIds"];
+                "application/json": components["schemas"]["EvaluateRequest"];
             };
         };
         responses: {
@@ -1173,6 +1339,148 @@ export interface operations {
                 "application/json": components["schemas"]["MatchRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_projects__project_id__plan_get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_plan_api_v1_projects__project_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_plan_api_v1_projects__project_id__plan_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_status_api_v1_projects__project_id__plan_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
