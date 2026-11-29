@@ -1,0 +1,118 @@
+"""오류 → 한 가지 JSON 형식 ``{"error": {"code", "message", "detail"}}``.
+
+응답과 로그에는 stack trace, SQL, 파일 경로, DSN 을 넣지 않는다. 패키지 오류는 코드와 (패키지가
+사용자에게 보이려고 만든) 메시지·상세만 옮기고, 저장소·내부 오류는 고정 문구만 낸다.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+import store
+from dataprep import DataprepError
+from repro import ReproError
+from runner.resolve import RunnerError
+
+log = logging.getLogger("server")
+
+
+class BodyTooLarge(Exception):
+    """요청 본문이 한도를 넘음 (미들웨어의 receive 가 던진다)."""
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, code: str, message: str, detail: Any = None) -> None:
+        super().__init__(code)
+        self.status = status
+        self.code = code
+        self.message = message
+        self.detail = {} if detail is None else detail
+
+
+def error_body(code: str, message: str, detail: Any = None) -> dict:
+    return {"error": {"code": code, "message": message, "detail": {} if detail is None else detail}}
+
+
+def error_response(status: int, code: str, message: str, detail: Any = None) -> JSONResponse:
+    return JSONResponse(error_body(code, message, detail), status_code=status)
+
+
+def not_found(what: str) -> ApiError:
+    return ApiError(404, "not_found", f"{what} 을(를) 찾을 수 없음")
+
+
+_HTTP_CODES = {
+    400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed",
+    406: "not_acceptable", 409: "conflict", 413: "payload_too_large", 415: "unsupported_media_type",
+}
+
+
+def _validation_detail(exc: RequestValidationError) -> list[dict]:
+    out = []
+    for e in exc.errors():
+        out.append({"loc": [str(x) for x in e.get("loc", ())], "type": e.get("type"), "msg": e.get("msg")})
+    return out
+
+
+def _store_error(exc: store.StoreError) -> tuple[int, str, str]:
+    if isinstance(exc, store.NotFound):
+        return 404, "not_found", "요청한 대상을 찾을 수 없음"
+    if isinstance(exc, store.InvalidArgument):
+        return 422, "invalid_argument", "저장할 수 없는 값"
+    if isinstance(exc, store.PayloadTooLarge):
+        return 413, "payload_too_large", "저장 크기 한도를 넘음"
+    if isinstance(exc, store.IntegrityError):
+        return 500, "integrity_error", "저장된 자료의 해시 검증에 실패함"
+    if isinstance(exc, (store.ImmutableError, store.IllegalTransition)):
+        return 409, "conflict", "현재 상태에서는 할 수 없는 작업"
+    if isinstance(exc, (store.StoreConnectionError, store.StoreConfigError)):
+        return 503, "storage_unavailable", "저장소에 연결할 수 없음"
+    return 500, "storage_error", "저장소 오류"
+
+
+def install(app: FastAPI) -> None:
+    @app.exception_handler(ApiError)
+    async def _api(_req: Request, exc: ApiError):
+        return error_response(exc.status, exc.code, exc.message, exc.detail)
+
+    @app.exception_handler(BodyTooLarge)
+    async def _too_large(_req: Request, _exc: BodyTooLarge):
+        return error_response(413, "payload_too_large", "요청 본문이 크기 한도를 넘음")
+
+    @app.exception_handler(DataprepError)
+    async def _dataprep(_req: Request, exc: DataprepError):
+        return error_response(422, exc.code, exc.message, exc.details)
+
+    @app.exception_handler(ReproError)
+    async def _repro(_req: Request, exc: ReproError):
+        return error_response(422, exc.code, exc.message, getattr(exc, "details", {}))
+
+    @app.exception_handler(RunnerError)
+    async def _runner(_req: Request, exc: RunnerError):
+        return error_response(422, exc.code, "분석 입력 오류", exc.detail)
+
+    @app.exception_handler(store.StoreError)
+    async def _store(_req: Request, exc: store.StoreError):
+        status, code, message = _store_error(exc)
+        log.info("저장소 오류: %s", type(exc).__name__)
+        return error_response(status, code, message)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation(_req: Request, exc: RequestValidationError):
+        return error_response(422, "invalid_request", "요청 형식이 올바르지 않음", _validation_detail(exc))
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http(_req: Request, exc: StarletteHTTPException):
+        code = _HTTP_CODES.get(exc.status_code, "http_error")
+        return error_response(exc.status_code, code, "요청을 처리할 수 없음")
+
+    @app.exception_handler(Exception)
+    async def _internal(_req: Request, exc: Exception):
+        log.warning("내부 오류: %s", type(exc).__name__)
+        return error_response(500, "internal_error", "내부 오류")
