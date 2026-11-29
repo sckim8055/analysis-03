@@ -1,0 +1,58 @@
+"""store 패키지의 오류 형식.
+
+오류 메시지에는 연결 문자열(DSN)이나 자료 열의 값을 넣지 않는다.
+DB 드라이버 오류는 SQLSTATE 와 오류 형식 이름만 남긴 StoreDatabaseError 로 바꾼다.
+"""
+
+from __future__ import annotations
+
+
+class StoreError(Exception):
+    """store 의 모든 오류의 기반 형식."""
+
+
+class StoreConfigError(StoreError):
+    """설정 오류 (환경 변수 없음, 잘못된 한도 등)."""
+
+
+class StoreConnectionError(StoreError):
+    """데이터베이스에 연결할 수 없음."""
+
+
+class StoreDatabaseError(StoreError):
+    """DB 드라이버 오류. ``sqlstate`` 만 보존한다 (메시지의 DETAIL 에 값이 들어갈 수 있어서)."""
+
+    def __init__(self, message: str, sqlstate: str | None = None) -> None:
+        super().__init__(message)
+        self.sqlstate = sqlstate
+
+
+class MigrationError(StoreError):
+    """마이그레이션 오류 (적용된 파일의 체크섬 불일치, 알 수 없는 버전 등)."""
+
+
+class NotFound(StoreError):
+    """요청한 행이 없음."""
+
+
+class PayloadTooLarge(StoreError):
+    """바이트 또는 JSON 크기가 설정한 한도를 넘음."""
+
+
+class IntegrityError(StoreError):
+    """저장된 바이트의 해시가 기록된 해시와 다름 (손상)."""
+
+
+class ImmutableError(StoreError):
+    """끝난 분석 실행 등 불변 행을 바꾸려 함."""
+
+
+class IllegalTransition(StoreError):
+    """허용되지 않은 작업 상태 전이 (기대한 현재 상태·소유자와 다름 → 0 행 변경)."""
+
+
+class JobCancelled(Exception):
+    """작업이 취소되었거나 워커가 소유권을 잃음. progress_cb 가 핸들러 안에서 던진다.
+
+    핸들러가 잡지 않고 그대로 올려 보내야 한다.
+    """

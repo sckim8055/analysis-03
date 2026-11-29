@@ -11,6 +11,21 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    # 저장소(store) 테스트용 PostgreSQL 16. 서비스 컨테이너는 Linux 러너에서만 돌므로
+    # windows 작업에서는 image 를 빈 문자열로 두어 시작하지 않는다 (store 테스트는 건너뜀).
+    # 비밀번호 없이 trust 인증만 쓴다 (일회용 컨테이너).
+    services:
+      postgres:
+        image: ${{ matrix.os == 'ubuntu-latest' && 'postgres:16' || '' }}
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -26,5 +41,18 @@ jobs:
       - name: 응답 데이터 파일 검사
         run: uv run python tools/check_no_data.py
 
+      # 계정 이름을 파일에 적지 않기 위해, 컨테이너 안에서 DB 를 소유한 OS 사용자(공식 이미지의
+      # uid 999)로 로컬 소켓(trust)에 접속해 러너의 OS 사용자 이름으로 역할과 DB 를 만든다.
+      # 그러면 아래 DSN 에 사용자·DB 이름을 쓰지 않아도 libpq 기본값(OS 사용자 이름)으로 접속된다.
+      - name: 테스트용 PostgreSQL 역할 만들기 (ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          printf '%s\n' 'CREATE ROLE :"me" LOGIN;' 'CREATE DATABASE :"me" OWNER :"me";' \
+            | docker exec -i -u 999 "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -v me="$(id -un)"
+
       - name: 테스트
+        env:
+          # 서비스 컨테이너(기본 포트)에 접속. windows 에서는 빈 값 → store 테스트는 이유와 함께 건너뜀.
+          ANALYSIS03_TEST_DSN: ${{ matrix.os == 'ubuntu-latest' && 'host=localhost' || '' }}
         run: uv run pytest -q
