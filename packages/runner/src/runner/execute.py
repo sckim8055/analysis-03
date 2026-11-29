@@ -42,6 +42,17 @@
   세 개는 각자 목록별 결측이므로, 세 회귀의 사례가 결측 때문에 서로 달라지면 ``unsupported_missing``.
 regression·moderated_regression 의 collin=False 이면 SPSS 가 내지 않는 공선성 진단 표와 공차·VIF 셀,
 durbin=False 이면 Durbin–Watson 셀을 결과에서 뺀다 (엔진은 항상 계산하지만 신택스가 요청하지 않음).
+
+검증 표시 (T-39; 합치는 규칙은 runner.compose)
+statcore 결과의 verification 과 표·셀 표시는 그대로 옮긴다. runner 가 직접 계산하거나 바꾼 것은
+골든 runner 케이스(tests/test_runner_golden.py)가 그 경로를 대조했을 때만 verified 로 남기고 근거를
+basis 에 덧붙이며, 그 밖에는 해당 부분(또는 전체)을 unverified 로 하고 이유를 적는다.
+- 결측 사례 빼기 (모든 결측 규칙), 두 집단 코드 밖 사례 빼기, 결측 문항이 있는 척도 점수(SPSS MEAN),
+  쌍별 결측 상관 행렬: 골든 자료에 결측·코드 밖 값이 없으므로 unverified.
+- 셀 빼기 (collin, durbin): (True, False) 는 S1 REGRESSION 2, (False, False) 는 S1 REGRESSION 3 으로 확인.
+  (False, True) 는 unverified.
+- 조절 항: (x center, w center) 는 S1 REGRESSION 2, (x center, w subtract) 는 S1 REGRESSION 3 으로 확인
+  (상수 값은 같은 계산이라 갈래로 나누지 않음). 그 밖의 조합, 집단 선택 뒤의 중심화는 unverified.
 """
 
 from __future__ import annotations
@@ -84,6 +95,41 @@ FIXED_ONEWAY_ALPHA = 0.05  # group_tests.oneway_anova: 사후검정 ALPHA
 TOL_ONLY = frozenset({("coefficients", "tolerance"), ("coefficients", "vif"),
                       ("excluded_variables", "vif"), ("excluded_variables", "min_tolerance")})
 
+# ---------------------------------------------------------------------------
+# 검증 표시 (T-39): runner 가 직접 계산하거나 바꾼 것 (runner.compose 가 결과의 verification 에 반영)
+# 골든 근거는 tests/test_runner_golden.py 의 케이스뿐이다 (.sav → runner.execute → SPSS 기대값).
+# ---------------------------------------------------------------------------
+R_MISSING = ("결측 사례를 runner 가 뺌 (규칙 {rule}, 변수 {variables}, {excluded}사례) — 골든 자료에 결측이 "
+             "없어 이 결측 규칙 경로는 SPSS 와 대조되지 않음")
+R_OUTSIDE = ("두 집단 코드 밖의 사례 {excluded}개를 runner 가 뺌 (T-TEST GROUPS={group}({a} {b})) — 골든 자료의 "
+             "집단 변수에는 두 코드 밖의 값이 없어 이 경로는 대조되지 않음")
+R_SCORE_MISSING = ("척도 점수 {name} 을 결측 문항이 있는 행 {rows}개에서 runner 가 SPSS MEAN(결측이 아닌 문항의 "
+                   "평균)으로 계산함 — 골든 자료에 결측 문항이 없어 이 경로는 대조되지 않음 (결측 문항이 없으면 "
+                   "Σ/k 로 골든 COMPUTE MEAN 과 같은 값)")
+R_PAIRWISE = ("runner 가 쌍마다 따로 계산해 합친 상관 행렬 (/MISSING=PAIRWISE, 대각선 N 은 변수별 유효 사례 수) — "
+              "골든 CORRELATIONS 는 결측이 없는 자료라 이 경로는 대조되지 않음")
+R_OMITTED = ("runner 가 뺀 셀 조합 collin={collin}, durbin={durbin} 은 골든 REGRESSION 에 없음 (골든: "
+             "collin·durbin 모두 켬, collin=True·durbin=False, 둘 다 끔) — 빠진 셀이 SPSS 출력과 같은지 대조되지 않음")
+# (collin, durbin) → 근거. 셀을 뺀 runner 결과가 SPSS 출력의 수치 셀을 모두 덮고 그 밖의 셀이 없음을 확인한 케이스.
+OMITTED_VERIFIED = {
+    (True, False): ("runner 가 Durbin–Watson 셀을 뺌 (/RESIDUALS DURBIN 없음): 골든 S1 REGRESSION 2 의 SPSS 출력과 "
+                    "같은 셀 구성임을 확인 (tests/test_runner_golden.py s1_moderated_med_wv)"),
+    (False, False): ("runner 가 공선성 진단·공차·VIF 와 Durbin–Watson 셀을 뺌 (COLLIN TOL·DURBIN 없음): 골든 "
+                     "S1 REGRESSION 3 의 SPSS 출력과 같은 셀 구성임을 확인 (tests/test_runner_golden.py "
+                     "s1_moderated_xa_gender)"),
+}
+# 조절 회귀에서 runner 가 만드는 항 (x 변환, w 변환) → 근거. 집단 선택·결측이 없는 실행만 골든에 있다.
+MODERATION_VERIFIED = {
+    ("center", "center"): ("runner 의 평균중심화(AGGREGATE MEAN)·곱항: 골든 S1 REGRESSION 2 "
+                           "(cmed, cwv, cmedwv; tests/test_runner_golden.py s1_moderated_med_wv)"),
+    ("center", "subtract"): ("runner 의 평균중심화(AGGREGATE MEAN)·상수 빼기·곱항: 골든 S1 REGRESSION 3 "
+                             "(cxa, gdum = gender − 1, cxag; tests/test_runner_golden.py s1_moderated_xa_gender)"),
+}
+R_MODERATION = ("runner 가 만든 조절 항 (x {x}, w {w}) 은 골든 조절 회귀에 없는 조합 (골든: x center·w center, "
+                "x center·w subtract) — 대조되지 않음")
+R_MODERATION_GROUP = ("집단 선택 뒤에 runner 가 평균중심화함 — 골든 조절 회귀는 집단 선택 없이 실행되어 이 경로는 "
+                      "대조되지 않음")
+
 
 # ---------------------------------------------------------------------------
 # 해시
@@ -121,15 +167,18 @@ def _complete(arrays: Mapping[str, np.ndarray]) -> np.ndarray:
     return keep
 
 
-def _listwise(arrays: dict[str, np.ndarray], plan_messages: list, rule: str, part: int | None = None
-              ) -> tuple[dict[str, np.ndarray], int]:
+def _listwise(arrays: dict[str, np.ndarray], plan: Plan, rule: str, part: int | None = None,
+              mark: int | None = None) -> tuple[dict[str, np.ndarray], int]:
+    """결측(NaN) 사례를 뺀다. 뺀 사례가 있으면 경고 메시지와 미검증 표시 (부분 mark 또는 part; 없으면 전체)."""
     keep = _complete(arrays)
     excluded = int((~keep).sum())
     if excluded:
         detail = {"rule": rule, "variables": list(arrays), "excluded": excluded}
         if part is not None:
             detail["part"] = part
-        plan_messages.append({"level": "warning", "code": "missing_cases_excluded", "detail": detail})
+        plan.messages.append({"level": "warning", "code": "missing_cases_excluded", "detail": detail})
+        plan.unverified.append((mark if mark is not None else part,
+                                R_MISSING.format(rule=rule, excluded=excluded, variables=", ".join(arrays))))
         arrays = {k: v[keep] for k, v in arrays.items()}
     return arrays, int(keep.sum())
 
@@ -151,15 +200,15 @@ Ctx = Callable[..., dict]
 def _frequencies(r, data: Data, ctx: Ctx, opts) -> Plan:
     plan = Plan("parts", [])
     for i, name in enumerate(r["variables"], start=1):
-        arrays, n = _listwise({name: data.var(name)}, plan.messages, "variable", i)
+        arrays, n = _listwise({name: data.var(name)}, plan, "variable", i)
         plan.parts.append(Part(frequencies(ctx(n), name, arrays[name]), {"variable": name}))
     return plan
 
 
 def _descriptives(r, data: Data, ctx: Ctx, opts) -> Plan:
     plan = Plan("merge", [])
-    for name in r["variables"]:
-        arrays, n = _listwise({name: data.var(name)}, plan.messages, "variable")
+    for i, name in enumerate(r["variables"], start=1):
+        arrays, n = _listwise({name: data.var(name)}, plan, "variable", mark=i)
         plan.parts.append(Part(descriptives(ctx(n), arrays), {"variable": name}))
     return plan
 
@@ -174,7 +223,7 @@ def _correlations(r, data: Data, ctx: Ctx, opts) -> Plan:
     pair_results = {}
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            sub, n = _listwise({a: arrays[a], b: arrays[b]}, plan.messages, "pairwise")
+            sub, n = _listwise({a: arrays[a], b: arrays[b]}, plan, "pairwise")
             res = correlations(ctx(n), sub)
             if res["status"] == "error":
                 plan.parts.append(Part(res, {"pair": [a, b]}))
@@ -195,6 +244,7 @@ def _correlations(r, data: Data, ctx: Ctx, opts) -> Plan:
         builder.add_cell(table["id"], [a, a], "r", 1.0, "statistic", p_ref="p")
         builder.add_cell(table["id"], [a, a], "p", None, "p", reason=diag["reason"])
         builder.add_cell(table["id"], [a, a], "n", int((~np.isnan(arrays[a])).sum()), "n")
+    builder.set_verification("unverified", [], reason=R_PAIRWISE)
     plan.parts.append(Part(builder.build()))
     return plan
 
@@ -218,7 +268,7 @@ def _items(r, data: Data, plan: Plan) -> tuple[dict[str, np.ndarray], int, tuple
     """문항 분석의 문항 (원값; 뒤집기는 statcore 의 reverse 로) — 목록별 결측."""
     arrays = {name: data.item(name, ()) for name in r["items"]}
     lo, hi = _item_scale(r, data)
-    arrays, n = _listwise(arrays, plan.messages, "listwise")
+    arrays, n = _listwise(arrays, plan, "listwise")
     return arrays, n, (lo, hi)
 
 
@@ -252,7 +302,7 @@ def _harman(r, data: Data, ctx: Ctx, opts) -> Plan:
 def _examine(r, data: Data, ctx: Ctx, opts) -> Plan:
     plan = Plan("parts", [])
     names = list(r["variables"]) + ([r["by"]] if r["by"] is not None else [])
-    arrays, _n = _listwise({name: data.var(name) for name in names}, plan.messages, "listwise")
+    arrays, _n = _listwise({name: data.var(name) for name in names}, plan, "listwise")
     for var in r["variables"]:
         x = arrays[var]
         if r["by"] is None:
@@ -274,13 +324,14 @@ def _ttest_independent(r, data: Data, ctx: Ctx, opts) -> Plan:
     a, b = r["values"]
     g_all = data.var(r["group"])
     for i, var in enumerate(r["variables"], start=1):
-        arrays, _n = _listwise({var: data.var(var), r["group"]: g_all}, plan.messages, "analysis", i)
+        arrays, _n = _listwise({var: data.var(var), r["group"]: g_all}, plan, "analysis", i)
         y, g = arrays[var], arrays[r["group"]]
         inside = (g == a) | (g == b)
         outside = int((~inside).sum())
         if outside:
             plan.messages.append({"level": "warning", "code": "cases_outside_groups",
                                   "detail": {"part": i, "group": r["group"], "values": [a, b], "excluded": outside}})
+            plan.unverified.append((i, R_OUTSIDE.format(excluded=outside, group=r["group"], a=_code(a), b=_code(b))))
             y, g = y[inside], g[inside]
         plan.parts.append(Part(independent_t(ctx(len(y)), y, g, _code(a), _code(b)), {"variable": var}))
     return plan
@@ -291,7 +342,7 @@ def _ttest_paired(r, data: Data, ctx: Ctx, opts) -> Plan:
         raise _unsupported("ci", r["ci"], [FIXED_CI])
     plan = Plan("parts", [])
     for i, (a, b) in enumerate(r["pairs"], start=1):
-        arrays, n = _listwise({"a": data.var(a), "b": data.var(b)}, plan.messages, "analysis", i)
+        arrays, n = _listwise({"a": data.var(a), "b": data.var(b)}, plan, "analysis", i)
         plan.parts.append(Part(paired_t(ctx(n), arrays["a"], arrays["b"]), {"pair": [a, b]}))
     return plan
 
@@ -302,7 +353,7 @@ def _oneway(r, data: Data, ctx: Ctx, opts) -> Plan:
     plan = Plan("parts", [])
     g_all = data.var(r["factor"])
     for i, var in enumerate(r["variables"], start=1):
-        arrays, n = _listwise({var: data.var(var), r["factor"]: g_all}, plan.messages, "analysis", i)
+        arrays, n = _listwise({var: data.var(var), r["factor"]: g_all}, plan, "analysis", i)
         plan.parts.append(Part(oneway_anova(ctx(n), arrays[var], arrays[r["factor"]]),
                                {"variable": var, "factor": r["factor"]}))
     return plan
@@ -317,7 +368,7 @@ def _crosstabs(r, data: Data, ctx: Ctx, opts) -> Plan:
             if row == col:
                 raise RunnerError("invalid_request", {"field": "columns", "problem": "행 변수와 열 변수가 같음",
                                                       "name": row})
-            arrays, n = _listwise({row: data.var(row), col: data.var(col)}, plan.messages, "table", i)
+            arrays, n = _listwise({row: data.var(row), col: data.var(col)}, plan, "table", i)
             plan.parts.append(Part(crosstab(ctx(n), arrays[row], arrays[col], row, col), {"row": row, "column": col}))
     return plan
 
@@ -338,19 +389,40 @@ def _omitted_message(collin: bool, durbin: bool) -> list[dict]:
                         "reason": "신택스가 요청하지 않는 SPSS 출력 (COLLIN TOL / DURBIN) 의 셀을 뺌"}}]
 
 
+def _display_plan(r) -> Plan:
+    """회귀 Plan: 신택스가 요청하지 않는 셀 빼기와 그 검증 표시."""
+    collin, durbin = r["collin"], r["durbin"]
+    plan = Plan("single", [], drop=_display_drop(collin, durbin), messages=_omitted_message(collin, durbin))
+    if not (collin and durbin):
+        if (collin, durbin) in OMITTED_VERIFIED:
+            plan.basis.append(OMITTED_VERIFIED[(collin, durbin)])
+        else:
+            plan.unverified.append((None, R_OMITTED.format(collin=collin, durbin=durbin)))
+    return plan
+
+
 def _regression(r, data: Data, ctx: Ctx, opts) -> Plan:
-    plan = Plan("single", [], drop=_display_drop(r["collin"], r["durbin"]),
-                messages=_omitted_message(r["collin"], r["durbin"]))
+    plan = _display_plan(r)
     names = [r["dv"], *(v for blk in r["blocks"] for v in blk)]
-    arrays, n = _listwise({name: data.var(name) for name in names}, plan.messages, "listwise")
+    arrays, n = _listwise({name: data.var(name) for name in names}, plan, "listwise")
     blocks = [{name: arrays[name] for name in blk} for blk in r["blocks"]]
     plan.parts.append(Part(hierarchical_regression(ctx(n), arrays[r["dv"]], r["dv"], blocks)))
     return plan
 
 
+def _transform_kind(tr) -> str:
+    return tr if isinstance(tr, str) else "subtract"
+
+
 def _moderated(r, data: Data, ctx: Ctx, opts) -> Plan:
-    plan = Plan("single", [], drop=_display_drop(r["collin"], r["durbin"]),
-                messages=_omitted_message(r["collin"], r["durbin"]))
+    plan = _display_plan(r)
+    path = (_transform_kind(r["x_transform"]), _transform_kind(r["w_transform"]))
+    if path in MODERATION_VERIFIED:
+        plan.basis.append(MODERATION_VERIFIED[path])
+    else:
+        plan.unverified.append((None, R_MODERATION.format(x=path[0], w=path[1])))
+    if "center" in path and ctx(data.n)["inputs"]["group"] is not None:
+        plan.unverified.append((None, R_MODERATION_GROUP))
     terms: dict[str, tuple[str, np.ndarray]] = {}
     info: dict[str, dict] = {}
     for role in ("x", "w"):
@@ -375,7 +447,7 @@ def _moderated(r, data: Data, ctx: Ctx, opts) -> Plan:
     pn = f"{xn}×{wn}"
     info["product"] = {"term": pn, "factors": [xn, wn]}
     plan.messages.append({"level": "info", "code": "moderation_terms", "detail": info})
-    arrays, n = _listwise({r["dv"]: data.var(r["dv"]), xn: xv, wn: wv, pn: xv * wv}, plan.messages, "listwise")
+    arrays, n = _listwise({r["dv"]: data.var(r["dv"]), xn: xv, wn: wv, pn: xv * wv}, plan, "listwise")
     blocks = [{xn: arrays[xn]}, {wn: arrays[wn]}, {pn: arrays[pn]}]
     plan.parts.append(Part(hierarchical_regression(ctx(n), arrays[r["dv"]], r["dv"], blocks)))
     return plan
@@ -383,7 +455,7 @@ def _moderated(r, data: Data, ctx: Ctx, opts) -> Plan:
 
 def _process(r, data: Data, ctx: Ctx, opts) -> Plan:
     plan = Plan("single", [])
-    arrays, n = _listwise({name: data.var(name) for name in referenced_variables(r)}, plan.messages, "listwise")
+    arrays, n = _listwise({name: data.var(name) for name in referenced_variables(r)}, plan, "listwise")
     res = process_model(
         ctx(n), arrays, model=r["model"], y=r["y"], x=r["x"], m=list(r["m"]), w=r["w"], z=r["z"],
         cov=list(r["cov"]), center=r["center"], mcw=r["mcw"], moments=int(r["moments"]), conf=r["conf"],
@@ -404,7 +476,7 @@ def _baron_kenny(r, data: Data, ctx: Ctx, opts) -> Plan:
         raise RunnerError("unsupported_missing", {
             "problem": "세 회귀(M~X, Y~X, Y~X+M)의 목록별 사례가 결측 때문에 서로 다름",
             "n_by_regression": [int(s.sum()) for s in sets]})
-    arrays, n = _listwise(full, plan.messages, "listwise")
+    arrays, n = _listwise(full, plan, "listwise")
     covs = {c: arrays[c] for c in cov}
     bk = baron_kenny(ctx(n), arrays[x], arrays[m], arrays[y], (x, m, y), covariates=covs,
                      compare=r["compare"], alpha=r["alpha"])
@@ -524,6 +596,10 @@ def execute(sample, scores, analysis: Mapping, *, engine_options: Mapping | None
                                 model_hash=rh, group=group or inputs["group"], seed=seed)
 
         plan = HANDLERS[kind](r, data, ctx, opts)
+        for name in names:
+            rows = data.partial_missing(name) if data.is_score(name) else 0
+            if rows:
+                plan.unverified.append((None, R_SCORE_MISSING.format(name=name, rows=rows)))
     except RunnerError as exc:
         return error_result(analysis_name, engine, inputs, message, exc.code, exc.detail)
 

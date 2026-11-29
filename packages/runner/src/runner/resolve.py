@@ -153,7 +153,22 @@ class Data:
             return self._score_full(name)
         return self._column_full(name)
 
+    def _partial_full(self, name: str) -> np.ndarray:
+        """점수의 행마다: 결측 문항이 있지만 모두 결측은 아닌가 (SPSS MEAN 이 일부 문항으로 평균한 행)."""
+        key = ("partial", name)
+        if key not in self._cache:
+            s = self._scores[name]
+            rev = set(s["reverse"])
+            cols = [self._reversed_full(i) if i in rev else self._column_full(i) for i in s["items"]]
+            missing = np.column_stack([np.isnan(c) for c in cols]).sum(axis=1)
+            self._cache[key] = (missing > 0) & (missing < len(cols))
+        return self._cache[key]
+
     # ---- 공개: 선택된 행의 복사본 ----
+    def partial_missing(self, name: str) -> int:
+        """점수 name 을 일부 문항만으로 평균한 행 수 (선택된 행). 검증 표시용 (runner.execute)."""
+        return int(self._partial_full(name)[self.mask].sum())
+
     def is_score(self, name: str) -> bool:
         return name in self._scores
 

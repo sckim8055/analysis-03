@@ -16,13 +16,15 @@
 
 from __future__ import annotations
 
+import importlib
+
 import numpy as np
 import pytest
 
 from golden_data_explore import category_label, variables
 from golden_data_factor import FACTOR_RUNS
 from golden_data_group import INDEPENDENT, ONEWAY, PAIRED, group_data
-from golden_data_process import BOOT_COLS, compare_run, runs
+from golden_data_process import BOOT_COLS, block_targets, compare_run, runs
 from golden_runner import assert_golden, assert_valid_result, load_expected, uncovered_expected
 from repro.syntax import analysis_commands
 from repro_fixtures import normalize
@@ -77,6 +79,8 @@ from test_reliability import REL_COMPARED
 from test_reliability import RUNS as REL_RUNS
 from test_reliability import _mapping as rel_mapping
 
+# runner 패키지의 execute 는 함수 이름과 모듈 이름이 같아 모듈은 importlib 로 가져온다
+runner_execute = importlib.import_module("runner.execute")
 SEED = 20261129
 REV = {"xa3": "xa3r", "m4": "m4r"}  # 우리 결과의 문항 이름(원래 이름) → 골든 이름 (뒤집은 경우만)
 
@@ -84,6 +88,13 @@ REV = {"xa3": "xa3r", "m4": "m4r"}  # 우리 결과의 문항 이름(원래 이�
 # ---------------------------------------------------------------------------
 # 숫자 대조 (기존 엔진 테스트의 mapping·제외 목록·비교 수)
 # ---------------------------------------------------------------------------
+def _ours(mapping, index: int | None = None, rename: dict | None = None) -> set:
+    """mapping 의 우리 쪽 주소를 runner 결과의 주소로 (접두어 ``p<i>_`` 붙이고 행 이름 바꾸기를 되돌림)."""
+    inverse = {v: k for k, v in (rename or {}).items()}
+    prefix = "" if index is None else f"p{index}_"
+    return {(prefix + o[0], tuple(inverse.get(x, x) for x in o[1]), o[2]) for o, _t in mapping}
+
+
 def _coverage(expected, tables, mapping, excluded=()) -> None:
     uncovered = uncovered_expected(expected, tables, mapping)
     assert [c for c in uncovered if c not in excluded] == []
@@ -92,7 +103,7 @@ def _coverage(expected, tables, mapping, excluded=()) -> None:
 
 def check_frequencies(result, expected, set_name):
     titles = {t["id"]: t["title"] for t in expected["tables"]}
-    all_mapping, tables = [], [FREQ_STATS_TABLE]
+    all_mapping, tables, compared = [], [FREQ_STATS_TABLE], set()
     for i, name in enumerate(FREQ_VARS[set_name], start=1):
         table_id = f"frequencies#1/frequencies#{i}"
         assert titles[table_id] == name
@@ -100,10 +111,11 @@ def check_frequencies(result, expected, set_name):
         mapping = _freq_mapping(view, i, name)
         assert_golden(view, mapping, expected)
         all_mapping += mapping
+        compared |= _ours(mapping, i)
         tables.append(table_id)
     _coverage(expected, tables, all_mapping, FREQ_EXCLUDED[set_name])
     assert len(all_mapping) == FREQ_COMPARED[set_name]
-    return len(all_mapping)
+    return compared
 
 
 def check_descriptives(result, expected, set_name):
@@ -112,7 +124,7 @@ def check_descriptives(result, expected, set_name):
     assert_golden(part_view(result), mapping, expected)
     _coverage(expected, [DESC_TABLE], mapping, DESC_EXCLUDED)
     assert len(mapping) == DESC_COMPARED[set_name]
-    return len(mapping)
+    return _ours(mapping)
 
 
 def check_correlations(result, expected, set_name):
@@ -121,26 +133,28 @@ def check_correlations(result, expected, set_name):
     assert_golden(result, mapping, expected)
     _coverage(expected, [CORR_TABLE], mapping)
     assert len(mapping) == CORR_COMPARED[set_name]
-    return len(mapping)
+    return _ours(mapping)
 
 
 def check_reliability(index):
     def check(result, expected, set_name):
         spec = REL_RUNS[set_name][index - 1][0]
-        view = part_view(result, rename=REV if result["options"]["reverse"] else {})
+        rename = REV if result["options"]["reverse"] else {}
+        view = part_view(result, rename=rename)
         mapping = rel_mapping(index, spec)
         assert_golden(view, mapping, expected)
         _coverage(expected, [f"reliability#{index}/reliability_statistics#1",
                              f"reliability#{index}/item_total_statistics#1"], mapping)
         assert len(mapping) == REL_COMPARED[set_name][index - 1]
-        return len(mapping)
+        return _ours(mapping, rename=rename)
     return check
 
 
 def check_factor(index):
     def check(result, expected, set_name):
         names, _kwargs, k = FACTOR_RUNS[set_name][index - 1]
-        view = part_view(result, rename=REV if result["options"].get("reverse") else {})
+        rename = REV if result["options"].get("reverse") else {}
+        view = part_view(result, rename=rename)
         mapping = _factor_mapping(index, list(names), len(names), k)
         assert_golden(view, mapping, expected)
         pre = f"factor_analysis#{index}"
@@ -150,7 +164,9 @@ def check_factor(index):
         assert len(mapping) == FACTOR_COMPARED[set_name][index - 1]
         order_table = f"{pre}/rotated_factor_matrix#1" if k > 1 else f"{pre}/factor_matrix#1"
         assert _sort_order(view, names) == _row_order(expected, order_table)  # /FORMAT SORT
-        return len(mapping)
+        # 행 순서(sort_order)는 기대 표의 행 순서와 대조했으므로 대조 셀로 센다 (tests/golden_cases.py 와 같음)
+        sort_cells = [(("sort_order", [name], "position"), None) for name in names]
+        return _ours(mapping, rename=rename) | _ours(sort_cells, rename=rename)
     return check
 
 
@@ -160,17 +176,18 @@ def check_examine(run):
         data = variables(set_name)
         exp_rows = [[v] for v in vars_] if by is None else [
             [v, category_label(float(g))] for v in vars_ for g in np.unique(data[by])]
-        all_mapping = []
+        all_mapping, compared = [], set()
         for i, exp_row in enumerate(exp_rows, start=1):
             view = part_view(result, i)
             mapping = explore_mapping(prefix, exp_row[0], exp_row)
             assert_golden(view, mapping, expected)
             all_mapping += mapping
+            compared |= _ours(mapping, i)
         assert len(result["options"]["parts"]) == len(exp_rows)
         tables = [f"{prefix}/descriptives#1", f"{prefix}/tests_of_normality#1", f"{prefix}/case_processing_summary#1"]
         _coverage(expected, tables, all_mapping, explore_cps_excluded(prefix, exp_rows))
         assert len(all_mapping) == EXAMINE_COMPARED[(set_name, prefix)]
-        return len(all_mapping)
+        return compared
     return check
 
 
@@ -179,15 +196,16 @@ def check_ttest_independent(result, expected, set_name):
     prefix = spec["table"]
     targeted = [f"{prefix}/group_statistics#1", f"{prefix}/independent_samples_test#1"]
     assert _table_ids(expected, prefix) == set(targeted)
-    all_mapping = []
+    all_mapping, compared = [], set()
     for i, var in enumerate(spec["vars"], start=1):
         view = part_view(result, i)
         mapping = _independent_mapping(prefix, var, spec["codes"])
         assert_golden(view, mapping, expected)
         all_mapping += mapping
+        compared |= _ours(mapping, i)
     _coverage(expected, targeted, all_mapping)
     assert len(all_mapping) == IND_COMPARED[set_name]
-    return len(all_mapping)
+    return compared
 
 
 def check_ttest_paired(result, expected, set_name):
@@ -211,7 +229,7 @@ def check_ttest_paired(result, expected, set_name):
     assert_golden(part_view(result, 1), mapping, expected)
     _coverage(expected, [ps, pc, pt], mapping)
     assert len(mapping) == PAIRED_COMPARED
-    return len(mapping)
+    return _ours(mapping, 1)
 
 
 def check_oneway(index):
@@ -224,7 +242,7 @@ def check_oneway(index):
                         for i in range(1, len(spec["vars"]) + 1)}
         assert _table_ids(expected, prefix) == set(targeted) | set(not_targeted)
         labels = [str(int(c)) for c in np.unique(group_data(set_name)[spec["group"]])]
-        strict_all, loose_all = [], []
+        strict_all, loose_all, compared = [], [], set()
         for i, var in enumerate(spec["vars"], start=1):
             view = part_view(result, i)
             strict, loose = _oneway_mapping(prefix, var, labels)
@@ -232,25 +250,27 @@ def check_oneway(index):
             assert_golden(view, loose, expected, rel_tol=GH_REL_TOL)  # 승인된 예외 (test_group_tests 와 같음)
             strict_all += strict
             loose_all += loose
+            compared |= _ours(strict + loose, i)
         _coverage(expected, targeted, strict_all + loose_all)
         assert (len(strict_all), len(loose_all)) == ONEWAY_COMPARED[(set_name, prefix)]
-        return len(strict_all) + len(loose_all)
+        return compared
     return check
 
 
 def check_crosstabs(result, expected, set_name):
     row_var, col_vars = CT_RUNS[set_name]
     data = variables(set_name)
-    all_mapping, tables = [], [CT_CPS_TABLE]
+    all_mapping, tables, compared = [], [CT_CPS_TABLE], set()
     for index, col_var in enumerate(col_vars, start=1):
         view = part_view(result, index)
         mapping = ct_mapping(view, index, row_var, col_var, data)
         assert_golden(view, mapping, expected)
         all_mapping += mapping
+        compared |= _ours(mapping, index)
         tables += [f"crosstabs#1/{t}#{index}" for t in ("crosstabulation", "chi_square_tests", "symmetric_measures")]
     _coverage(expected, tables, all_mapping, ct_cps_excluded(row_var, col_vars))
     assert len(all_mapping) == CT_COMPARED[set_name]
-    return len(all_mapping)
+    return compared
 
 
 MOD_RENAME = {
@@ -262,7 +282,8 @@ MOD_RENAME = {
 def check_regression(key):
     def check(result, expected, set_name):
         _set, prefix, _dep, _blocks, tol, collin, durbin = REG_RUNS[key]
-        view = part_view(result, rename=MOD_RENAME.get(key, {}))
+        rename = MOD_RENAME.get(key, {})
+        view = part_view(result, rename=rename)
         mapping = _reg_mapping(view, prefix, tol=tol, collin=collin, durbin=durbin)
         mapping = _without_excluded(mapping, REG_EXCLUDED[key])
         assert_golden(view, mapping, expected)
@@ -271,7 +292,7 @@ def check_regression(key):
         all_reg = {t["id"] for t in expected["tables"] if t["id"].startswith(prefix + "/")}
         assert all_reg == set(table_ids) | {f"{prefix}/{t}" for t in REG_NOT_TARGETED[key]}
         assert len(mapping) == REG_COMPARED[key]
-        return len(mapping)
+        return _ours(mapping, rename=rename)
     return check
 
 
@@ -291,7 +312,12 @@ def check_process(index):
         total = sum(len(r["text"]) for b in run["blocks"] for r in b["rows"])
         boot = sum(1 for b in run["blocks"] for r in b["rows"] for c in b["header"] if c in BOOT_COLS)
         assert stats.boot_skipped == boot and stats.compared + boot == total
-        return stats.compared
+        # 대조한 주소: 부트스트랩 열을 뺀 모든 출력 토큰 (tests/golden_cases.py 의 PROCESS 와 같은 규칙)
+        compared = set()
+        for block in run["blocks"]:
+            for _i, table, row, colmap in block_targets(result, block):
+                compared |= {(table, tuple(row), colmap[c]) for c in block["header"] if c not in BOOT_COLS}
+        return compared
     return check
 
 
@@ -476,9 +502,75 @@ def check_syntax(case) -> None:
 # ---------------------------------------------------------------------------
 # 테스트
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# 검증 표시 (T-39): runner 를 지나도 statcore 의 표시가 남고, 표시 없는 수치 셀은 모두 골든 대조 셀
+# ---------------------------------------------------------------------------
+def marked_cells(result: dict) -> set:
+    """표·셀 단위 미검증 표시가 붙은 셀 주소 (tests/test_verified.py 와 같은 규칙)."""
+    return {(t["id"], tuple(c["row"]), c["col"]) for t in result["tables"] for c in t["cells"]
+            if "verification" in t or "verification" in c}
+
+
+def _dedup(items) -> list:
+    out = []
+    for item in items:
+        if item not in out:
+            out.append(item)
+    return out
+
+
+def check_verification(result: dict, plan, compared: set) -> None:
+    v = result["verification"]
+    assert v["level"] == v["status"] == "verified", v
+    cells = {(t["id"], tuple(c["row"]), c["col"]): c for t in result["tables"] for c in t["cells"]}
+    # 대조한 셀은 모두 결과에 있는 수치 셀이고, 표시 없는 수치 셀은 모두 이 케이스에서 대조한 셀
+    assert compared <= set(cells), sorted(compared - set(cells))[:5]
+    marked = marked_cells(result)
+    unmarked = {a for a, c in cells.items() if c["value"] is not None and a not in marked}
+    assert unmarked <= compared, sorted(unmarked - compared)[:10]
+    assert not (marked & compared), sorted(marked & compared)[:5]
+    # verification dict: 부분이 하나이면 그대로 (runner 근거만 basis 에 덧붙음), 여럿이면 합친 것
+    pv = [p.result["verification"] for p in plan.parts]
+    assert all(x["status"] == "verified" for x in pv)
+    assert v["golden"] == _dedup(g for x in pv for g in x["golden"])
+    for x in pv:
+        assert x["basis"] in v["basis"]
+    if len(pv) == 1:
+        assert v["basis"].startswith(pv[0]["basis"])
+        assert v["basis"] == "; ".join([pv[0]["basis"], *plan.basis])
+    # statcore 의 표·셀 단위 표시가 모두 남음 (parts 는 표 id 앞에 p<i>_; 뺀 셀 제외)
+    tables = {t["id"]: t for t in result["tables"]}
+    n_marks = 0
+    for i, p in enumerate(plan.parts, start=1):
+        prefix = f"p{i}_" if plan.mode == "parts" else ""
+        for t in p.result["tables"]:
+            for c in t["cells"]:
+                mark = c.get("verification", t.get("verification"))
+                if mark is None:
+                    continue
+                if plan.drop is not None and plan.drop(t["id"], c["row"], c["col"]):
+                    continue
+                out_t = tables[prefix + t["id"]]
+                out_c = cells[(prefix + t["id"], tuple(c["row"]), c["col"])]
+                assert out_c.get("verification", out_t.get("verification")) == mark, (t["id"], c)
+                n_marks += 1
+            if "verification" in t and prefix + t["id"] in tables and plan.mode != "merge":
+                assert tables[prefix + t["id"]]["verification"] == t["verification"]
+    assert n_marks == len(marked)  # runner 가 새로 붙인 표시는 없음 (골든 케이스에서)
+
+
 @pytest.mark.parametrize("case", CASES)
-def test_full_chain_numbers_and_syntax(case):
-    """같은 요청 dict 하나로 (1) 엔진 결과 ↔ SPSS/PROCESS 기대값, (2) 재현 신택스 ↔ 골든 .sps."""
+def test_full_chain_numbers_and_syntax(case, monkeypatch):
+    """같은 요청 dict 하나로 (1) 엔진 결과 ↔ SPSS/PROCESS 기대값, (2) 재현 신택스 ↔ 골든 .sps,
+    (3) 검증 표시: statcore 의 표시가 runner 를 지나도 남고 표시 없는 수치 셀은 모두 대조한 셀 (T-39)."""
+    plans = []
+    original = runner_execute.build
+
+    def capture(plan, *args):
+        plans.append(plan)
+        return original(plan, *args)
+
+    monkeypatch.setattr(runner_execute, "build", capture)
     set_name = case["set"]
     analysis = {"id": "golden", "request": case["request"]}
     if case["group"] is not None:
@@ -488,7 +580,9 @@ def test_full_chain_numbers_and_syntax(case):
     assert result["status"] == "ok", result["messages"]
     assert result["inputs"]["sample_hash"] == golden_sample(set_name).sample_hash
     compared = case["check"](result, load_expected(set_name), set_name)
-    assert compared > 0
+    assert compared
+    (plan,) = plans
+    check_verification(result, plan, compared)
     check_syntax(case)
 
 
