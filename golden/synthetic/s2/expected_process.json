@@ -1,0 +1,1384 @@
+{
+ "schema": "golden-process/1",
+ "source": "golden_s2_result.spv",
+ "skipped_runs": [
+  {
+   "reason": "process.sps 불러오기 (PROCESS is now ready for use.)"
+  },
+  {
+   "reason": "모형 없이 끝난 실행 (오류만 출력)",
+   "errors": [
+    "ERROR: You must specify a model number or a custom BMATRIX specification.",
+    "ERROR: You must specify a Y and an X variable.",
+    "ERROR: You must specify an M variable for this model."
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "index": 1,
+   "command": "process y=ybv /x=pv /m=qv /model=4 /total=1 /normal=1 /boot=5000 /seed=20261129.",
+   "model": 4,
+   "n": 60,
+   "info": {
+    "Model": "4",
+    "Y": "ybv",
+    "X": "pv",
+    "M": "qv",
+    "Sample Size": "60",
+    "Custom Seed": "20261129"
+   },
+   "blocks": [
+    {
+     "section": "OUTCOME VARIABLE: qv",
+     "heading": "Model Summary",
+     "occurrence": 1,
+     "header": [
+      "R",
+      "R-sq",
+      "MSE",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.7953,
+        0.6325,
+        0.2742,
+        99.8131,
+        1.0,
+        58.0,
+        0.0
+       ],
+       "text": [
+        ".7953",
+        ".6325",
+        ".2742",
+        "99.8131",
+        "1.0000",
+        "58.0000",
+        ".0000"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: qv",
+     "heading": "Model",
+     "occurrence": 1,
+     "header": [
+      "coeff",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": "constant",
+       "values": [
+        0.5056,
+        0.249,
+        2.0304,
+        0.0469,
+        0.0071,
+        1.0041
+       ],
+       "text": [
+        ".5056",
+        ".2490",
+        "2.0304",
+        ".0469",
+        ".0071",
+        "1.0041"
+       ]
+      },
+      {
+       "label": "pv",
+       "values": [
+        0.8257,
+        0.0826,
+        9.9906,
+        0.0,
+        0.6602,
+        0.9911
+       ],
+       "text": [
+        ".8257",
+        ".0826",
+        "9.9906",
+        ".0000",
+        ".6602",
+        ".9911"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Model Summary",
+     "occurrence": 1,
+     "header": [
+      "R",
+      "R-sq",
+      "MSE",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.6052,
+        0.3662,
+        0.4447,
+        16.4691,
+        2.0,
+        57.0,
+        0.0
+       ],
+       "text": [
+        ".6052",
+        ".3662",
+        ".4447",
+        "16.4691",
+        "2.0000",
+        "57.0000",
+        ".0000"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Model",
+     "occurrence": 1,
+     "header": [
+      "coeff",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": "constant",
+       "values": [
+        1.3138,
+        0.3282,
+        4.0034,
+        0.0002,
+        0.6566,
+        1.971
+       ],
+       "text": [
+        "1.3138",
+        ".3282",
+        "4.0034",
+        ".0002",
+        ".6566",
+        "1.9710"
+       ]
+      },
+      {
+       "label": "pv",
+       "values": [
+        0.4611,
+        0.1736,
+        2.6565,
+        0.0102,
+        0.1135,
+        0.8088
+       ],
+       "text": [
+        ".4611",
+        ".1736",
+        "2.6565",
+        ".0102",
+        ".1135",
+        ".8088"
+       ]
+      },
+      {
+       "label": "qv",
+       "values": [
+        0.1624,
+        0.1672,
+        0.9715,
+        0.3354,
+        -0.1724,
+        0.4973
+       ],
+       "text": [
+        ".1624",
+        ".1672",
+        ".9715",
+        ".3354",
+        "-.1724",
+        ".4973"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "TOTAL EFFECT MODEL",
+     "heading": "Model Summary",
+     "occurrence": 1,
+     "header": [
+      "R",
+      "R-sq",
+      "MSE",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.5964,
+        0.3557,
+        0.4442,
+        32.0255,
+        1.0,
+        58.0,
+        0.0
+       ],
+       "text": [
+        ".5964",
+        ".3557",
+        ".4442",
+        "32.0255",
+        "1.0000",
+        "58.0000",
+        ".0000"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "TOTAL EFFECT MODEL",
+     "heading": "Model",
+     "occurrence": 1,
+     "header": [
+      "coeff",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": "constant",
+       "values": [
+        1.3959,
+        0.3169,
+        4.4043,
+        0.0,
+        0.7615,
+        2.0304
+       ],
+       "text": [
+        "1.3959",
+        ".3169",
+        "4.4043",
+        ".0000",
+        ".7615",
+        "2.0304"
+       ]
+      },
+      {
+       "label": "pv",
+       "values": [
+        0.5953,
+        0.1052,
+        5.6591,
+        0.0,
+        0.3847,
+        0.8058
+       ],
+       "text": [
+        ".5953",
+        ".1052",
+        "5.6591",
+        ".0000",
+        ".3847",
+        ".8058"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "TOTAL, DIRECT, AND INDIRECT EFFECTS OF X ON Y",
+     "heading": "Total effect of X on Y",
+     "occurrence": 1,
+     "header": [
+      "Effect",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.5953,
+        0.1052,
+        5.6591,
+        0.0,
+        0.3847,
+        0.8058
+       ],
+       "text": [
+        ".5953",
+        ".1052",
+        "5.6591",
+        ".0000",
+        ".3847",
+        ".8058"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "TOTAL, DIRECT, AND INDIRECT EFFECTS OF X ON Y",
+     "heading": "Direct effect of X on Y",
+     "occurrence": 1,
+     "header": [
+      "Effect",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.4611,
+        0.1736,
+        2.6565,
+        0.0102,
+        0.1135,
+        0.8088
+       ],
+       "text": [
+        ".4611",
+        ".1736",
+        "2.6565",
+        ".0102",
+        ".1135",
+        ".8088"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "TOTAL, DIRECT, AND INDIRECT EFFECTS OF X ON Y",
+     "heading": "Indirect effect(s) of X on Y:",
+     "occurrence": 1,
+     "header": [
+      "Effect",
+      "BootSE",
+      "BootLLCI",
+      "BootULCI"
+     ],
+     "bootstrap": true,
+     "rows": [
+      {
+       "label": "qv",
+       "values": [
+        0.1341,
+        0.152,
+        -0.1354,
+        0.4531
+       ],
+       "text": [
+        ".1341",
+        ".1520",
+        "-.1354",
+        ".4531"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "TOTAL, DIRECT, AND INDIRECT EFFECTS OF X ON Y",
+     "heading": "Normal theory test for indirect effect(s):",
+     "occurrence": 1,
+     "header": [
+      "Effect",
+      "se",
+      "Z",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": "qv",
+       "values": [
+        0.1341,
+        0.1394,
+        0.9622,
+        0.336
+       ],
+       "text": [
+        ".1341",
+        ".1394",
+        ".9622",
+        ".3360"
+       ]
+      }
+     ]
+    }
+   ],
+   "product_terms": [],
+   "notes": [
+    "Level of confidence for all confidence intervals in output: 95.0000",
+    "Number of bootstrap samples for percentile bootstrap confidence intervals: 5000"
+   ]
+  },
+  {
+   "index": 2,
+   "command": "process y=ybv /x=pv /w=qv /model=1 /center=1 /moments=1 /jn=1.",
+   "model": 1,
+   "n": 60,
+   "info": {
+    "Model": "1",
+    "Y": "ybv",
+    "X": "pv",
+    "W": "qv",
+    "Sample Size": "60"
+   },
+   "blocks": [
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Model Summary",
+     "occurrence": 1,
+     "header": [
+      "R",
+      "R-sq",
+      "MSE",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.6052,
+        0.3663,
+        0.4526,
+        10.789,
+        3.0,
+        56.0,
+        0.0
+       ],
+       "text": [
+        ".6052",
+        ".3663",
+        ".4526",
+        "10.7890",
+        "3.0000",
+        "56.0000",
+        ".0000"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Model",
+     "occurrence": 1,
+     "header": [
+      "coeff",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": "constant",
+       "values": [
+        3.1184,
+        0.1055,
+        29.5586,
+        0.0,
+        2.9071,
+        3.3297
+       ],
+       "text": [
+        "3.1184",
+        ".1055",
+        "29.5586",
+        ".0000",
+        "2.9071",
+        "3.3297"
+       ]
+      },
+      {
+       "label": "pv",
+       "values": [
+        0.4631,
+        0.1778,
+        2.6046,
+        0.0118,
+        0.1069,
+        0.8193
+       ],
+       "text": [
+        ".4631",
+        ".1778",
+        "2.6046",
+        ".0118",
+        ".1069",
+        ".8193"
+       ]
+      },
+      {
+       "label": "qv",
+       "values": [
+        0.1601,
+        0.1725,
+        0.9285,
+        0.3571,
+        -0.1854,
+        0.5057
+       ],
+       "text": [
+        ".1601",
+        ".1725",
+        ".9285",
+        ".3571",
+        "-.1854",
+        ".5057"
+       ]
+      },
+      {
+       "label": "Int_1",
+       "values": [
+        0.0069,
+        0.1084,
+        0.0639,
+        0.9493,
+        -0.2102,
+        0.2241
+       ],
+       "text": [
+        ".0069",
+        ".1084",
+        ".0639",
+        ".9493",
+        "-.2102",
+        ".2241"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Test(s) of highest order unconditional interaction(s):",
+     "occurrence": 1,
+     "header": [
+      "R2-chng",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": "X*W",
+       "values": [
+        0.0,
+        0.0041,
+        1.0,
+        56.0,
+        0.9493
+       ],
+       "text": [
+        ".0000",
+        ".0041",
+        "1.0000",
+        "56.0000",
+        ".9493"
+       ]
+      }
+     ]
+    }
+   ],
+   "product_terms": [
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "term": "Int_1",
+     "definition": "pv x qv"
+    }
+   ],
+   "notes": [
+    "Level of confidence for all confidence intervals in output: 95.0000",
+    "NOTE: The following variables were mean centered prior to analysis: qv pv"
+   ]
+  },
+  {
+   "index": 3,
+   "command": "process y=ybv /x=pv /w=g3 /mcw=1 /model=1.",
+   "model": 1,
+   "n": 60,
+   "info": {
+    "Model": "1",
+    "Y": "ybv",
+    "X": "pv",
+    "W": "g3",
+    "Sample Size": "60"
+   },
+   "blocks": [
+    {
+     "section": "HEADER",
+     "heading": "Coding of categorical W variable for analysis:",
+     "occurrence": 1,
+     "header": [
+      "g3",
+      "W1",
+      "W2"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "text": [
+        "1.000",
+        ".000",
+        ".000"
+       ]
+      },
+      {
+       "label": null,
+       "values": [
+        2.0,
+        1.0,
+        0.0
+       ],
+       "text": [
+        "2.000",
+        "1.000",
+        ".000"
+       ]
+      },
+      {
+       "label": null,
+       "values": [
+        3.0,
+        0.0,
+        1.0
+       ],
+       "text": [
+        "3.000",
+        ".000",
+        "1.000"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Model Summary",
+     "occurrence": 1,
+     "header": [
+      "R",
+      "R-sq",
+      "MSE",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.663,
+        0.4396,
+        0.4151,
+        8.4707,
+        5.0,
+        54.0,
+        0.0
+       ],
+       "text": [
+        ".6630",
+        ".4396",
+        ".4151",
+        "8.4707",
+        "5.0000",
+        "54.0000",
+        ".0000"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Model",
+     "occurrence": 1,
+     "header": [
+      "coeff",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": "constant",
+       "values": [
+        2.0812,
+        0.5271,
+        3.9482,
+        0.0002,
+        1.0244,
+        3.138
+       ],
+       "text": [
+        "2.0812",
+        ".5271",
+        "3.9482",
+        ".0002",
+        "1.0244",
+        "3.1380"
+       ]
+      },
+      {
+       "label": "pv",
+       "values": [
+        0.3899,
+        0.1722,
+        2.2639,
+        0.0276,
+        0.0446,
+        0.7352
+       ],
+       "text": [
+        ".3899",
+        ".1722",
+        "2.2639",
+        ".0276",
+        ".0446",
+        ".7352"
+       ]
+      },
+      {
+       "label": "W1",
+       "values": [
+        -0.8611,
+        0.6958,
+        -1.2376,
+        0.2212,
+        -2.256,
+        0.5339
+       ],
+       "text": [
+        "-.8611",
+        ".6958",
+        "-1.2376",
+        ".2212",
+        "-2.2560",
+        ".5339"
+       ]
+      },
+      {
+       "label": "W2",
+       "values": [
+        -0.207,
+        1.0147,
+        -0.204,
+        0.8391,
+        -2.2414,
+        1.8274
+       ],
+       "text": [
+        "-.2070",
+        "1.0147",
+        "-.2040",
+        ".8391",
+        "-2.2414",
+        "1.8274"
+       ]
+      },
+      {
+       "label": "Int_1",
+       "values": [
+        0.167,
+        0.2418,
+        0.6907,
+        0.4927,
+        -0.3178,
+        0.6518
+       ],
+       "text": [
+        ".1670",
+        ".2418",
+        ".6907",
+        ".4927",
+        "-.3178",
+        ".6518"
+       ]
+      },
+      {
+       "label": "Int_2",
+       "values": [
+        0.1609,
+        0.3034,
+        0.5306,
+        0.5979,
+        -0.4472,
+        0.7691
+       ],
+       "text": [
+        ".1609",
+        ".3034",
+        ".5306",
+        ".5979",
+        "-.4472",
+        ".7691"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Test(s) of highest order unconditional interaction(s):",
+     "occurrence": 1,
+     "header": [
+      "R2-chng",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": "X*W",
+       "values": [
+        0.0057,
+        0.2763,
+        2.0,
+        54.0,
+        0.7597
+       ],
+       "text": [
+        ".0057",
+        ".2763",
+        "2.0000",
+        "54.0000",
+        ".7597"
+       ]
+      }
+     ]
+    }
+   ],
+   "product_terms": [
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "term": "Int_1",
+     "definition": "pv x W1"
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "term": "Int_2",
+     "definition": "pv x W2"
+    }
+   ],
+   "notes": [
+    "Level of confidence for all confidence intervals in output: 95.0000"
+   ]
+  },
+  {
+   "index": 4,
+   "command": "process y=ybv /x=pv /m=qv /w=grp /model=7 /boot=5000 /seed=20261129.",
+   "model": 7,
+   "n": 60,
+   "info": {
+    "Model": "7",
+    "Y": "ybv",
+    "X": "pv",
+    "M": "qv",
+    "W": "grp",
+    "Sample Size": "60",
+    "Custom Seed": "20261129"
+   },
+   "blocks": [
+    {
+     "section": "OUTCOME VARIABLE: qv",
+     "heading": "Model Summary",
+     "occurrence": 1,
+     "header": [
+      "R",
+      "R-sq",
+      "MSE",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.8068,
+        0.651,
+        0.2697,
+        34.8134,
+        3.0,
+        56.0,
+        0.0
+       ],
+       "text": [
+        ".8068",
+        ".6510",
+        ".2697",
+        "34.8134",
+        "3.0000",
+        "56.0000",
+        ".0000"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: qv",
+     "heading": "Model",
+     "occurrence": 1,
+     "header": [
+      "coeff",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": "constant",
+       "values": [
+        1.6863,
+        0.7451,
+        2.2632,
+        0.0275,
+        0.1937,
+        3.179
+       ],
+       "text": [
+        "1.6863",
+        ".7451",
+        "2.2632",
+        ".0275",
+        ".1937",
+        "3.1790"
+       ]
+      },
+      {
+       "label": "pv",
+       "values": [
+        0.4241,
+        0.2475,
+        1.7134,
+        0.0922,
+        -0.0717,
+        0.9199
+       ],
+       "text": [
+        ".4241",
+        ".2475",
+        "1.7134",
+        ".0922",
+        "-.0717",
+        ".9199"
+       ]
+      },
+      {
+       "label": "grp",
+       "values": [
+        -0.8521,
+        0.5075,
+        -1.6792,
+        0.0987,
+        -1.8687,
+        0.1645
+       ],
+       "text": [
+        "-.8521",
+        ".5075",
+        "-1.6792",
+        ".0987",
+        "-1.8687",
+        ".1645"
+       ]
+      },
+      {
+       "label": "Int_1",
+       "values": [
+        0.2893,
+        0.1682,
+        1.7201,
+        0.0909,
+        -0.0476,
+        0.6263
+       ],
+       "text": [
+        ".2893",
+        ".1682",
+        "1.7201",
+        ".0909",
+        "-.0476",
+        ".6263"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: qv",
+     "heading": "Test(s) of highest order unconditional interaction(s):",
+     "occurrence": 1,
+     "header": [
+      "R2-chng",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": "X*W",
+       "values": [
+        0.0184,
+        2.9588,
+        1.0,
+        56.0,
+        0.0909
+       ],
+       "text": [
+        ".0184",
+        "2.9588",
+        "1.0000",
+        "56.0000",
+        ".0909"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: qv",
+     "heading": "Conditional effects of the focal predictor at values of the moderator(s):",
+     "occurrence": 1,
+     "header": [
+      "grp",
+      "Effect",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        1.0,
+        0.7134,
+        0.1048,
+        6.8051,
+        0.0,
+        0.5034,
+        0.9234
+       ],
+       "text": [
+        "1.0000",
+        ".7134",
+        ".1048",
+        "6.8051",
+        ".0000",
+        ".5034",
+        ".9234"
+       ]
+      },
+      {
+       "label": null,
+       "values": [
+        2.0,
+        1.0027,
+        0.1315,
+        7.6233,
+        0.0,
+        0.7392,
+        1.2662
+       ],
+       "text": [
+        "2.0000",
+        "1.0027",
+        ".1315",
+        "7.6233",
+        ".0000",
+        ".7392",
+        "1.2662"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Model Summary",
+     "occurrence": 1,
+     "header": [
+      "R",
+      "R-sq",
+      "MSE",
+      "F",
+      "df1",
+      "df2",
+      "p"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.6052,
+        0.3662,
+        0.4447,
+        16.4691,
+        2.0,
+        57.0,
+        0.0
+       ],
+       "text": [
+        ".6052",
+        ".3662",
+        ".4447",
+        "16.4691",
+        "2.0000",
+        "57.0000",
+        ".0000"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "OUTCOME VARIABLE: ybv",
+     "heading": "Model",
+     "occurrence": 1,
+     "header": [
+      "coeff",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": "constant",
+       "values": [
+        1.3138,
+        0.3282,
+        4.0034,
+        0.0002,
+        0.6566,
+        1.971
+       ],
+       "text": [
+        "1.3138",
+        ".3282",
+        "4.0034",
+        ".0002",
+        ".6566",
+        "1.9710"
+       ]
+      },
+      {
+       "label": "pv",
+       "values": [
+        0.4611,
+        0.1736,
+        2.6565,
+        0.0102,
+        0.1135,
+        0.8088
+       ],
+       "text": [
+        ".4611",
+        ".1736",
+        "2.6565",
+        ".0102",
+        ".1135",
+        ".8088"
+       ]
+      },
+      {
+       "label": "qv",
+       "values": [
+        0.1624,
+        0.1672,
+        0.9715,
+        0.3354,
+        -0.1724,
+        0.4973
+       ],
+       "text": [
+        ".1624",
+        ".1672",
+        ".9715",
+        ".3354",
+        "-.1724",
+        ".4973"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "DIRECT AND INDIRECT EFFECTS OF X ON Y",
+     "heading": "Direct effect of X on Y",
+     "occurrence": 1,
+     "header": [
+      "Effect",
+      "se",
+      "t",
+      "p",
+      "LLCI",
+      "ULCI"
+     ],
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        0.4611,
+        0.1736,
+        2.6565,
+        0.0102,
+        0.1135,
+        0.8088
+       ],
+       "text": [
+        ".4611",
+        ".1736",
+        "2.6565",
+        ".0102",
+        ".1135",
+        ".8088"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "DIRECT AND INDIRECT EFFECTS OF X ON Y",
+     "heading": "INDIRECT EFFECT: pv -> qv -> ybv",
+     "occurrence": 1,
+     "header": [
+      "grp",
+      "Effect",
+      "BootSE",
+      "BootLLCI",
+      "BootULCI"
+     ],
+     "bootstrap": true,
+     "rows": [
+      {
+       "label": null,
+       "values": [
+        1.0,
+        0.1159,
+        0.1292,
+        -0.128,
+        0.3783
+       ],
+       "text": [
+        "1.0000",
+        ".1159",
+        ".1292",
+        "-.1280",
+        ".3783"
+       ]
+      },
+      {
+       "label": null,
+       "values": [
+        2.0,
+        0.1629,
+        0.1891,
+        -0.1528,
+        0.5836
+       ],
+       "text": [
+        "2.0000",
+        ".1629",
+        ".1891",
+        "-.1528",
+        ".5836"
+       ]
+      }
+     ]
+    },
+    {
+     "section": "DIRECT AND INDIRECT EFFECTS OF X ON Y",
+     "heading": "Index of moderated mediation (difference between conditional indirect effects):",
+     "occurrence": 1,
+     "context": "INDIRECT EFFECT: pv -> qv -> ybv",
+     "header": [
+      "Index",
+      "BootSE",
+      "BootLLCI",
+      "BootULCI"
+     ],
+     "bootstrap": true,
+     "rows": [
+      {
+       "label": "grp",
+       "values": [
+        0.047,
+        0.0703,
+        -0.0315,
+        0.2334
+       ],
+       "text": [
+        ".0470",
+        ".0703",
+        "-.0315",
+        ".2334"
+       ]
+      }
+     ]
+    }
+   ],
+   "product_terms": [
+    {
+     "section": "OUTCOME VARIABLE: qv",
+     "term": "Int_1",
+     "definition": "pv x grp"
+    }
+   ],
+   "notes": [
+    "Level of confidence for all confidence intervals in output: 95.0000",
+    "Number of bootstrap samples for percentile bootstrap confidence intervals: 5000"
+   ]
+  }
+ ]
+}
