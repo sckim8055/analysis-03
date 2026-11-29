@@ -37,6 +37,7 @@ from interpret.sentences import (
     process_paragraph,
     regression_paragraph,
     reliability_paragraph,
+    separate_estimation_note,
 )
 from interpret.verdict import (
     ADOPTED,
@@ -481,36 +482,165 @@ def test_process_sobel_method(set_name, index):
 
 
 def test_process_no_bootstrap_is_undetermined():
-    res = F.process_result("s1", 24)  # boot=0
+    """T-37 #3: 부트스트랩 기준인데 boot = 0 → criterion_unavailable (다른 기준으로 대신하지 않음)."""
+    res = F.process_result("s1", 24)  # boot=0, normal=1 (Sobel p 는 있음)
     par = process_paragraph(res, L, hypotheses=[Hypothesis("8", "indirect", "+")])
     check_all(par, [res])
     v = hypothesis_verdicts(par)["8"]
-    assert (v.status, v.reason) == (UNDETERMINED, "missing_evidence")
-    assert "부트스트랩 신뢰구간의 값을 결과에서 구할 수 없어 통계적 유의성을 판단할 수 없었다" in par.text
-    assert "가설 8은 판정에 필요한 결과를 확인할 수 없어 보류되었다." in par.text
+    assert (v.status, v.reason, v.criterion) == (UNDETERMINED, "criterion_unavailable", "bootstrap")
+    assert ("직무요구 → 직무열의 → 직무성과 경로의 간접효과는 부트스트랩을 실시하지 않아 부트스트랩 신뢰구간 "
+            "기준으로 통계적 유의성을 판단할 수 없었다.") in par.text
+    assert ("가설 8은 부트스트랩 95% 신뢰구간 기준으로 판정하도록 지정되었으나 결과에 그 기준의 값이 없어 "
+            "보류되었다(다른 기준으로 대신 판정하지 않았다).") in par.text
+    # 같은 결과를 Sobel 기준으로 정하면 그 기준으로 판정한다
+    par = process_paragraph(res, L, hypotheses=[Hypothesis("8", "indirect", "+", method="sobel")])
+    v = hypothesis_verdicts(par)["8"]
+    assert (v.status, v.criterion) == (SUPPORTED, "sobel")
+    assert "따라서 Sobel 검정 기준에 따라 가설 8은 채택되었다." in par.text
 
 
 def test_process_model58_continuous_w_no_index():
+    """T-37 #2: 지수가 없는 모형 — 조건부 간접효과를 제시하고 사용자 판정, override 는 decided_by user."""
     res = F.process_custom(58, y="yv", x="xa", m=("med",), w="wv")
     assert res["status"] == "ok"
     assert not any(t["id"] == "index_modmed" for t in res["tables"])
     par = process_paragraph(res, L, hypotheses=[Hypothesis("9", "index", "+")])
     check_all(par, [res])
     v = hypothesis_verdicts(par)["9"]
-    assert (v.status, v.reason) == (UNDETERMINED, "no_index_for_model")
-    assert "연구자가 직접 판단해야 한다" in par.text
+    assert (v.status, v.reason, v.decided_by) == (UNDETERMINED, "no_index_for_model", "rule")
+    # 조건부 간접효과 (W 값 3개) 를 문단에 제시한다
+    cond = [st for st in par.statements if st.verdict.claim_id.startswith("indirect:ind1.w=")]
+    assert len(cond) == 3
+    assert all("조건부 간접효과는" in par.text[st.span[0]:st.span[1]] for st in cond)
+    assert "위에 제시한 조건부 간접효과를 바탕으로 연구자가 직접 판정한다(사용자 판정)." in par.text
+    assert ("가설 9의 채택 여부는 위에 제시한 조건부 간접효과를 바탕으로 연구자가 직접 판정한다"
+            "(사용자 판정, 보류).") in par.text
+    decided = override(v, SUPPORTED, "자기효능감이 높을수록 조건부 간접효과가 커짐")
+    assert (decided.status, decided.auto_status, decided.decided_by) == (SUPPORTED, UNDETERMINED, "user")
+    hp = hypothesis_paragraph(decided)
+    assert hp.text.startswith("따라서 가설 9는 채택되었다. 이 판정은 연구자가 직접 정한 것이다(사용자 판정;")
+    check_statements(hp, [res])
+
+
+def _multi_text(rule_sentence: str, sig: str | None, ns: str | None) -> str:
+    path = "직무요구 → 직무열의 → 직무성과 경로에서 "
+    tail = " 간 조건부 간접효과의 차이(조절된 매개지수)는 통계적으로 "
+    out = []
+    if sig:
+        out.append(path + sig + tail + "유의하였다.")
+    if ns:
+        out.append(path + ns + tail + "유의하지 않았다.")
+    return " ".join(out + [rule_sentence])
+
+
+G2 = "연령대가 삼십대인 집단과 연령대가 이십대인 기준 집단"
+G3 = "연령대가 사십대 이상인 집단과 연령대가 이십대인 기준 집단"
 
 
 def test_process_multicategorical_index_rows():
-    res = F.process_result("s1", 19)  # 모형 8, W = agegrp (mcw=1): 지수 2개
+    """T-37 #1: 다범주 조절변수의 지수 행이 여럿 — 기본 any, all, manual (결정표 D15)."""
+    res = F.process_result("s1", 19)  # 모형 8, W = agegrp (mcw=1): 지수 2개, 둘 다 유의하지 않음
     par = process_paragraph(res, L, hypotheses=[
-        Hypothesis("10", "index:ind1"), Hypothesis("10-1", "index:ind1:g=2"), Hypothesis("10-2", "index:ind1:g=3")])
+        Hypothesis("10", "index:ind1", "+"), Hypothesis("10-1", "index:ind1:g=2"),
+        Hypothesis("10-2", "index:ind1:g=3"), Hypothesis("10-3", "index:ind1", multi_index_rule="manual")])
     check_all(par, [res])
     hv = hypothesis_verdicts(par)
-    assert (hv["10"].status, hv["10"].reason) == (UNDETERMINED, "multiple_indices")
+    v = hv["10"]
+    assert (v.status, v.reason) == (REJECTED, "no_index_significant")
+    assert (v.significant_rows, v.nonsignificant_rows) == ((), ("g=2", "g=3"))
+    assert v.evidence == tuple(a for k in ("g=2", "g=3") for a in (
+        f"index_modmed/ind1.{k}/index", f"index_modmed_boot/ind1.{k}/boot_llci",
+        f"index_modmed_boot/ind1.{k}/boot_ulci"))
+    assert v.notes == (T.NOTE_DIRECTION_NOT_APPLIED,)
+    assert _multi_text(
+        "유의한 집단 대비가 없으므로, 집단 대비 중 하나 이상의 조절된 매개지수가 유의하면 채택하는 기준에 따라 "
+        "가설 10은 기각되었다. 다만 여러 집단 대비의 지수를 함께 판정하므로 가설의 기대 방향은 적용하지 않았다.",
+        None, G2 + ", " + G3) in par.text
     assert hv["10-1"].status == hv["10-2"].status == REJECTED
+    v = hv["10-3"]
+    assert (v.status, v.reason, v.nonsignificant_rows) == (UNDETERMINED, "multiple_indices", ("g=2", "g=3"))
+    assert ("조절된 매개지수가 집단 대비마다 여럿이고 연구자가 직접 판정하도록 지정하였으므로, "
+            "가설 10-3은 보류되었다(사용자 판정).") in par.text
     with pytest.raises(ValueError):
         process_paragraph(res, L, hypotheses=[Hypothesis("x", "index")])
+    with pytest.raises(ValueError):
+        process_paragraph(res, L, hypotheses=[Hypothesis("x", "index:ind1", multi_index_rule="most")])
+
+
+def test_process_multicategorical_one_index_significant():
+    """T-37 #1: 한 집단 대비만 유의 (g=2 의 CI 를 0 을 포함하지 않게 바꾼 결과) — any 채택, all 기각."""
+    res = copy.deepcopy(F.process_result("s1", 19))
+    _set_cell(res, "index_modmed_boot", ["ind1", "g=2"], "boot_llci", 0.0021)
+    par = process_paragraph(res, L, hypotheses=[
+        Hypothesis("11", "index:ind1"), Hypothesis("12", "index:ind1", multi_index_rule="all")])
+    check_all(par, [res])
+    hv = hypothesis_verdicts(par)
+    assert (hv["11"].status, hv["11"].reason) == (SUPPORTED, "any_index_significant")
+    assert (hv["11"].significant_rows, hv["11"].nonsignificant_rows) == (("g=2",), ("g=3",))
+    assert _multi_text("집단 대비 중 하나 이상의 조절된 매개지수가 유의하면 채택하는 기준에 따라 가설 11은 채택되었다.",
+                       G2, G3) in par.text
+    assert (hv["12"].status, hv["12"].reason) == (REJECTED, "not_all_index_significant")
+    assert _multi_text("모든 집단 대비의 조절된 매개지수가 유의하면 채택하는 기준에 따라 가설 12는 기각되었다.",
+                       G2, G3) in par.text
+    # 기대 방향을 주지 않으면 방향 문장을 붙이지 않는다 (notes 에는 남긴다)
+    assert "기대 방향은 적용하지 않았다" not in par.text
+    assert hv["11"].notes == (T.NOTE_DIRECTION_NOT_APPLIED,)
+    # 이름표가 없어도 집단 대비를 수의 근거와 함께 쓴다
+    par = process_paragraph(res, None, hypotheses=[Hypothesis("11", "index:ind1")])
+    check_all(par, [res])
+    assert "agegrp = 2.000인 집단과 agegrp = 1.000인 기준 집단 간" in par.text
+    # 문단 밖에서 판정만으로 문장을 만들 때는 행 키를 그대로 쓴다
+    hp = hypothesis_paragraph(hv["11"])
+    check_numbers(hp, [res])
+    assert hp.text.startswith("ind1 경로에서 g=2인 집단과 기준 집단 간 조건부 간접효과의 차이")
+
+
+@pytest.mark.parametrize(("method", "target", "criterion"), [
+    ("bootstrap", "indirect", "부트스트랩 95% 신뢰구간 기준"),
+    ("sobel", "sobel", "Sobel 검정 기준"),
+    ("baron_kenny", "mediation", "Baron과 Kenny의 단계별 판정 기준"),
+])
+def test_mediation_verdict_names_criterion(method, target, criterion):
+    """T-37 #3: 매개 가설의 판정 문장은 쓴 기준을 밝힌다 (세 기준 모두)."""
+    if method == "bootstrap":
+        res = F.process_result("s1", 1)
+        par = process_paragraph(res, L, hypotheses=[Hypothesis("13", target, "+")])
+        results = [res]
+    else:
+        bk, sob = F.baron_kenny_result("s1_run1")
+        par = baron_kenny_paragraph(bk, L, sobel=sob, hypotheses=[Hypothesis("13", target, "+")])
+        results = {None: bk, "sobel": sob}
+    check_all(par, results)
+    v = hypothesis_verdicts(par)["13"]
+    assert v.criterion == method
+    word = {SUPPORTED: "채택", REJECTED: "기각"}[v.status]
+    assert f"따라서 {criterion}에 따라 가설 13은 {word}되었다." in par.text
+
+
+def test_mediation_criterion_override_on_paragraph():
+    """T-37 #3: 문단의 기준과 다른 기준을 가설에 정하면 그 기준으로만 (근거가 없으면 보류)."""
+    bk, _ = F.baron_kenny_result("s1_run1")
+    par = baron_kenny_paragraph(bk, L, hypotheses=[Hypothesis("14", "mediation", method="sobel")])
+    v = hypothesis_verdicts(par)["14"]
+    assert (v.status, v.reason, v.criterion) == (UNDETERMINED, "criterion_unavailable", "sobel")
+    assert "가설 14는 Sobel 검정 기준으로 판정하도록 지정되었으나 결과에 그 기준의 값이 없어 보류되었다" in par.text
+    res = F.process_result("s1", 1)
+    par = process_paragraph(res, L, hypotheses=[Hypothesis("15", "indirect", method="baron_kenny")])
+    assert hypothesis_verdicts(par)["15"].reason == "criterion_unavailable"
+    with pytest.raises(ValueError):
+        process_paragraph(res, L, hypotheses=[Hypothesis("16", "indirect", method="percentile")])
+    with pytest.raises(ValueError):  # 매개가 아닌 target 에는 method 를 쓸 수 없다
+        process_paragraph(res, L, hypotheses=[Hypothesis("17", "a", method="sobel")])
+
+
+def test_separate_estimation_note():
+    """T-37 #5: 경로를 가설마다 따로 추정한 분석의 표 주석."""
+    note = "경로를 따로 추정한 결과이며 한 모형으로 동시에 추정한 값과 다를 수 있음"
+    assert T.SEPARATE_ESTIMATION_NOTE == note
+    assert separate_estimation_note(True) == note
+    assert separate_estimation_note(False) is None
+    with pytest.raises(TypeError):
+        separate_estimation_note(1)
 
 
 def test_process_hypothesis_targets_model4():
@@ -522,7 +652,11 @@ def test_process_hypothesis_targets_model4():
     hv = hypothesis_verdicts(par)
     assert hv["1-1"].status == SUPPORTED
     assert (hv["1-2"].status, hv["1-2"].reason) == (REJECTED, "opposite_direction")
-    assert "가설과 반대 방향으로 나타났으므로, 가설 1-2는 기각되었다" in par.text
+    # T-37 #4: 반대 방향으로 유의 — 문장과 판정 notes 모두
+    assert hv["1-2"].notes == ("가설과 반대 방향으로 유의",)
+    assert ("효과는 통계적으로 유의하였으나 가설과 반대 방향으로 나타났으므로(가설과 반대 방향으로 유의), "
+            "가설 1-2는 기각되었다(연구자의 검토가 필요하다).") in par.text
+    assert "따라서 부트스트랩 95% 신뢰구간 기준에 따라 가설 1-4는 채택되었다." in par.text
     parent = aggregate("1", [hv[k] for k in ("1-1", "1-2", "1-3", "1-4")])
     assert parent.status == "부분채택"
     hp = hypothesis_paragraph(parent)
@@ -532,6 +666,7 @@ def test_process_hypothesis_targets_model4():
     assert aggregate("1", [hv["1-1"], o, hv["1-3"], hv["1-4"]]).status == ADOPTED
     text = hypothesis_paragraph(o).text
     assert text.startswith("따라서 가설 1-2는 채택되었다.") and "자동 판정: 기각" in text
+    assert "가설과 반대 방향으로 유의" not in text  # 연구자가 정한 판정에는 자동 판정의 주석을 쓰지 않음
     pend = aggregate("2", [hv["1-1"], override(hv["1-3"], UNDETERMINED, "검토 중")])
     assert pend.status == PENDING
     assert hypothesis_paragraph(pend).text == "가설 2는 하위 가설 1-3의 판정이 보류되어 보류되었다."
@@ -650,7 +785,7 @@ SNAPSHOTS = {
         "직무요구는 직무열의에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.390, t = 7.962, p < .001). 직무열의는 직무성과에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.256, t = 4.607, p < .001). 직무요구가 직무성과에 미치는 직접효과는 통계적으로 유의하였다(B = 0.221, t = 4.168, p < .001). 직무요구가 직무성과에 미치는 총효과는 통계적으로 유의하였다(B = 0.320, t = 6.427, p < .001). 직무요구 → 직무열의 → 직무성과 경로의 간접효과는 0.100이며, 95% 부트스트랩 신뢰구간 [0.056, 0.149]에 0이 포함되지 않아 통계적으로 유의하였다. "
         "직무요구 → 직무열의 → 직무성과 경로의 매개 유형은 부분매개로 나타났다. "
         "따라서 가설 1-1은 채택되었다. "
-        "따라서 가설 1-2는 채택되었다."
+        "따라서 부트스트랩 95% 신뢰구간 기준에 따라 가설 1-2는 채택되었다."
     ),
     "process_model1_s1_run3": (
         "직무열의와 직무성과의 관계에서 자기효능감의 조절효과를 검증하기 위해 PROCESS macro Model 1을 이용하여 분석하였다. "

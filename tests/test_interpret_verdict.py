@@ -1,4 +1,4 @@
-"""T-33 interpret: 가설 판정 규칙 (순수 함수) 테스트."""
+"""T-33 interpret: 가설 판정 규칙 (순수 함수) 테스트. T-37: 결정표 D15 에 맞춘 규칙."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from interpret.verdict import (
     DifferenceEvidence,
     DirectEvidence,
     HypothesisVerdict,
+    IndexRow,
     MediationEvidence,
     ModeratedMediationEvidence,
     ModerationEvidence,
@@ -92,7 +93,7 @@ def test_claim_validation():
     with pytest.raises(ValueError):
         Claim("h", "direct", DirectEvidence(c(1.0), c(0.1)), alpha=0)
     with pytest.raises(TypeError):
-        judge(Claim("h", "direct", MediationEvidence("bootstrap")))
+        judge(Claim("h", "direct", MediationEvidence()))
 
 
 # ---------------------------------------------------------------------------
@@ -100,10 +101,14 @@ def test_claim_validation():
 # ---------------------------------------------------------------------------
 
 
+def med(e, expected=None, method="bootstrap"):
+    return judge(Claim("h", "mediation", e, expected, method=method))
+
+
 def boot(lo, hi, est=0.1, expected=None):
-    e = MediationEvidence("bootstrap", c(est, "indirect/ind1/effect"), c(lo, "indirect_boot/ind1/boot_llci"),
+    e = MediationEvidence(c(est, "indirect/ind1/effect"), c(lo, "indirect_boot/ind1/boot_llci"),
                           c(hi, "indirect_boot/ind1/boot_ulci"))
-    return judge(Claim("h", "mediation", e, expected))
+    return med(e, expected)
 
 
 def test_mediation_bootstrap_strict_same_sign():
@@ -114,28 +119,60 @@ def test_mediation_bootstrap_strict_same_sign():
     assert boot(-0.2, 0.0).significant is False
     assert boot(1e-12, 0.2).significant is True
     assert boot(-0.2, -0.01, -0.1, "+").reason == "opposite_direction"
-    v = judge(Claim("h", "mediation", MediationEvidence("bootstrap", c(0.1), miss(), miss())))
+    assert boot(0.01, 0.2).criterion == "bootstrap"
+    # 부트스트랩을 했는데 셀 값이 없음 → missing_evidence
+    v = med(MediationEvidence(c(0.1), miss(), miss()))
     assert (v.status, v.reason) == (UNDETERMINED, "missing_evidence")
-    v = judge(Claim("h", "mediation", MediationEvidence("bootstrap", c(0.1))))
-    assert v.status == UNDETERMINED
 
 
 def test_mediation_sobel_and_baron_kenny():
-    sob = MediationEvidence("sobel", c(0.14), p=c(0.049))
-    assert judge(Claim("h", "mediation", sob)).significant is True
-    sob = MediationEvidence("sobel", c(0.14), p=c(0.05))
-    assert judge(Claim("h", "mediation", sob)).significant is False
+    sob = MediationEvidence(c(0.14), p=c(0.049))
+    assert med(sob, method="sobel").significant is True
+    sob = MediationEvidence(c(0.14), p=c(0.05))
+    assert med(sob, method="sobel").significant is False
     for outcome, sig in ((2, True), (1, True), (0, False)):
-        bk = MediationEvidence("baron_kenny", outcome=c(outcome, "judgment/judgment/outcome"))
-        v = judge(Claim("h", "mediation", bk))
-        assert v.significant is sig
+        bk = MediationEvidence(outcome=c(outcome, "judgment/judgment/outcome"))
+        v = med(bk, method="baron_kenny")
+        assert v.significant is sig and v.criterion == "baron_kenny"
     # 방향 기대 + BK 판정만 (부호를 알 수 없음) → undetermined
-    bk = MediationEvidence("baron_kenny", outcome=c(2))
-    assert judge(Claim("h", "mediation", bk, "+")).reason == "direction_unavailable"
-    bk = MediationEvidence("baron_kenny", c(0.14), outcome=c(1))
-    assert judge(Claim("h", "mediation", bk, "+")).status == SUPPORTED
-    with pytest.raises(ValueError):
-        judge(Claim("h", "mediation", MediationEvidence("magic")))
+    bk = MediationEvidence(outcome=c(2))
+    assert med(bk, "+", "baron_kenny").reason == "direction_unavailable"
+    bk = MediationEvidence(c(0.14), outcome=c(1))
+    assert med(bk, "+", "baron_kenny").status == SUPPORTED
+
+
+def test_mediation_method_must_be_exactly_one():
+    """T-37 #3: 매개 주장의 method 는 bootstrap / sobel / baron_kenny 중 정확히 하나."""
+    for bad in (None, "magic", "Bootstrap", ""):
+        with pytest.raises(ValueError):
+            Claim("h", "mediation", MediationEvidence(), method=bad)
+    with pytest.raises(ValueError):  # 매개가 아닌 주장에는 method 를 쓰지 않는다
+        Claim("h", "direct", DirectEvidence(c(1.0), c(0.1)), method="sobel")
+
+
+def test_mediation_criterion_unavailable_never_falls_back():
+    """T-37 #3: 기준의 근거가 결과에 없으면 criterion_unavailable (다른 기준으로 대신하지 않음)."""
+    # 부트스트랩 기준인데 boot = 0 (CI 없음) — Sobel p 와 BK 판정이 있어도 쓰지 않는다
+    rich = MediationEvidence(c(0.14), None, None, c(0.001, "normal_theory/ind1/p"), c(2), None)
+    v = med(rich, "+", "bootstrap")
+    assert (v.status, v.reason, v.significant, v.criterion) == (UNDETERMINED, "criterion_unavailable", None,
+                                                               "bootstrap")
+    # Sobel 기준인데 Sobel p 가 없음 — CI 가 유의해도 쓰지 않는다
+    ci_only = MediationEvidence(c(0.1), c(0.01), c(0.2))
+    v = med(ci_only, method="sobel")
+    assert (v.status, v.reason, v.criterion) == (UNDETERMINED, "criterion_unavailable", "sobel")
+    assert med(ci_only, method="bootstrap").status == SUPPORTED
+    # BK 기준인데 단계 판정이 없음
+    v = med(MediationEvidence(c(0.1), c(0.01), c(0.2), c(0.001)), method="baron_kenny")
+    assert (v.status, v.reason, v.criterion) == (UNDETERMINED, "criterion_unavailable", "baron_kenny")
+    # 셀은 있는데 값이 없음은 missing_evidence
+    assert med(MediationEvidence(c(0.1), p=miss()), method="sobel").reason == "missing_evidence"
+    assert med(MediationEvidence(outcome=miss()), method="baron_kenny").reason == "missing_evidence"
+    # 부트스트랩 기준은 신뢰수준 셀을 판정에 남긴다 (문장에 '부트스트랩 95% 신뢰구간 기준')
+    conf = Cell("options/conf", 95.0, "option")
+    v = med(MediationEvidence(c(0.1), c(0.01), c(0.2), conf=conf))
+    assert v.conf == conf
+    assert med(MediationEvidence(c(0.1), p=c(0.01), conf=conf), method="sobel").conf is None
 
 
 # ---------------------------------------------------------------------------
@@ -157,10 +194,29 @@ def test_moderation_single_and_multi():
     assert judge(Claim("h", "moderation", multi, "+")).reason == "direction_unavailable"
 
 
-def modmed(model, index, lo, hi, expected=None, n_rows=1):
+def modmed(model, index, lo, hi, expected=None):
     e = ModeratedMediationEvidence(model, None if index is None else c(index), None if lo is None else c(lo),
-                                   None if hi is None else c(hi), n_rows)
+                                   None if hi is None else c(hi))
     return judge(Claim("h", "moderated_mediation", e, expected))
+
+
+def index_rows(*cis):
+    """지수 행 (g=2, g=3, …): cis = [(llci, ulci), …]; None 이면 값 없는 셀."""
+    out = []
+    for i, ci in enumerate(cis, 2):
+        base = f"index_modmed/ind1.g={i}"
+        boot = f"index_modmed_boot/ind1.g={i}"
+        if ci is None:
+            out.append(IndexRow(f"g={i}", c(0.1, f"{base}/index"), miss(f"{boot}/boot_llci"),
+                                miss(f"{boot}/boot_ulci")))
+        else:
+            out.append(IndexRow(f"g={i}", c((ci[0] + ci[1]) / 2, f"{base}/index"),
+                                c(ci[0], f"{boot}/boot_llci"), c(ci[1], f"{boot}/boot_ulci")))
+    return ModeratedMediationEvidence(8, rows=tuple(out))
+
+
+def multi(*cis, rule="any", expected=None):
+    return judge(Claim("h", "moderated_mediation", index_rows(*cis), expected, multi_index_rule=rule))
 
 
 def test_moderated_mediation_rules():
@@ -172,9 +228,67 @@ def test_moderated_mediation_rules():
         v = modmed(model, None, None, None)
         assert (v.status, v.reason, v.significant) == (UNDETERMINED, "no_index_for_model", None)
     assert modmed(7, None, None, None).reason == "missing_evidence"
-    assert modmed(8, None, None, None, n_rows=2).reason == "multiple_indices"
     # 지수가 있으면 (예: 이분형 W 의 모형 58) 그 CI 로 판정
     assert modmed(58, 0.1, 0.01, 0.2).status == SUPPORTED
+
+
+SIG, NS, ZERO = (0.01, 0.2), (-0.01, 0.2), (0.0, 0.2)
+
+
+@pytest.mark.parametrize(
+    ("cis", "rule", "status", "reason", "sig_rows", "ns_rows"),
+    [
+        # any (기본): 하나 이상 유의 → 채택
+        ((SIG, NS), "any", SUPPORTED, "any_index_significant", ("g=2",), ("g=3",)),
+        ((NS, SIG), "any", SUPPORTED, "any_index_significant", ("g=3",), ("g=2",)),
+        ((SIG, SIG), "any", SUPPORTED, "any_index_significant", ("g=2", "g=3"), ()),
+        ((NS, NS), "any", REJECTED, "no_index_significant", (), ("g=2", "g=3")),
+        ((ZERO, NS, NS), "any", REJECTED, "no_index_significant", (), ("g=2", "g=3", "g=4")),  # 한계 0 은 엄격
+        # all: 모두 유의해야 채택
+        ((SIG, SIG), "all", SUPPORTED, "all_index_significant", ("g=2", "g=3"), ()),
+        ((SIG, NS), "all", REJECTED, "not_all_index_significant", ("g=2",), ("g=3",)),
+        ((NS, NS), "all", REJECTED, "no_index_significant", (), ("g=2", "g=3")),
+        # manual: 보류 (집단 대비별 유의 여부는 남긴다)
+        ((SIG, NS), "manual", UNDETERMINED, "multiple_indices", ("g=2",), ("g=3",)),
+    ],
+)
+def test_multi_index_rules(cis, rule, status, reason, sig_rows, ns_rows):
+    """T-37 #1: 다범주 조절변수의 지수 행이 여럿일 때 (결정표 D15)."""
+    v = multi(*cis, rule=rule)
+    assert (v.status, v.auto_status, v.reason) == (status, status, reason)
+    assert (v.significant_rows, v.nonsignificant_rows) == (sig_rows, ns_rows)
+    assert v.significant is ({SUPPORTED: True, REJECTED: False}.get(status))
+    # 모든 행의 근거 셀 (지수, 하한, 상한)
+    keys = [f"g={i}" for i in range(2, 2 + len(cis))]
+    assert v.evidence == tuple(a for k in keys for a in (f"index_modmed/ind1.{k}/index",
+                                                         f"index_modmed_boot/ind1.{k}/boot_llci",
+                                                         f"index_modmed_boot/ind1.{k}/boot_ulci"))
+    assert v.notes == ("여러 집단 대비의 지수를 함께 판정하므로 가설의 기대 방향은 적용하지 않았다",)
+    assert v.sign is None
+
+
+def test_multi_index_direction_not_applied_and_missing():
+    # 기대 방향을 주어도 적용하지 않는다 (지수가 음수여도 채택)
+    v = multi((-0.2, -0.01), NS, expected="+")
+    assert (v.status, v.reason, v.expected) == (SUPPORTED, "any_index_significant", "+")
+    assert multi((-0.2, -0.01), (-0.3, -0.02), rule="all", expected="+").status == SUPPORTED
+    # 행 하나라도 값이 없으면 보류 (any 에서 다른 행이 유의해도)
+    v = multi(SIG, None)
+    assert (v.status, v.reason) == (UNDETERMINED, "missing_evidence")
+    assert v.missing == (("index_modmed_boot/ind1.g=3/boot_llci", "missing_cell"),
+                         ("index_modmed_boot/ind1.g=3/boot_ulci", "missing_cell"))
+    assert multi(SIG, None, rule="manual").reason == "multiple_indices"
+    with pytest.raises(ValueError):
+        Claim("h", "moderated_mediation", index_rows(SIG, NS), multi_index_rule="majority")
+
+
+def test_opposite_direction_note():
+    """T-37 #4: 반대 방향으로 유의하면 판정 notes 에 '가설과 반대 방향으로 유의'."""
+    v = direct(0.01, -0.3, "+")
+    assert (v.status, v.reason, v.notes) == (REJECTED, "opposite_direction", ("가설과 반대 방향으로 유의",))
+    assert direct(0.01, 0.3, "+").notes == ()
+    assert direct(0.20, -0.3, "+").notes == ()  # 유의하지 않으면 방향 주석 없음
+    assert boot(-0.2, -0.01, -0.1, "+").notes == ("가설과 반대 방향으로 유의",)
 
 
 # ---------------------------------------------------------------------------
@@ -272,8 +386,10 @@ def test_override():
         override(v, SUPPORTED, "   ")
     with pytest.raises(ValueError):
         override(v, ADOPTED, "사유")  # 하위 판정에는 하위 상태만
+    assert v.decided_by == "rule"
     o = override(v, SUPPORTED, "선행연구와 일관된 방향")
     assert (o.status, o.auto_status, o.override_reason) == (SUPPORTED, REJECTED, "선행연구와 일관된 방향")
+    assert o.decided_by == "user"
     assert v.status == REJECTED  # 원본은 그대로
     # 모음은 최종 status 를 쓴다
     assert aggregate("1", [o, leaf(2, SUPPORTED)]).status == ADOPTED
@@ -281,9 +397,16 @@ def test_override():
     # 연구자가 보류된 판정을 정함
     u = override(leaf(3, UNDETERMINED), REJECTED, "지수가 없는 모형: 조건부 간접효과 검토 결과")
     assert aggregate("1", [u]).status == NOT_ADOPTED
+    # T-37 #2: 지수가 없는 모형의 보류 판정을 연구자가 정하면 decided_by = "user"
+    no_index = modmed(58, None, None, None)
+    assert (no_index.reason, no_index.decided_by) == ("no_index_for_model", "rule")
+    decided = override(no_index, SUPPORTED, "조건부 간접효과가 W 에 따라 커짐")
+    assert (decided.status, decided.auto_status, decided.decided_by) == (SUPPORTED, UNDETERMINED, "user")
+    assert decided.reason == "no_index_for_model"
     p = aggregate("1", [leaf(1, SUPPORTED), leaf(2, REJECTED)])
     po = override(p, ADOPTED, "검토")
     assert isinstance(po, HypothesisVerdict) and (po.status, po.auto_status) == (ADOPTED, PARTIAL)
+    assert (p.decided_by, po.decided_by) == ("rule", "user")
     with pytest.raises(ValueError):
         override(p, SUPPORTED, "검토")
     with pytest.raises(TypeError):

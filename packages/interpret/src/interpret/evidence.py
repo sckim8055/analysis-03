@@ -5,10 +5,11 @@
 
 from __future__ import annotations
 
-from interpret.cells import Cell, read, rows
+from interpret.cells import Cell, has_table, option, read, rows
 from interpret.verdict import (
     DifferenceEvidence,
     DirectEvidence,
+    IndexRow,
     MediationEvidence,
     ModeratedMediationEvidence,
     ModerationEvidence,
@@ -54,32 +55,42 @@ def correlation(result: dict, a: str, b: str) -> DirectEvidence:
 
 
 def process_indirect(result: dict, row, method: str = "bootstrap") -> MediationEvidence:
-    """PROCESS 간접효과 행 (indirect/[경로(, w)]).
+    """PROCESS 간접효과 행 (indirect/[경로(, w)]). 결과에 있는 기준의 근거를 모두 읽는다.
 
-    bootstrap: indirect_boot 의 boot_llci, boot_ulci / sobel: normal_theory/[경로]/p.
+    - bootstrap: indirect_boot 의 boot_llci, boot_ulci (부트스트랩을 하지 않았으면 None), 신뢰수준 options/conf
+    - sobel: normal_theory/[경로]/p (정규이론 검정 표가 없으면 None)
+    method 는 추정값을 어느 표에서 읽을지만 정한다 (sobel: normal_theory/effect, 그 밖: indirect/effect).
+    판정 기준은 Claim.method 가 정한다.
     """
+    if method not in ("bootstrap", "sobel"):
+        raise ValueError(f"method: bootstrap 또는 sobel ({method!r})")
     row = list(row)
-    estimate = read(result, "indirect", row, "effect")
-    if method == "bootstrap":
-        return MediationEvidence("bootstrap", estimate,
-                                 read(result, "indirect_boot", row, "boot_llci"),
-                                 read(result, "indirect_boot", row, "boot_ulci"))
-    if method == "sobel":
-        return MediationEvidence("sobel", read(result, "normal_theory", row, "effect"),
-                                 p=read(result, "normal_theory", row, "p"))
-    raise ValueError(f"method: bootstrap 또는 sobel ({method!r})")
+    # 부트스트랩을 하지 않은 결과 (boot = 0) 에는 기준의 근거가 없다 (None → criterion_unavailable).
+    # 부트스트랩을 했는데 셀이 없으면 Cell(missing_cell) → missing_evidence.
+    boot = bool(result.get("options", {}).get("bootstrap"))
+    llci = read(result, "indirect_boot", row, "boot_llci") if boot else None
+    ulci = read(result, "indirect_boot", row, "boot_ulci") if boot else None
+    normal = has_table(result, "normal_theory")
+    p = read(result, "normal_theory", row, "p") if normal else None
+    table = "normal_theory" if method == "sobel" else "indirect"
+    conf = option(result, "conf")
+    return MediationEvidence(read(result, table, row, "effect"), llci, ulci, p, None,
+                             conf if conf.ok else None)
 
 
 def baron_kenny_mediation(result: dict, sobel: dict | None = None) -> MediationEvidence:
-    """Baron–Kenny 단계 판정 (judgment/judgment/outcome). sobel 결과를 주면 간접효과 부호를 그 effect 로."""
+    """Baron–Kenny 단계 판정 (judgment/judgment/outcome).
+
+    sobel 결과를 주면 간접효과 부호를 그 effect 로, Sobel 기준의 p 도 함께 읽는다.
+    """
     estimate = read(sobel, "sobel", ["indirect"], "effect") if sobel is not None else None
-    return MediationEvidence("baron_kenny", estimate,
-                             outcome=read(result, "judgment", ["judgment"], "outcome"))
+    p = read(sobel, "sobel", ["indirect"], "p") if sobel is not None else None
+    return MediationEvidence(estimate, p=p, outcome=read(result, "judgment", ["judgment"], "outcome"))
 
 
 def sobel_mediation(sobel: dict) -> MediationEvidence:
     """Sobel 검정 결과 (sobel/indirect/effect, p)."""
-    return MediationEvidence("sobel", read(sobel, "sobel", ["indirect"], "effect"),
+    return MediationEvidence(read(sobel, "sobel", ["indirect"], "effect"),
                              p=read(sobel, "sobel", ["indirect"], "p"))
 
 
@@ -148,25 +159,31 @@ def regression_interaction(result: dict, step: str, terms) -> ModerationEvidence
 def process_index(result: dict, path: str, row=None) -> ModeratedMediationEvidence:
     """조절된 매개지수 (index_modmed/[경로(, g=코드)]/index, index_modmed_boot/…/boot_llci, boot_ulci).
 
-    row 를 주지 않았는데 그 경로의 지수 행이 여럿이면 (다범주 조절변수) 지수를 고르지 않는다
-    (판정: multiple_indices). 지수 행이 없으면 index None.
+    row 를 주지 않았는데 그 경로의 지수 행이 여럿이면 (다범주 조절변수) 하나를 고르지 않고 모든 행을
+    rows 에 담는다 (판정: Claim.multi_index_rule). 지수 행이 없으면 index None, rows 빈 값.
     """
     model = result.get("options", {}).get("model")
     model = model if isinstance(model, int) else -1
     found = [r for r in rows(result, "index_modmed") if r and r[0] == path]
     if row is None:
-        if len(found) != 1:
-            return ModeratedMediationEvidence(model, None, None, None, len(found) or 1)
+        if len(found) > 1:
+            return ModeratedMediationEvidence(model, rows=tuple(
+                IndexRow(".".join(r[1:]),
+                         read(result, "index_modmed", r, "index"),
+                         read(result, "index_modmed_boot", r, "boot_llci"),
+                         read(result, "index_modmed_boot", r, "boot_ulci"))
+                for r in found))
+        if not found:
+            return ModeratedMediationEvidence(model)
         row = found[0]
     row = list(row)
     index = read(result, "index_modmed", row, "index")
     if not index.ok and index.reason == "missing_cell":
-        return ModeratedMediationEvidence(model, None, None, None, len(found) or 1)
+        return ModeratedMediationEvidence(model)
     return ModeratedMediationEvidence(
         model, index,
         read(result, "index_modmed_boot", row, "boot_llci"),
         read(result, "index_modmed_boot", row, "boot_ulci"),
-        1,
     )
 
 

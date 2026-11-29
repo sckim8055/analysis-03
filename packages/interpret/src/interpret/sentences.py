@@ -8,6 +8,9 @@
   '구할 수 없어 … 판단할 수 없었다' 는 중립 문장을 쓴다.
 - hypotheses 로 가설(Hypothesis: id, target, expected)을 주면 문단 끝에 가설마다 판정 문장을 붙인다.
   target 은 생성기마다 다르다 (각 docstring 참고). 없는 target 이면 ValueError.
+  매개 가설의 판정 문장은 쓴 기준 (부트스트랩 95% 신뢰구간 기준 / Sobel 검정 기준 / Baron과 Kenny의
+  단계별 판정 기준) 을 밝힌다. Hypothesis.method 로 기준을 바꾸면 그 기준으로만 판정한다
+  (근거가 없으면 보류, criterion_unavailable).
 
 이름표 (labels)
 - 변수 이름 → 표시 이름. 없으면 변수 이름 그대로.
@@ -37,10 +40,16 @@ from interpret.display import (
 )
 from interpret.paragraph import Paragraph, Piece, fill, join, sym
 from interpret.verdict import (
+    ALL_INDEX_SIGNIFICANT,
+    ANY_INDEX_SIGNIFICANT,
+    CRITERION_UNAVAILABLE,
     FULL_MEDIATION,
     LEAF_DECISION,
+    MULTIPLE_INDICES,
     NO_INDEX_FOR_MODEL,
+    NO_INDEX_SIGNIFICANT,
     NO_MEDIATION,
+    NOT_ALL_INDEX_SIGNIFICANT,
     OPPOSITE_DIRECTION,
     PARTIAL_MEDIATION,
     REJECTED,
@@ -76,11 +85,18 @@ class InterpretSettings:
 
 @dataclass(frozen=True)
 class Hypothesis:
-    """가설 하나: id (예: ``"1-2"``), target (생성기별 대상), expected ("+", "−", None)."""
+    """가설 하나: id (예: ``"1-2"``), target (생성기별 대상), expected ("+", "−", None).
+
+    - method: 매개 가설의 판정 기준 (bootstrap / sobel / baron_kenny). None 이면 문단의 기준
+      (생성기의 method, Baron–Kenny 의 ``mediation`` 은 baron_kenny, ``sobel`` 은 sobel).
+    - multi_index_rule: 다범주 조절변수의 지수 행이 여럿인 가설의 규칙 (any 기본 / all / manual).
+    """
 
     id: str
     target: str
     expected: str | None = None
+    method: str | None = None
+    multi_index_rule: str = "any"
 
 
 DEFAULT = InterpretSettings()
@@ -98,6 +114,8 @@ class _Ctx:
         self.d = self.s.display
         self.claims: dict[str, Claim] = {}
         self.verdicts: dict[str, Verdict] = {}
+        # 지수 행이 여럿인 target → 경로 이름, 기준 집단, 집단 조각 (가설 문장에서 집단 대비를 쓴다)
+        self.index_info: dict[str, dict] = {}
 
     def label(self, name: str) -> str:
         return self.labels.get(name, name)
@@ -109,8 +127,8 @@ class _Ctx:
         return label_piece(code, address)
 
     # 판정: target 이름마다 Claim 을 기록하고 판정한다 (문장과 가설 판정이 같은 판정을 쓴다)
-    def judge(self, target: str, kind: str, evidence) -> Verdict:
-        claim = Claim(target, kind, evidence, None, self.s.alpha)
+    def judge(self, target: str, kind: str, evidence, method: str | None = None) -> Verdict:
+        claim = Claim(target, kind, evidence, None, self.s.alpha, method)
         self.claims[target] = claim
         verdict = judge(claim)
         self.verdicts[target] = verdict
@@ -146,10 +164,100 @@ def _sentences(pieces: Sequence[Piece]) -> Piece:
     return join([p for p in pieces if p.text], " ")
 
 
-def _hypothesis_piece(verdict) -> Piece:
-    """가설 판정 문장 (최종 status 기준). 수동 판정이면 그 사실과 사유를 덧붙인다."""
+def _criterion_piece(verdict: Verdict) -> Piece:
+    """매개 판정 기준의 이름 (부트스트랩은 신뢰수준과 함께)."""
+    if verdict.criterion == "bootstrap":
+        if verdict.conf is not None and verdict.conf.ok:
+            return fill(T.CRITERION_BOOTSTRAP, conf=option_piece(verdict.conf))
+        return fill(T.CRITERION_BOOTSTRAP_NOCONF)
+    if verdict.criterion == "sobel":
+        return fill(T.CRITERION_SOBEL)
+    return fill(T.CRITERION_BARON_KENNY)
+
+
+def _criterion_hypothesis_piece(verdict: Verdict) -> Piece:
+    hid, crit = verdict.claim_id, _criterion_piece(verdict)
+    if verdict.status == SUPPORTED:
+        return fill(T.HYP_ADOPTED_BY, criterion=crit, id=hid)
+    if verdict.status == REJECTED:
+        if verdict.reason == OPPOSITE_DIRECTION and verdict.override_reason is None:
+            return fill(T.HYP_REJECTED_OPPOSITE_BY, criterion=crit, id=hid)
+        return fill(T.HYP_REJECTED_BY, criterion=crit, id=hid)
+    if verdict.reason == CRITERION_UNAVAILABLE and verdict.override_reason is None:
+        return fill(T.HYP_CRITERION_UNAVAILABLE, criterion=crit, id=hid)
+    return fill(T.HYP_PENDING_BY, criterion=crit, id=hid)
+
+
+_MULTI_REASONS = (ANY_INDEX_SIGNIFICANT, ALL_INDEX_SIGNIFICANT, NOT_ALL_INDEX_SIGNIFICANT,
+                  NO_INDEX_SIGNIFICANT, MULTIPLE_INDICES)
+
+
+def _is_multi_index(verdict: Verdict) -> bool:
+    return verdict.kind == "moderated_mediation" and (
+        verdict.reason in _MULTI_REASONS or bool(verdict.significant_rows or verdict.nonsignificant_rows))
+
+
+def _multi_index_piece(verdict: Verdict, info: dict | None) -> Piece:
+    """여러 지수 행 판정: 유의한·유의하지 않은 집단 대비를 쓰고 규칙에 따른 판정 문장을 붙인다."""
+    hid = verdict.claim_id
+    addr = {}
+    for a in verdict.evidence:
+        table, row, col = a.split("/")
+        if table == "index_modmed" and col == "index":
+            path, _, key = row.partition(".")
+            addr[key] = (path, a)
+    if info is None:
+        path, a = next(iter(addr.values()), ("", ""))
+        info = {"path": label_piece(path, a) if a else Piece(path), "ref": None,
+                "groups": {k: label_piece(k, a) for k, (_, a) in addr.items()}}
+
+    def pairs(keys):
+        out = []
+        for k in keys:
+            group = info["groups"].get(k) or label_piece(k, addr[k][1])
+            if info["ref"] is not None:
+                out.append(fill(T.MULTI_INDEX_PAIR, group=group, ref=info["ref"]))
+            else:
+                out.append(fill(T.MULTI_INDEX_PAIR_NOREF, group=group))
+        return join(out, ", ")
+
+    pieces = []
+    if verdict.significant_rows:
+        pieces.append(fill(T.MULTI_INDEX_SIG, path=info["path"], pairs=pairs(verdict.significant_rows)))
+    if verdict.nonsignificant_rows:
+        pieces.append(fill(T.MULTI_INDEX_NS, path=info["path"], pairs=pairs(verdict.nonsignificant_rows)))
+    if verdict.override_reason is not None:
+        tpl = {SUPPORTED: T.HYP_ADOPTED, REJECTED: T.HYP_REJECTED}.get(verdict.status, T.HYP_PENDING)
+        pieces.append(fill(tpl, id=hid))
+    elif verdict.reason == MULTIPLE_INDICES:
+        pieces.append(fill(T.MULTI_INDEX_MANUAL, id=hid))
+    elif verdict.reason == ANY_INDEX_SIGNIFICANT:
+        pieces.append(fill(T.MULTI_INDEX_ANY_ADOPTED, id=hid))
+    elif verdict.reason == ALL_INDEX_SIGNIFICANT:
+        pieces.append(fill(T.MULTI_INDEX_ALL_ADOPTED, id=hid))
+    elif verdict.reason == NOT_ALL_INDEX_SIGNIFICANT:
+        pieces.append(fill(T.MULTI_INDEX_ALL_REJECTED, id=hid))
+    elif verdict.reason == NO_INDEX_SIGNIFICANT:
+        any_rule = verdict.status == REJECTED and not verdict.significant_rows
+        pieces.append(fill(T.MULTI_INDEX_ANY_REJECTED if any_rule else T.MULTI_INDEX_ALL_REJECTED, id=hid))
+    else:
+        pieces.append(fill(T.HYP_PENDING, id=hid))
+    if verdict.expected is not None:
+        pieces.append(fill(T.MULTI_INDEX_DIRECTION))
+    return _sentences(pieces)
+
+
+def _hypothesis_piece(verdict, info: dict | None = None) -> Piece:
+    """가설 판정 문장 (최종 status 기준). 수동 판정이면 그 사실과 사유를 덧붙인다.
+
+    info: 지수 행이 여럿인 가설의 집단 이름 (문단 생성기가 넘긴다; 없으면 행 키를 그대로 쓴다).
+    """
     hid = verdict.claim_id if isinstance(verdict, Verdict) else verdict.id
-    if isinstance(verdict, Verdict):
+    if isinstance(verdict, Verdict) and _is_multi_index(verdict):
+        piece = _multi_index_piece(verdict, info)
+    elif isinstance(verdict, Verdict) and verdict.criterion is not None:
+        piece = _criterion_hypothesis_piece(verdict)
+    elif isinstance(verdict, Verdict):
         status = verdict.status
         if status == SUPPORTED:
             piece = fill(T.HYP_ADOPTED, id=hid)
@@ -195,9 +303,21 @@ def _finish(ctx: _Ctx, body: Piece, hypotheses: Sequence[Hypothesis]) -> Paragra
             raise ValueError(
                 f"가설 {h.id}: 이 결과에 없는 target {h.target!r} (가능한 target: {sorted(ctx.claims)})"
             )
-        claim = replace(ctx.claims[h.target], id=h.id, expected=h.expected)
-        pieces.append(_hypothesis_piece(judge(claim)))
+        base = ctx.claims[h.target]
+        claim = replace(base, id=h.id, expected=h.expected, multi_index_rule=h.multi_index_rule,
+                        method=h.method if h.method is not None else base.method)
+        pieces.append(_hypothesis_piece(judge(claim), ctx.index_info.get(h.target)))
     return _sentences(pieces).paragraph()
+
+
+def separate_estimation_note(separately_estimated: bool) -> str | None:
+    """가설마다 경로를 따로 추정한 분석 (한 연구모형의 일부를 따로 회귀·PROCESS 실행) 의 표 주석.
+
+    separately_estimated 가 True 이면 고정 문구 (templates.SEPARATE_ESTIMATION_NOTE), 아니면 None.
+    """
+    if not isinstance(separately_estimated, bool):
+        raise TypeError("separately_estimated: bool 이어야 함")
+    return T.SEPARATE_ESTIMATION_NOTE if separately_estimated else None
 
 
 def hypothesis_verdicts(paragraph: Paragraph) -> dict[str, Verdict]:
@@ -811,7 +931,7 @@ def baron_kenny_paragraph(result: dict, labels=None, settings=None, sobel: dict 
                            before=ctx.eq(symbol, before, bounded=bounded),
                            after=ctx.eq(symbol, after, bounded=bounded)).using(reduced))
     med = ev.baron_kenny_mediation(result, sobel)
-    verdict = ctx.judge("mediation", "mediation", med)
+    verdict = ctx.judge("mediation", "mediation", med, "baron_kenny")
     # 판정 주소 중 Sobel 결과의 셀 (간접효과 부호) 은 sobel 결과의 것이다 (Verdict.evidence 는 주소만 남긴다)
     if verdict.significant is None:
         pieces.append(_missing_sentence(ctx, "단계별 매개 판정", verdict))
@@ -825,7 +945,7 @@ def baron_kenny_paragraph(result: dict, labels=None, settings=None, sobel: dict 
             pieces.append(_error_sentence("Sobel 검정", sobel))
         else:
             se = ev.sobel_mediation(sobel)
-            sv = ctx.judge("sobel", "mediation", se)
+            sv = ctx.judge("sobel", "mediation", se, "sobel")
             z = read(sobel, "sobel", ["indirect"], "z")
             if not _all_ok(se.estimate, z, se.p):
                 pieces.append(_missing_sentence(ctx, "Sobel 검정", sv).sourced("sobel"))
@@ -982,7 +1102,7 @@ def _indirect_piece(ctx: _Ctx, result: dict, row, path: str, method: str, at: Pi
     key = row[0]
     e = ev.process_indirect(result, row, method)
     target = "indirect:" + ".".join(row)
-    verdict = ctx.judge(target, "mediation", e)
+    verdict = ctx.judge(target, "mediation", e, method)
     total = key == "total"
     if method == "sobel":
         z = read(result, "normal_theory", row, "z")
@@ -991,6 +1111,8 @@ def _indirect_piece(ctx: _Ctx, result: dict, row, path: str, method: str, at: Pi
         stats = join([ctx.eq("B", e.estimate), ctx.eq("z", z), ctx.p(e.p)], ", ")
         tpl = T.PROCESS_SOBEL_SIG if verdict.significant else T.PROCESS_SOBEL_NS
         return fill(tpl, path=path, stats=stats).stating(verdict)
+    if verdict.reason == CRITERION_UNAVAILABLE:
+        return fill(T.PROCESS_IND_NO_BOOT, path=path if not total else T.PROCESS_IND_TOTAL).stating(verdict)
     if verdict.significant is None or not e.estimate.ok:
         return fill(T.PROCESS_IND_MISSING, path=path if not total else T.PROCESS_IND_TOTAL,
                     what="부트스트랩 신뢰구간").stating(verdict)
@@ -1178,9 +1300,11 @@ def process_moderated_mediation_paragraph(result: dict, labels=None, settings=No
                                           hypotheses: Sequence[Hypothesis] = ()) -> Paragraph:
     """PROCESS 조절된 매개 모형: 상호작용, 조건부 직접효과, 조건부 간접효과와 부트스트랩 CI, 조절된 매개지수.
 
-    지수가 없는 경우 (모형 58, 59, 92 에서 조절변수가 연속형) 는 판단할 수 없다는 문장과 undetermined 판정.
+    지수가 없는 경우 (모형 58, 59, 92 에서 조절변수가 연속형) 는 조건부 간접효과를 제시하고 사용자 판정이라는
+    문장과 undetermined 판정. 다범주 조절변수로 지수 행이 여러 개인 경로의 ``"index:<경로 키>"`` 는
+    Hypothesis.multi_index_rule (any 기본 / all / manual) 로 판정하고, 유의한·유의하지 않은 집단 대비를 쓴다.
     target: ``"index"`` (조절되는 경로가 하나이고 지수가 하나일 때), ``"index:<경로 키>"``,
-    ``"index:<경로 키>:<g=코드>"`` (다범주 조절변수), ``"interaction:<식>:<라벨>"``,
+    ``"index:<경로 키>:<g=코드>"`` (다범주 조절변수의 한 집단 대비), ``"interaction:<식>:<라벨>"``,
     ``"indirect:<경로 키>[.<w 행 조각>]"``, ``"c_prime"``, ``"cond_direct:<w 행 조각>"``.
     """
     ctx = _Ctx(labels, settings)
@@ -1219,6 +1343,7 @@ def process_moderated_mediation_paragraph(result: dict, labels=None, settings=No
             continue
         if len(index_rows) > 1:
             ctx.judge(f"index:{key}", "moderated_mediation", ev.process_index(result, key))
+            ctx.index_info[f"index:{key}"] = _index_groups(ctx, result, key, index_rows, names, path)
         for r in index_rows:
             e = ev.process_index(result, key, r)
             target = f"index:{key}" if len(r) == 1 else f"index:{key}:{r[1]}"
@@ -1240,6 +1365,14 @@ def process_moderated_mediation_paragraph(result: dict, labels=None, settings=No
     if len(moderated) == 1 and len(single) == 1:
         ctx.claims["index"] = ctx.claims[single[0]]
     return _finish(ctx, _sentences(pieces), hypotheses)
+
+
+def _index_groups(ctx: _Ctx, result: dict, key: str, index_rows, names: dict, path: str) -> dict:
+    """지수 행이 여럿인 경로: 집단 조각과 기준 집단 (지수 행이 없는 간접효과 행의 집단)."""
+    groups = {".".join(r[1:]): _at_piece(ctx, result, "indirect", [key, *r[1:]], names) for r in index_rows}
+    refs = [r for r in rows(result, "indirect") if r[0] == key and len(r) > 1 and ".".join(r[1:]) not in groups]
+    ref = _at_piece(ctx, result, "indirect", list(refs[0]), names) if len(refs) == 1 else None
+    return {"path": path, "ref": ref, "groups": groups}
 
 
 def process_paragraph(result: dict, labels=None, settings=None,
@@ -1273,4 +1406,5 @@ __all__ = [
     "process_paragraph",
     "regression_paragraph",
     "reliability_paragraph",
+    "separate_estimation_note",
 ]

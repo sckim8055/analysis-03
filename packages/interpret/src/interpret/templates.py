@@ -34,18 +34,57 @@ DIRECTION_NEG = "부(-)의"
 
 HYP_ADOPTED = "따라서 가설 {id:은} 채택되었다."
 HYP_REJECTED = "따라서 가설 {id:은} 기각되었다."
+# 판정 notes (interpret.verdict 가 Verdict.notes 에 그대로 남긴다)
+NOTE_OPPOSITE_DIRECTION = "가설과 반대 방향으로 유의"
+NOTE_DIRECTION_NOT_APPLIED = "여러 집단 대비의 지수를 함께 판정하므로 가설의 기대 방향은 적용하지 않았다"
+
 HYP_REJECTED_OPPOSITE = (
-    "효과는 통계적으로 유의하였으나 가설과 반대 방향으로 나타났으므로, 가설 {id:은} 기각되었다"
-    "(연구자의 검토가 필요하다)."
+    "효과는 통계적으로 유의하였으나 가설과 반대 방향으로 나타났으므로(가설과 반대 방향으로 유의), "
+    "가설 {id:은} 기각되었다(연구자의 검토가 필요하다)."
 )
+
+# 매개 판정 기준 (매개 가설의 판정 문장은 쓴 기준을 밝힌다)
+CRITERION_BOOTSTRAP = "부트스트랩 {conf}% 신뢰구간 기준"
+CRITERION_BOOTSTRAP_NOCONF = "부트스트랩 신뢰구간 기준"
+CRITERION_SOBEL = "Sobel 검정 기준"
+CRITERION_BARON_KENNY = "Baron과 Kenny의 단계별 판정 기준"
+HYP_ADOPTED_BY = "따라서 {criterion}에 따라 가설 {id:은} 채택되었다."
+HYP_REJECTED_BY = "따라서 {criterion}에 따라 가설 {id:은} 기각되었다."
+HYP_REJECTED_OPPOSITE_BY = (
+    "{criterion}에 따르면 효과는 통계적으로 유의하였으나 가설과 반대 방향으로 나타났으므로"
+    "(가설과 반대 방향으로 유의), 가설 {id:은} 기각되었다(연구자의 검토가 필요하다)."
+)
+HYP_PENDING_BY = "가설 {id:은} {criterion:으로} 판정하는 데 필요한 결과를 확인할 수 없어 보류되었다."
+HYP_CRITERION_UNAVAILABLE = (
+    "가설 {id:은} {criterion:으로} 판정하도록 지정되었으나 결과에 그 기준의 값이 없어 보류되었다"
+    "(다른 기준으로 대신 판정하지 않았다)."
+)
+
+# 다범주 조절변수: 지수 행이 여럿인 조절된 매개 가설 (결정표 D15)
+MULTI_INDEX_PAIR = "{group}인 집단과 {ref}인 기준 집단"
+MULTI_INDEX_PAIR_NOREF = "{group}인 집단과 기준 집단"
+MULTI_INDEX_SIG = "{path} 경로에서 {pairs} 간 조건부 간접효과의 차이(조절된 매개지수)는 통계적으로 유의하였다."
+MULTI_INDEX_NS = "{path} 경로에서 {pairs} 간 조건부 간접효과의 차이(조절된 매개지수)는 통계적으로 유의하지 않았다."
+MULTI_INDEX_ANY_ADOPTED = "집단 대비 중 하나 이상의 조절된 매개지수가 유의하면 채택하는 기준에 따라 가설 {id:은} 채택되었다."
+MULTI_INDEX_ANY_REJECTED = "유의한 집단 대비가 없으므로, 집단 대비 중 하나 이상의 조절된 매개지수가 유의하면 채택하는 기준에 따라 가설 {id:은} 기각되었다."
+MULTI_INDEX_ALL_ADOPTED = "모든 집단 대비의 조절된 매개지수가 유의하면 채택하는 기준에 따라 가설 {id:은} 채택되었다."
+MULTI_INDEX_ALL_REJECTED = "모든 집단 대비의 조절된 매개지수가 유의하면 채택하는 기준에 따라 가설 {id:은} 기각되었다."
+MULTI_INDEX_MANUAL = (
+    "조절된 매개지수가 집단 대비마다 여럿이고 연구자가 직접 판정하도록 지정하였으므로, "
+    "가설 {id:은} 보류되었다(사용자 판정)."
+)
+MULTI_INDEX_DIRECTION = "다만 " + NOTE_DIRECTION_NOT_APPLIED + "."
+
+# 경로를 가설마다 따로 추정했을 때의 표 주석 (interpret.sentences.separate_estimation_note)
+SEPARATE_ESTIMATION_NOTE = "경로를 따로 추정한 결과이며 한 모형으로 동시에 추정한 값과 다를 수 있음"
 HYP_PARTIAL = "따라서 가설 {id:은} 부분채택되었다."
 HYP_PENDING = "가설 {id:은} 판정에 필요한 결과를 확인할 수 없어 보류되었다."
 HYP_PENDING_CHILDREN = "가설 {id:은} 하위 가설 {children}의 판정이 보류되어 보류되었다."
 HYP_PENDING_NO_INDEX = (
-    "이 모형에서는 조절된 매개지수가 산출되지 않으므로, 가설 {id}의 채택 여부는 조건부 간접효과를 "
-    "바탕으로 연구자가 직접 판단해야 한다(보류)."
+    "이 모형에서는 조절된 매개지수가 산출되지 않으므로, 가설 {id}의 채택 여부는 위에 제시한 조건부 "
+    "간접효과를 바탕으로 연구자가 직접 판정한다(사용자 판정, 보류)."
 )
-HYP_OVERRIDE = " 이 판정은 연구자가 직접 정한 것이다(자동 판정: {auto}, 사유: {reason})."
+HYP_OVERRIDE = " 이 판정은 연구자가 직접 정한 것이다(사용자 판정; 자동 판정: {auto}, 사유: {reason})."
 
 # ---------------------------------------------------------------------------
 # 신뢰도
@@ -209,6 +248,10 @@ PROCESS_TOTAL_IND_NS = (
 )
 PROCESS_SOBEL_SIG = "{path} 경로의 간접효과는 정규이론 검정(Sobel) 결과 통계적으로 유의하였다({stats})."
 PROCESS_SOBEL_NS = "{path} 경로의 간접효과는 정규이론 검정(Sobel) 결과 통계적으로 유의하지 않았다({stats})."
+PROCESS_IND_NO_BOOT = (
+    "{path} 경로의 간접효과는 부트스트랩을 실시하지 않아 부트스트랩 신뢰구간 기준으로 통계적 유의성을 "
+    "판단할 수 없었다."
+)
 PROCESS_IND_MISSING = "{path} 경로의 간접효과는 {what}의 값을 결과에서 구할 수 없어 통계적 유의성을 판단할 수 없었다."
 PROCESS_TYPE = "{path} 경로의 매개 유형은 {type:으로} 나타났다."
 PROCESS_TYPE_NONE = "{path} 경로에서는 매개효과가 나타나지 않았다."
@@ -260,6 +303,6 @@ PROCESS_INDEX_GROUP_NS = (
 )
 PROCESS_INDEX_NONE = (
     "Model {model}에서 {path} 경로의 조절된 매개지수는 산출되지 않아 조절된 매개효과의 통계적 유의성을 "
-    "판단할 수 없었다. 조건부 간접효과를 바탕으로 연구자가 직접 판단해야 한다."
+    "판단할 수 없었다. 위에 제시한 조건부 간접효과를 바탕으로 연구자가 직접 판정한다(사용자 판정)."
 )
 PROCESS_INDEX_MISSING = "{path} 경로의 조절된 매개지수는 부트스트랩 신뢰구간을 결과에서 구할 수 없어 통계적 유의성을 판단할 수 없었다."
