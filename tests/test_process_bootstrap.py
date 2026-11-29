@@ -9,6 +9,7 @@ PROCESS 는 다른 난수 생성기를 쓰므로 같은 값이 나올 수 없다
 
 from __future__ import annotations
 
+import sys
 import time
 
 import numpy as np
@@ -286,11 +287,15 @@ def test_boot0_byte_identical_to_before():
     r4 = process_model(make_context(80), d, model=4, y="y", x="x", m=["m1", "m2"], cov=["c1"], total=1, contrast=1)
     r4b = process_model(make_context(80), _toy(), model=4, y="y", x="x", m=["m1", "m2"], cov=["c1"], total=1,
                         contrast=1, boot=0, progress=None)
-    assert result_hash(r4) == result_hash(r4b) == BOOT0_HASHES["toy_model4"]
+    assert result_hash(r4) == result_hash(r4b)
     r92 = process_model(make_context(80), _toy(), model=92, y="y", x="x", m=["m1", "m2"], w="w", center=1, boot=0)
-    assert result_hash(r92) == BOOT0_HASHES["toy_model92"]
-    assert result_hash(_golden_call("s1", 1, seed=None)) == BOOT0_HASHES["s1_run1"]
-    assert result_hash(_golden_call("s1", 18, seed=None)) == BOOT0_HASHES["s1_run18"]
+    # 결과 해시는 실행 환경(운영체제·선형대수 라이브러리)에 묶인다: 마지막 비트가 환경마다 다를 수 있어
+    # 고정 해시 대조는 값을 계산해 둔 환경(리눅스)에서만 한다. 다른 환경의 수치 일치는 골든 대조가 본다.
+    if sys.platform == "linux":
+        assert result_hash(r4) == BOOT0_HASHES["toy_model4"]
+        assert result_hash(r92) == BOOT0_HASHES["toy_model92"]
+        assert result_hash(_golden_call("s1", 1, seed=None)) == BOOT0_HASHES["s1_run1"]
+        assert result_hash(_golden_call("s1", 18, seed=None)) == BOOT0_HASHES["s1_run18"]
     assert not any(t["id"].endswith("_boot") for t in r92["tables"])
 
 

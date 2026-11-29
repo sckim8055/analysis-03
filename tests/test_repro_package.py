@@ -248,5 +248,5 @@ def test_syn_a_end_to_end():
 
 def test_pandas_only_in_savfile():
     src = ROOT / "packages" / "repro" / "src" / "repro"
-    users = sorted(p.name for p in src.glob("*.py") if re.search(r"^\s*(import|from)\s+pandas", p.read_text(), re.M))
+    users = sorted(p.name for p in src.glob("*.py") if re.search(r"^\s*(import|from)\s+pandas", p.read_text(encoding="utf-8"), re.M))
     assert users == ["savfile.py"]
