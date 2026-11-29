@@ -11,6 +11,7 @@ dependencies = [
     "statcore",
     "reporting",
     "dataprep",
+    "exporting",
 ]
 
 [dependency-groups]
@@ -23,12 +24,13 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/statcore", "packages/reporting", "packages/dataprep"]
+members = ["packages/statcore", "packages/reporting", "packages/dataprep", "packages/exporting"]
 
 [tool.uv.sources]
 statcore = { workspace = true }
 reporting = { workspace = true }
 dataprep = { workspace = true }
+exporting = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

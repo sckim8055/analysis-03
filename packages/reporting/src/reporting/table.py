@@ -54,10 +54,19 @@ class Column:
 
 @dataclass(frozen=True)
 class Cell:
-    """최종 문자열과 출처 셀 주소 (이름표·구조상 빈 칸은 None)."""
+    """최종 문자열과 출처 셀 주소 (이름표·구조상 빈 칸은 None).
+
+    수를 문자열로 바꾼 칸은 내보내기(exporting)가 다시 반올림하지 않고 숫자 셀을 쓸 수 있도록
+    출처의 전체 정밀도 값(value), 쓴 소수 자리(decimals), 정수부 0 생략 여부(drop_leading_zero)
+    도 갖는다. 이 세 필드는 비교(==)에 쓰지 않는다 (표시 문자열과 출처만 비교).
+    수가 아닌 칸(이름표, 빈 칸)은 value=None, decimals=None 이다.
+    """
 
     text: str
     source: str | None = None
+    value: float | int | None = field(default=None, compare=False)
+    decimals: int | None = field(default=None, compare=False)
+    drop_leading_zero: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -186,22 +195,32 @@ def cell_value(result: dict, table_id: str, row, col: str):
 
 
 def _format_value(value, kind: str, decimals: int | None, drop_zero: bool, settings) -> str:
+    return _format_value_info(value, kind, decimals, drop_zero, settings)[0]
+
+
+def _format_value_info(
+    value, kind: str, decimals: int | None, drop_zero: bool, settings
+) -> tuple[str, int, bool]:
+    """(표시 문자열, 쓴 소수 자리, 정수부 0 생략 여부). 반올림은 numfmt 에서 한 번만 한다."""
     if kind not in _KINDS:
         raise ValueError(f"알 수 없는 kind: {kind!r}")
     if kind == "p":
-        return numfmt.fmt_p(value, settings.p_mode, "table")
+        # fmt_p 는 언제나 소수 셋째 자리, 정수부 0 생략 (``<.001`` 은 수가 아닌 문자열)
+        return numfmt.fmt_p(value, settings.p_mode, "table"), numfmt.P_DECIMALS, True
     if kind in ("n", "count"):
-        return numfmt.fmt_int(value)
+        return numfmt.fmt_int(value), 0, False
     d = settings.decimals_for(kind) if decimals is None else decimals
     if kind == "df":
         text = numfmt.fmt_df(value, d)
+        if float(value).is_integer():
+            d = 0
     elif kind == "percent":
         text = numfmt.fmt_percent(value, d)
     else:
         text = numfmt.fmt_stat(value, d)
     if drop_zero and -1 < value < 1:
         text = numfmt._drop_zero(text)
-    return text
+    return text, d, drop_zero
 
 
 def _check_spec(spec: TableSpec) -> None:
@@ -280,7 +299,9 @@ def render(result: dict, spec: TableSpec, settings: DisplaySettings | None = Non
             decimals = rs.decimals.get(i, cs.decimals)
             if kind == "p" and decimals is not None:
                 raise ValueError(f"columns[{i}]: p 칸에는 decimals 를 줄 수 없음 (셋째 자리 고정)")
-            text = _format_value(value, kind, decimals, cs.drop_leading_zero, settings)
+            text, used_decimals, used_drop = _format_value_info(
+                value, kind, decimals, cs.drop_leading_zero, settings
+            )
             if kind == "p" and settings.p_mode == "C" and text == ".000":
                 any_p000 = True
             starred = (cs.beta and beta_mode) or (cs.star and not beta_mode)
@@ -302,7 +323,7 @@ def render(result: dict, spec: TableSpec, settings: DisplaySettings | None = Non
                     if mark:
                         any_star = True
                         text += mark
-            cells.append(Cell(text, src))
+            cells.append(Cell(text, src, value, used_decimals, used_drop))
         rows.append(Row(tuple(cells)))
 
     notes.extend(NOTE_NULL_PREFIX + reason for reason in null_reasons)
