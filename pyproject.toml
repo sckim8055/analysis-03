@@ -9,6 +9,7 @@ dependencies = [
     "scipy",
     "pyreadstat",
     "statcore",
+    "reporting",
 ]
 
 [dependency-groups]
@@ -21,10 +22,11 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/statcore"]
+members = ["packages/statcore", "packages/reporting"]
 
 [tool.uv.sources]
 statcore = { workspace = true }
+reporting = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
