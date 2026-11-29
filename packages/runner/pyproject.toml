@@ -1,0 +1,19 @@
+[project]
+name = "runner"
+version = "0.1.0"
+description = "analysis-03 분석 요청 하나 → 엔진 결과 (statcore 위의 단일 진입점)"
+requires-python = ">=3.14,<3.15"
+# 요청 형식은 repro.normalize_request 를 그대로 쓴다. 새 외부 의존성 없음 (numpy 는 statcore·dataprep 와 같은 것).
+dependencies = [
+    "dataprep",
+    "numpy",
+    "repro",
+    "statcore",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/runner"]

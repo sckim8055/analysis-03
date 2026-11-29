@@ -15,6 +15,7 @@ members = [
     "modelspec",
     "reporting",
     "repro",
+    "runner",
     "statcore",
     "store",
 ]
@@ -31,6 +32,7 @@ dependencies = [
     { name = "pyreadstat" },
     { name = "reporting" },
     { name = "repro" },
+    { name = "runner" },
     { name = "scipy" },
     { name = "statcore" },
     { name = "store" },
@@ -50,6 +52,7 @@ requires-dist = [
     { name = "pyreadstat" },
     { name = "reporting", editable = "packages/reporting" },
     { name = "repro", editable = "packages/repro" },
+    { name = "runner", editable = "packages/runner" },
     { name = "scipy" },
     { name = "statcore", editable = "packages/statcore" },
     { name = "store", editable = "packages/store" },
@@ -408,6 +411,25 @@ requires-dist = [
     { name = "dataprep", editable = "packages/dataprep" },
     { name = "pandas" },
     { name = "pyreadstat" },
+]
+
+[[package]]
+name = "runner"
+version = "0.1.0"
+source = { editable = "packages/runner" }
+dependencies = [
+    { name = "dataprep" },
+    { name = "numpy" },
+    { name = "repro" },
+    { name = "statcore" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dataprep", editable = "packages/dataprep" },
+    { name = "numpy" },
+    { name = "repro", editable = "packages/repro" },
+    { name = "statcore", editable = "packages/statcore" },
 ]
 
 [[package]]

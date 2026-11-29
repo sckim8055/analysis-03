@@ -28,6 +28,11 @@
   mcw (0), jn (False), total (False), normal (False), stand (False), contrast (0), conf (95),
   boot, seed. 매개변수가 있는 모형(4 이상)은 boot 가 필수이고 boot > 0 이면 seed 도 필수.
   매개변수가 없는 모형(1·2·3)은 boot·seed 를 쓰지 않는다 (None 또는 boot=0 만 허용).
+- ``baron_kenny``: x, m, y, cov ([]), compare ("beta"), alpha (0.05), sobel_order (2).
+  Baron–Kenny 3단계 회귀 + Sobel 검정. 신택스는 REGRESSION 세 개 (M ~ X(+cov), Y ~ X(+cov),
+  Y ~ X + M(+cov)) 이고 형식은 ``regression`` 과 같다 (COLLIN TOL·DURBIN 은 쓰지 않음:
+  엔진이 계산하지 않는 표). compare·alpha·sobel_order 는 엔진의 판정 규칙·Sobel 차수이며
+  SPSS 신택스에는 나오지 않는다.
 
 PROCESS 옵션은 기본값이 아닌 것만 쓰되 프로젝트 규칙 두 가지를 지킨다.
 - 조절변수 조건값을 평균±표준편차로 계산했으면(moments=True) 항상 ``/moments=1``
@@ -73,6 +78,7 @@ FIELDS: dict[str, dict[str, object]] = {
         "center": 0, "moments": False, "mcw": 0, "jn": False, "total": False, "normal": False,
         "stand": False, "contrast": 0, "conf": 95, "boot": None, "seed": None,
     },
+    "baron_kenny": {"x": None, "m": None, "y": None, "cov": [], "compare": "beta", "alpha": 0.05, "sobel_order": 2},
 }
 REQUIRED = {"variables", "items", "scale_name", "group", "values", "pairs", "factor", "rows", "columns",
             "dv", "blocks", "x", "w", "model", "y"}
@@ -227,6 +233,17 @@ def normalize_request(request: Mapping) -> dict:
         r["durbin"] = _bool(r["durbin"], "durbin")
     elif kind == "process":
         _normalize_process(r)
+    elif kind == "baron_kenny":
+        for key in ("x", "m", "y"):
+            r[key] = _name(r[key], key)
+        r["cov"] = _names(r["cov"], "cov", 0)
+        roles = [r["x"], r["m"], r["y"], *r["cov"]]
+        if len(set(roles)) != len(roles):
+            raise _bad("x", "x, m, y, cov 가 서로 달라야 함")
+        if r["compare"] not in ("beta", "B"):
+            raise _bad("compare", '"beta" 또는 "B" 여야 함')
+        r["alpha"] = _number(r["alpha"], "alpha", 0, 1)
+        r["sobel_order"] = _int(r["sobel_order"], "sobel_order", 1, 2)
     return r
 
 
@@ -297,6 +314,8 @@ def referenced_variables(request: Mapping) -> list[str]:
         names = [r["dv"], r["x"], r["w"]]
     elif kind == "process":
         names = [r["y"], r["x"], *r["m"], *(v for v in (r["w"], r["z"]) if v is not None), *r["cov"]]
+    elif kind == "baron_kenny":
+        names = [r["x"], r["m"], r["y"], *r["cov"]]
     return list(dict.fromkeys(names))
 
 
@@ -551,6 +570,17 @@ def process(r: Mapping, aliases: AliasMap) -> list[str]:
     return [text]
 
 
+def baron_kenny(r: Mapping, aliases: AliasMap) -> list[str]:
+    """Baron–Kenny 3단계: M ~ X(+cov), Y ~ X(+cov), Y ~ X + M(+cov) (각각 블록 하나, 목록별 결측)."""
+    x, m, y = (aliases.var(r[k]) for k in ("x", "m", "y"))
+    cov = _vars(r["cov"], aliases)
+    return [
+        _regression(m, [[x, *cov]], False, False),
+        _regression(y, [[x, *cov]], False, False),
+        _regression(y, [[x, m, *cov]], False, False),
+    ]
+
+
 GENERATORS = {
     "frequencies": frequencies,
     "descriptives": descriptives,
@@ -566,6 +596,7 @@ GENERATORS = {
     "factor": factor,
     "harman": harman,
     "process": process,
+    "baron_kenny": baron_kenny,
 }
 
 
