@@ -4,6 +4,8 @@
 - ``ANALYSIS03_PORT``: 포트 (기본 8765). 주소는 언제나 127.0.0.1 이다 (바꾸는 설정 없음).
 - ``ANALYSIS03_DEV_ORIGINS``: 개발용 교차 출처 목록 (쉼표로 구분, 예: Vite 개발 서버). 기본 없음.
   루프백 주소의 http 출처만 받는다 (``*``, ``null``, 다른 호스트는 거부).
+- ``ANALYSIS03_WEB_DIST``: 정적 UI 폴더 (Vite 빌드 결과). 기본은 저장소 루트의 ``web/dist``.
+  폴더가 없으면 API 만 낸다 (server.static).
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 import os
 import secrets
 from dataclasses import dataclass, field
+from pathlib import Path
 from urllib.parse import urlsplit
 
 LOCAL_HOST = "127.0.0.1"
@@ -18,6 +21,9 @@ DEFAULT_PORT = 8765
 TOKEN_ENV = "ANALYSIS03_TOKEN"
 PORT_ENV = "ANALYSIS03_PORT"
 ORIGINS_ENV = "ANALYSIS03_DEV_ORIGINS"
+WEB_DIST_ENV = "ANALYSIS03_WEB_DIST"
+# 저장소 루트 (packages/server/src/server/settings.py 에서 네 단계 위) 의 web/dist
+DEFAULT_WEB_DIST = Path(__file__).resolve().parents[4] / "web" / "dist"
 MIN_TOKEN_LEN = 32
 DEFAULT_MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 DEFAULT_MAX_JSON_BYTES = 2 * 1024 * 1024
@@ -50,6 +56,7 @@ class Settings:
     cors_origins: tuple[str, ...] = ()
     max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES
     max_json_bytes: int = DEFAULT_MAX_JSON_BYTES
+    web_dist: Path | None = DEFAULT_WEB_DIST  # 정적 UI 폴더 (None 또는 없는 폴더 → API 만)
 
     def __post_init__(self) -> None:
         if not isinstance(self.token, str) or len(self.token) < MIN_TOKEN_LEN or not self.token.isascii() \
@@ -62,6 +69,10 @@ class Settings:
             if isinstance(v, bool) or not isinstance(v, int) or v < 1:
                 raise SettingsError(f"{name} 는 1 이상의 정수여야 함")
         object.__setattr__(self, "cors_origins", tuple(_check_origin(o) for o in self.cors_origins))
+        if self.web_dist is not None:
+            if not isinstance(self.web_dist, (str, Path)) or str(self.web_dist).strip() == "":
+                raise SettingsError("web_dist 는 폴더 경로 또는 None 이어야 함")
+            object.__setattr__(self, "web_dist", Path(self.web_dist))
 
     @property
     def allowed_hosts(self) -> frozenset[str]:
@@ -81,5 +92,8 @@ class Settings:
             raise SettingsError(f"{PORT_ENV} 는 정수여야 함") from None
         origins = tuple(o for o in (os.environ.get(ORIGINS_ENV) or "").split(",") if o.strip())
         kwargs = {"token": token, "port": port, "cors_origins": origins}
+        web_dist = os.environ.get(WEB_DIST_ENV)
+        if web_dist:
+            kwargs["web_dist"] = Path(web_dist)
         kwargs.update(overrides)
         return cls(**kwargs)

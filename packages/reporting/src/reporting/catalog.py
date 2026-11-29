@@ -12,8 +12,12 @@ TableSpec 목록을 돌려준다. 부분으로 나뉜 결과(표 id 앞 ``p<i>_`
   sort_order 표(/FORMAT SORT)의 position 값 순서 (이 모듈의 새 명세)
 - process: 식마다 모형 요약과 계수, 상호작용, 총효과·직접효과, 간접효과와 부트스트랩 신뢰구간,
   조절된 매개지수 (이 모듈의 새 명세; 행 이름표는 결과의 행 키 그대로)
-- 그 밖의 종류(frequencies, examine, ttest_paired, crosstabs, harman, baron_kenny)는 아직 명세가
-  없어 빈 목록이다 (``SPEC_TYPES`` 에 없음).
+- frequencies: 부분(변수)마다 조사대상자의 일반적 특성 (빈도, 비율 % 소수 둘째 자리)
+- examine: 부분마다 왜도·첨도, 정규성 검정 (K-S, Shapiro–Wilk)
+- ttest_paired: 부분(쌍)마다 대응표본 통계, 대응표본 t 검정
+- crosstabs: 부분(행×열 변수)마다 교차표 (빈도·기대빈도·행 %), 카이제곱 검정, 기대빈도, 대칭적 측도
+- harman: Harman 단일요인 검정 / baron_kenny: 단계별 계수, 단계별 모형 요약, Sobel 검정
+  (이 여섯 종류의 명세는 reporting.specs_extra, T-38)
 표시 순서: statcore 의 정규 직렬화(저장된 결과)는 셀을 (행, 열) 순으로 정렬하므로 엔진이 낸 행 순서
 (상관 행렬의 변수 순서, PROCESS 의 항 순서, 조절변수 값 행 -1SD·평균·+1SD 등)를 잃는다. 기본 명세는
 행을 처음 나온 순서로 쓰므로, 저장하기 전 결과에서 ``display_order(result)`` 로 표·행·열 순서를 따로
@@ -28,12 +32,13 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 
-from reporting import specs
+from reporting import specs, specs_extra
 from reporting.table import ColumnSpec, RowSpec, TableSpec, cell_value, table_rows
 
 SPEC_TYPES = frozenset(
     {"reliability", "descriptives", "correlations", "regression", "moderated_regression",
-     "ttest_independent", "oneway", "factor", "process"}
+     "ttest_independent", "oneway", "factor", "process",
+     "frequencies", "examine", "ttest_paired", "crosstabs", "harman", "baron_kenny"}
 )
 _PART_RE = re.compile(r"p(\d+)_")
 
@@ -83,6 +88,30 @@ def _per_part(result: dict, builders) -> list[TableSpec]:
         for b in builders:
             spec = b(view)
             out.append(replace(spec, table_id=prefix + spec.table_id, title=f"{spec.title} ({label})"))
+    return out
+
+
+def _part_info(result: dict, prefix: str) -> tuple[dict, dict]:
+    """부분의 (options, label) — options.parts 에서."""
+    index = int(prefix[1:-1])
+    for part in result.get("options", {}).get("parts") or []:
+        if isinstance(part, dict) and part.get("part") == index:
+            return dict(part.get("options") or {}), dict(part.get("label") or {})
+    return {}, {}
+
+
+def _per_part_with_options(result: dict, builders, title_label: bool = True) -> list[TableSpec]:
+    """부분마다 명세 (builder(view, part_options[, label])). 표 id 에 접두어를 붙인다."""
+    out: list[TableSpec] = []
+    if not _ok(result):
+        return [b(result) for b, _ in builders]
+    for prefix in _part_prefixes(result):
+        view = _part_view(result, prefix)
+        opts, label = _part_info(result, prefix)
+        for b, wants_label in builders:
+            spec = b(view, opts, label) if wants_label else b(view, opts)
+            title = f"{spec.title} ({_part_label(result, prefix)})" if title_label else spec.title
+            out.append(replace(spec, table_id=prefix + spec.table_id, title=title))
     return out
 
 
@@ -329,4 +358,21 @@ def table_specs(analysis_type: str, result: dict) -> list[TableSpec]:
         return factor_specs(result)
     if analysis_type == "process":
         return process_specs(result)
+    if analysis_type == "frequencies":
+        return _per_part_with_options(result, ((specs_extra.frequencies_spec, False),), title_label=False)
+    if analysis_type == "examine":
+        return _per_part_with_options(result, ((specs_extra.examine_shape_spec, False),
+                                               (specs_extra.examine_normality_spec, False)))
+    if analysis_type == "ttest_paired":
+        return _per_part_with_options(result, ((specs_extra.paired_statistics_spec, True),
+                                               (specs_extra.paired_test_spec, True)), title_label=False)
+    if analysis_type == "crosstabs":
+        return _per_part_with_options(result, ((specs_extra.crosstab_spec, True), (specs_extra.chi_square_spec, True),
+                                               (specs_extra.expected_count_spec, True),
+                                               (specs_extra.symmetric_measures_spec, True)))
+    if analysis_type == "harman":
+        return [specs_extra.harman_spec(result)]
+    if analysis_type == "baron_kenny":
+        return [specs_extra.baron_kenny_steps_spec(result), specs_extra.baron_kenny_summary_spec(result),
+                specs_extra.sobel_spec(result)]
     return []

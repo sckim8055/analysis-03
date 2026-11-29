@@ -14,6 +14,7 @@ members = [
     "exporting",
     "interpret",
     "modelspec",
+    "planner",
     "reporting",
     "repro",
     "runner",
@@ -32,6 +33,7 @@ dependencies = [
     { name = "interpret" },
     { name = "modelspec" },
     { name = "numpy" },
+    { name = "planner" },
     { name = "pyreadstat" },
     { name = "reporting" },
     { name = "repro" },
@@ -55,6 +57,7 @@ requires-dist = [
     { name = "interpret", editable = "packages/interpret" },
     { name = "modelspec", editable = "packages/modelspec" },
     { name = "numpy" },
+    { name = "planner", editable = "packages/planner" },
     { name = "pyreadstat" },
     { name = "reporting", editable = "packages/reporting" },
     { name = "repro", editable = "packages/repro" },
@@ -418,6 +421,27 @@ wheels = [
 ]
 
 [[package]]
+name = "planner"
+version = "0.1.0"
+source = { editable = "packages/planner" }
+dependencies = [
+    { name = "interpret" },
+    { name = "modelspec" },
+    { name = "repro" },
+    { name = "runner" },
+    { name = "statcore" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "interpret", editable = "packages/interpret" },
+    { name = "modelspec", editable = "packages/modelspec" },
+    { name = "repro", editable = "packages/repro" },
+    { name = "runner", editable = "packages/runner" },
+    { name = "statcore", editable = "packages/statcore" },
+]
+
+[[package]]
 name = "pluggy"
 version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -689,6 +713,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "interpret" },
     { name = "modelspec" },
+    { name = "planner" },
     { name = "python-multipart" },
     { name = "reporting" },
     { name = "repro" },
@@ -705,6 +730,7 @@ requires-dist = [
     { name = "fastapi" },
     { name = "interpret", editable = "packages/interpret" },
     { name = "modelspec", editable = "packages/modelspec" },
+    { name = "planner", editable = "packages/planner" },
     { name = "python-multipart" },
     { name = "reporting", editable = "packages/reporting" },
     { name = "repro", editable = "packages/repro" },

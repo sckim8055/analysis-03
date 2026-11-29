@@ -18,6 +18,7 @@ dependencies = [
     "runner",
     "interpret",
     "server",
+    "planner",
 ]
 
 [dependency-groups]
@@ -31,7 +32,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/statcore", "packages/reporting", "packages/dataprep", "packages/exporting", "packages/repro", "packages/modelspec", "packages/store", "packages/runner", "packages/interpret", "packages/server"]
+members = ["packages/statcore", "packages/reporting", "packages/dataprep", "packages/exporting", "packages/repro", "packages/modelspec", "packages/store", "packages/runner", "packages/interpret", "packages/server", "packages/planner"]
 
 [tool.uv.sources]
 statcore = { workspace = true }
@@ -44,6 +45,7 @@ store = { workspace = true }
 runner = { workspace = true }
 interpret = { workspace = true }
 server = { workspace = true }
+planner = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -306,3 +306,21 @@ PROCESS_INDEX_NONE = (
     "판단할 수 없었다. 위에 제시한 조건부 간접효과를 바탕으로 연구자가 직접 판정한다(사용자 판정)."
 )
 PROCESS_INDEX_MISSING = "{path} 경로의 조절된 매개지수는 부트스트랩 신뢰구간을 결과에서 구할 수 없어 통계적 유의성을 판단할 수 없었다."
+
+# ---------------------------------------------------------------------------
+# T-38: 빈도 (조사대상자의 일반적 특성), 탐색 (정규성), Harman 단일요인
+# ---------------------------------------------------------------------------
+
+FREQ_INTRO = "조사대상자의 일반적 특성을 살펴보기 위해 빈도분석을 실시하였다."
+FREQ_CATEGORY = "{label} {n}명({pct}%)"
+FREQ_VAR = "{var:은} {list:으로} 나타났다."
+
+EXAMINE_INTRO = "{var}의 정규성을 확인하기 위해 Kolmogorov-Smirnov 검정(Lilliefors 보정)과 Shapiro-Wilk 검정을 실시하였다."
+EXAMINE_SHAPE = "{var}의 왜도는 {skew}, 첨도는 {kurt:이었}다."
+EXAMINE_TEST_SIG = "{test} 검정 결과는 통계적으로 유의하여({stats}) 정규분포를 따른다고 보기 어렵다."
+EXAMINE_TEST_NS = "{test} 검정 결과는 통계적으로 유의하지 않아({stats}) 정규분포를 따른다는 가정을 기각하지 않았다."
+EXAMINE_KS_LOWER = "Kolmogorov-Smirnov 검정의 유의확률은 Lilliefors 표의 하한값이다."
+EXAMINE_SHAPE_OK = "왜도 절댓값 {skew_lim}, 첨도 절댓값 {kurt_lim}의 기준을 넘지 않았다."
+EXAMINE_SHAPE_VIOLATE = "왜도 절댓값 {skew_lim} 또는 첨도 절댓값 {kurt_lim}의 기준을 넘었다."
+
+HARMAN_EIGEN = "회전하지 않은 첫 번째 요인의 고유값은 {eig:이었}고, 고유값이 {one} 이상인 요인은 {k}개였다."

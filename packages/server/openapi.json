@@ -113,6 +113,31 @@
         "title": "DocPut",
         "type": "object"
       },
+      "EvaluateRequest": {
+        "additionalProperties": false,
+        "description": "run_ids 를 주지 않으면 저장된 계획의 실행 기록에서 찾는다.",
+        "properties": {
+          "run_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Ids"
+          }
+        },
+        "title": "EvaluateRequest",
+        "type": "object"
+      },
       "Group": {
         "additionalProperties": false,
         "properties": {
@@ -224,6 +249,204 @@
           "reason"
         ],
         "title": "OverrideRequest",
+        "type": "object"
+      },
+      "PlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanSettingsBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "PlanRequest",
+        "type": "object"
+      },
+      "PlanRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "sample_snapshot_id": {
+            "format": "uuid",
+            "title": "Sample Snapshot Id",
+            "type": "string"
+          },
+          "which": {
+            "default": "all",
+            "enum": [
+              "standard",
+              "hypotheses",
+              "all"
+            ],
+            "title": "Which",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sample_snapshot_id"
+        ],
+        "title": "PlanRunRequest",
+        "type": "object"
+      },
+      "PlanSettingsBody": {
+        "additionalProperties": false,
+        "description": "planner.settings 의 사용자 설정 (project_seed 와 비교 집단 코드는 서버가 채운다).",
+        "properties": {
+          "boot": {
+            "default": 5000,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Boot",
+            "type": "integer"
+          },
+          "center": {
+            "default": 2,
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "title": "Center",
+            "type": "integer"
+          },
+          "comparison_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "maxItems": 100,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison Codes"
+          },
+          "comparison_group": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison Group"
+          },
+          "conf": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 95,
+            "gt": 0,
+            "lt": 100,
+            "title": "Conf"
+          },
+          "efa_extraction": {
+            "default": "eigen",
+            "enum": [
+              "eigen",
+              "designed"
+            ],
+            "title": "Efa Extraction",
+            "type": "string"
+          },
+          "efa_mineigen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 1.0,
+            "ge": 0,
+            "title": "Efa Mineigen"
+          },
+          "efa_scope": {
+            "default": "pooled",
+            "enum": [
+              "pooled",
+              "variable"
+            ],
+            "title": "Efa Scope",
+            "type": "string"
+          },
+          "group_efa": {
+            "default": false,
+            "title": "Group Efa",
+            "type": "boolean"
+          },
+          "mediation_criterion": {
+            "default": "bootstrap",
+            "enum": [
+              "bootstrap",
+              "sobel",
+              "baron_kenny"
+            ],
+            "title": "Mediation Criterion",
+            "type": "string"
+          },
+          "moments": {
+            "default": true,
+            "title": "Moments",
+            "type": "boolean"
+          },
+          "multicategorical": {
+            "additionalProperties": {
+              "enum": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "type": "integer"
+            },
+            "title": "Multicategorical",
+            "type": "object"
+          },
+          "sub_factor_entry": {
+            "default": "simultaneous",
+            "enum": [
+              "simultaneous",
+              "single"
+            ],
+            "title": "Sub Factor Entry",
+            "type": "string"
+          },
+          "unit": {
+            "default": "variable",
+            "enum": [
+              "variable",
+              "sub_factor"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "title": "PlanSettingsBody",
         "type": "object"
       },
       "ProjectCreate": {
@@ -963,6 +1186,7 @@
     },
     "/api/v1/projects/{project_id}/hypotheses/evaluate": {
       "post": {
+        "description": "가설 판정. 계획은 지금 문서(와 저장된 계획의 설정)로 만들고, 실행은 run_ids 를 주면 그 실행,\n주지 않으면 계획으로 제출한 실행 기록에서 찾아 계획의 분석에 대응시킨다 (planner.match_runs).",
         "operationId": "evaluate_api_v1_projects__project_id__hypotheses_evaluate_post",
         "parameters": [
           {
@@ -980,7 +1204,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RunIds"
+                "$ref": "#/components/schemas/EvaluateRequest"
               }
             }
           },
@@ -1297,6 +1521,231 @@
         "summary": "Model Match",
         "tags": [
           "model"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/plan": {
+      "get": {
+        "operationId": "get_plan_api_v1_projects__project_id__plan_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Plan Api V1 Projects  Project Id  Plan Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Plan",
+        "tags": [
+          "plan"
+        ]
+      },
+      "post": {
+        "description": "저장된 model·hypotheses·mapping 문서로 계획을 만들어 문서 종류 plan 으로 저장한다 (버전).",
+        "operationId": "make_plan_api_v1_projects__project_id__plan_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PlanRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Make Plan Api V1 Projects  Project Id  Plan Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Plan",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/plan/run": {
+      "post": {
+        "description": "계획한 분석을 모두 제출한다 (같은 요청은 같은 실행 — 다시 불러도 새 작업이 생기지 않음).",
+        "operationId": "run_plan_api_v1_projects__project_id__plan_run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Run Plan Api V1 Projects  Project Id  Plan Run Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Plan",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/plan/status": {
+      "get": {
+        "description": "분석마다 실행 상태·진행률과 낡음 (planning 모듈 문서의 이유 코드).",
+        "operationId": "plan_status_api_v1_projects__project_id__plan_status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Plan Status Api V1 Projects  Project Id  Plan Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan Status",
+        "tags": [
+          "plan"
         ]
       }
     },

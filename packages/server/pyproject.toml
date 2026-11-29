@@ -10,6 +10,7 @@ dependencies = [
     "fastapi",
     "interpret",
     "modelspec",
+    "planner",
     "python-multipart",
     "reporting",
     "repro",

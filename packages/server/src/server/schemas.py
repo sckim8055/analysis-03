@@ -149,3 +149,38 @@ class OverrideRequest(Strict):
         if not v.strip():
             raise ValueError("사유가 비어 있음")
         return v
+
+
+# ---- 분석 계획 (planner) ----
+class PlanSettingsBody(Strict):
+    """planner.settings 의 사용자 설정 (project_seed 와 비교 집단 코드는 서버가 채운다)."""
+
+    unit: Literal["variable", "sub_factor"] = "variable"
+    sub_factor_entry: Literal["simultaneous", "single"] = "simultaneous"
+    mediation_criterion: Literal["bootstrap", "sobel", "baron_kenny"] = "bootstrap"
+    boot: StrictInt = Field(default=5000, ge=0, le=100_000)
+    conf: StrictInt | StrictFloat = Field(default=95, gt=0, lt=100)
+    moments: StrictBool = True
+    center: Literal[0, 1, 2] = 2
+    comparison_group: StrictStr | None = Field(default=None, min_length=1)
+    comparison_codes: list[StrictInt | StrictFloat] | None = Field(default=None, min_length=1, max_length=100)
+    efa_scope: Literal["pooled", "variable"] = "pooled"
+    efa_extraction: Literal["eigen", "designed"] = "eigen"
+    efa_mineigen: StrictInt | StrictFloat = Field(default=1.0, ge=0)
+    group_efa: StrictBool = False
+    multicategorical: dict[str, Literal[1, 2, 3, 4]] = Field(default_factory=dict)
+
+
+class PlanRequest(Strict):
+    settings: PlanSettingsBody | None = None
+
+
+class PlanRunRequest(Strict):
+    sample_snapshot_id: uuid.UUID
+    which: Literal["standard", "hypotheses", "all"] = "all"
+
+
+class EvaluateRequest(Strict):
+    """run_ids 를 주지 않으면 저장된 계획의 실행 기록에서 찾는다."""
+
+    run_ids: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=200)

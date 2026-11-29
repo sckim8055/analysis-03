@@ -1,0 +1,21 @@
+[project]
+name = "planner"
+version = "0.1.0"
+description = "analysis-03 분석 계획: 가설 → 분석 요청 → 판정 근거 연결 (통계 계산 없음)"
+requires-python = ">=3.14,<3.15"
+# planner 는 통계를 계산하지 않는다. 요청 형식·해시는 repro·runner, 모형 구조는 modelspec,
+# 부트스트랩 시드 파생과 엔진 식 표(항 순서)는 statcore, 판정은 interpret 를 쓴다. 제3자 패키지 없음.
+dependencies = [
+    "interpret",
+    "modelspec",
+    "repro",
+    "runner",
+    "statcore",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/planner"]

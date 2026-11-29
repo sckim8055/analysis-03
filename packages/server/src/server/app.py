@@ -1,7 +1,9 @@
 """로컬 웹 API (FastAPI). ``create_app(settings, store)``.
 
 이 모듈에는 통계 계산, 수 표시 형식, SQL 이 없다. 입력을 검사하고 패키지(store, dataprep, runner,
-repro, modelspec, interpret, reporting, exporting)를 부르고, 그 결과·오류를 HTTP 로 옮길 뿐이다.
+repro, modelspec, planner, interpret, reporting, exporting)를 부르고, 그 결과·오류를 HTTP 로 옮길 뿐이다.
+가설 ↔ 분석 결과의 연결은 planner 의 계획(links) 하나로 한다 (판정·표의 verdict_inputs 모두).
+``web_dist`` 폴더가 있으면 정적 UI 를 ``/`` 에서 낸다 (server.static).
 분석은 API 프로세스에서 실행하지 않는다 (작업 큐에 넣고 ``python -m server.worker`` 가 실행한다).
 """
 
@@ -23,6 +25,7 @@ from starlette.datastructures import UploadFile
 import dataprep
 import exporting
 import modelspec
+import planner
 import repro
 import statcore
 import store as store_pkg
@@ -38,6 +41,8 @@ from runner.seed import needs_seed, request_seed
 from statcore import serialize
 
 from server import __version__
+from server import planning
+from server import static as static_ui
 from server.data import (
     SnapshotState,
     apply_changes,
@@ -58,12 +63,15 @@ from server.schemas import (
     ChangeRequest,
     DocKind,
     DocPut,
+    EvaluateRequest,
     GoogleSheetUpload,
     HypothesesDoc,
     HypothesesRequest,
     MappingDoc,
     MatchRequest,
     OverrideRequest,
+    PlanRequest,
+    PlanRunRequest,
     ProjectCreate,
     ProjectRename,
     RunIds,
@@ -162,6 +170,7 @@ def create_app(settings: Settings, store, *, gsheet_opener=None) -> FastAPI:
                            allow_headers=["Authorization", "Content-Type"])
     app.add_middleware(SecurityMiddleware, settings=settings)
     app.include_router(_router(settings, store, gsheet_opener))
+    static_ui.install(app, settings.web_dist)  # API 경로 뒤 (폴더가 없으면 API 만)
     return app
 
 
@@ -454,6 +463,32 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         return {"hypotheses": new.to_dict(), "merged_with_version": merged_with, "match": match.to_dict()}
 
     # ---- 분석 ------------------------------------------------------------
+    def submit(project, snapshot_id: uuid.UUID, sample, analysis_id: str, request: dict, group: dict | None,
+               mapping) -> dict:
+        """분석 하나를 실행으로 만들고 (같은 요청이면 같은 실행) 끝나지 않았으면 작업을 넣는다."""
+        req = dict(request)
+        seed_derived = needs_seed(req)
+        if seed_derived:
+            req["seed"] = request_seed(project.project_seed, analysis_id, group)
+        normalized = repro.normalize_request(req)
+        request_hash(normalized, group)  # group 검사 (runner 규칙)
+        scores = [] if mapping is None else mapping_scores(mapping.body)
+        stored_request = {
+            "format": RUN_REQUEST_FORMAT,
+            "sample_snapshot_id": str(snapshot_id),
+            "analysis": {"id": analysis_id, "request": normalized, "group": group},
+            "scores": scores,
+            "mapping_version": None if mapping is None else mapping.version,
+        }
+        seed = normalized.get("seed") if normalized["type"] == "process" else None
+        run, created = st.get_or_create_run(project.id, sample.sample_hash, stored_request, ENGINE_VERSION, seed)
+        job = None
+        if run.status == "pending":
+            active = [j for j in st.list_jobs(project.id) if j.run_id == run.id and j.status in ("queued", "running")]
+            job = active[0] if active else st.enqueue(project.id, JOB_KIND, {"run_id": str(run.id)}, run_id=run.id)
+        return {"run_id": run.id, "job_id": None if job is None else job.id, "status": run.status,
+                "created": created, "seed": seed, "seed_derived": seed_derived}
+
     @r.post("/projects/{project_id}/analyses", status_code=202, tags=["analyses"])
     def submit_analysis(project_id: uuid.UUID, body: AnalysisSubmit) -> dict:
         project = project_of(project_id)
@@ -461,31 +496,10 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         sample = confirmed_sample(state)
         a = body.analysis
         group = None if a.group is None else {"variable": a.group.variable, "value": float(a.group.value)}
-        req = dict(a.request)
-        seed_derived = needs_seed(req)
-        if seed_derived:
-            req["seed"] = request_seed(project.project_seed, a.id, group)
-        normalized = repro.normalize_request(req)
-        request_hash(normalized, group)  # group 검사 (runner 규칙)
         mapping = latest_doc(project_id, "mapping")
-        scores = [] if mapping is None else mapping_scores(mapping.body)
         if mapping is not None:
             check_mapping(mapping.body, sample)
-        stored_request = {
-            "format": RUN_REQUEST_FORMAT,
-            "sample_snapshot_id": str(body.sample_snapshot_id),
-            "analysis": {"id": a.id, "request": normalized, "group": group},
-            "scores": scores,
-            "mapping_version": None if mapping is None else mapping.version,
-        }
-        seed = normalized.get("seed") if normalized["type"] == "process" else None
-        run, created = st.get_or_create_run(project_id, sample.sample_hash, stored_request, ENGINE_VERSION, seed)
-        job = None
-        if run.status == "pending":
-            active = [j for j in st.list_jobs(project_id) if j.run_id == run.id and j.status in ("queued", "running")]
-            job = active[0] if active else st.enqueue(project_id, JOB_KIND, {"run_id": str(run.id)}, run_id=run.id)
-        return {"run_id": run.id, "job_id": None if job is None else job.id, "status": run.status,
-                "created": created, "seed": seed, "seed_derived": seed_derived}
+        return submit(project, body.sample_snapshot_id, sample, a.id, dict(a.request), group, mapping)
 
     @r.get("/projects/{project_id}/runs/{run_id}", tags=["analyses"])
     def get_run(project_id: uuid.UUID, run_id: uuid.UUID) -> dict:
@@ -499,10 +513,14 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         run = owned_run(project_id, run_id)
         isettings = display_settings(project_id)
         result, kind, tables, paras = render_run(run, isettings)
+        inputs = []
         hyp = latest_doc(project_id, "hypotheses")
-        inputs = [] if hyp is None else interpret_hypotheses.verdict_inputs(
-            hyp.body["hypotheses"], run.request["analysis"]["request"], result, isettings.alpha,
-            hyp.body.get("criteria"))
+        plan = None if hyp is None else hypotheses_plan(project_id)
+        if plan is not None:
+            a = run.request["analysis"]
+            ids = list(planner.match_runs(plan, [{"run_id": str(run.id), "request": a["request"],
+                                                  "group": a.get("group")}]))
+            inputs = planner.verdict_inputs(plan, hyp.body, ids, result, isettings.alpha)
         return {"run_id": run.id, "analysis_type": kind, "result_status": result["status"],
                 "tables": [_table(t) for t in tables],
                 "paragraphs": [interpret_catalog.paragraph_dict(p) for p in paras],
@@ -530,18 +548,178 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         return doc
 
     @r.post("/projects/{project_id}/hypotheses/evaluate", tags=["hypotheses"])
-    def evaluate(project_id: uuid.UUID, body: RunIds) -> dict:
+    def evaluate(project_id: uuid.UUID, body: EvaluateRequest) -> dict:
+        """가설 판정. 계획은 지금 문서(와 저장된 계획의 설정)로 만들고, 실행은 run_ids 를 주면 그 실행,
+        주지 않으면 계획으로 제출한 실행 기록에서 찾아 계획의 분석에 대응시킨다 (planner.match_runs)."""
         project_of(project_id)
         doc = _hypotheses_doc(project_id)
         isettings = display_settings(project_id)
-        runs = [{"run_id": str(run.id), "request": run.request["analysis"]["request"], "result": run_result(run)}
-                for run in _runs_for(project_id, body.run_ids)]
+        plan = hypotheses_plan(project_id)
+        if plan is None:
+            raise ApiError(404, "not_found", "저장된 연구모형 문서가 없음 (계획을 만들 수 없음)")
+        if body.run_ids is not None:
+            runs = [{"run_id": str(run.id), "request": run.request["analysis"]["request"],
+                     "group": run.request["analysis"].get("group"), "result": run_result(run)}
+                    for run in _runs_for(project_id, body.run_ids)]
+        else:
+            runs = recorded_runs(project_id)
+        matched = planner.match_runs(plan, runs)
+        results = {aid: r["result"] for aid, r in matched.items()}
+        run_ids = {aid: r["run_id"] for aid, r in matched.items()}
         try:
-            out = interpret_hypotheses.evaluate(doc.body["hypotheses"], runs, doc.body.get("overrides"),
-                                                isettings.alpha, doc.body.get("criteria"))
+            out = planner.evaluate(plan, doc.body, results, run_ids=run_ids, alpha=isettings.alpha)
         except ValueError as exc:
             raise ApiError(422, "invalid_override", "저장된 수동 판정이 올바르지 않음", {"problem": str(exc)}) from None
-        return {"hypotheses_version": doc.version, "results": out}
+        stored = latest_doc(project_id, planning.PLAN_DOC)
+        return {"hypotheses_version": doc.version, "plan_version": None if stored is None else stored.version,
+                "plan_hash": plan.hash, "results": out}
+
+    # ---- 분석 계획 -------------------------------------------------------
+    def current_docs(project_id: uuid.UUID) -> dict:
+        return {kind: latest_doc(project_id, kind) for kind in planning.SOURCE_KINDS}
+
+    def stored_plan(project_id: uuid.UUID):
+        doc = latest_doc(project_id, planning.PLAN_DOC)
+        return doc, (None if doc is None else planner.Plan.from_dict(doc.body))
+
+    def plan_from_docs(project, docs: dict, settings_body: dict | None, *, with_standard: bool):
+        model, mapping, hyp = docs.get("model"), docs.get("mapping"), docs.get("hypotheses")
+        if model is None:
+            raise ApiError(404, "not_found", "저장된 연구모형 문서가 없음")
+        if mapping is None and with_standard:
+            raise ApiError(404, "not_found", "저장된 mapping 문서가 없음")
+        s = planning.settings_for(settings_body, project.project_seed)
+        try:
+            planner.normalize_settings(s)
+        except planner.PlanSettingsError as exc:
+            raise ApiError(422, "invalid_plan_settings", "계획 설정이 올바르지 않음", {"problem": str(exc)}) from None
+        standard = None
+        if with_standard:
+            sample = confirmed_sample(load_snapshot(st, project.id, uuid.UUID(str(mapping.body["sample_snapshot_id"]))))
+            g = s.get("comparison_group")
+            if g is not None and not s.get("comparison_codes") and g in sample.names \
+                    and sample.meta(g).role == "demographic":
+                s["comparison_codes"] = planning.comparison_codes(sample, g)
+            columns = [{"name": n, "role": sample.meta(n).role} for n in sample.names]
+            standard = planner.standard_analyses(mapping.body, columns, s)
+        try:
+            return planner.build_plan(model.body, None if hyp is None else hyp.body,
+                                      None if mapping is None else mapping.body, s, standard=standard,
+                                      sources=planning.sources(docs))
+        except ValueError as exc:
+            raise ApiError(422, "invalid_plan_settings", "계획 설정이 올바르지 않음", {"problem": str(exc)}) from None
+
+    def hypotheses_plan(project_id: uuid.UUID):
+        """판정에 쓸 계획: 저장된 계획이 지금 문서로 만든 것이면 그 계획, 아니면 지금 문서로 다시 만든 가설
+        계획 (저장된 계획의 설정을 씀). 연구모형 문서가 없으면 None."""
+        docs = current_docs(project_id)
+        if docs["model"] is None:
+            return None
+        _doc_, plan = stored_plan(project_id)
+        if plan is not None and not planning.outdated(plan.sources, docs):
+            return plan
+        base = None if plan is None else plan.settings
+        return plan_from_docs(project_of(project_id), docs, base, with_standard=False)
+
+    def recorded_runs(project_id: uuid.UUID) -> list[dict]:
+        record = latest_doc(project_id, planning.PLAN_RUN_DOC)
+        out = []
+        for entry in [] if record is None else record.body.get("runs", []):
+            run = st.get_run(uuid.UUID(entry["run_id"]))
+            if run.project_id != project_id or run.status != "done" or run.result is None:
+                continue
+            a = run.request["analysis"]
+            out.append({"run_id": str(run.id), "request": a["request"], "group": a.get("group"),
+                        "result": run_result(run)})
+        return out
+
+    @r.post("/projects/{project_id}/plan", tags=["plan"])
+    def make_plan(project_id: uuid.UUID, body: PlanRequest | None = None) -> dict:
+        """저장된 model·hypotheses·mapping 문서로 계획을 만들어 문서 종류 plan 으로 저장한다 (버전)."""
+        project = project_of(project_id)
+        settings_body = None if body is None or body.settings is None else body.settings.model_dump()
+        plan = plan_from_docs(project, current_docs(project_id), settings_body, with_standard=True)
+        doc, created = st.put_doc(project_id, planning.PLAN_DOC, plan.to_dict())
+        return {**_doc(doc), "created": created}
+
+    @r.get("/projects/{project_id}/plan", tags=["plan"])
+    def get_plan(project_id: uuid.UUID, version: int | None = Query(None, ge=1)) -> dict:
+        project_of(project_id)
+        return _doc(st.get_doc(project_id, planning.PLAN_DOC, version))
+
+    @r.post("/projects/{project_id}/plan/run", status_code=202, tags=["plan"])
+    def run_plan(project_id: uuid.UUID, body: PlanRunRequest) -> dict:
+        """계획한 분석을 모두 제출한다 (같은 요청은 같은 실행 — 다시 불러도 새 작업이 생기지 않음)."""
+        project = project_of(project_id)
+        doc, plan = stored_plan(project_id)
+        if plan is None:
+            raise ApiError(404, "not_found", "저장된 계획이 없음 (POST /plan 먼저)")
+        docs = current_docs(project_id)
+        changed = planning.outdated(plan.sources, docs)
+        if changed:
+            raise ApiError(409, "plan_stale", "계획을 만든 뒤 문서가 바뀜: 계획을 다시 만드세요", {"changed": changed})
+        state = load_snapshot(st, project_id, body.sample_snapshot_id)
+        sample = confirmed_sample(state)
+        mapping = docs["mapping"]
+        if mapping is not None:
+            check_mapping(mapping.body, sample)
+        sections = ("standard", "hypotheses") if body.which == "all" else (body.which,)
+        out, entries = {}, []
+        for a in plan.analyses:
+            if a["section"] not in sections:
+                continue
+            sub = submit(project, body.sample_snapshot_id, sample, a["id"], a["request"], a.get("group"), mapping)
+            out[a["id"]] = {"run_id": sub["run_id"], "job_id": sub["job_id"], "status": sub["status"],
+                            "created": sub["created"]}
+            entries.append({"analysis_id": a["id"], "run_id": str(sub["run_id"]),
+                            "job_id": None if sub["job_id"] is None else str(sub["job_id"]),
+                            "request_hash": a["request_hash"], "sample_snapshot_id": str(body.sample_snapshot_id),
+                            "plan_version": doc.version})
+        previous = latest_doc(project_id, planning.PLAN_RUN_DOC)
+        st.put_doc(project_id, planning.PLAN_RUN_DOC,
+                   planning.record_runs(None if previous is None else previous.body, entries))
+        return {"plan_version": doc.version, "plan_hash": plan.hash, "which": body.which, "analyses": out}
+
+    @r.get("/projects/{project_id}/plan/status", tags=["plan"])
+    def plan_status(project_id: uuid.UUID) -> dict:
+        """분석마다 실행 상태·진행률과 낡음 (planning 모듈 문서의 이유 코드)."""
+        project = project_of(project_id)
+        doc, plan = stored_plan(project_id)
+        if plan is None:
+            raise ApiError(404, "not_found", "저장된 계획이 없음 (POST /plan 먼저)")
+        docs = current_docs(project_id)
+        changed = planning.outdated(plan.sources, docs)
+        fresh_hashes = {a["request_hash"] for a in plan.analyses}
+        if changed and docs["model"] is not None and docs["mapping"] is not None:
+            try:
+                fresh = plan_from_docs(project, docs, plan.settings, with_standard=True)
+                fresh_hashes = {a["request_hash"] for a in fresh.analyses}
+            except ApiError:
+                fresh_hashes = set()
+        elif changed:
+            fresh_hashes = set()
+        record = latest_doc(project_id, planning.PLAN_RUN_DOC)
+        by_hash: dict[str, dict] = {}
+        for entry in [] if record is None else record.body.get("runs", []):
+            by_hash[entry["request_hash"]] = entry  # 나중 기록이 앞선다
+        jobs = {j.id: j for j in st.list_jobs(project_id)}
+        items = []
+        for a in plan.analyses:
+            entry = by_hash.get(a["request_hash"])
+            run = None if entry is None else st.get_run(uuid.UUID(entry["run_id"]))
+            job = None
+            if entry is not None and entry.get("job_id"):
+                job = jobs.get(uuid.UUID(entry["job_id"]))
+            reasons = planning.stale_reasons(a, run, changed, fresh_hashes, docs["mapping"])
+            items.append({
+                "id": a["id"], "section": a["section"], "purpose": a["purpose"], "group": a.get("group"),
+                "status": "not_run" if run is None else run.status,
+                "run_id": None if run is None else run.id,
+                "job": None if job is None else {"id": job.id, "status": job.status, "progress": job.progress,
+                                                 "total": job.total},
+                "stale": run is not None and bool(reasons), "stale_reasons": reasons,
+            })
+        return {"plan_version": doc.version, "plan_hash": plan.hash, "plan_outdated": changed, "analyses": items}
 
     @r.post("/projects/{project_id}/hypotheses/{hypothesis_id}/override", tags=["hypotheses"])
     def override(project_id: uuid.UUID, hypothesis_id: str, body: OverrideRequest) -> dict:

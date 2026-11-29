@@ -10,7 +10,11 @@
   (곱항 이름은 runner 의 이름 규칙: 중심화 ``c_<v>``, 상수 빼기 ``d_<v>``, 그대로 ``<v>``, 곱 ``a×b``)
 - ttest_independent, oneway, ttest_paired, crosstabs → 부분마다 해당 생성기
 - process → process_paragraph
-- frequencies, examine, harman, baron_kenny → 빈 목록 (``PARAGRAPH_TYPES`` 에 없음)
+- frequencies → 부분(변수)마다 frequencies_paragraph (조사대상자의 일반적 특성; 첫 부분에만 도입 문장)
+- examine → 부분마다 examine_paragraph / harman → harman_paragraph (interpret.sentences_extra, T-38)
+- baron_kenny → baron_kenny_paragraph. runner 의 결과는 단계 회귀와 Sobel 을 한 결과에 담고 options 를
+  ``{"baron_kenny": …, "sobel": …}`` 로 나누므로, 단계 회귀 보기(options = baron_kenny 쪽)와 Sobel 보기
+  (options = sobel 쪽)를 넘긴다 (표는 같으므로 근거 주소는 결과의 실제 주소).
 
 ``paragraph_dict(p)``: JSON 으로 직렬화할 수 있는 dict (판정은 dataclasses.asdict).
 """
@@ -22,12 +26,14 @@ from collections.abc import Mapping
 from dataclasses import asdict, is_dataclass, replace
 
 from interpret import sentences as S
+from interpret import sentences_extra as SX
 from interpret.paragraph import Paragraph
 from interpret.verdict import HypothesisVerdict, Verdict
 
 PARAGRAPH_TYPES = frozenset(
     {"reliability", "factor", "descriptives", "correlations", "regression", "moderated_regression",
-     "ttest_independent", "oneway", "ttest_paired", "crosstabs", "process"}
+     "ttest_independent", "oneway", "ttest_paired", "crosstabs", "process",
+     "frequencies", "examine", "harman", "baron_kenny"}
 )
 _PART_RE = re.compile(r"p(\d+)_")
 
@@ -55,10 +61,18 @@ def _prefix_verdict(v, prefix: str):
     return v
 
 
+# 결과 셀이 아닌 근거 주소 (사용자 설정, 고정 상수) 에는 부분 접두어를 붙이지 않는다 (T-38)
+_UNPREFIXED = ("settings/", "const/")
+
+
+def _prefixed(address: str, prefix: str) -> str:
+    return address if address.startswith(_UNPREFIXED) else prefix + address
+
+
 def _prefix_paragraph(p: Paragraph, prefix: str) -> Paragraph:
     return replace(
         p,
-        evidence=tuple(replace(e, address=prefix + e.address) for e in p.evidence),
+        evidence=tuple(replace(e, address=_prefixed(e.address, prefix)) for e in p.evidence),
         statements=tuple(replace(s, verdict=_prefix_verdict(s.verdict, prefix)) for s in p.statements),
     )
 
@@ -113,6 +127,25 @@ def paragraphs(analysis_type: str, request: Mapping, result: dict, labels=None, 
         combos = [(a, b) for a in request["rows"] for b in request["columns"]]
         return _per_part(result, lambda r, i: S.chi_square_paragraph(
             r, row_var=combos[min(i, len(combos) - 1)][0], col_var=combos[min(i, len(combos) - 1)][1], **kw))
+    if analysis_type == "frequencies":
+        variables = list(request["variables"])
+        return _per_part(result, lambda r, i: SX.frequencies_paragraph(
+            r, variable=variables[min(i, len(variables) - 1)], intro=i == 0, **kw))
+    if analysis_type == "examine":
+        variables = list(request["variables"])
+        if request.get("by") is not None:
+            return []  # 집단별 탐색(BY)의 문단은 아직 없음 (표는 있음)
+        return _per_part(result, lambda r, i: SX.examine_paragraph(
+            r, variable=variables[min(i, len(variables) - 1)], **kw))
+    if analysis_type == "harman":
+        return [SX.harman_paragraph(result, **kw)]
+    if analysis_type == "baron_kenny":
+        opts = result.get("options", {})
+        if result.get("status") != "ok" or "baron_kenny" not in opts:
+            return [S.baron_kenny_paragraph(result, **kw)]
+        steps = {**result, "options": dict(opts["baron_kenny"])}
+        sobel = {**result, "options": dict(opts.get("sobel") or {})}
+        return [S.baron_kenny_paragraph(steps, sobel=sobel, **kw)]
     return []
 
 
