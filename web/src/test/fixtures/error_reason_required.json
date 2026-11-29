@@ -1,0 +1,12 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "reason_required",
+      "message": "행 제외에는 사유가 필요함",
+      "detail": {
+        "seq": 60
+      }
+    }
+  }
+}

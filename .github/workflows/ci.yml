@@ -56,3 +56,41 @@ jobs:
           # 서비스 컨테이너(기본 포트)에 접속. windows 에서는 빈 값 → store 테스트는 이유와 함께 건너뜀.
           ANALYSIS03_TEST_DSN: ${{ matrix.os == 'ubuntu-latest' && 'host=localhost' || '' }}
         run: uv run pytest -q
+
+  # 웹 프런트엔드 (web/): Node 22, lock 파일 고정 설치 → 생성 타입 최신 확인 → 타입 검사 → 린트 → 형식 → 단위 시험 → 빌드.
+  # e2e:local 은 실제 로컬 서버가 필요해 CI 에서 돌리지 않는다.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node 22 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 의존성 설치 (lock 파일 고정)
+        run: npm ci
+
+      - name: API 타입이 openapi.json 과 같은지 확인
+        run: npm run check:api
+
+      - name: 타입 검사
+        run: npm run typecheck
+
+      - name: 린트
+        run: npm run lint
+
+      - name: 형식 검사
+        run: npm run format:check
+
+      - name: 단위 시험
+        run: npm test
+
+      - name: 빌드 (소스맵·절대 경로 검사 포함)
+        run: npm run build

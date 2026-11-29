@@ -1,0 +1,4 @@
+# 웹 프런트엔드 산출물 (web/node_modules, web/dist)
+node_modules/
+dist/
+coverage/

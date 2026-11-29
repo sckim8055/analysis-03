@@ -1,0 +1,45 @@
+/* 디자인 토큰 (색·간격·글꼴). 모든 색과 간격은 여기의 변수만 쓴다. */
+:root {
+  --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'D2Coding', Menlo, Consolas, monospace;
+  --font-size-sm: 0.8125rem;
+  --font-size-md: 0.9375rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-alt: #eef1f5;
+  --color-border: #d5dae1;
+  --color-text: #1d232b;
+  --color-text-muted: #5b6572;
+  --color-primary: #2456c7;
+  --color-primary-text: #ffffff;
+  --color-primary-hover: #1b449f;
+  --color-danger: #b42318;
+  --color-danger-bg: #fdecea;
+  --color-warn: #8a5a00;
+  --color-warn-bg: #fff4d6;
+  --color-ok: #1f7a3e;
+  --color-ok-bg: #e5f5eb;
+  --color-info-bg: #e8eefc;
+  --color-focus: #f59e0b;
+  --color-overlay: rgba(15, 20, 28, 0.45);
+
+  --focus-ring: 0 0 0 3px var(--color-focus);
+  --shadow-md: 0 4px 16px rgba(15, 20, 28, 0.16);
+
+  --sidebar-width: 15rem;
+  --topbar-height: 3.25rem;
+  --row-height: 32px;
+}

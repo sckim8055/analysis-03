@@ -1,0 +1,48 @@
+{
+  "name": "analysis-03-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && node scripts/check-dist.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "gen:api": "node scripts/gen-api.mjs",
+    "check:api": "node scripts/gen-api.mjs --check",
+    "fixtures:record": "node scripts/record-fixtures.mjs",
+    "e2e:local": "vitest run --config vitest.e2e.config.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "@vitejs/plugin-react": "^5.2.0",
+    "vitest": "^5.1.2",
+    "msw": "^2.15.0",
+    "jsdom": "^26.1.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/dom": "^10.4.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.39.5",
+    "@eslint/js": "^9.39.0",
+    "typescript-eslint": "^8.0.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.6.0",
+    "openapi-typescript": "^7.13.0"
+  }
+}
