@@ -1,0 +1,18 @@
+[project]
+name = "interpret"
+version = "0.1.0"
+description = "analysis-03 가설 판정과 한국어 APA 식 해석 문장 (통계 계산 없음)"
+requires-python = ">=3.14,<3.15"
+# interpret 는 통계를 계산하지 않는다. statcore 결과 형식 v1 dict 를 읽고(statcore 는 import 하지 않음),
+# 모든 수는 reporting.numfmt 로 표시한다.
+dependencies = [
+    "statcore",
+    "reporting",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/interpret"]
