@@ -68,15 +68,19 @@ def expected_cell(expected: dict, table_id: str, row, col, layer=()) -> float:
     )
 
 
-def close(actual: float, expected: float) -> bool:
-    """|a−e| <= 1e-9 또는 |a−e| <= 1e-7·|e| 이면 True. NaN 이 있으면 False."""
+def close(actual: float, expected: float, rel_tol: float = REL_TOL) -> bool:
+    """|a−e| <= 1e-9 또는 |a−e| <= rel_tol·|e| 이면 True. NaN 이 있으면 False.
+
+    rel_tol 기본값(1e-7)보다 느슨한 값은 Fable 이 승인한 예외에만 쓴다
+    (예: 스튜던트화 범위 분포의 꼬리 확률은 SPSS 와 수치적분 정밀도가 달라 1e-5).
+    """
     if actual is None or expected is None:
         return False
     a, e = float(actual), float(expected)
     if math.isnan(a) or math.isnan(e):
         return False
     diff = abs(a - e)
-    return diff <= ABS_TOL or diff <= REL_TOL * abs(e)
+    return diff <= ABS_TOL or diff <= rel_tol * abs(e)
 
 
 @dataclass(frozen=True)
@@ -104,7 +108,7 @@ def _rel_error(actual: float, expected: float) -> float:
     return diff / abs(float(expected))
 
 
-def compare(result: dict, mapping: list, expected: dict) -> list[Mismatch]:
+def compare(result: dict, mapping: list, expected: dict, rel_tol: float = REL_TOL) -> list[Mismatch]:
     """mapping 의 모든 쌍을 비교해 틀린 것을 모두 반환한다 (첫 불일치에서 멈추지 않음).
 
     기대 셀이 없으면 mapping 잘못이므로 KeyError (expected_cell 의 메시지).
@@ -123,14 +127,14 @@ def compare(result: dict, mapping: list, expected: dict) -> list[Mismatch]:
         if a is None:
             mismatches.append(Mismatch(ours_t, theirs_t, None, e, None, "우리 셀이 null"))
             continue
-        if not close(a, e):
+        if not close(a, e, rel_tol):
             mismatches.append(Mismatch(ours_t, theirs_t, a, e, _rel_error(a, e)))
     return mismatches
 
 
-def assert_golden(result: dict, mapping: list, expected: dict) -> None:
+def assert_golden(result: dict, mapping: list, expected: dict, rel_tol: float = REL_TOL) -> None:
     """불일치가 하나라도 있으면 전부 나열한 AssertionError."""
-    mismatches = compare(result, mapping, expected)
+    mismatches = compare(result, mapping, expected, rel_tol)
     if mismatches:
         lines = "\n".join(f"  {m}" for m in mismatches)
         raise AssertionError(
