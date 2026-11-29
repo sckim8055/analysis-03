@@ -1,4 +1,4 @@
-"""PROCESS 4.3.1 회귀 기반 모형 (부트스트랩 제외) 의 결과 형식 v1 엔진.
+"""PROCESS 4.3.1 회귀 기반 모형의 결과 형식 v1 엔진.
 
 모형 정의와 점추정의 순수 계산은 ``statcore.process.models`` 에 있다.
 여기서는 입력 검사, 식별 OLS(``statcore.regression.ols_fit``), 표준오차가 있는 조건부 효과,
@@ -28,6 +28,14 @@ Johnson–Neyman, 총효과 모형, 정규이론 검정, 표준화 계수를 계
 - ``standardized`` [m1|m2|y|total_model, 항]: coeff / [indirect, 경로]: effect (stand=1)
 - ``w_coding`` [g=코드] (mcw=1): code, W1, W2, …
 
+부트스트랩 (boot > 0, ``statcore.process.bootstrap``): 점추정 표와 같은 행 키,
+열 boot_se (se), boot_llci (ci_low), boot_ulci (ci_high)
+- ``indirect_boot`` (← indirect), ``index_modmed_boot`` (← index_modmed),
+  ``contrasts_boot`` (← contrasts), ``standardized_boot`` [indirect, 경로(, w)] (← standardized, stand=1:
+  재표본마다 그 재표본의 X, Y 표준편차를 쓴다)
+- ``bootstrap`` [resamples]: boot, redraws (count) — redraws = 추정할 수 없어 버리고 다시 뽑은 재표본 수
+- options: bootstrap=True, boot, seed, redraws, boot_ci="percentile"; inputs.seed = seed
+
 오류 코드 (``_checks`` 의 공통 코드 외)
 - ``unsupported_model``: 지원하지 않는 모형 번호
 - ``missing_role`` / ``unexpected_role``: 모형에 필요한 역할(y, x, m, w, z) 이 없음 / 모형에 없는 역할
@@ -38,7 +46,11 @@ Johnson–Neyman, 총효과 모형, 정규이론 검정, 표준화 계수를 계
 - ``invalid_name``: 행 이름과 겹치는 이름 (constant, Int_k, mcw 의 Wk)
 - ``zero_variance``: 역할 변수가 상수 / ``too_few_cases``: 잔차 자유도 < 1
 - ``singular_design`` / ``perfect_fit``: 설계행렬 특이 / 잔차제곱합 0
-경고 메시지: ``percentile_definition_unverified``, ``jn_not_applicable``, ``contrast_not_applicable``.
+- ``seed_required``: boot > 0 인데 seed 가 없음 / ``boot_too_small``: 0 < boot < 1000
+- ``bootstrap_unstable``: 추정할 수 없는 재표본이 boot 의 10 % 를 넘음
+경고 메시지: ``percentile_definition_unverified``, ``jn_not_applicable``, ``contrast_not_applicable``,
+``bootstrap_percentile_definition_unverified``, ``boot_below_5000``, ``bootstrap_ci_near_zero`` (효과마다),
+``seed_ignored`` (boot = 0 인데 seed 를 줌).
 """
 
 from __future__ import annotations
@@ -51,6 +63,7 @@ import numpy as np
 from scipy import special
 
 from statcore._checks import check_variables
+from statcore.process import bootstrap as pb
 from statcore.process import models as pm
 from statcore.regression import (
     PERFECT_FIT_TOL,
@@ -156,6 +169,52 @@ def _check_args(model, y, x, m, w, z, cov, center, mcw, moments, conf, total, no
                 raise _InputError("duplicate_role", {"name": name, "roles": [seen[name], role]})
             seen[name] = role
     return named
+
+
+BOOT_MIN = 1000
+BOOT_RECOMMENDED = 5000
+NEAR_ZERO_SE = 0.10  # CI 끝점이 0 에서 이 배수·BootSE 안이면 경고
+
+
+def _check_boot(model, boot, seed, progress, ctx_seed) -> None:
+    if is_bool(boot) or not is_int(boot) or boot < 0:
+        raise _InputError("invalid_option", {"option": "boot", "value": repr(boot), "allowed": "0 또는 1000 이상의 정수"})
+    if progress is not None and not callable(progress):
+        raise _InputError("invalid_option", {"option": "progress", "value": repr(progress), "allowed": "호출 가능한 객체 또는 None"})
+    if boot == 0:
+        return
+    if boot < BOOT_MIN:
+        raise _InputError("boot_too_small", {"boot": int(boot), "min": BOOT_MIN})
+    if seed is None:
+        raise _InputError("seed_required", {"boot": int(boot)})
+    if is_bool(seed) or not is_int(seed) or seed < 0:
+        raise _InputError("invalid_option", {"option": "seed", "value": repr(seed), "allowed": "0 이상의 정수"})
+    if ctx_seed is not None and ctx_seed != seed:
+        raise _InputError("invalid_option", {"option": "seed", "value": int(seed), "problem": "ctx.inputs.seed 와 다름",
+                                             "ctx_seed": ctx_seed})
+    if model not in pm.MEDIATION_MODELS:
+        raise _InputError("unsupported_option", {"option": "boot", "model": model,
+                                                 "models": sorted(pm.MEDIATION_MODELS)})
+
+
+def _add_bootstrap(b: ResultBuilder, outcome: pb.BootOutcome, boot: int, conf: float) -> None:
+    k_lo, k_hi = pb.percentile_ranks(boot, conf)
+    b.add_message("warning", "bootstrap_percentile_definition_unverified",
+                  {"definition": "오름차순 s[1..B] 의 s[max(1, ⌊B·α/2⌋)], s[min(B, ⌊B·(1−α/2)⌋+1)]",
+                   "k_lo": k_lo, "k_hi": k_hi})
+    if boot < BOOT_RECOMMENDED:
+        b.add_message("warning", "boot_below_5000", {"boot": boot})
+    for j, q in enumerate(outcome.quantities):
+        se, lo, hi = pb.summarize(outcome.estimates[:, j], k_lo, k_hi)
+        b.add_cell(q.table, list(q.row), "boot_se", se, "se")
+        b.add_cell(q.table, list(q.row), "boot_llci", lo, "ci_low")
+        b.add_cell(q.table, list(q.row), "boot_ulci", hi, "ci_high")
+        if min(abs(lo), abs(hi)) <= NEAR_ZERO_SE * se:
+            b.add_message("warning", "bootstrap_ci_near_zero",
+                          {"table": q.table, "row": list(q.row), "boot_se": se, "boot_llci": lo, "boot_ulci": hi,
+                           "zero_inside": bool(lo <= 0.0 <= hi)})
+    b.add_cell("bootstrap", ["resamples"], "boot", boot, "count")
+    b.add_cell("bootstrap", ["resamples"], "redraws", outcome.redraws, "count")
 
 
 def _fit(matrix: np.ndarray, eq: pm.EquationSpec) -> OlsFit:
@@ -281,8 +340,15 @@ def process_model(
     stand=0,
     jn=0,
     contrast=0,
+    boot=0,
+    seed=None,
+    progress=None,
 ) -> dict:
-    """PROCESS 모형 ``model`` 의 회귀식·조건부 효과·간접효과 점추정 (부트스트랩 없음)."""
+    """PROCESS 모형 ``model`` 의 회귀식·조건부 효과·간접효과 점추정과 (boot > 0 이면) 부트스트랩.
+
+    boot = 0 이면 부트스트랩 없음 (seed 를 주면 경고 ``seed_ignored``). boot > 0 이면 1000 이상의 정수,
+    seed (0 이상의 정수) 가 필요하다. ``progress(done, total)`` 은 진행률 1 % 마다 한 번 (최대 100번) 불린다.
+    """
     m = _names(m)
     cov = _names(cov)
     analysis = f"process.model{model}" if is_int(model) and not is_bool(model) and model in pm.SUPPORTED_MODELS else "process.model"
@@ -294,10 +360,19 @@ def process_model(
         "bootstrap": False, "variance_denominator": "n-1", "p_tails": 2,
         "ci_critical_value": "exact_t",
     }
+    boot_on = is_int(boot) and not is_bool(boot) and boot > 0
+    inputs = ctx["inputs"]
+    if boot_on:
+        options.update({"bootstrap": True, "boot": boot, "seed": seed, "boot_ci": "percentile"})
+        if is_int(seed) and not is_bool(seed):
+            inputs = {**inputs, "seed": int(seed)}
+    elif boot != 0 or is_bool(boot):
+        options["boot"] = boot
     options = {k: _jsonable(v) for k, v in options.items()}
-    probe = ResultBuilder(analysis, ctx["engine"], ctx["inputs"], options={**options, "centered": None})
+    probe = ResultBuilder(analysis, ctx["engine"], inputs, options={**options, "centered": None})
     try:
         named = _check_args(model, y, x, m, w, z, cov, center, mcw, moments, conf, total, normal, stand, jn, contrast)
+        _check_boot(model, boot, seed, progress, ctx["inputs"].get("seed"))
         if not isinstance(data, Mapping):
             raise _InputError("missing_variable", {"problem": "data 는 dict 이어야 함"})
         variables = {}
@@ -338,7 +413,19 @@ def process_model(
     if contrast and len(spec.paths) > 1:
         contrast_pairs = [(a.key, c.key) for i, a in enumerate(spec.paths) for c in spec.paths[i + 1:]]
         options["contrasts"] = {f"c{i}": [a, c] for i, (a, c) in enumerate(contrast_pairs, 1)}
-    b = ResultBuilder(analysis, ctx["engine"], ctx["inputs"], options=options)
+    outcome = None
+    if boot_on and model in pm.MEDIATION_MODELS:
+        try:
+            outcome = pb.run_bootstrap(matrix, spec, boot=int(boot), seed=int(seed), stand=bool(stand),
+                                       contrast_pairs=contrast_pairs, progress=progress)
+        except pb.BootstrapUnstable as err:
+            fail = ResultBuilder(analysis, ctx["engine"], inputs, options=options)
+            fail.fail("bootstrap_unstable", err.detail)
+            return fail.build()
+        options["redraws"] = outcome.redraws
+    b = ResultBuilder(analysis, ctx["engine"], inputs, options=options)
+    if seed is not None and not boot_on:
+        b.add_message("warning", "seed_ignored", {"seed": _jsonable(seed), "boot": 0})
     if moments == 0 and "continuous" in (spec.w_kind, spec.z_kind):
         b.add_message("warning", "percentile_definition_unverified",
                       {"definition": "누적 비율이 p 이상인 가장 작은 관측값", "percentiles": [16, 50, 84]})
@@ -479,4 +566,6 @@ def process_model(
                 b.add_cell("effects", [name], "ps", value / sy, "estimate")
                 b.add_cell("effects", [name], "cs", value * sx / sy, "estimate")
 
+    if outcome is not None:
+        _add_bootstrap(b, outcome, int(boot), conf)
     return b.build()

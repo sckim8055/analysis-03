@@ -32,3 +32,6 @@ dataprep = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# 느린 테스트(시드 40개 부트스트랩 z 검사)는 기본 실행에서 뺀다: uv run pytest -m slow
+addopts = "-m 'not slow'"
+markers = ["slow: 오래 걸리는 몬테카를로 검사 (기본 실행에서 제외, -m slow 로 실행)"]

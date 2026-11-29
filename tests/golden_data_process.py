@@ -6,8 +6,9 @@
     표시한 문자열 = 출력 토큰. 다범주 W 코딩표만 PROCESS 가 셋째 자리까지 출력한다.
   - 검토자 승인 예외: LLCI/ULCI 열은 넷째 자리 1 단위 차이 허용 (PROCESS 의 근사 t 임계값).
     허용한 개수를 따로 센다.
-  - 부트스트랩 블록은 점추정 열(``Effect``/``Index``)과 조절변수 값 열만 비교한다
-    (BootSE, BootLLCI, BootULCI 는 다음 티켓).
+  - 부트스트랩 블록은 여기서는 점추정 열(``Effect``/``Index``)과 조절변수 값 열만 비교한다.
+    BootSE, BootLLCI, BootULCI 는 몬테카를로 한계로 따로 비교한다 (T-15, ``boot_targets``,
+    tests/test_process_bootstrap.py).
 - 기대값을 테스트에 직접 적지 않는다. 모든 기대값은 expected_process.json 에서 읽는다.
 """
 
@@ -27,8 +28,8 @@ SUBGROUP_RUNS = {("s1", 25): ("gender", 1.0), ("s1", 26): ("gender", 1.0)}
 
 # process 명령 인자 중 이 엔진에 넘기지 않는 것과 이유
 IGNORED_ARGS = {
-    "boot": "부트스트랩 반복 수 — 부트스트랩은 다음 티켓 (점추정에는 영향 없음)",
-    "seed": "부트스트랩 난수 시드 — 다음 티켓",
+    "boot": "부트스트랩 반복 수 — 점추정에는 영향 없음 (부트스트랩 대조는 parse_boot 로 따로 넘김)",
+    "seed": "PROCESS 의 난수 시드 — 난수 생성기가 달라 그대로 쓸 수 없음 (parse_boot)",
 }
 _LIST_ARGS = ("m", "cov")
 _STR_ARGS = ("y", "x", "w", "z")
@@ -90,6 +91,21 @@ def parse_command(command: str) -> dict:
         else:
             kwargs[key] = int(value)
     return kwargs
+
+
+def parse_boot(command: str) -> tuple[int, int | None]:
+    """명령의 ``/boot=…`` (없으면 PROCESS 기본 5000) 과 ``/seed=…`` (없으면 None)."""
+    text = command.strip()[len("process "):-1]
+    boot, seed = 5000, None
+    for part in text.split("/"):
+        if "=" not in part:
+            continue
+        key, value = (q.strip() for q in part.split("=", 1))
+        if key.lower() == "boot":
+            boot = int(value)
+        elif key.lower() == "seed":
+            seed = int(value)
+    return boot, seed
 
 
 def run_data(set_name: str, index: int) -> tuple[dict[str, np.ndarray], dict | None]:
@@ -276,6 +292,24 @@ def block_targets(result: dict, block: dict) -> list[tuple[int, str, list[str], 
             return [(i, "index_modmed", ours[i], {"Index": "index"}) for i in range(len(ours))]
         raise Unmapped(head)
     raise Unmapped(sec)
+
+
+BOOT_COLMAP = {"BootSE": "boot_se", "BootLLCI": "boot_llci", "BootULCI": "boot_ulci"}
+_BOOT_TABLE = {"indirect": "indirect_boot", "index_modmed": "index_modmed_boot",
+               "contrasts": "contrasts_boot", "standardized": "standardized_boot"}
+
+
+def boot_targets(result: dict, block: dict) -> list[tuple[int, str, list[str], dict[str, str]]]:
+    """부트스트랩 블록의 행마다 (행 번호, 우리 *_boot 표, 우리 행, {BootSE…: boot_se…}).
+
+    행 대응은 점추정 열과 같은 ``block_targets`` 규칙을 쓰고 표 id 만 *_boot 로 바꾼다.
+    """
+    out = []
+    for i, table, row, _cols in block_targets(result, block):
+        if table not in _BOOT_TABLE:
+            raise Unmapped(f"부트스트랩 표 없음: {table}")
+        out.append((i, _BOOT_TABLE[table], row, {c: BOOT_COLMAP[c] for c in block["header"] if c in BOOT_COLMAP}))
+    return out
 
 
 # ---------------------------------------------------------------------------
