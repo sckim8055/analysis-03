@@ -145,7 +145,9 @@ export const ko = {
     unknown_row: '없는 행입니다.',
     unknown_target: '취소할 작업이 없습니다.',
     already_undone: '이미 취소된 작업입니다.',
-    undo_conflict: '뒤의 작업이 같은 칸을 바꿔서 되돌릴 수 없습니다.',
+    undo_conflict: '뒤의 작업이 같은 칸을 바꿔서 되돌릴 수 없습니다. 뒤의 작업부터 차례로 되돌리세요.',
+    not_derived_column:
+      '이 병합 열은 뒤에서 다시 정의되어 이 작업만 따로 되돌릴 수 없습니다. 3단계에서 병합을 바꾸거나 "병합 풀기"를 쓰세요.',
     invalid_page: '행 범위가 올바르지 않습니다.',
     integrity_error: '저장된 자료의 검증에 실패했습니다.',
     storage_unavailable: '저장소(데이터베이스)에 연결할 수 없습니다.',
