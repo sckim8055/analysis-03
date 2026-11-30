@@ -437,7 +437,13 @@ const draftBody = {
   mapping_version: mapping.version,
   scope: { mode: 'pooled', variables: null },
   extraction: { rule: 'eigen', min_eigenvalue: 1.2 },
-  thresholds: { communality: 0.4, loading: 0.5, cross_loading: 0.4, cumulative_variance: 60, hide_below: 0.4 },
+  thresholds: {
+    communality: 0.4,
+    loading: 0.5,
+    cross_loading: 0.4,
+    cumulative_variance: 60,
+    hide_below: 0.4,
+  },
   excluded: [{ item: 'xc3', reason: '작업 중' }],
 };
 await save('measurement_draft_put', await call('PUT', `${P}/docs/measurement_draft`, { body: draftBody }));
