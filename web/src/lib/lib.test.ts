@@ -140,10 +140,13 @@ describe('steps: 서버 단계 상태', () => {
   });
 
   it('서버 state·reasons·marked_done 을 그대로 쓴다 (재실행 필요 = stale)', () => {
+    // 클린징 작업(값 바꾸기)이 클린징 완료 뒤에 생기면 서버가 클린징을 "재실행 필요"로
+    const t = computeSteps(fx2.wsText.body);
+    expect(t[1]).toMatchObject({ status: 'stale', reasons: ['cleansing_changed'], markedDone: true });
+    // 인구통계 작업(라벨·병합)은 클린징을 낡게 하지 않는다 (T-41 단계 상태 분류)
     const s = computeSteps(fx2.wsConfirmed.body);
-    expect(s[1]).toMatchObject({ status: 'stale', reasons: ['snapshot_changed'], markedDone: true });
-    expect(s[2]).toMatchObject({ status: 'stale', reasons: ['earlier_step_2'] });
-    // 확정한 표본이 지금 스냅숏의 것이면 4~9단계는 열린다 (앞 단계가 재실행 필요여도)
+    expect(s.slice(0, 3).map((x) => x.status)).toEqual(['done', 'done', 'done']);
+    // 확정한 표본이 지금 스냅숏의 것이면 4~9단계는 열린다
     expect(s.slice(3).every((x) => !x.locked)).toBe(true);
     const done = computeSteps(fx2.wsMeasured.body);
     expect(done.slice(0, 5).map((x) => x.status)).toEqual(['done', 'done', 'done', 'done', 'done']);

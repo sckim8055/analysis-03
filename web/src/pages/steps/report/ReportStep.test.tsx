@@ -33,16 +33,18 @@ describe('9단계 보고서·내보내기', () => {
   });
 
   it('빠지거나 낡은 실행을 내보내기 전에 알린다 (서버 계획 상태)', async () => {
-    setF4({ status: 'plan_status_after_override', report: 'export_report_stale' });
+    setF4({ status: 'plan_status_stale', report: 'export_report_stale' });
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     renderStep('report');
     const box = await screen.findByTestId('report-missing');
-    const n = f4body<PlanStatus>('plan_status_after_override').analyses.length;
+    const n = f4body<PlanStatus>('plan_status_stale').analyses.filter(
+      (a) => a.stale || a.status !== 'done',
+    ).length;
     expect(box.textContent).toContain(ko.report.noticeMissing(String(n)));
-    expect(box.textContent).toContain(ko.report.planOutdated(ko.analysis.sources.hypotheses!));
-    expect(box.textContent).toContain(
-      `${ko.analysis.staleLabel} (${ko.analysis.staleReasons.plan_outdated})`,
-    );
+    expect(box.textContent).toContain(ko.report.planOutdated(ko.analysis.sources.mapping!));
+    const st = f4body<PlanStatus>('plan_status_stale').analyses.find((a) => a.stale)!;
+    const reasons = st.stale_reasons.map((r) => ko.analysis.staleReasons[r] ?? r).join(', ');
+    expect(box.textContent).toContain(`${ko.analysis.staleLabel} (${reasons})`);
     // 낡은 실행은 표 내보내기에서 고를 수 없음
     expect(screen.getByText(ko.report.needRuns)).toBeTruthy();
     expect((screen.getByRole('button', { name: ko.report.tablesDocx }) as HTMLButtonElement).disabled).toBe(

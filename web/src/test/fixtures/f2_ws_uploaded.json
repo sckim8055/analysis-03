@@ -2,8 +2,8 @@
   "status": 200,
   "body": {
     "version": 1,
-    "current_snapshot_id": "7d70e275-d1b5-41ae-bfbb-738be05debc3",
-    "upload_id": "afb1891a-194a-4e9b-bfaf-ab273af79c33",
+    "current_snapshot_id": "2604cb77-fce3-4164-a80f-34008c9821ed",
+    "upload_id": "ae729eae-bf5c-4d80-acc2-4451e2efd104",
     "confirmed_sample": null,
     "steps": [
       {

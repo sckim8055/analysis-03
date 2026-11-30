@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "82ac90b3-795d-4dbe-9534-8116dc945cc4",
+    "run_id": "d681fe1a-0cf4-4989-97cf-b12e1bda4140",
     "analysis_type": "harman",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "Harman 단일요인 검정",
@@ -11,7 +12,6 @@
           "",
           "첫 요인 고유값",
           "첫 요인 분산(%)",
-          "기준(%)",
           "고유값 1 이상 요인 수"
         ],
         "rows": [
@@ -29,14 +29,6 @@
               "source": "harman/first_factor/percent_of_variance"
             },
             {
-              "text": "50.00",
-              "source": "harman/first_factor/threshold",
-              "verification": {
-                "reason": "SPSS 출력이 아닌 제품 판정·선택 규칙 (골든 대조 대상 아님)",
-                "status": "unverified"
-              }
-            },
-            {
               "text": "6",
               "source": "harman/first_factor/n_eigenvalue_above_1",
               "verification": {
@@ -47,16 +39,16 @@
           ]
         ],
         "notes": [
-          "첫 번째 요인이 설명하는 분산이 기준보다 작아 공통방법편의의 우려가 낮음."
+          "첫 번째 요인이 설명하는 분산이 기준보다 작아 공통방법편의의 우려가 낮음.",
+          "판정 기준: 첫 요인 분산 50% 미만이면 공통방법편의 우려 낮음 (프로젝트 설정)."
         ],
         "verification": {
           "status": "partial",
           "reasons": [
-            "SPSS 출력이 아닌 제품 판정·선택 규칙 (골든 대조 대상 아님)",
             "골든 셀에서 다시 센 값 (SPSS 출력 셀이 아님)"
           ],
-          "n_unverified_cells": 2,
-          "n_cells": 4
+          "n_unverified_cells": 1,
+          "n_cells": 3
         },
         "blocks": []
       }
@@ -77,20 +69,13 @@
             "source": null
           },
           {
-            "address": "harman/first_factor/threshold",
+            "address": "settings/harman_threshold",
             "span": [
               78,
               80
             ],
             "fmt": "stat:0",
             "value": 50,
-            "source": null
-          },
-          {
-            "address": "harman/first_factor/below_threshold",
-            "span": null,
-            "fmt": null,
-            "value": 1,
             "source": null
           },
           {

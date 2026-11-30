@@ -32,6 +32,7 @@
         "cov_scope": "all"
       }
     },
-    "expanded": []
+    "expanded": [],
+    "supported": false
   }
 }

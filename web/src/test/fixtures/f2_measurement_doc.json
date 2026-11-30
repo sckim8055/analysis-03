@@ -3,14 +3,14 @@
   "body": {
     "kind": "measurement",
     "version": 1,
-    "sha256": "ade1c5d678b7c69f2bb021048721abb14cbb38b831a8b9bf539b7a3b24eef1f1",
-    "created_at": "2026-11-30T01:38:36.409019Z",
+    "sha256": "52bda9030f419e9e870a272949d826b87410e90b7eb143eeb37196965ca27b14",
+    "created_at": "2026-11-30T01:46:09.452707Z",
     "body": {
       "efa_run_ids": [
-        "f883e3dd-e081-42bb-ac2a-f4ebd3d4707c",
-        "247999e1-0433-4014-a8d6-6564f71bcd83",
-        "764d8be5-f556-467c-80ef-5e71e136a28a",
-        "0fd6fe6d-2407-495e-9429-96afd55a0b80"
+        "2d987c26-a541-42bb-ac49-36bacab65844",
+        "b522cd72-a6c3-4737-a121-2675d78b4243",
+        "41cb43e2-adb1-4867-b8c5-e27d45f6dfaa",
+        "c7a0cd53-31ad-423a-9b34-0026001ac54b"
       ],
       "excluded": [
         {
@@ -19,6 +19,24 @@
         }
       ],
       "extraction": {
+        "blocks": {
+          "dependent": {
+            "min_eigenvalue": 1,
+            "rule": "eigen"
+          },
+          "independent": {
+            "min_eigenvalue": 1,
+            "rule": "eigen"
+          },
+          "mediator": {
+            "min_eigenvalue": 1,
+            "rule": "eigen"
+          },
+          "moderator": {
+            "min_eigenvalue": 1,
+            "rule": "eigen"
+          }
+        },
         "min_eigenvalue": 1,
         "rule": "eigen"
       },
@@ -96,15 +114,15 @@
       ],
       "mapping_version": 2,
       "reliability_run_ids": [
-        "600ba017-8514-41b0-acd5-1100bbdbb97c",
-        "75c400d9-61b8-45f8-b048-871771753316",
-        "18fb4698-dd11-4996-87de-7d56540425dc",
-        "e8f7bf03-3761-47b5-93a8-c9e291f837b6",
-        "74089fbd-455f-4145-bd40-16d7f1b5dea7",
-        "e811658b-50c1-4f71-beb2-3972e30dd882",
-        "b74d2633-237c-4cf4-9b98-32453af9b826"
+        "07a559a3-1109-4c65-af92-6565c2e827d6",
+        "2df7d785-55ee-4268-bf31-49ad727c567a",
+        "8191acb3-a99c-4f49-9a54-eb94c0995c74",
+        "5cecde90-ada1-4261-8875-904a86d6aa52",
+        "0b08736b-8330-4041-be09-005dcb661862",
+        "63b87de9-9bce-4c29-8e36-8b082273362d",
+        "f5d69daa-6b25-4e12-8582-002ac14ec9fa"
       ],
-      "sample_snapshot_id": "a4902d71-51e4-40a2-aab8-69821c603ba6",
+      "sample_snapshot_id": "bbace020-44c4-4012-8a78-f57d4835ad4d",
       "scope": {
         "mode": "pooled",
         "variables": null

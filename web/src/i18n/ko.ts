@@ -377,9 +377,6 @@ export const ko = {
     sampleHash: '표본 해시',
     snapshotHash: '스냅숏 해시',
     confirmedAt: '확정 시각',
-    cleansingStale:
-      '클린징 완료 표시가 이전 스냅숏 기준이라 서버가 "재실행 필요"로 표시합니다. 클린징을 마쳤다면 지금 스냅숏 기준으로 다시 표시하세요.',
-    remarkCleansing: '지금 스냅숏 기준으로 클린징 완료 다시 표시',
   },
   mapping: {
     title: '4단계 · 변수 매핑',
@@ -436,8 +433,6 @@ export const ko = {
       '마우스로 끌어 하위요인에 놓습니다. 키보드로는 Enter 나 Space 로 문항을 고른 뒤 "선택한 문항 이동" 메뉴를 쓰세요.',
     blockedDuplicate: (items: string) =>
       `한 문항은 한 곳에만 들어갈 수 있습니다. 이미 다른 곳에 있어 넣지 않은 문항: ${items}`,
-    saveBlockedDuplicate: (items: string) =>
-      `두 곳 이상에 들어 있는 문항이 있어 저장하지 않습니다: ${items}. 한 곳에서 빼세요.`,
     suggestOpen: '자동 제안 보기',
     suggestTitle: '자동 제안 (문항 이름 규칙)',
     suggestHint:
@@ -463,6 +458,7 @@ export const ko = {
       not_item: '문항(척도가 정해진 문항 역할) 열이 아닙니다',
       unknown_variable: '분석 표본에 없는 열입니다',
       duplicate_score_name: '변수·하위요인 이름이 겹칩니다',
+      item_mapped_twice: '한 문항이 두 곳에 들어 있습니다 (한 곳에서 빼세요)',
       score_name_clash: '변수·하위요인 이름이 자료의 열 이름과 같습니다',
       invalid_score: '점수 정의가 올바르지 않습니다',
       'doc:too_short': '비어 있습니다 (하위요인에는 문항이, 변수에는 하위요인이 하나 이상 있어야 함)',
@@ -582,8 +578,6 @@ export const ko = {
     confirmed: (v: string) => `측정 모형을 확정했습니다 (버전 ${v}).`,
     waitRuns: '모든 요인분석·신뢰도 분석이 끝나야 확정할 수 있습니다.',
     changedSinceConfirm: '확정한 측정 모형과 지금 설정이 다릅니다. 다시 확정해야 바뀐 설정이 적용됩니다.',
-    fixedKDiffer: (ks: string) =>
-      `묶음마다 고정 요인 수가 다릅니다 (${ks}). 측정 모형 문서는 요인 수를 하나만 기록하므로(서버 API 제약) 같은 값으로 맞추거나 고유값 기준을 쓰세요.`,
     countsTitle: '최초 → 최종 문항 수',
     countsVariable: '변수',
     countsSub: '하위요인',
@@ -922,8 +916,6 @@ export const ko = {
     overrideReasonRequired: '사유를 입력하세요.',
     overrideSave: '판정 저장',
     overrideSaved: (id: string) => `${id} 판정을 저장했습니다.`,
-    overridePlanNote:
-      '수동 판정은 가설 문서를 새 버전으로 저장하므로 계획이 낡은 것으로 표시됩니다. 분석 실행 화면에서 같은 설정으로 계획을 다시 만드세요 (같은 요청은 같은 실행을 재사용).',
     hypNoPlan: '판정할 계획이나 가설이 없습니다.',
     // 프로젝트 설정
     psTitle: '프로젝트 설정 (표시)',

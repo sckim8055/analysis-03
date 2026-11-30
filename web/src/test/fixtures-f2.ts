@@ -209,7 +209,7 @@ export const fx2 = {
   mappingErrorInvalid: r<ErrorBody>(mappingErrorInvalid),
   mappingErrorNotItem: r<ErrorBody>(mappingErrorNotItem),
   mappingPut: r<DocPutResult<MappingDoc>>(mappingPut),
-  mappingPutDuplicateItem: r<DocPutResult<MappingDoc>>(mappingPutDuplicateItem),
+  mappingPutDuplicateItem: r<ErrorBody>(mappingPutDuplicateItem),
   mappingPutV1: r<DocPutResult<MappingDoc>>(mappingPutV1),
   mappingVersions: r<DocVersionList>(mappingVersions),
   mappingVersionsEmpty: r<DocVersionList>(mappingVersionsEmpty),

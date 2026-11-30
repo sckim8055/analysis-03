@@ -360,7 +360,7 @@ function refusalLink(projectId: string, r: Refusal): string | null {
 }
 
 function ConfirmPanel() {
-  const { project, ws, head, steps, confirmSample, markStep } = useWorkspace();
+  const { project, ws, head, confirmSample } = useWorkspace();
   const toast = useToast();
   const [result, setResult] = useState<ConfirmResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -381,10 +381,6 @@ function ConfirmPanel() {
   }
 
   const refusals = result && !result.confirmed ? result.refusals : [];
-  // 서버는 클린징 완료 표시를 표시한 때의 스냅숏에 묶는다: 인구통계 작업으로 스냅숏이 바뀌면
-  // 클린징이 "재실행 필요"가 된다. 사용자가 다시 표시할 수 있게 알린다 (자동으로 표시하지 않음).
-  const s2 = steps[1];
-  const cleansingStale = s2?.status === 'stale' && s2.markedDone && s2.reasons.includes('snapshot_changed');
   return (
     <section className="panel" aria-labelledby="confirm-title">
       <h2 id="confirm-title">{ko.demographics.confirmTitle}</h2>
@@ -404,14 +400,6 @@ function ConfirmPanel() {
           <dt>{ko.demographics.confirmedAt}</dt>
           <dd>{ws.sample.confirmedAt}</dd>
         </dl>
-      ) : null}
-      {cleansingStale ? (
-        <div className="notice notice-warn" role="status">
-          <p>{ko.demographics.cleansingStale}</p>
-          <Button onClick={() => void markStep(2).then(() => toast.show(ko.cleansing.markedDone, 'ok'))}>
-            {ko.demographics.remarkCleansing}
-          </Button>
-        </div>
       ) : null}
       <Button variant="primary" busy={busy} onClick={confirm}>
         {ko.demographics.confirmButton}

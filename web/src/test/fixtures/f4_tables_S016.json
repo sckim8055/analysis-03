@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "af2fa414-3b26-4090-a5cd-c531ef82d9fa",
+    "run_id": "54ee5964-0f2e-4ad0-8f37-b39a326e257f",
     "analysis_type": "correlations",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "상관",

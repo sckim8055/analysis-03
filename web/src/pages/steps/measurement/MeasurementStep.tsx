@@ -30,6 +30,7 @@ import {
   efaGroups,
   efaRequest,
   EIGEN_RANGE,
+  effectiveBlocks,
   extractionDoc,
   factorsFor,
   harmanRequest,
@@ -201,7 +202,7 @@ function SettingsPanel({
                   max={g.items.length}
                   step={1}
                   integer
-                  onChange={(v) => set({ fixedK: { ...s.fixedK, [g.key]: v } })}
+                  onChange={(v) => set({ fixedK: { ...s.fixedK, [g.blockId]: v } })}
                 />
               );
             })
@@ -706,10 +707,10 @@ function MeasurementWork({
   }) => stableJson([x.scope, x.extraction, x.thresholds, x.excluded.map((e) => e.item).sort()]);
   const changedSinceConfirm =
     confirmed !== null &&
-    signature(confirmed.body) !==
+    signature({ ...confirmed.body, extraction: effectiveBlocks(confirmed.body.extraction, groups) }) !==
       signature({
         scope: scopeDoc(s),
-        extraction: ext.ok ? ext.extraction : null,
+        extraction: effectiveBlocks(ext, groups),
         thresholds: s.thresholds,
         excluded: s.excluded,
       });
@@ -721,7 +722,7 @@ function MeasurementWork({
   }
 
   async function confirm() {
-    if (sampleId === undefined || !ext.ok) return;
+    if (sampleId === undefined) return;
     setBusy(true);
     setConfirmError(null);
     try {
@@ -729,7 +730,7 @@ function MeasurementWork({
         sampleSnapshotId: sampleId,
         mappingVersion: mapping.version,
         settings: s,
-        extraction: ext.extraction,
+        extraction: ext,
         efaRunIds: efaSpecs.map((sp) => efa.states[sp.key]!.runId!),
         reliabilityRunIds: relSpecs.map((sp) => rel.states[sp.key]!.runId!),
         defaultReason: ko.measurement.reasonDefault,
@@ -804,11 +805,6 @@ function MeasurementWork({
       <section className="panel" aria-labelledby="confirm-measurement-title">
         <h2 id="confirm-measurement-title">{ko.measurement.confirmTitle}</h2>
         <p className="muted">{ko.measurement.confirmHint}</p>
-        {!ext.ok ? (
-          <p className="notice notice-warn" role="alert">
-            {ko.measurement.fixedKDiffer(ext.ks.map(String).join(', '))}
-          </p>
-        ) : null}
         {!allDone ? <p className="muted">{ko.measurement.waitRuns}</p> : null}
         {changedSinceConfirm ? (
           <p className="notice notice-warn">{ko.measurement.changedSinceConfirm}</p>
@@ -822,12 +818,7 @@ function MeasurementWork({
             ) : null}
           </p>
         ) : null}
-        <Button
-          variant="primary"
-          busy={busy}
-          disabled={!allDone || !ext.ok || !sampleMatches}
-          onClick={confirm}
-        >
+        <Button variant="primary" busy={busy} disabled={!allDone || !sampleMatches} onClick={confirm}>
           {ko.measurement.confirmButton}
         </Button>
       </section>

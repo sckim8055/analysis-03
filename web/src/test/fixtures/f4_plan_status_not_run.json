@@ -2,8 +2,9 @@
   "status": 200,
   "body": {
     "plan_version": 1,
-    "plan_hash": "sha256:c6a8630c99cdb688a1ef4cca922ede90d6a156e7e2face63989f7da1b846d91e",
+    "plan_hash": "sha256:9a0af6039143825d42f2acd82a60522d36ab511dbc121a5fbf40716a132d930a",
     "plan_outdated": [],
+    "docs_changed": [],
     "analyses": [
       {
         "id": "A001",

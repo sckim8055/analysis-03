@@ -115,14 +115,14 @@ describe('8단계 분석 실행', () => {
     expect(idle.filter((r) => r.path.endsWith('/plan/status')).length).toBe(n);
   });
 
-  it('문서가 바뀌어 계획이 낡음: 알림, 실행은 계획을 다시 만든 뒤 제출', async () => {
-    setF4({ status: 'plan_status_after_override' });
+  it('요청을 바꾸는 문서(매핑)가 바뀌어 계획이 낡음: 알림, 실행은 계획을 다시 만든 뒤 제출', async () => {
+    setF4({ status: 'plan_status_stale' });
     const seen = capture();
     renderStep('analysis');
-    expect(await screen.findByText(ko.analysis.planOutdated(ko.analysis.sources.hypotheses!))).toBeTruthy();
-    expect(
-      within(screen.getByTestId('status-A001')).getByText(ko.analysis.staleReasons.plan_outdated!),
-    ).toBeTruthy();
+    expect(await screen.findByText(ko.analysis.planOutdated(ko.analysis.sources.mapping!))).toBeTruthy();
+    const st = f4body<PlanStatus>('plan_status_stale').analyses.find((a) => a.stale)!;
+    const reasons = st.stale_reasons.map((r) => ko.analysis.staleReasons[r] ?? r).join(', ');
+    expect(within(screen.getByTestId(`status-${st.id}`)).getByText(reasons)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: ko.analysis.runAll }));
     await waitFor(() => expect(seen.some((r) => r.path.endsWith('/plan/run'))).toBe(true));
     const order = seen.filter((r) => r.method === 'POST').map((r) => r.path.split('/').slice(-2).join('/'));

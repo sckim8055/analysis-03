@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "56d35c26-27cb-44b7-90dd-eb8b0782f6d1",
+    "run_id": "5b254423-3e72-49b6-8078-ec7949b7e4b3",
     "analysis_type": "process",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "모형 요약 (결과변수: med)",
@@ -492,15 +493,15 @@
               "source": null
             },
             {
-              "text": "0.024",
+              "text": "0.025",
               "source": "indirect_boot/ind1/boot_se"
             },
             {
-              "text": "0.064",
+              "text": "0.068",
               "source": "indirect_boot/ind1/boot_llci"
             },
             {
-              "text": "0.161",
+              "text": "0.162",
               "source": "indirect_boot/ind1/boot_ulci"
             }
           ]
@@ -519,7 +520,7 @@
     ],
     "paragraphs": [
       {
-        "text": "xa와 yv의 관계에서 med의 매개효과를 검증하기 위해 PROCESS macro Model 4를 이용하여 분석하였다. 간접효과의 유의성은 1000회의 부트스트랩으로 구한 95% 신뢰구간으로 판단하였다. xa는 med에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.417, t = 8.856, p < .001). med은 yv에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.271, t = 4.871, p < .001). xa가 yv에 미치는 직접효과는 통계적으로 유의하였다(B = 0.250, t = 4.795, p < .001). xa가 yv에 미치는 총효과는 통계적으로 유의하였다(B = 0.363, t = 7.513, p < .001). xa → med → yv 경로의 간접효과는 0.113이며, 95% 부트스트랩 신뢰구간 [0.064, 0.161]에 0이 포함되지 않아 통계적으로 유의하였다. xa → med → yv 경로의 매개 유형은 부분매개로 나타났다.",
+        "text": "xa와 yv의 관계에서 med의 매개효과를 검증하기 위해 PROCESS macro Model 4를 이용하여 분석하였다. 간접효과의 유의성은 1000회의 부트스트랩으로 구한 95% 신뢰구간으로 판단하였다. xa는 med에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.417, t = 8.856, p < .001). med은 yv에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.271, t = 4.871, p < .001). xa가 yv에 미치는 직접효과는 통계적으로 유의하였다(B = 0.250, t = 4.795, p < .001). xa가 yv에 미치는 총효과는 통계적으로 유의하였다(B = 0.363, t = 7.513, p < .001). xa → med → yv 경로의 간접효과는 0.113이며, 95% 부트스트랩 신뢰구간 [0.068, 0.162]에 0이 포함되지 않아 통계적으로 유의하였다. xa → med → yv 경로의 매개 유형은 부분매개로 나타났다.",
         "italic": [
           [
             156,
@@ -748,7 +749,7 @@
               443
             ],
             "fmt": "stat:3",
-            "value": 0.06411740158661236,
+            "value": 0.06780589487052342,
             "source": null
           },
           {
@@ -758,7 +759,7 @@
               450
             ],
             "fmt": "stat:3",
-            "value": 0.16062828943193191,
+            "value": 0.1616210254876023,
             "source": null
           },
           {
@@ -986,7 +987,8 @@
           "indirect/ind1/effect",
           "indirect_boot/ind1/boot_llci",
           "indirect_boot/ind1/boot_ulci"
-        ]
+        ],
+        "display_number": "H4"
       }
     ],
     "verification": {

@@ -26,6 +26,10 @@ import {
 const ITEMS = ['xa1', 'xa2', 'xa3', 'xa4', 'm1', 'm2'];
 const rev = (n: string) => n === 'xa3';
 const text = (code: string) => `[${code}]`;
+const err = (rec: { body: unknown }) => {
+  const e = (rec.body as { error: { code: string; detail: unknown; message: string } }).error;
+  return { code: e.code, detail: e.detail, message: e.message };
+};
 const doc = fx2.mappingDoc.body.body;
 
 describe('매핑 보드 상태', () => {
@@ -57,13 +61,27 @@ describe('매핑 보드 상태', () => {
     expect(unmappedItems(d, ITEMS)).toEqual(ITEMS);
   });
 
-  it('불러온 문서의 중복 문항은 옮기기를 막고 저장 전 중복 목록에 나온다 (서버는 중복을 받아들임)', () => {
-    const dup: MappingDoc = fx2.mappingPutDuplicateItem.body.body;
-    expect(fx2.mappingPutDuplicateItem.status).toBe(200);
+  it('(T-41 전) 저장된 문서의 중복 문항은 옮기기를 막고 중복 목록에 나온다; 저장은 서버가 거부', () => {
+    // 화면 입력: 기록한 매핑에 xa1 을 한 번 더 넣은 옛 문서 (서버 응답이 아니라 보드에 불러올 문서)
+    const base: MappingDoc = fx2.mappingDoc.body.body;
+    const dup: MappingDoc = {
+      ...base,
+      variables: [
+        ...base.variables,
+        {
+          name: 'X2',
+          type: 'other',
+          sub_factors: [{ name: 'X2', items: [{ name: 'xa1', reverse: false }] }],
+        },
+      ],
+    };
     const d = fromDoc(dup);
     expect(duplicateItems(d)).toEqual(['xa1']);
     const r = moveItems(d, ['xa1', 'xa2'], POOL, rev);
     expect(r).toEqual({ ok: false, blocked: ['xa1'] });
+    expect(fx2.mappingPutDuplicateItem.status).toBe(422);
+    const e2 = errorsFromServer(d, err(fx2.mappingPutDuplicateItem), text);
+    expect(e2.items.xa1).toEqual(['[item_mapped_twice]: X/xa, X2/X2']);
   });
 
   it('제안 변수 넣기: 이미 있는 문항은 넣지 않고 blocked, 이름이 겹치면 _2', () => {
@@ -123,11 +141,6 @@ describe('매핑 보드 상태', () => {
 });
 
 describe('서버 검사 오류 → 보드 요소 (기록한 오류 응답)', () => {
-  const err = (rec: { body: unknown }) => {
-    const e = (rec.body as { error: { code: string; detail: unknown; message: string } }).error;
-    return { code: e.code, detail: e.detail, message: e.message };
-  };
-
   it('duplicate_score_name: 이름이 겹친 하위요인 상자에', () => {
     const d = fromDoc(doc);
     const e = errorsFromServer(d, err(fx2.mappingErrorDuplicateScore), text);

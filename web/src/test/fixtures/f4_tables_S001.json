@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "c6a58a99-14b5-43dd-90c2-fd28e2767db0",
+    "run_id": "7bc4e340-9177-40bf-bc0c-e1972d39a1a6",
     "analysis_type": "frequencies",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "조사대상자의 일반적 특성 (gender)",

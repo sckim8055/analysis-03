@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "9f1d29b9-5318-40ed-81af-dc42ab205794",
+    "run_id": "bda33190-8350-4c75-8acd-84c72c57f614",
     "analysis_type": "process",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "모형 요약 (결과변수: med)",
@@ -728,7 +729,7 @@
               "source": null
             },
             {
-              "text": "0.024",
+              "text": "0.025",
               "source": "indirect_boot/ind1.w=-1sd/boot_se"
             },
             {
@@ -754,11 +755,11 @@
               "source": "indirect_boot/ind1.w=mean/boot_se"
             },
             {
-              "text": "0.052",
+              "text": "0.047",
               "source": "indirect_boot/ind1.w=mean/boot_llci"
             },
             {
-              "text": "0.137",
+              "text": "0.138",
               "source": "indirect_boot/ind1.w=mean/boot_ulci"
             }
           ],
@@ -772,15 +773,15 @@
               "source": null
             },
             {
-              "text": "0.036",
+              "text": "0.038",
               "source": "indirect_boot/ind1.w=+1sd/boot_se"
             },
             {
-              "text": "0.091",
+              "text": "0.090",
               "source": "indirect_boot/ind1.w=+1sd/boot_llci"
             },
             {
-              "text": "0.235",
+              "text": "0.239",
               "source": "indirect_boot/ind1.w=+1sd/boot_ulci"
             }
           ]
@@ -799,7 +800,7 @@
     ],
     "paragraphs": [
       {
-        "text": "xa와 yv의 관계에서 med의 매개효과가 wv에 따라 달라지는지 검증하기 위해 PROCESS macro Model 58을 이용하여 분석하였다. 간접효과의 유의성은 1000회의 부트스트랩으로 구한 95% 신뢰구간으로 판단하였다. xa × wv 상호작용은 med에 대해 통계적으로 유의하지 않았다(B = 0.024, t = 0.587, p = .558, ΔR² = .001). med × wv 상호작용은 yv에 대해 통계적으로 유의하였다(B = 0.147, t = 3.603, p < .001, ΔR² = .028). xa가 yv에 미치는 직접효과는 통계적으로 유의하였다(B = 0.213, t = 4.139, p < .001). wv(평균중심화) = -1.054일 때 xa → med → yv 경로의 조건부 간접효과는 0.031이며, 95% 부트스트랩 신뢰구간 [-0.015, 0.082]에 0이 포함되어 통계적으로 유의하지 않았다. wv(평균중심화) = 0.000일 때 xa → med → yv 경로의 조건부 간접효과는 0.091이며, 95% 부트스트랩 신뢰구간 [0.052, 0.137]에 0이 포함되지 않아 통계적으로 유의하였다. wv(평균중심화) = 1.054일 때 xa → med → yv 경로의 조건부 간접효과는 0.158이며, 95% 부트스트랩 신뢰구간 [0.091, 0.235]에 0이 포함되지 않아 통계적으로 유의하였다. Model 58에서 xa → med → yv 경로의 조절된 매개지수는 산출되지 않아 조절된 매개효과의 통계적 유의성을 판단할 수 없었다. 위에 제시한 조건부 간접효과를 바탕으로 연구자가 직접 판정한다(사용자 판정).",
+        "text": "xa와 yv의 관계에서 med의 매개효과가 wv에 따라 달라지는지 검증하기 위해 PROCESS macro Model 58을 이용하여 분석하였다. 간접효과의 유의성은 1000회의 부트스트랩으로 구한 95% 신뢰구간으로 판단하였다. xa × wv 상호작용은 med에 대해 통계적으로 유의하지 않았다(B = 0.024, t = 0.587, p = .558, ΔR² = .001). med × wv 상호작용은 yv에 대해 통계적으로 유의하였다(B = 0.147, t = 3.603, p < .001, ΔR² = .028). xa가 yv에 미치는 직접효과는 통계적으로 유의하였다(B = 0.213, t = 4.139, p < .001). wv(평균중심화) = -1.054일 때 xa → med → yv 경로의 조건부 간접효과는 0.031이며, 95% 부트스트랩 신뢰구간 [-0.015, 0.082]에 0이 포함되어 통계적으로 유의하지 않았다. wv(평균중심화) = 0.000일 때 xa → med → yv 경로의 조건부 간접효과는 0.091이며, 95% 부트스트랩 신뢰구간 [0.047, 0.138]에 0이 포함되지 않아 통계적으로 유의하였다. wv(평균중심화) = 1.054일 때 xa → med → yv 경로의 조건부 간접효과는 0.158이며, 95% 부트스트랩 신뢰구간 [0.090, 0.239]에 0이 포함되지 않아 통계적으로 유의하였다. Model 58에서 xa → med → yv 경로의 조절된 매개지수는 산출되지 않아 조절된 매개효과의 통계적 유의성을 판단할 수 없었다. 위에 제시한 조건부 간접효과를 바탕으로 연구자가 직접 판정한다(사용자 판정).",
         "italic": [
           [
             165,
@@ -1024,7 +1025,7 @@
               433
             ],
             "fmt": "stat:3",
-            "value": -0.014772169772681904,
+            "value": -0.015134063507561404,
             "source": null
           },
           {
@@ -1034,7 +1035,7 @@
               440
             ],
             "fmt": "stat:3",
-            "value": 0.08248838114780999,
+            "value": 0.08205128197588447,
             "source": null
           },
           {
@@ -1084,7 +1085,7 @@
               546
             ],
             "fmt": "stat:3",
-            "value": 0.05229189323562559,
+            "value": 0.04676040115171951,
             "source": null
           },
           {
@@ -1094,7 +1095,7 @@
               553
             ],
             "fmt": "stat:3",
-            "value": 0.13683464261629225,
+            "value": 0.13781804311734164,
             "source": null
           },
           {
@@ -1144,7 +1145,7 @@
               659
             ],
             "fmt": "stat:3",
-            "value": 0.09051141584388356,
+            "value": 0.09046298642400522,
             "source": null
           },
           {
@@ -1154,7 +1155,7 @@
               666
             ],
             "fmt": "stat:3",
-            "value": 0.2353940522407579,
+            "value": 0.23886692578993524,
             "source": null
           },
           {
@@ -1455,7 +1456,8 @@
         "evidence": [
           "eq_y_coefficients/xa/coeff",
           "eq_y_coefficients/xa/p"
-        ]
+        ],
+        "display_number": "H1"
       },
       {
         "id": "H2",
@@ -1490,7 +1492,8 @@
         "evidence": [
           "eq_m1_coefficients/xa/coeff",
           "eq_m1_coefficients/xa/p"
-        ]
+        ],
+        "display_number": "H2"
       },
       {
         "id": "H3",
@@ -1525,7 +1528,8 @@
         "evidence": [
           "eq_y_coefficients/med/coeff",
           "eq_y_coefficients/med/p"
-        ]
+        ],
+        "display_number": "H3"
       },
       {
         "id": "H7",
@@ -1566,7 +1570,8 @@
           ],
           "reader": "process_index"
         },
-        "evidence": []
+        "evidence": [],
+        "display_number": "H7"
       }
     ],
     "verification": {

@@ -65,7 +65,8 @@ describe('5단계 요인분석·신뢰도', () => {
     const hidden = x.querySelector('[data-source="rotated_component_matrix/xa1/2"]')!;
     expect(hidden.className).toContain('is-hidden-cell');
     expect(hidden.textContent).toBe('숨김 (작은 계수)');
-    const xa1 = fx2.efaXTables.body.tables[2]!.rows.find((r) => r[0]!.text === 'xa1')!;
+    const rotated = fx2.efaXTables.body.tables.find((t) => t.title === '회전된 성분 행렬')!;
+    const xa1 = rotated.rows.find((r) => r[0]!.text === 'xa1')!;
     expect(x.querySelector('[data-source="rotated_component_matrix/xa1/1"]')!.textContent).toBe(xa1[1]!.text);
   });
 
@@ -81,8 +82,10 @@ describe('5단계 요인분석·신뢰도', () => {
     expect(box.textContent).toContain('xa1');
     expect(box.textContent).toContain('① 공통성이 기준 미만');
     expect(box.textContent).toContain('기준 0.7');
-    // 공통성 표는 서버가 그리지 않아 근거 셀 주소를 알린다
-    expect(box.textContent).toContain('communalities/xa1/extraction');
+    // 근거 셀은 서버가 그린 공통성 표에서 강조 (T-41 뒤로 공통성 표가 결과 표에 있음)
+    expect(box.textContent).not.toContain('communalities/xa1/extraction');
+    const evid = group('독립 \\(X\\)').querySelector('[data-source="communalities/xa1/extraction"]')!;
+    expect(evid.className).toContain('is-evidence');
     const row = within(group('독립 \\(X\\)'))
       .getAllByRole('row')
       .find((r) => r.firstElementChild?.firstChild?.textContent === 'xa1')!;
@@ -112,9 +115,8 @@ describe('5단계 요인분석·신뢰도', () => {
     expect(x().textContent).toContain('누적 분산설명력이 기준(60%)보다 낮습니다.');
     expect(within(x()).getByTestId('efa-suggestion').textContent).toContain('xc1');
     expect(f2Calls.analyses.some((a) => a.request.factors === 2)).toBe(true);
-    // 문서는 요인 수를 하나만 적으므로 묶음마다 다르면 확정을 막는다
-    expect(screen.getByText(/묶음마다 고정 요인 수가 다릅니다 \(2, 1\)/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: '분석 확정 및 승인' })).toHaveProperty('disabled', true);
+    // 측정 모형 문서는 블록마다 요인 수를 적는다 (T-41 extraction.blocks) — 묶음마다 달라도 막지 않는다
+    expect(screen.queryByText(/묶음마다 고정 요인 수가 다릅니다/)).toBeNull();
   });
 
   it('분석 취소: 진행 중인 작업에 취소 요청', async () => {
@@ -194,7 +196,9 @@ describe('5단계 요인분석·신뢰도', () => {
       LONG,
     );
     expect(within(harman).getAllByText('일부 미검증').length).toBeGreaterThan(0);
-    expect(harman.textContent).toContain('SPSS 출력이 아닌 제품 판정·선택 규칙');
+    expect(harman.textContent).toContain('골든 셀에서 다시 센 값');
+    // 판정 기준은 표 주석 (프로젝트 설정의 Harman 기준)
+    expect(harman.textContent).toContain(fx2.harmanTables.body.tables[0]!.notes[1]!);
     const req = f2Calls.analyses.find((a) => a.request.type === 'harman')!.request;
     expect((req.items as string[]).includes('xc3')).toBe(false);
     expect((req.items as string[]).length).toBe(24);

@@ -286,10 +286,12 @@ await save(
   await call('POST', `${P}/plan`, { settings: { boot: 1000, comparison_group: 'region' } }),
 );
 
-// ---- 문서가 바뀌면 낡음 ----------------------------------------------------------
-const hdoc = must(await call('GET', `${P}/docs/hypotheses`), 200, 'get hyp');
-hdoc.body.hypotheses.items[0].text = `${hdoc.body.hypotheses.items[0].text} (수정)`;
-must(await call('PUT', `${P}/docs/hypotheses`, { body: hdoc.body }), 200, 'put hyp');
+// ---- 요청을 바꾸는 문서 변경이면 낡음 (T-41: 가설 문장·순서·수동 판정은 낡게 하지 않음) ----------
+// 매핑에서 종속변수 문항 하나를 역문항으로 → 그 변수를 쓰는 분석 요청이 바뀜
+const mapping2 = structuredClone(mapping);
+const yvar = mapping2.variables.find((v) => v.type === 'dependent');
+yvar.sub_factors[0].items[yvar.sub_factors[0].items.length - 1].reverse = true;
+must(await call('PUT', `${P}/docs/mapping`, { body: mapping2 }), 200, 'put mapping v2');
 await save('plan_status_stale', await call('GET', `${P}/plan/status`));
 await save('plan_run_stale', await call('POST', `${P}/plan/run`, { sample_snapshot_id: sid, which: 'all' }));
 await save('workspace_stale', await call('GET', `${P}/workspace`));

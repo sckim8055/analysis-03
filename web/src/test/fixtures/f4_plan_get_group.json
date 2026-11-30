@@ -3,8 +3,8 @@
   "body": {
     "kind": "plan",
     "version": 4,
-    "sha256": "c53aa26de583a30c328107f7aec4ad9414b90c7f6e7a2a387f2c0def2cdc9bb2",
-    "created_at": "2026-11-30T01:38:25.214203Z",
+    "sha256": "c55d5099a2198b0732d69cb79c6ee86f3f35d127c3dc46f2d670e3564cf9ca31",
+    "created_at": "2026-11-30T01:55:28.683593Z",
     "body": {
       "analyses": [
         {
@@ -28,7 +28,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 674366046,
+            "seed": 1685761378,
             "stand": false,
             "total": false,
             "type": "process",
@@ -37,7 +37,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:22be3c82ff537857f1e799fc3fb06e050df5e45a62c102ed66fc57060099fdda",
+          "request_hash": "sha256:a369b5bd95a445dc5bbd4ed69d5c2486673202181ad9202c321fb105bee47343",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -71,7 +71,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 361754116,
+            "seed": 1933926657,
             "stand": false,
             "total": false,
             "type": "process",
@@ -80,7 +80,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:905a5ddc60a03e82490398e671fd071224e31a8d31bfb1b42bf650d97fafe5d4",
+          "request_hash": "sha256:be43e348ef3f75bc695a877be6cb4126962e3f3745f82e4489ada39937b20989",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -114,7 +114,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 984841188,
+            "seed": 78970187,
             "stand": false,
             "total": false,
             "type": "process",
@@ -123,7 +123,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:92f6fa5376dcaa6225b0c88ab438282d3e09e60bec42097dab02fdf8333cf87a",
+          "request_hash": "sha256:5f00244a156204904c5ca7648bf101c7915fc41b9e92abc8ef0d6815672c7040",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -154,7 +154,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 1779064560,
+            "seed": 1857745330,
             "stand": false,
             "total": true,
             "type": "process",
@@ -163,7 +163,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:89b6ee442cfec1ae7fc643dfdeae265a2f93e61513e5336a8872e9fed02f7bad",
+          "request_hash": "sha256:af1e50fd0008820fd0e323b318076b62c879edb0c54b97ae9f66dd7205b08674",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -194,7 +194,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 1813758220,
+            "seed": 1099775979,
             "stand": false,
             "total": true,
             "type": "process",
@@ -203,7 +203,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:9b11413f586dcfc2286ebc8fb216ca6273e4c5016ea5663965edd47bfbb5b0f8",
+          "request_hash": "sha256:b931cfbaa0133e3bd6ed980dfefd3d83a258f11260af9700d881f7ba11d09b7d",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -234,7 +234,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 927483488,
+            "seed": 1883225682,
             "stand": false,
             "total": true,
             "type": "process",
@@ -243,7 +243,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:95bfbf2c5b36228133e1216932142942941f8456a45421eab396be96eedf0826",
+          "request_hash": "sha256:33db5b85b4fdee8df763a50dc952d6ad7fe1822c36ffd7b933e393a71ffe2a88",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -1337,7 +1337,7 @@
         }
       ],
       "format": "planner.plan.v1",
-      "hash": "sha256:5937f13c9840674ff821a0c9e3ac55a180cc94e66eb850bca49fb5d108ff00f2",
+      "hash": "sha256:eab4231800ed09cba0019c7afe6e1e9846d54e14d1bca7a5d9cf8e70f26ad593",
       "issues": [
         {
           "code": "conditional_main_effect",
@@ -1870,28 +1870,32 @@
         "mediation_criterion": "bootstrap",
         "moments": true,
         "multicategorical": {},
-        "project_seed": 2220051275805807400,
+        "project_seed": 1247344727807189800,
         "sub_factor_entry": "simultaneous",
         "unit": "variable"
       },
       "sources": {
         "graph_sha256": "ba9888d8db8c32466227e061f94c44e1925f0a3debada57d219e7286e828ce50",
         "hypotheses": {
-          "sha256": "e9687aab53acabaf3a92c09be401fe914d9d1d3ff012c1df9ceee01db5eb6563",
-          "version": 2
-        },
-        "hypotheses_sha256": "sha256:c959a8bf86a9388cacca7a2e326992aeae0ea8234031e1360758375f52d9ea6c",
-        "mapping": {
-          "sha256": "ca9e2f0ba072b219dc2627ba75929994ec76c344bc6ce90bc82d3572d8278496",
+          "sha256": "527ebe65b16ee34a1a7b58a1503a0a3e8c9b70e4935d22b29153f8080bd83f13",
           "version": 1
         },
-        "mapping_sha256": "sha256:ca9e2f0ba072b219dc2627ba75929994ec76c344bc6ce90bc82d3572d8278496",
+        "hypotheses_sha256": "sha256:0792bec26fb7ed2736f03a421120b268355e869af52ae88ffab9dae5a53712d8",
+        "mapping": {
+          "sha256": "d323037997611cbb6ee8ce0689ee1b48fa5727217b51b87eaef973637476b2a7",
+          "version": 1
+        },
+        "mapping_sha256": "sha256:d323037997611cbb6ee8ce0689ee1b48fa5727217b51b87eaef973637476b2a7",
         "measurement": null,
         "model": {
           "sha256": "ba9888d8db8c32466227e061f94c44e1925f0a3debada57d219e7286e828ce50",
           "version": 1
         },
-        "sample_snapshot_id": "3db9fefc-0e1f-45a6-820a-5c741b35e557"
+        "sample_snapshot_id": "b0b306b8-d8a8-4b90-94e6-e524dc0ba82f",
+        "verdicts": {
+          "sha256": "ee34855d583dbd3f0085e0e16ed05404e6d1deba2f3fa2af0514f724090c7707",
+          "version": 1
+        }
       }
     }
   }

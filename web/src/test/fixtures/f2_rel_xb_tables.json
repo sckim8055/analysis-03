@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "75c400d9-61b8-45f8-b048-871771753316",
+    "run_id": "2df7d785-55ee-4268-bf31-49ad727c567a",
     "analysis_type": "reliability",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "신뢰도 통계",

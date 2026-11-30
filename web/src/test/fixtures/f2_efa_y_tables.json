@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "0fd6fe6d-2407-495e-9429-96afd55a0b80",
+    "run_id": "c7a0cd53-31ad-423a-9b34-0026001ac54b",
     "analysis_type": "factor",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "KMO 와 Bartlett 의 검정",
@@ -70,13 +71,99 @@
         "blocks": []
       },
       {
+        "title": "공통성",
+        "columns": [
+          "문항",
+          "초기",
+          "추출"
+        ],
+        "rows": [
+          [
+            {
+              "text": "y1",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/y1/initial"
+            },
+            {
+              "text": "0.678",
+              "source": "communalities/y1/extraction"
+            }
+          ],
+          [
+            {
+              "text": "y2",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/y2/initial"
+            },
+            {
+              "text": "0.676",
+              "source": "communalities/y2/extraction"
+            }
+          ],
+          [
+            {
+              "text": "y3",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/y3/initial"
+            },
+            {
+              "text": "0.723",
+              "source": "communalities/y3/extraction"
+            }
+          ],
+          [
+            {
+              "text": "y4",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/y4/initial"
+            },
+            {
+              "text": "0.680",
+              "source": "communalities/y4/extraction"
+            }
+          ],
+          [
+            {
+              "text": "y5",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/y5/initial"
+            },
+            {
+              "text": "0.702",
+              "source": "communalities/y5/extraction"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A7, S2 FACTOR 1 (MINEIGEN(1), 요인 1개 — 회전 없음) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      },
+      {
         "title": "설명된 총분산",
         "columns": [
           "성분",
-          "초기 고유값",
-          "분산 %",
-          "누적 %",
-          "추출 제곱합",
+          "초기 고유값 합계",
+          "초기 분산 %",
+          "초기 누적 %",
+          "추출 제곱합 합계",
           "추출 분산 %",
           "추출 누적 %"
         ],

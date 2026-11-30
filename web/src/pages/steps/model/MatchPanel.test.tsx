@@ -109,7 +109,7 @@ describe('모형 판정 패널 (기록한 판정 응답)', () => {
       undefined,
       new ApiError(422, body.code, body.message, body.detail),
     );
-    expect(within(p).getByRole('alert').textContent).toContain('invalid_model');
+    expect(within(p).getByRole('alert').textContent).toContain(body.code);
   });
 
   it('빈 캔버스: 판정을 부르지 않고 안내만', () => {

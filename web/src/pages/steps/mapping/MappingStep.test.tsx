@@ -166,23 +166,15 @@ describe('4단계 변수 매핑', () => {
     expect(screen.getByText('not_item')).toBeTruthy();
   });
 
-  it('한 문항이 두 곳에 있으면 저장을 막는다 (서버는 받아들이므로 화면이 막음)', async () => {
-    useF2({ workspace: fx2.wsMapped, mappingDoc: fx2.mappingPutDuplicateItem });
+  it('한 문항이 두 곳에 있으면 서버가 거부(422 item_mapped_twice): 문항과 서버가 찾은 자리를 보인다', async () => {
+    useF2({ workspace: fx2.wsMapped, mappingDoc: fx2.mappingDoc, mappingPut: fx2.mappingPutDuplicateItem });
     renderApp(url);
-    await screen.findByRole('article', { name: '변수 X2' });
-    expect(screen.getAllByText('두 곳에 있음')).toHaveLength(2);
+    await screen.findByRole('article', { name: '변수 X' });
     fireEvent.click(screen.getByRole('button', { name: '매핑 저장' }));
-    expect(await screen.findByText(/두 곳 이상에 들어 있는 문항이 있어 저장하지 않습니다: xa1/)).toBeTruthy();
-    expect(f2Calls.docPut).toHaveLength(0);
-    // 중복 문항은 옮길 수도 없다
-    fireEvent.click(chip('xa1', sub('X › xa')));
-    fireEvent.click(screen.getByRole('button', { name: '선택한 문항 이동 (1)' }));
-    fireEvent.click(
-      within(screen.getByRole('menu')).getByRole('menuitem', { name: '매핑되지 않은 문항 (빼기)' }),
-    );
-    expect(
-      screen.getByText(/한 문항은 한 곳에만 들어갈 수 있습니다. 이미 다른 곳에 있어 넣지 않은 문항: xa1/),
-    ).toBeTruthy();
+    const text = '한 문항이 두 곳에 들어 있습니다 (한 곳에서 빼세요): X/xa, X2/X2';
+    expect(await screen.findByText(`xa1: ${text}`)).toBeTruthy();
+    expect(within(sub('X › xa')).getByText(text)).toBeTruthy();
+    expect(f2Calls.docPut).toHaveLength(1);
   });
 
   it('버전 기록: 옛 버전을 보드에 불러온다 (저장 전)', async () => {

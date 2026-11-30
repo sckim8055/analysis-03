@@ -209,7 +209,7 @@ await save(
 await save('ws_put_current', await call('PUT', `${P}/workspace`, { current_snapshot_id: s4 }));
 await save('confirm_ok', await call('POST', `${P}/snapshots/${s4}/confirm-sample`));
 await save('ws_confirmed', await call('GET', `${P}/workspace`));
-// 서버는 클린징 완료 표시를 표시한 때의 스냅숏에 묶는다 → 인구통계 작업 뒤 다시 표시
+// 클린징 완료 다시 표시 (T-41 뒤로는 인구통계 작업이 클린징을 낡게 하지 않아 상태는 그대로; 시험의 기본 상태)
 await save('ws_remarked', await call('PUT', `${P}/workspace`, { steps: { 2: { done: true } } }));
 // 위 막대(비교 집단 선택기)가 읽는 것: 확정 표본의 범주 빈도(서버 기본 기준)와 아직 없는 계획
 await save('categories_sample', await call('GET', `${P}/snapshots/${s4}/categories`));
@@ -430,7 +430,7 @@ const harman = await submit('harman', 'harman', {
 });
 await save('harman_tables', await call('GET', `${P}/runs/${harman.run_id}/tables`));
 
-// 서버는 한 문항이 두 곳에 들어간 매핑도 받아들인다 (화면이 막는 근거 기록; 마지막에 기록해 앞 버전에 영향 없음)
+// 한 문항이 두 곳에 들어간 매핑은 서버가 거부한다 (422 item_mapped_twice; 마지막에 기록)
 await save(
   'mapping_put_duplicate_item',
   await call(

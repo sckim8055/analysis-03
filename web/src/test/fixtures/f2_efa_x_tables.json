@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "0f0c050e-b326-44e2-8411-f300f04d3907",
+    "run_id": "89fbb4af-6c01-4bd4-bf5f-d5883f87cdc9",
     "analysis_type": "factor",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "KMO 와 Bartlett 의 검정",
@@ -70,13 +71,186 @@
         "blocks": []
       },
       {
+        "title": "공통성",
+        "columns": [
+          "문항",
+          "초기",
+          "추출"
+        ],
+        "rows": [
+          [
+            {
+              "text": "xa1",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xa1/initial"
+            },
+            {
+              "text": "0.668",
+              "source": "communalities/xa1/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xa2",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xa2/initial"
+            },
+            {
+              "text": "0.734",
+              "source": "communalities/xa2/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xa3",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xa3/initial"
+            },
+            {
+              "text": "0.700",
+              "source": "communalities/xa3/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xa4",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xa4/initial"
+            },
+            {
+              "text": "0.763",
+              "source": "communalities/xa4/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xb1",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xb1/initial"
+            },
+            {
+              "text": "0.698",
+              "source": "communalities/xb1/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xb2",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xb2/initial"
+            },
+            {
+              "text": "0.681",
+              "source": "communalities/xb2/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xb3",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xb3/initial"
+            },
+            {
+              "text": "0.716",
+              "source": "communalities/xb3/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xb4",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xb4/initial"
+            },
+            {
+              "text": "0.722",
+              "source": "communalities/xb4/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xc1",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xc1/initial"
+            },
+            {
+              "text": "0.746",
+              "source": "communalities/xc1/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xc2",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xc2/initial"
+            },
+            {
+              "text": "0.746",
+              "source": "communalities/xc2/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xc3",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xc3/initial"
+            },
+            {
+              "text": "0.765",
+              "source": "communalities/xc3/extraction"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A1·A2·A3 (MINEIGEN(1), 요인 6·3·3개) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      },
+      {
         "title": "설명된 총분산",
         "columns": [
           "성분",
-          "초기 고유값",
-          "분산 %",
-          "누적 %",
-          "회전 제곱합",
+          "초기 고유값 합계",
+          "초기 분산 %",
+          "초기 누적 %",
+          "추출 제곱합 합계",
+          "추출 분산 %",
+          "추출 누적 %",
+          "회전 제곱합 합계",
           "회전 분산 %",
           "회전 누적 %"
         ],
@@ -97,6 +271,18 @@
             {
               "text": "40.37",
               "source": "total_variance/1/initial_cumulative_percent"
+            },
+            {
+              "text": "4.441",
+              "source": "total_variance/1/extraction_total"
+            },
+            {
+              "text": "40.37",
+              "source": "total_variance/1/extraction_percent"
+            },
+            {
+              "text": "40.37",
+              "source": "total_variance/1/extraction_cumulative_percent"
             },
             {
               "text": "2.855",
@@ -129,6 +315,18 @@
               "source": "total_variance/2/initial_cumulative_percent"
             },
             {
+              "text": "1.940",
+              "source": "total_variance/2/extraction_total"
+            },
+            {
+              "text": "17.64",
+              "source": "total_variance/2/extraction_percent"
+            },
+            {
+              "text": "58.01",
+              "source": "total_variance/2/extraction_cumulative_percent"
+            },
+            {
               "text": "2.841",
               "source": "total_variance/2/rotation_total"
             },
@@ -157,6 +355,18 @@
             {
               "text": "72.18",
               "source": "total_variance/3/initial_cumulative_percent"
+            },
+            {
+              "text": "1.559",
+              "source": "total_variance/3/extraction_total"
+            },
+            {
+              "text": "14.17",
+              "source": "total_variance/3/extraction_percent"
+            },
+            {
+              "text": "72.18",
+              "source": "total_variance/3/extraction_cumulative_percent"
             },
             {
               "text": "2.244",
@@ -199,6 +409,18 @@
             {
               "text": "",
               "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
             }
           ],
           [
@@ -217,6 +439,18 @@
             {
               "text": "80.63",
               "source": "total_variance/5/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
             },
             {
               "text": "",
@@ -259,6 +493,18 @@
             {
               "text": "",
               "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
             }
           ],
           [
@@ -277,6 +523,18 @@
             {
               "text": "88.05",
               "source": "total_variance/7/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
             },
             {
               "text": "",
@@ -319,6 +577,18 @@
             {
               "text": "",
               "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
             }
           ],
           [
@@ -337,6 +607,18 @@
             {
               "text": "94.42",
               "source": "total_variance/9/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
             },
             {
               "text": "",
@@ -379,6 +661,18 @@
             {
               "text": "",
               "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
             }
           ],
           [
@@ -397,6 +691,18 @@
             {
               "text": "100.00",
               "source": "total_variance/11/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
             },
             {
               "text": "",

@@ -29,6 +29,8 @@
     },
     "expanded": [
       {
+        "x": "xab",
+        "y": "yv",
         "graph": {
           "nodes": [
             {
@@ -124,9 +126,12 @@
           "options": {
             "cov_scope": "all"
           }
-        }
+        },
+        "supported": true
       },
       {
+        "x": "xc",
+        "y": "yv",
         "graph": {
           "nodes": [
             {
@@ -222,8 +227,10 @@
           "options": {
             "cov_scope": "all"
           }
-        }
+        },
+        "supported": true
       }
-    ]
+    ],
+    "supported": true
   }
 }

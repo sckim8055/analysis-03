@@ -57,8 +57,13 @@ export interface MeasurementScope {
   variables: string[] | null;
 }
 
-export type MeasurementExtraction =
-  { rule: 'eigen'; min_eigenvalue: number } | { rule: 'fixed'; n_factors: number };
+export type ExtractionRule = { rule: 'eigen'; min_eigenvalue: number } | { rule: 'fixed'; n_factors: number };
+
+/**
+ * 추출 기준: 기본 규칙 + (T-41) 요인분석 블록마다 자기 규칙. 블록 id = 묶어서 범위는 변수 종류, 고른 변수는
+ * "selected", 변수별은 변수 이름 (planner.measurement.efa_blocks). 서버는 저장할 때 모든 블록의 규칙을 채운다.
+ */
+export type MeasurementExtraction = ExtractionRule & { blocks?: Record<string, ExtractionRule> };
 
 export interface ItemCountSub {
   sub_factor: string;

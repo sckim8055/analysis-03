@@ -8,6 +8,7 @@ import type {
   MappingDoc,
   MeasurementDoc,
   MeasurementDocIn,
+  ExtractionRule,
   MeasurementExtraction,
   MeasurementScope,
   Thresholds,
@@ -36,7 +37,7 @@ export interface Settings {
   chosen: string[];
   rule: 'eigen' | 'fixed';
   minEigen: number;
-  /** 고정 요인 수 (묶음 key → k). 없으면 설계한 하위요인 수 */
+  /** 고정 요인 수 (서버 블록 id → k). 없으면 설계한 하위요인 수 */
   fixedK: Record<string, number>;
   thresholds: Thresholds;
   excluded: Excluded[];
@@ -44,6 +45,8 @@ export interface Settings {
 
 export interface EfaGroup {
   key: string;
+  /** 서버 측정 모형 문서의 블록 id (planner.measurement.efa_blocks: 종류 / selected / 변수 이름) */
+  blockId: string;
   /** 화면 이름 (종류 이름 또는 변수 이름들) */
   label: string;
   kind: 'type' | 'chosen' | 'variable';
@@ -73,6 +76,7 @@ function groupOf(
   mapping: MappingDoc,
   names: string[],
   key: string,
+  blockId: string,
   label: string,
   kind: EfaGroup['kind'],
   drop: Set<string>,
@@ -94,6 +98,7 @@ function groupOf(
   }
   return {
     key,
+    blockId,
     label,
     kind,
     type,
@@ -115,17 +120,19 @@ export function efaGroups(
   const eligible = mapping.variables.filter((v) => EFA_TYPES.includes(v.type));
   if (s.scope === 'chosen') {
     const names = eligible.filter((v) => s.chosen.includes(v.name)).map((v) => v.name);
-    return names.length === 0 ? [] : [groupOf(mapping, names, 'chosen', names.join(', '), 'chosen', drop)];
+    return names.length === 0
+      ? []
+      : [groupOf(mapping, names, 'chosen', 'selected', names.join(', '), 'chosen', drop)];
   }
   if (s.scope === 'variable') {
     return eligible.map((v, i) =>
-      groupOf(mapping, [v.name], `var${i + 1}`, v.name, 'variable', drop, v.type),
+      groupOf(mapping, [v.name], `var${i + 1}`, v.name, v.name, 'variable', drop, v.type),
     );
   }
   const out: EfaGroup[] = [];
   for (const t of EFA_TYPES) {
     const names = eligible.filter((v) => v.type === t).map((v) => v.name);
-    if (names.length > 0) out.push(groupOf(mapping, names, `type-${t}`, typeLabel(t), 'type', drop, t));
+    if (names.length > 0) out.push(groupOf(mapping, names, `type-${t}`, t, typeLabel(t), 'type', drop, t));
   }
   return out;
 }
@@ -137,7 +144,7 @@ export function factorsFor(
 ): { mineigen: number } | { factors: number } {
   if (s.rule === 'eigen') return { mineigen: s.minEigen };
   return {
-    factors: s.fixedK[g.key] ?? s.fixedK[ALL_GROUPS] ?? Math.max(1, Math.min(g.designed, g.items.length)),
+    factors: s.fixedK[g.blockId] ?? s.fixedK[ALL_GROUPS] ?? Math.max(1, Math.min(g.designed, g.items.length)),
   };
 }
 
@@ -197,22 +204,35 @@ export function scopeDoc(s: Pick<Settings, 'scope' | 'chosen'>): MeasurementScop
   return { mode: 'pooled', variables: null };
 }
 
-export type ExtractionDoc = { ok: true; extraction: MeasurementExtraction } | { ok: false; ks: number[] };
-
 /**
- * 측정 모형 문서의 추출 기준. 문서는 요인 수를 하나만 적을 수 있으므로, 고정 요인 수가 묶음마다 다르면
- * 문서로 만들 수 없다 (ok: false; 화면은 확정을 막고 이유를 보여 준다).
+ * 측정 모형 문서의 추출 기준. 고유값 기준은 기본 규칙 하나 (서버가 모든 블록에 채움), 요인 수 고정은 블록마다
+ * 자기 요인 수 (T-41 extraction.blocks; 기본 규칙은 가장 작은 k).
  */
 export function extractionDoc(
   groups: readonly EfaGroup[],
   s: Pick<Settings, 'rule' | 'minEigen' | 'fixedK'>,
-): ExtractionDoc {
-  if (s.rule === 'eigen') return { ok: true, extraction: { rule: 'eigen', min_eigenvalue: s.minEigen } };
-  const ks = [
-    ...new Set(groups.filter((g) => !g.tooFew).map((g) => (factorsFor(g, s) as { factors: number }).factors)),
-  ];
-  if (ks.length !== 1) return { ok: false, ks };
-  return { ok: true, extraction: { rule: 'fixed', n_factors: ks[0]! } };
+): MeasurementExtraction {
+  if (s.rule === 'eigen') return { rule: 'eigen', min_eigenvalue: s.minEigen };
+  const blocks: Record<string, ExtractionRule> = {};
+  for (const g of groups) {
+    blocks[g.blockId] = { rule: 'fixed', n_factors: (factorsFor(g, s) as { factors: number }).factors };
+  }
+  const ks = Object.values(blocks).map((b) => (b as { n_factors: number }).n_factors);
+  return { rule: 'fixed', n_factors: ks.length > 0 ? Math.min(...ks) : 1, blocks };
+}
+
+/** 블록마다 실제로 쓰이는 규칙 (blocks 가 없으면 기본 규칙) — 확정한 문서와 지금 설정을 비교할 때. */
+export function effectiveBlocks(
+  ext: MeasurementExtraction,
+  groups: readonly EfaGroup[],
+): Record<string, ExtractionRule> {
+  const base: ExtractionRule =
+    ext.rule === 'eigen'
+      ? { rule: 'eigen', min_eigenvalue: ext.min_eigenvalue }
+      : { rule: 'fixed', n_factors: ext.n_factors };
+  const out: Record<string, ExtractionRule> = {};
+  for (const g of groups) out[g.blockId] = ext.blocks?.[g.blockId] ?? base;
+  return out;
 }
 
 export function measurementBody(args: {
@@ -250,7 +270,17 @@ export function settingsFromDoc(doc: MeasurementDoc, fallback: Settings): Settin
     chosen: doc.scope.variables ?? [],
     rule: doc.extraction.rule,
     minEigen: doc.extraction.rule === 'eigen' ? doc.extraction.min_eigenvalue : fallback.minEigen,
-    fixedK: doc.extraction.rule === 'fixed' ? { [ALL_GROUPS]: doc.extraction.n_factors } : {},
+    fixedK:
+      doc.extraction.rule === 'fixed'
+        ? {
+            [ALL_GROUPS]: doc.extraction.n_factors,
+            ...Object.fromEntries(
+              Object.entries(doc.extraction.blocks ?? {}).flatMap(([id, r]) =>
+                r.rule === 'fixed' ? [[id, r.n_factors]] : [],
+              ),
+            ),
+          }
+        : {},
     thresholds: { ...fallback.thresholds, ...doc.thresholds },
     excluded: doc.excluded.map((e) => ({ item: e.item, reason: e.reason })),
   };

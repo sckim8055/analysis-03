@@ -130,6 +130,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/docs/mapping/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Mapping
+         * @description 매핑표 엑셀 (exporting.mapping_to_xlsx): 변수 종류, 변수, 하위요인, 문항, 레이블, 역문항, 측정 모형 제외.
+         */
+        get: operations["export_mapping_api_v1_projects__project_id__docs_mapping_export_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/efa/suggest": {
         parameters: {
             query?: never;
@@ -260,6 +280,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/hypotheses/{hypothesis_id}/criterion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Criterion
+         * @description T-41: 가설 하나의 판정 기준 (verdicts 문서). 요청을 바꾸지 않는 기준(예: 모형 4 의 부트스트랩 ↔ Sobel)은
+         *     실행을 낡게 하지 않고, 판정은 이미 있는 결과로 다시 한다. 요청을 바꾸는 기준(Baron & Kenny)은 계획 상태에
+         *     request_changed 로 나타난다.
+         */
+        post: operations["set_criterion_api_v1_projects__project_id__hypotheses__hypothesis_id__criterion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/hypotheses/{hypothesis_id}/override": {
         parameters: {
             query?: never;
@@ -269,7 +311,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Override */
+        /**
+         * Override
+         * @description 수동 판정. T-41: 문서 종류 verdicts 에 저장한다 (가설 문서 버전을 올리지 않음 → 실행이 낡지 않음).
+         */
         post: operations["override_api_v1_projects__project_id__hypotheses__hypothesis_id__override_post"];
         delete?: never;
         options?: never;
@@ -332,6 +377,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/mapping/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mapping Suggest
+         * @description 문항 이름만으로 변수·하위요인 후보 (planner.suggest_mapping; 적용하지 않음).
+         */
+        post: operations["mapping_suggest_api_v1_projects__project_id__mapping_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/model/hypotheses": {
         parameters: {
             query?: never;
@@ -341,7 +406,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Model Hypotheses */
+        /**
+         * Model Hypotheses
+         * @description 가설 목록 (저장된 가설 문서가 있으면 merge). T-41: X·Y 여럿 그래프는 나눈 그래프마다, 하위가설 문장은
+         *     mapping 의 하위요인 레이블, ``order`` (사용자가 순서를 바꿨으면 이전 순서 + 새 항목, 아니면 None = 기본
+         *     순서) 와 ``display_numbers``.
+         */
         post: operations["model_hypotheses_api_v1_projects__project_id__model_hypotheses_post"];
         delete?: never;
         options?: never;
@@ -358,7 +428,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Model Match */
+        /**
+         * Model Match
+         * @description 대응 결과. X·Y 가 여럿이면 ``expanded`` 에 나눈 그래프마다 대응 (others_as_cov 를 주지 않으면 그래프
+         *     옵션, 없으면 True), ``supported`` 는 모형 문서로 저장할 수 있는지 (T-41).
+         */
         post: operations["model_match_api_v1_projects__project_id__model_match_post"];
         delete?: never;
         options?: never;
@@ -387,6 +461,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/plan/analyses/{analysis_id}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Analysis Tables
+         * @description 전체 | 집단 A | 집단 B (계획의 집단별 분석) 표를 reporting.groups 규칙으로 나란히 또는 차례로.
+         *     끝나고 낡지 않은 실행만 블록이 되고, 빠진 블록은 missing 에 적는다. 칸은 출처 주소와 실행 id 를 갖는다.
+         */
+        get: operations["plan_analysis_tables_api_v1_projects__project_id__plan_analyses__analysis_id__tables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/plan/run": {
         parameters: {
             query?: never;
@@ -399,8 +494,31 @@ export interface paths {
         /**
          * Run Plan
          * @description 계획한 분석을 모두 제출한다 (같은 요청은 같은 실행 — 다시 불러도 새 작업이 생기지 않음).
+         *     T-41: analysis_ids 를 주면 그 분석만 (계획에 없는 id 는 422 unknown_analysis). 문서가 바뀌었어도 계획한
+         *     요청이 그대로이면 실행한다 (요청이 달라졌을 때만 409 plan_stale).
          */
         post: operations["run_plan_api_v1_projects__project_id__plan_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/plan/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Run History
+         * @description 그 분석 id 로 계획에서 제출한 끝난 실행들 (끝난 시각 최근 순)과 지금 계획의 요청과 다른 옵션 (diff).
+         *     "이전 설정과 비교" 가 다시 불러와도 남도록 (비교는 GET runs/{id}/tables?compare_to=).
+         */
+        get: operations["plan_run_history_api_v1_projects__project_id__plan_runs_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -464,6 +582,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/runs/{run_id}/spss-layout.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run Spss Layout Xlsx
+         * @description T-41: SPSS 배치 엑셀 (exporting.spss_layout_to_xlsx: 배치 시트 + 대응 시트, 전체 정밀도 숫자 셀).
+         */
+        get: operations["get_run_spss_layout_xlsx_api_v1_projects__project_id__runs__run_id__spss_layout_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/runs/{run_id}/tables": {
         parameters: {
             query?: never;
@@ -471,7 +609,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Run Tables */
+        /**
+         * Get Run Tables
+         * @description 논문 표·문단·판정 근거. T-41: compare_to (같은 프로젝트의 끝난 실행) 를 주면 칸마다 ``changed`` —
+         *     서버가 렌더링한 문자열이 그 실행의 같은 칸(같은 표 제목·차례, 같은 행 이름표, 같은 열 머리글)과 다르면 true
+         *     (문자열 비교만; 비교 실행에 그 칸이 없어도 true).
+         */
         get: operations["get_run_tables_api_v1_projects__project_id__runs__run_id__tables_get"];
         put?: never;
         post?: never;
@@ -505,7 +648,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Snapshot */
+        /**
+         * Get Snapshot
+         * @description small_group_threshold 를 주지 않으면 프로젝트 설정 (T-41).
+         */
         get: operations["get_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__get"];
         put?: never;
         post?: never;
@@ -525,6 +671,7 @@ export interface paths {
         /**
          * Snapshot Categories
          * @description 인구통계 변수(또는 column)의 범주 빈도와 소수 집단 표시 (dataprep.category_frequencies).
+         *     threshold 를 주지 않으면 프로젝트 설정 (T-41).
          */
         get: operations["snapshot_categories_api_v1_projects__project_id__snapshots__snapshot_id__categories_get"];
         put?: never;
@@ -907,6 +1054,20 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * CriterionRequest
+         * @description T-41: POST hypotheses/{id}/criterion 의 본문 (verdicts 문서에 저장).
+         */
+        CriterionRequest: {
+            /** Method */
+            method?: ("bootstrap" | "sobel" | "baron_kenny") | null;
+            /**
+             * Multi Index Rule
+             * @default any
+             * @enum {string}
+             */
+            multi_index_rule: "any" | "all" | "manual";
+        };
         /** Doc */
         Doc: {
             /** Body */
@@ -958,6 +1119,21 @@ export interface components {
             versions: {
                 [key: string]: unknown;
             }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** EdgeDescription */
+        EdgeDescription: {
+            /** Kind */
+            kind: string;
+            /** Moderators */
+            moderators?: string[] | null;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /** Text */
+            text: string;
         } & {
             [key: string]: unknown;
         };
@@ -1064,9 +1240,48 @@ export interface components {
             /** Plan Version */
             plan_version: number | null;
             /** Results */
-            results: {
-                [key: string]: unknown;
-            }[];
+            results: components["schemas"]["HypothesisVerdict"][];
+            /** Verdicts Version */
+            verdicts_version?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ExpandedGraph */
+        ExpandedGraph: {
+            graph: components["schemas"]["Graph"];
+            match: components["schemas"]["MatchResult"];
+            /** Supported */
+            supported: boolean;
+            /** X */
+            x: string | null;
+            /** Y */
+            y: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ExpansionRef */
+        ExpansionRef: {
+            /** X */
+            x: string | null;
+            /** Y */
+            y: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ExpansionSummary */
+        ExpansionSummary: {
+            /** Model */
+            model: number | null;
+            /** N Mediators */
+            n_mediators: number | null;
+            /** Status */
+            status: string;
+            /** Supported */
+            supported: boolean;
+            /** X */
+            x: string | null;
+            /** Y */
+            y: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -1083,12 +1298,225 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** Graph */
+        Graph: {
+            /** Decisions */
+            decisions: {
+                [key: string]: unknown;
+            }[];
+            /** Moderations */
+            moderations: components["schemas"]["GraphModeration"][];
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            options: components["schemas"]["GraphOptions"];
+            /** Paths */
+            paths: components["schemas"]["GraphPath"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** GraphError */
+        GraphError: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * GraphIn
+         * @description 연구모형 그래프 (modelspec.Graph.to_dict 모양). 구조 검사는 modelspec.validate 가 한다.
+         */
+        GraphIn: {
+            /** Decisions */
+            decisions?: {
+                [key: string]: unknown;
+            }[];
+            /** Moderations */
+            moderations?: components["schemas"]["GraphModerationIn"][];
+            /** Nodes */
+            nodes: components["schemas"]["GraphNodeIn"][];
+            options?: components["schemas"]["GraphOptionsIn"] | null;
+            /** Paths */
+            paths?: components["schemas"]["GraphPathIn"][];
+        };
+        /** GraphModeration */
+        GraphModeration: {
+            /** Co Moderator */
+            co_moderator?: string | null;
+            /** Moderator */
+            moderator: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GraphModerationIn */
+        GraphModerationIn: {
+            /** Co Moderator */
+            co_moderator?: string | null;
+            /** Moderator */
+            moderator: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
+            /** Role */
+            role: string;
+            /** Variable */
+            variable: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GraphNodeIn */
+        GraphNodeIn: {
+            /** Id */
+            id: string;
+            /** Label */
+            label?: string | null;
+            /** Role */
+            role: string;
+            /** Variable */
+            variable: string | null;
+        };
+        /** GraphOptions */
+        GraphOptions: {
+            /**
+             * Cov Scope
+             * @default all
+             */
+            cov_scope: string;
+            /** Others As Cov */
+            others_as_cov?: boolean | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GraphOptionsIn */
+        GraphOptionsIn: {
+            /**
+             * Cov Scope
+             * @default all
+             */
+            cov_scope: string;
+            /** Others As Cov */
+            others_as_cov?: boolean | null;
+        };
+        /** GraphPath */
+        GraphPath: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GraphPathIn */
+        GraphPathIn: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+        };
         /** Group */
         Group: {
             /** Value */
             value: number;
             /** Variable */
             variable: string;
+        };
+        /** GroupArrangement */
+        GroupArrangement: {
+            /** Blocks */
+            blocks?: components["schemas"]["GroupBlockInfo"][] | null;
+            /** Label Headers */
+            label_headers?: string[] | null;
+            /** Layout */
+            layout: string;
+            /** Max Columns */
+            max_columns: number;
+            /** Notes */
+            notes?: string[] | null;
+            /** Reason */
+            reason: string | null;
+            /** Rows */
+            rows?: components["schemas"]["GroupCell"][][] | null;
+            /** Tables */
+            tables?: components["schemas"]["GroupStackedTable"][] | null;
+            /** Title */
+            title: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GroupBlockInfo */
+        GroupBlockInfo: {
+            /** Columns */
+            columns: string[];
+            /** Label */
+            label: string;
+            /** Run Id */
+            run_id: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GroupCell */
+        GroupCell: {
+            /** Block */
+            block: number | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Source */
+            source: string | null;
+            /** Text */
+            text: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GroupStackedTable */
+        GroupStackedTable: {
+            /** Block */
+            block: string;
+            /** Columns */
+            columns: string[];
+            /** Notes */
+            notes: string[];
+            /** Rows */
+            rows: components["schemas"]["GroupCell"][][];
+            /** Run Id */
+            run_id: string | null;
+            /** Title */
+            title: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** GroupTables */
+        GroupTables: {
+            /** Analysis Id */
+            analysis_id: string;
+            /** Blocks */
+            blocks: {
+                [key: string]: unknown;
+            }[];
+            /** Missing */
+            missing: {
+                [key: string]: unknown;
+            }[];
+            /** Requested Layout */
+            requested_layout: string;
+            /** Tables */
+            tables: components["schemas"]["GroupArrangement"][];
+        } & {
+            [key: string]: unknown;
         };
         /** Health */
         Health: {
@@ -1101,10 +1529,7 @@ export interface components {
         };
         /** HypothesesRequest */
         HypothesesRequest: {
-            /** Graph */
-            graph: {
-                [key: string]: unknown;
-            };
+            graph: components["schemas"]["GraphIn"];
             /** Sub Factors */
             sub_factors?: {
                 [key: string]: string[];
@@ -1112,16 +1537,172 @@ export interface components {
         };
         /** HypothesesResponse */
         HypothesesResponse: {
-            /** Hypotheses */
-            hypotheses: {
-                [key: string]: unknown;
+            /** Display Numbers */
+            display_numbers: {
+                [key: string]: string;
             };
-            /** Match */
-            match: {
-                [key: string]: unknown;
-            };
+            /** Expansions */
+            expansions: components["schemas"]["ExpansionSummary"][];
+            hypotheses: components["schemas"]["HypothesisList"];
+            match: components["schemas"]["MatchResult"];
             /** Merged With Version */
             merged_with_version: number | null;
+            /** Numbers */
+            numbers: {
+                [key: string]: components["schemas"]["NumberSpec"];
+            };
+            /** Order */
+            order: string[] | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HypothesisAnalysis */
+        HypothesisAnalysis: {
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /** Method */
+            method: string;
+            /** Model */
+            model: number | null;
+            /** Read */
+            read: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** HypothesisChildVerdict */
+        HypothesisChildVerdict: {
+            /** Analysis Id */
+            analysis_id: string | null;
+            /** Criterion */
+            criterion: string | null;
+            /** Decision */
+            decision: {
+                [key: string]: unknown;
+            } | null;
+            /** Display Number */
+            display_number?: string | null;
+            /** Id */
+            id: string;
+            locator: components["schemas"]["Locator"] | null;
+            /** Method */
+            method: string | null;
+            /** Multi Index Rule */
+            multi_index_rule: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Separately Estimated */
+            separately_estimated: boolean;
+            /** Text */
+            text: string | null;
+            verdict: components["schemas"]["Verdict"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** HypothesisGroupVerdict */
+        HypothesisGroupVerdict: {
+            /** Analysis Id */
+            analysis_id: string | null;
+            /** Children */
+            children: components["schemas"]["HypothesisChildVerdict"][];
+            paragraph: components["schemas"]["Paragraph"];
+            /** Run Id */
+            run_id: string | null;
+            /** Value */
+            value: number;
+            verdict: components["schemas"]["Verdict"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** HypothesisItem */
+        HypothesisItem: {
+            analysis: components["schemas"]["HypothesisAnalysis"];
+            /** Children */
+            children: components["schemas"]["HypothesisItem"][];
+            /** Display Number */
+            display_number?: string | null;
+            expansion?: components["schemas"]["ExpansionRef"] | null;
+            /** Expected */
+            expected: string | null;
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Labels */
+            labels: string[];
+            /** Nodes */
+            nodes: string[];
+            /** Roles */
+            roles: string[];
+            /** Text */
+            text: string;
+            /** Text Edited */
+            text_edited: boolean;
+            /** Variables */
+            variables: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** HypothesisList */
+        HypothesisList: {
+            /** Decisions */
+            decisions: {
+                [key: string]: unknown;
+            }[];
+            /** Errors */
+            errors: components["schemas"]["GraphError"][];
+            /**
+             * Expansions
+             * @default []
+             */
+            expansions: components["schemas"]["ExpansionSummary"][];
+            /** Items */
+            items: components["schemas"]["HypothesisItem"][];
+            /** Model */
+            model: number | null;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HypothesisVerdict */
+        HypothesisVerdict: {
+            /** Analysis Id */
+            analysis_id: string | null;
+            /** Children */
+            children: components["schemas"]["HypothesisChildVerdict"][];
+            /** Criterion */
+            criterion: string | null;
+            /** Decision */
+            decision: {
+                [key: string]: unknown;
+            } | null;
+            /** Display Number */
+            display_number?: string | null;
+            /** Groups */
+            groups: components["schemas"]["HypothesisGroupVerdict"][];
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            locator: components["schemas"]["Locator"] | null;
+            /** Method */
+            method: string | null;
+            /** Multi Index Rule */
+            multi_index_rule: string;
+            paragraph: components["schemas"]["Paragraph"];
+            /** Run Id */
+            run_id: string | null;
+            /** Separately Estimated */
+            separately_estimated: boolean;
+            /** Text */
+            text: string | null;
+            verdict: components["schemas"]["Verdict"];
         } & {
             [key: string]: unknown;
         };
@@ -1162,28 +1743,148 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** MatchRequest */
-        MatchRequest: {
-            /** Graph */
-            graph: {
+        /** Locator */
+        Locator: {
+            /** Args */
+            args: {
                 [key: string]: unknown;
             };
-            /**
-             * Others As Cov
-             * @default true
-             */
-            others_as_cov: boolean;
+            /** Cells */
+            cells: {
+                [key: string]: unknown;
+            }[];
+            /** Reader */
+            reader: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MappingSuggestion */
+        MappingSuggestion: {
+            /** Applied */
+            applied: boolean;
+            /** Duplicates */
+            duplicates: string[];
+            /** Format */
+            format: string;
+            /** Unmatched */
+            unmatched: string[];
+            /** Variables */
+            variables: components["schemas"]["MappingSuggestionVariable"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** MappingSuggestionSubFactor */
+        MappingSuggestionSubFactor: {
+            /** Basis */
+            basis: string;
+            /** Items */
+            items: string[];
+            /** Name */
+            name: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MappingSuggestionVariable */
+        MappingSuggestionVariable: {
+            /** Items */
+            items: string[];
+            /** Name */
+            name: string;
+            /** Sub Factors */
+            sub_factors: components["schemas"]["MappingSuggestionSubFactor"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * MappingSuggestRequest
+         * @description T-41: 문항 이름만으로 변수·하위요인 후보 제안 (planner.suggest_mapping).
+         */
+        MappingSuggestRequest: {
+            /** Items */
+            items: string[];
+        };
+        /** MatchAlternative */
+        MatchAlternative: {
+            arguments: components["schemas"]["ProcessArguments"];
+            /** Assignment */
+            assignment: {
+                [key: string]: string;
+            };
+            /** Model */
+            model: number;
+            /** N Mediators */
+            n_mediators: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MatchCandidate */
+        MatchCandidate: {
+            /** Assignment */
+            assignment: {
+                [key: string]: string | null;
+            };
+            /** Distance */
+            distance: number;
+            /** Extra */
+            extra: components["schemas"]["EdgeDescription"][];
+            /** Extra Nodes */
+            extra_nodes: string[];
+            /** Missing */
+            missing: components["schemas"]["EdgeDescription"][];
+            /** Missing Nodes */
+            missing_nodes: string[];
+            /** Model */
+            model: number;
+            /** N Mediators */
+            n_mediators: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MatchRequest */
+        MatchRequest: {
+            graph: components["schemas"]["GraphIn"];
+            /** Others As Cov */
+            others_as_cov?: boolean | null;
         };
         /** MatchResponse */
         MatchResponse: {
             /** Expanded */
-            expanded: {
+            expanded: components["schemas"]["ExpandedGraph"][];
+            match: components["schemas"]["MatchResult"];
+            /** Supported */
+            supported: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MatchResult */
+        MatchResult: {
+            arguments: components["schemas"]["ProcessArguments"] | null;
+            /** Assignment */
+            assignment: {
+                [key: string]: string;
+            } | null;
+            /** Candidates */
+            candidates: components["schemas"]["MatchCandidate"][];
+            /** Decisions */
+            decisions: {
                 [key: string]: unknown;
             }[];
-            /** Match */
-            match: {
+            /** Errors */
+            errors: components["schemas"]["GraphError"][];
+            /** Matches */
+            matches: components["schemas"]["MatchAlternative"][];
+            /** Model */
+            model: number | null;
+            /** N Mediators */
+            n_mediators: number | null;
+            /** Options */
+            options: {
                 [key: string]: unknown;
             };
+            /** Predictors */
+            predictors: string[];
+            /** Status */
+            status: string;
         } & {
             [key: string]: unknown;
         };
@@ -1216,12 +1917,25 @@ export interface components {
             max_upload_bytes: number;
             /** Report Sections */
             report_sections: string[];
+            /** Settings Defaults */
+            settings_defaults: {
+                [key: string]: unknown;
+            };
             /** Small Group Threshold */
             small_group_threshold: {
                 [key: string]: number;
             };
             /** Upload Kinds */
             upload_kinds: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** NumberSpec */
+        NumberSpec: {
+            /** Locked */
+            locked: boolean;
+            /** Number */
+            number: string;
         } & {
             [key: string]: unknown;
         };
@@ -1232,12 +1946,223 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** Paragraph */
+        Paragraph: {
+            /** Evidence */
+            evidence: unknown[];
+            /** Italic */
+            italic: number[][];
+            /** Statements */
+            statements: {
+                [key: string]: unknown;
+            }[];
+            /** Text */
+            text: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanAnalysis */
+        PlanAnalysis: {
+            /** Base */
+            base: string | null;
+            group: components["schemas"]["PlanGroup"] | null;
+            /** Id */
+            id: string;
+            /** Purpose */
+            purpose: string;
+            /** Request */
+            request: {
+                [key: string]: unknown;
+            };
+            /** Request Hash */
+            request_hash: string;
+            /** Section */
+            section: string;
+            /** Separately Estimated */
+            separately_estimated: boolean;
+            /** Used By */
+            used_by: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanBody */
+        PlanBody: {
+            /** Analyses */
+            analyses: components["schemas"]["PlanAnalysis"][];
+            /** Format */
+            format: string;
+            /** Hash */
+            hash: string;
+            /** Issues */
+            issues: components["schemas"]["PlanIssue"][];
+            /** Links */
+            links: components["schemas"]["PlanLink"][];
+            /** Match */
+            match: {
+                [key: string]: unknown;
+            };
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Sources */
+            sources: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanDoc */
+        PlanDoc: {
+            body: components["schemas"]["PlanBody"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Sha256 */
+            sha256: string;
+            /** Version */
+            version: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanDocPutResult */
+        PlanDocPutResult: {
+            body: components["schemas"]["PlanBody"];
+            /** Created */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Sha256 */
+            sha256: string;
+            /** Version */
+            version: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanGroup */
+        PlanGroup: {
+            /** Value */
+            value: number;
+            /** Variable */
+            variable: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanIssue */
+        PlanIssue: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Level */
+            level: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanLink */
+        PlanLink: {
+            /** Analysis */
+            analysis: string | null;
+            /** Criterion */
+            criterion: string | null;
+            /** Decision */
+            decision: {
+                [key: string]: unknown;
+            } | null;
+            /** Groups */
+            groups: components["schemas"]["PlanLinkGroup"][];
+            /** Hypothesis */
+            hypothesis: string;
+            /** Kind */
+            kind: string;
+            locator: components["schemas"]["Locator"] | null;
+            /** Method */
+            method: string | null;
+            /** Model */
+            model: number | null;
+            /** Multi Index Rule */
+            multi_index_rule: string;
+            /** Parent */
+            parent: string | null;
+            /** Separately Estimated */
+            separately_estimated: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanLinkGroup */
+        PlanLinkGroup: {
+            /** Analysis */
+            analysis: string | null;
+            /** Not Planned */
+            not_planned?: string | null;
+            /** Value */
+            value: number;
+        } & {
+            [key: string]: unknown;
+        };
         /** PlanRequest */
         PlanRequest: {
             settings?: components["schemas"]["PlanSettingsBody"] | null;
         };
-        /** PlanRunRequest */
+        /** PlanRunHistory */
+        PlanRunHistory: {
+            /** Analysis Id */
+            analysis_id: string;
+            /** Current Request */
+            current_request: {
+                [key: string]: unknown;
+            } | null;
+            /** Runs */
+            runs: components["schemas"]["PlanRunHistoryItem"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** PlanRunHistoryItem */
+        PlanRunHistoryItem: {
+            /** Diff */
+            diff: {
+                [key: string]: unknown;
+            }[];
+            /** Finished At */
+            finished_at: string | null;
+            /** Group */
+            group: {
+                [key: string]: unknown;
+            } | null;
+            /** Is Current */
+            is_current: boolean;
+            /** Plan Version */
+            plan_version: number | null;
+            /** Request */
+            request: {
+                [key: string]: unknown;
+            };
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PlanRunRequest
+         * @description T-41: analysis_ids 를 주면 그 분석만 (which 와 함께 거른다).
+         */
         PlanRunRequest: {
+            /** Analysis Ids */
+            analysis_ids?: string[] | null;
             /**
              * Sample Snapshot Id
              * Format: uuid
@@ -1258,6 +2183,8 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+            /** Analysis Ids */
+            analysis_ids?: string[] | null;
             /** Plan Hash */
             plan_hash: string;
             /** Plan Version */
@@ -1346,6 +2273,11 @@ export interface components {
         PlanStatus: {
             /** Analyses */
             analyses: components["schemas"]["PlanStatusItem"][];
+            /**
+             * Docs Changed
+             * @default []
+             */
+            docs_changed: string[];
             /** Plan Hash */
             plan_hash: string;
             /** Plan Outdated */
@@ -1379,6 +2311,25 @@ export interface components {
             stale_reasons: string[];
             /** Status */
             status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ProcessArguments */
+        ProcessArguments: {
+            /** Cov */
+            cov: string[];
+            /** M */
+            m: (string | null)[];
+            /** Model */
+            model: number;
+            /** W */
+            w: string | null;
+            /** X */
+            x: string | null;
+            /** Y */
+            y: string | null;
+            /** Z */
+            z: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -1448,6 +2399,21 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** RenderedCell */
+        RenderedCell: {
+            /** Changed */
+            changed?: boolean | null;
+            /** Source */
+            source: string | null;
+            /** Text */
+            text: string;
+            /** Verification */
+            verification?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** RenderedTable */
         RenderedTable: {
             /** Blocks */
@@ -1457,9 +2423,7 @@ export interface components {
             /** Notes */
             notes: string[];
             /** Rows */
-            rows: {
-                [key: string]: unknown;
-            }[][];
+            rows: components["schemas"]["RenderedCell"][][];
             /** Title */
             title: string;
             /** Verification */
@@ -1538,14 +2502,14 @@ export interface components {
         RunTables: {
             /** Analysis Type */
             analysis_type: string;
+            /** Compare To */
+            compare_to?: string | null;
             /** Output Blocks */
             output_blocks: {
                 [key: string]: unknown;
             }[];
             /** Paragraphs */
-            paragraphs: {
-                [key: string]: unknown;
-            }[];
+            paragraphs: components["schemas"]["Paragraph"][];
             /** Result Status */
             result_status: string;
             /** Result Tables */
@@ -1562,9 +2526,7 @@ export interface components {
             /** Tables */
             tables: components["schemas"]["RenderedTable"][];
             /** Verdict Inputs */
-            verdict_inputs: {
-                [key: string]: unknown;
-            }[];
+            verdict_inputs: components["schemas"]["VerdictInput"][];
             /** Verification */
             verification: {
                 [key: string]: unknown;
@@ -1643,19 +2605,62 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** SpssLayout */
+        SpssLayout: {
+            /** Column Decimals */
+            column_decimals: number[];
+            /** Column Headers */
+            column_headers: string[][];
+            /** Correspondence */
+            correspondence: {
+                [key: string]: unknown;
+            }[];
+            /** Header Depth */
+            header_depth: number;
+            /** Label Headers */
+            label_headers: string[];
+            /** Rows */
+            rows: components["schemas"]["SpssLayoutRow"][];
+            /** Sheet Name */
+            sheet_name: string;
+            /** Title */
+            title: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SpssLayoutCell */
+        SpssLayoutCell: {
+            /** Address */
+            address: string;
+            /** Decimals */
+            decimals: number;
+            /** Text */
+            text: string;
+            /** Value */
+            value: number | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** SpssLayoutResponse */
         SpssLayoutResponse: {
             /** Analysis Type */
             analysis_type: string;
             /** Layouts */
-            layouts: {
-                [key: string]: unknown;
-            }[];
+            layouts: components["schemas"]["SpssLayout"][];
             /**
              * Run Id
              * Format: uuid
              */
             run_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SpssLayoutRow */
+        SpssLayoutRow: {
+            /** Cells */
+            cells: (components["schemas"]["SpssLayoutCell"] | null)[];
+            /** Labels */
+            labels: string[];
         } & {
             [key: string]: unknown;
         };
@@ -1740,10 +2745,7 @@ export interface components {
             };
             /** Default Options Text */
             default_options_text: string;
-            /** Graph */
-            graph: {
-                [key: string]: unknown;
-            };
+            graph: components["schemas"]["Graph"];
             /** Group */
             group: string;
             /** Hypothesis Kinds */
@@ -1867,6 +2869,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Encoding */
+            encoding?: string | null;
             /**
              * Id
              * Format: uuid
@@ -1878,10 +2882,81 @@ export interface components {
             original_name: string;
             /** Sha256 */
             sha256: string;
+            /** Sheet */
+            sheet?: string | null;
             /** Size Bytes */
             size_bytes: number;
             /** Snapshot Id */
             snapshot_id: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** Verdict */
+        Verdict: {
+            /** Decision */
+            decision: string;
+            /** Status */
+            status: string;
+            /** Type */
+            type: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** VerdictInput */
+        VerdictInput: {
+            /** Analysis Id */
+            analysis_id: string;
+            /** Display Number */
+            display_number?: string | null;
+            /** Evidence */
+            evidence: string[];
+            /** Expected */
+            expected: string | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            locator: components["schemas"]["Locator"];
+            /** Method */
+            method: string | null;
+            /** Multi Index Rule */
+            multi_index_rule: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** VerdictsBody */
+        VerdictsBody: {
+            /** Criteria */
+            criteria: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Overrides */
+            overrides: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** VerdictsDocPutResult */
+        VerdictsDocPutResult: {
+            body: components["schemas"]["VerdictsBody"];
+            /** Created */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Sha256 */
+            sha256: string;
+            /** Version */
+            version: number;
         } & {
             [key: string]: unknown;
         };
@@ -2194,7 +3269,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "mapping" | "model" | "hypotheses" | "settings" | "measurement";
+                kind: "mapping" | "model" | "hypotheses" | "settings" | "measurement" | "verdicts" | "measurement_draft";
                 project_id: string;
             };
             cookie?: never;
@@ -2226,7 +3301,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                kind: "mapping" | "model" | "hypotheses" | "settings" | "measurement";
+                kind: "mapping" | "model" | "hypotheses" | "settings" | "measurement" | "verdicts" | "measurement_draft";
                 project_id: string;
             };
             cookie?: never;
@@ -2262,7 +3337,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                kind: "mapping" | "model" | "hypotheses" | "settings" | "measurement";
+                kind: "mapping" | "model" | "hypotheses" | "settings" | "measurement" | "verdicts" | "measurement_draft";
                 project_id: string;
             };
             cookie?: never;
@@ -2276,6 +3351,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocVersions"];
+                };
+            };
+            /** @description 오류 (한 가지 형식) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_mapping_api_v1_projects__project_id__docs_mapping_export_xlsx_get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
             };
             /** @description 오류 (한 가지 형식) */
@@ -2530,6 +3638,42 @@ export interface operations {
             };
         };
     };
+    set_criterion_api_v1_projects__project_id__hypotheses__hypothesis_id__criterion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hypothesis_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriterionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerdictsDocPutResult"];
+                };
+            };
+            /** @description 오류 (한 가지 형식) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     override_api_v1_projects__project_id__hypotheses__hypothesis_id__override_post: {
         parameters: {
             query?: never;
@@ -2552,7 +3696,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocPutResult"];
+                    "application/json": components["schemas"]["VerdictsDocPutResult"];
                 };
             };
             /** @description 오류 (한 가지 형식) */
@@ -2665,6 +3809,41 @@ export interface operations {
             };
         };
     };
+    mapping_suggest_api_v1_projects__project_id__mapping_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingSuggestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingSuggestion"];
+                };
+            };
+            /** @description 오류 (한 가지 형식) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     model_hypotheses_api_v1_projects__project_id__model_hypotheses_post: {
         parameters: {
             query?: never;
@@ -2754,7 +3933,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Doc"];
+                    "application/json": components["schemas"]["PlanDoc"];
                 };
             };
             /** @description 오류 (한 가지 형식) */
@@ -2789,7 +3968,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocPutResult"];
+                    "application/json": components["schemas"]["PlanDocPutResult"];
+                };
+            };
+            /** @description 오류 (한 가지 형식) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_analysis_tables_api_v1_projects__project_id__plan_analyses__analysis_id__tables_get: {
+        parameters: {
+            query?: {
+                layout?: string;
+            };
+            header?: never;
+            path: {
+                analysis_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupTables"];
                 };
             };
             /** @description 오류 (한 가지 형식) */
@@ -2825,6 +4038,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanRunResult"];
+                };
+            };
+            /** @description 오류 (한 가지 형식) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_run_history_api_v1_projects__project_id__plan_runs_get: {
+        parameters: {
+            query: {
+                analysis_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRunHistory"];
                 };
             };
             /** @description 오류 (한 가지 형식) */
@@ -2933,9 +4179,43 @@ export interface operations {
             };
         };
     };
-    get_run_tables_api_v1_projects__project_id__runs__run_id__tables_get: {
+    get_run_spss_layout_xlsx_api_v1_projects__project_id__runs__run_id__spss_layout_xlsx_get: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description 오류 (한 가지 형식) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_run_tables_api_v1_projects__project_id__runs__run_id__tables_get: {
+        parameters: {
+            query?: {
+                compare_to?: string | null;
+            };
             header?: never;
             path: {
                 project_id: string;
@@ -2999,7 +4279,7 @@ export interface operations {
     get_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__get: {
         parameters: {
             query?: {
-                small_group_threshold?: number;
+                small_group_threshold?: number | null;
             };
             header?: never;
             path: {
@@ -3034,7 +4314,7 @@ export interface operations {
         parameters: {
             query?: {
                 column?: string | null;
-                threshold?: number;
+                threshold?: number | null;
             };
             header?: never;
             path: {

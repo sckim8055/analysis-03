@@ -271,10 +271,6 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
 
   async function save() {
     if (sampleId === undefined) return;
-    if (duplicates.size > 0) {
-      setNotice(ko.mapping.saveBlockedDuplicate([...duplicates].join(', ')));
-      return;
-    }
     setBusy(true);
     setSaveError(null);
     setErrors(noErrors());

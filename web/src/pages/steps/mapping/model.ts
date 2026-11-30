@@ -301,6 +301,7 @@ export interface ServerError {
  * - invalid_document: detail[].loc = ["variables", i, "sub_factors", j, "items", k, …] (toDoc 의 순서)
  * - not_item / unknown_variable: detail.name = 문항, detail.score = 점수 이름
  * - duplicate_score_name: detail.names / score_name_clash: detail.name / invalid_score: detail.score
+ * - item_mapped_twice: detail.item = 문항, detail.places = 서버가 찾은 자리 ("변수/하위요인")
  */
 export function errorsFromServer(d: Draft, err: ServerError, text: (code: string) => string): ElementErrors {
   const out = noErrors();
@@ -333,6 +334,14 @@ export function errorsFromServer(d: Draft, err: ServerError, text: (code: string
   const msg = text(err.code);
   const item = str(detail.name);
   const score = str(detail.score);
+  const twice = err.code === 'item_mapped_twice' ? str(detail.item) : null;
+  if (twice !== null) {
+    const places = Array.isArray(detail.places) ? (detail.places as unknown[]).map(String).join(', ') : '';
+    const full = places === '' ? msg : `${msg}: ${places}`;
+    if (placesOf(d).has(twice)) push(out.items, twice, full);
+    out.general.push(`${twice}: ${full}`);
+    return out;
+  }
   if ((err.code === 'not_item' || err.code === 'unknown_variable') && item !== null) {
     if (placesOf(d).has(item)) push(out.items, item, msg);
     else out.general.push(`${item}: ${msg}`);

@@ -68,11 +68,11 @@
                 "yv"
               ],
               "labels": [
-                "xa",
-                "yv"
+                "정직성",
+                "성과"
               ],
               "expected": null,
-              "text": "xa는 yv에 영향을 미칠 것이다.",
+              "text": "정직성은 성과에 영향을 미칠 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -96,7 +96,12 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H1-1"
             },
             {
               "id": "H1-2",
@@ -115,11 +120,11 @@
                 "yv"
               ],
               "labels": [
-                "xb",
-                "yv"
+                "일관성",
+                "성과"
               ],
               "expected": null,
-              "text": "xb는 yv에 영향을 미칠 것이다.",
+              "text": "일관성은 성과에 영향을 미칠 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -143,9 +148,19 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H1-2"
             }
-          ]
+          ],
+          "expansion": {
+            "x": "xab",
+            "y": "yv"
+          },
+          "display_number": "H1"
         },
         {
           "id": "H2",
@@ -210,11 +225,11 @@
                 "med1"
               ],
               "labels": [
-                "xa",
-                "med1"
+                "정직성",
+                "몰입"
               ],
               "expected": null,
-              "text": "xa는 med1에 영향을 미칠 것이다.",
+              "text": "정직성은 몰입에 영향을 미칠 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -238,7 +253,12 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H2-1"
             },
             {
               "id": "H2-2",
@@ -257,11 +277,11 @@
                 "med1"
               ],
               "labels": [
-                "xb",
-                "med1"
+                "일관성",
+                "몰입"
               ],
               "expected": null,
-              "text": "xb는 med1에 영향을 미칠 것이다.",
+              "text": "일관성은 몰입에 영향을 미칠 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -285,9 +305,19 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H2-2"
             }
-          ]
+          ],
+          "expansion": {
+            "x": "xab",
+            "y": "yv"
+          },
+          "display_number": "H2"
         },
         {
           "id": "H3",
@@ -334,7 +364,12 @@
               }
             ]
           },
-          "children": []
+          "children": [],
+          "expansion": {
+            "x": "xab",
+            "y": "yv"
+          },
+          "display_number": "H3"
         },
         {
           "id": "H4",
@@ -405,12 +440,12 @@
                 "yv"
               ],
               "labels": [
-                "xa",
-                "med1",
-                "yv"
+                "정직성",
+                "몰입",
+                "성과"
               ],
               "expected": null,
-              "text": "xa와 yv의 관계에서 med1은 매개역할을 할 것이다.",
+              "text": "정직성과 성과의 관계에서 몰입은 매개역할을 할 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -433,7 +468,12 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H4-1"
             },
             {
               "id": "H4-2",
@@ -455,12 +495,12 @@
                 "yv"
               ],
               "labels": [
-                "xb",
-                "med1",
-                "yv"
+                "일관성",
+                "몰입",
+                "성과"
               ],
               "expected": null,
-              "text": "xb와 yv의 관계에서 med1은 매개역할을 할 것이다.",
+              "text": "일관성과 성과의 관계에서 몰입은 매개역할을 할 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -483,9 +523,19 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H4-2"
             }
-          ]
+          ],
+          "expansion": {
+            "x": "xab",
+            "y": "yv"
+          },
+          "display_number": "H4"
         },
         {
           "id": "H5",
@@ -557,12 +607,12 @@
                 "med1"
               ],
               "labels": [
-                "wv",
-                "xa",
-                "med1"
+                "지지",
+                "정직성",
+                "몰입"
               ],
               "expected": null,
-              "text": "wv는 xa와 med1의 관계를 조절할 것이다.",
+              "text": "지지는 정직성과 몰입의 관계를 조절할 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -586,7 +636,12 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H5-1"
             },
             {
               "id": "H5-2",
@@ -608,12 +663,12 @@
                 "med1"
               ],
               "labels": [
-                "wv",
-                "xb",
-                "med1"
+                "지지",
+                "일관성",
+                "몰입"
               ],
               "expected": null,
-              "text": "wv는 xb와 med1의 관계를 조절할 것이다.",
+              "text": "지지는 일관성과 몰입의 관계를 조절할 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -637,9 +692,19 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H5-2"
             }
-          ]
+          ],
+          "expansion": {
+            "x": "xab",
+            "y": "yv"
+          },
+          "display_number": "H5"
         },
         {
           "id": "H6",
@@ -717,13 +782,13 @@
                 "yv"
               ],
               "labels": [
-                "wv",
-                "xa",
-                "med1",
-                "yv"
+                "지지",
+                "정직성",
+                "몰입",
+                "성과"
               ],
               "expected": null,
-              "text": "wv는 xa가 med1을 거쳐 yv에 미치는 간접효과를 조절할 것이다.",
+              "text": "지지는 정직성이 몰입을 거쳐 성과에 미치는 간접효과를 조절할 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -746,7 +811,12 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H6-1"
             },
             {
               "id": "H6-2",
@@ -771,13 +841,13 @@
                 "yv"
               ],
               "labels": [
-                "wv",
-                "xb",
-                "med1",
-                "yv"
+                "지지",
+                "일관성",
+                "몰입",
+                "성과"
               ],
               "expected": null,
-              "text": "wv는 xb가 med1을 거쳐 yv에 미치는 간접효과를 조절할 것이다.",
+              "text": "지지는 일관성이 몰입을 거쳐 성과에 미치는 간접효과를 조절할 것이다.",
               "text_edited": false,
               "analysis": {
                 "method": "process",
@@ -800,13 +870,24 @@
                   }
                 ]
               },
-              "children": []
+              "children": [],
+              "expansion": {
+                "x": "xab",
+                "y": "yv"
+              },
+              "display_number": "H6-2"
             }
-          ]
+          ],
+          "expansion": {
+            "x": "xab",
+            "y": "yv"
+          },
+          "display_number": "H6"
         }
       ],
       "errors": [],
-      "decisions": []
+      "decisions": [],
+      "expansions": []
     },
     "merged_with_version": 1,
     "match": {
@@ -838,6 +919,27 @@
       "options": {
         "cov_scope": "all"
       }
-    }
+    },
+    "order": null,
+    "numbers": {},
+    "display_numbers": {
+      "H1": "H1",
+      "H1-1": "H1-1",
+      "H1-2": "H1-2",
+      "H2": "H2",
+      "H2-1": "H2-1",
+      "H2-2": "H2-2",
+      "H3": "H3",
+      "H4": "H4",
+      "H4-1": "H4-1",
+      "H4-2": "H4-2",
+      "H5": "H5",
+      "H5-1": "H5-1",
+      "H5-2": "H5-2",
+      "H6": "H6",
+      "H6-1": "H6-1",
+      "H6-2": "H6-2"
+    },
+    "expansions": []
   }
 }

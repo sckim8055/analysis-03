@@ -166,17 +166,11 @@ describe('3단계 인구통계·분석 표본', () => {
     ).toBe(`/projects/${PROJECT2.id}/mapping`);
   });
 
-  it('서버가 클린징을 "재실행 필요"로 표시하면(스냅숏이 바뀜) 사유를 알리고 다시 표시할 수 있다', async () => {
+  it('인구통계 작업 뒤에도 클린징은 완료 그대로 (서버 단계 상태; 다시 표시할 필요 없음)', async () => {
     useF2({ workspace: fx2.wsConfirmed });
     renderApp(`/projects/${PROJECT2.id}/demographics`);
-    expect((await screen.findByText(/재실행 필요 \(서버 사유:/)).textContent).toContain(
-      '앞 단계(클린징)가 재실행 필요',
-    );
-    fireEvent.click(
-      await screen.findByRole('button', { name: '지금 스냅숏 기준으로 클린징 완료 다시 표시' }),
-    );
-    await screen.findByText('클린징을 완료로 표시했습니다.');
-    expect(f2Calls.workspacePut).toEqual([{ steps: { '2': { done: true } } }]);
-    await waitFor(() => expect(screen.queryByText(/재실행 필요 \(서버 사유:/)).toBeNull());
+    await screen.findByTestId('sample-n');
+    expect(screen.queryByText(/재실행 필요 \(서버 사유:/)).toBeNull();
+    expect(f2Calls.workspacePut).toEqual([]);
   });
 });

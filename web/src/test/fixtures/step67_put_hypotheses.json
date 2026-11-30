@@ -3,8 +3,8 @@
   "body": {
     "kind": "hypotheses",
     "version": 1,
-    "sha256": "9493f6eecff4533394310cfef5464022cd1da02f04a259f5a30aaa84d6f4d4c3",
-    "created_at": "2026-11-30T01:38:20.500766Z",
+    "sha256": "e59312248abee6a1e97e8239e59a2ed0444f9727deb0111788e5b12621e2daa7",
+    "created_at": "2026-11-30T01:45:51.879667Z",
     "body": {
       "criteria": {
         "H4": {
@@ -15,6 +15,7 @@
       "hypotheses": {
         "decisions": [],
         "errors": [],
+        "expansions": [],
         "items": [
           {
             "analysis": {
@@ -64,13 +65,17 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H1-1",
                 "key": "direct:xab>yv|xab=xa,yv=yv",
                 "kind": "direct",
                 "labels": [
-                  "xa",
-                  "yv"
+                  "정직성",
+                  "성과"
                 ],
                 "nodes": [
                   "xab",
@@ -80,7 +85,7 @@
                   "X",
                   "Y"
                 ],
-                "text": "xa는 yv에 영향을 미칠 것이다.",
+                "text": "정직성은 성과에 영향을 미칠 것이다.",
                 "text_edited": false,
                 "variables": [
                   "xa",
@@ -111,13 +116,17 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H1-2",
                 "key": "direct:xab>yv|xab=xb,yv=yv",
                 "kind": "direct",
                 "labels": [
-                  "xb",
-                  "yv"
+                  "일관성",
+                  "성과"
                 ],
                 "nodes": [
                   "xab",
@@ -127,7 +136,7 @@
                   "X",
                   "Y"
                 ],
-                "text": "xb는 yv에 영향을 미칠 것이다.",
+                "text": "일관성은 성과에 영향을 미칠 것이다.",
                 "text_edited": false,
                 "variables": [
                   "xb",
@@ -135,6 +144,10 @@
                 ]
               }
             ],
+            "expansion": {
+              "x": "xab",
+              "y": "yv"
+            },
             "expected": "+",
             "id": "H1",
             "key": "direct:xab>yv",
@@ -206,13 +219,17 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H2-1",
                 "key": "direct:xab>med1|xab=xa,med1=med1",
                 "kind": "direct",
                 "labels": [
-                  "xa",
-                  "med1"
+                  "정직성",
+                  "몰입"
                 ],
                 "nodes": [
                   "xab",
@@ -222,7 +239,7 @@
                   "X",
                   "M1"
                 ],
-                "text": "xa는 med1에 영향을 미칠 것이다.",
+                "text": "정직성은 몰입에 영향을 미칠 것이다.",
                 "text_edited": false,
                 "variables": [
                   "xa",
@@ -253,13 +270,17 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H2-2",
                 "key": "direct:xab>med1|xab=xb,med1=med1",
                 "kind": "direct",
                 "labels": [
-                  "xb",
-                  "med1"
+                  "일관성",
+                  "몰입"
                 ],
                 "nodes": [
                   "xab",
@@ -269,7 +290,7 @@
                   "X",
                   "M1"
                 ],
-                "text": "xb는 med1에 영향을 미칠 것이다.",
+                "text": "일관성은 몰입에 영향을 미칠 것이다.",
                 "text_edited": false,
                 "variables": [
                   "xb",
@@ -277,6 +298,10 @@
                 ]
               }
             ],
+            "expansion": {
+              "x": "xab",
+              "y": "yv"
+            },
             "expected": null,
             "id": "H2",
             "key": "direct:xab>med1",
@@ -324,6 +349,10 @@
               ]
             },
             "children": [],
+            "expansion": {
+              "x": "xab",
+              "y": "yv"
+            },
             "expected": null,
             "id": "H3",
             "key": "direct:med1>yv",
@@ -393,14 +422,18 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H4-1",
                 "key": "mediation:xab>med1>yv|xab=xa,med1=med1,yv=yv",
                 "kind": "mediation",
                 "labels": [
-                  "xa",
-                  "med1",
-                  "yv"
+                  "정직성",
+                  "몰입",
+                  "성과"
                 ],
                 "nodes": [
                   "xab",
@@ -412,7 +445,7 @@
                   "M1",
                   "Y"
                 ],
-                "text": "xa와 yv의 관계에서 med1은 매개역할을 할 것이다.",
+                "text": "정직성과 성과의 관계에서 몰입은 매개역할을 할 것이다.",
                 "text_edited": false,
                 "variables": [
                   "xa",
@@ -443,14 +476,18 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H4-2",
                 "key": "mediation:xab>med1>yv|xab=xb,med1=med1,yv=yv",
                 "kind": "mediation",
                 "labels": [
-                  "xb",
-                  "med1",
-                  "yv"
+                  "일관성",
+                  "몰입",
+                  "성과"
                 ],
                 "nodes": [
                   "xab",
@@ -462,7 +499,7 @@
                   "M1",
                   "Y"
                 ],
-                "text": "xb와 yv의 관계에서 med1은 매개역할을 할 것이다.",
+                "text": "일관성과 성과의 관계에서 몰입은 매개역할을 할 것이다.",
                 "text_edited": false,
                 "variables": [
                   "xb",
@@ -471,6 +508,10 @@
                 ]
               }
             ],
+            "expansion": {
+              "x": "xab",
+              "y": "yv"
+            },
             "expected": null,
             "id": "H4",
             "key": "mediation:xab>med1>yv",
@@ -546,14 +587,18 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H5-1",
                 "key": "moderation:wv|xab>med1|wv=wv,xab=xa,med1=med1",
                 "kind": "moderation",
                 "labels": [
-                  "wv",
-                  "xa",
-                  "med1"
+                  "지지",
+                  "정직성",
+                  "몰입"
                 ],
                 "nodes": [
                   "wv",
@@ -565,7 +610,7 @@
                   "X",
                   "M1"
                 ],
-                "text": "wv는 xa와 med1의 관계를 조절할 것이다.",
+                "text": "지지는 정직성과 몰입의 관계를 조절할 것이다.",
                 "text_edited": false,
                 "variables": [
                   "wv",
@@ -597,14 +642,18 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H5-2",
                 "key": "moderation:wv|xab>med1|wv=wv,xab=xb,med1=med1",
                 "kind": "moderation",
                 "labels": [
-                  "wv",
-                  "xb",
-                  "med1"
+                  "지지",
+                  "일관성",
+                  "몰입"
                 ],
                 "nodes": [
                   "wv",
@@ -616,7 +665,7 @@
                   "X",
                   "M1"
                 ],
-                "text": "wv는 xb와 med1의 관계를 조절할 것이다.",
+                "text": "지지는 일관성과 몰입의 관계를 조절할 것이다.",
                 "text_edited": false,
                 "variables": [
                   "wv",
@@ -625,6 +674,10 @@
                 ]
               }
             ],
+            "expansion": {
+              "x": "xab",
+              "y": "yv"
+            },
             "expected": null,
             "id": "H5",
             "key": "moderation:wv|xab>med1",
@@ -698,15 +751,19 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H6-1",
                 "key": "moderated_mediation:wv|xab>med1>yv|wv=wv,xab=xa,med1=med1,yv=yv",
                 "kind": "moderated_mediation",
                 "labels": [
-                  "wv",
-                  "xa",
-                  "med1",
-                  "yv"
+                  "지지",
+                  "정직성",
+                  "몰입",
+                  "성과"
                 ],
                 "nodes": [
                   "wv",
@@ -720,7 +777,7 @@
                   "M1",
                   "Y"
                 ],
-                "text": "wv는 xa가 med1을 거쳐 yv에 미치는 간접효과를 조절할 것이다.",
+                "text": "지지는 정직성이 몰입을 거쳐 성과에 미치는 간접효과를 조절할 것이다.",
                 "text_edited": false,
                 "variables": [
                   "wv",
@@ -752,15 +809,19 @@
                   ]
                 },
                 "children": [],
+                "expansion": {
+                  "x": "xab",
+                  "y": "yv"
+                },
                 "expected": null,
                 "id": "H6-2",
                 "key": "moderated_mediation:wv|xab>med1>yv|wv=wv,xab=xb,med1=med1,yv=yv",
                 "kind": "moderated_mediation",
                 "labels": [
-                  "wv",
-                  "xb",
-                  "med1",
-                  "yv"
+                  "지지",
+                  "일관성",
+                  "몰입",
+                  "성과"
                 ],
                 "nodes": [
                   "wv",
@@ -774,7 +835,7 @@
                   "M1",
                   "Y"
                 ],
-                "text": "wv는 xb가 med1을 거쳐 yv에 미치는 간접효과를 조절할 것이다.",
+                "text": "지지는 일관성이 몰입을 거쳐 성과에 미치는 간접효과를 조절할 것이다.",
                 "text_edited": false,
                 "variables": [
                   "wv",
@@ -784,6 +845,10 @@
                 ]
               }
             ],
+            "expansion": {
+              "x": "xab",
+              "y": "yv"
+            },
             "expected": null,
             "id": "H6",
             "key": "moderated_mediation:wv|xab>med1>yv",

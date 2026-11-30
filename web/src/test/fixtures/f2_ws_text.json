@@ -2,8 +2,8 @@
   "status": 200,
   "body": {
     "version": 8,
-    "current_snapshot_id": "2470cb4e-4112-490a-9616-08ab132c2595",
-    "upload_id": "afb1891a-194a-4e9b-bfaf-ab273af79c33",
+    "current_snapshot_id": "7136681b-565b-4ae4-9f87-108181b4a53f",
+    "upload_id": "ae729eae-bf5c-4d80-acc2-4451e2efd104",
     "confirmed_sample": null,
     "steps": [
       {
@@ -19,7 +19,7 @@
         "name": "클린징",
         "state": "stale",
         "reasons": [
-          "snapshot_changed"
+          "cleansing_changed"
         ],
         "marked_done": true,
         "label": "재실행 필요"
@@ -83,14 +83,14 @@
     ],
     "marks": {
       "1": {
-        "at": "2026-11-30T01:38:27Z",
+        "at": "2026-11-30T01:46:00Z",
         "done": true,
-        "snapshot_id": "73f6a8cc-0668-47c2-9aa9-bd2daa41fa1c"
+        "snapshot_id": "2d44a725-6cde-44f5-9843-71af9275a404"
       },
       "2": {
-        "at": "2026-11-30T01:38:27Z",
+        "at": "2026-11-30T01:46:00Z",
         "done": true,
-        "snapshot_id": "a949ce45-76ac-490a-a324-129e0a69a516"
+        "snapshot_id": "5d2de50f-012b-4010-8a34-93ea50ba0d63"
       }
     },
     "docs": {

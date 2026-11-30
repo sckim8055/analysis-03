@@ -144,7 +144,9 @@ describe('출력 묶음·계획 설정·재실행', () => {
     const v2 = f4body<PlanStatus>('plan_status_v2');
     expect(needsRerun(v2.analyses.find((a) => a.id === 'A002')!)).toBe(true); // 취소됨
     expect(needsRerun(v2.analyses.find((a) => a.id === 'A001')!)).toBe(false);
-    const stale = f4body<PlanStatus>('plan_status_after_override');
-    expect(stale.analyses.every(needsRerun)).toBe(true);
+    // 수동 판정은 실행을 낡게 하지 않는다 (T-41 verdicts 문서)
+    const after = f4body<PlanStatus>('plan_status_after_override');
+    expect(after.plan_outdated).toEqual([]);
+    expect(after.analyses.some((a) => a.stale)).toBe(false);
   });
 });

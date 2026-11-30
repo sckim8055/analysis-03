@@ -191,7 +191,6 @@ function OverrideDialog({ pid, row, onClose }: { pid: string; row: RowItem; onCl
           <textarea {...c} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} required />
         )}
       </Field>
-      <p className="muted small">{ko.analysis.overridePlanNote}</p>
       {save.error ? <F4Error error={save.error} /> : null}
     </Dialog>
   );
