@@ -1,0 +1,75 @@
+"""`.env` 파일 읽기 (다른 프로젝트와 같은 형식: 한 줄에 ``이름=값``, ``#`` 줄은 설명, 값은 큰따옴표로 감쌀 수 있음).
+
+- 파일은 현재 폴더에서 위로 올라가며 처음 만나는 ``.env`` 를 쓴다 (없으면 아무 일도 하지 않음).
+- 이미 환경 변수로 설정된 이름은 덮어쓰지 않는다 (셸에서 준 값이 우선).
+- 공통 이름을 이 프로그램의 이름으로 옮긴다. 옮기는 것은 **파일에 적힌 값만**이다
+  (컴퓨터 전체에 ``PORT`` 같은 흔한 이름이 설정되어 있어도 그것을 주워 쓰지 않는다).
+- 값은 어디에도 출력·기록하지 않는다. 돌려주는 것은 읽은 **이름 목록**뿐이다.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+ENV_FILE_NAME = ".env"
+
+# 공통 이름 → 이 프로그램의 환경 변수 (ANALYSIS03_* 를 직접 써도 된다; 둘 다 있으면 ANALYSIS03_* 가 우선)
+ALIASES = {
+    "DATABASE_URL": "ANALYSIS03_DSN",
+    "PORT": "ANALYSIS03_PORT",
+    "PG_BIN": "ANALYSIS03_PG_BIN",
+    "KEYSTORE": "ANALYSIS03_KEYSTORE",
+    "BACKUP_PASSPHRASE": "ANALYSIS03_BACKUP_PASSPHRASE",
+    "WEB_DIST": "ANALYSIS03_WEB_DIST",
+}
+
+
+class EnvFileError(ValueError):
+    """`.env` 형식 오류. 메시지에는 줄 번호만 있고 값은 없다."""
+
+
+def parse_env_text(text: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for lineno, raw in enumerate(text.lstrip("﻿").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        name, sep, value = line.partition("=")
+        name = name.strip()
+        if not sep or not name or not all((c.isascii() and c.isalnum()) or c == "_" for c in name) or name[0].isdigit():
+            raise EnvFileError(f".env {lineno}번째 줄: '이름=값' 형식이 아님")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        out[name] = value
+    return out
+
+
+def find_env_file(start: str | os.PathLike | None = None) -> Path | None:
+    here = Path(start) if start is not None else Path.cwd()
+    for folder in (here, *here.resolve().parents):
+        candidate = Path(folder) / ENV_FILE_NAME
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def load_env_file(path: str | os.PathLike | None = None, *, environ: dict | None = None) -> list[str]:
+    """`.env` 를 읽어 환경에 넣고, 새로 넣은 이름 목록을 돌려준다 (값은 돌려주지 않는다)."""
+    env = os.environ if environ is None else environ
+    file = Path(path) if path is not None else find_env_file()
+    if file is None or not file.is_file():
+        return []
+    values = parse_env_text(file.read_text(encoding="utf-8"))
+    applied: list[str] = []
+    for name, value in values.items():
+        if value == "":
+            continue
+        target = ALIASES.get(name, name)
+        if target in values and target != name and values[target] != "":
+            continue  # 파일에 ANALYSIS03_* 가 직접 있으면 그쪽이 우선
+        if target not in env:
+            env[target] = value
+            applied.append(target)
+    return applied

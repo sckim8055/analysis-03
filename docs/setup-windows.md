@@ -22,16 +22,21 @@ CREATE DATABASE analysis03 OWNER analysis03;
 
 ## 2. `.env` 파일 만들기 (한 번만)
 
-저장소 루트에 `.env` 파일을 만들고 아래 두 줄을 넣습니다. `.env` 는 git 이 무시하므로 올라가지 않습니다.
+저장소 루트의 `.env.example` 을 같은 폴더에 `.env` 로 복사하고 값을 채웁니다. `.env` 는 git 이 무시하므로 올라가지 않습니다.
+형식은 다른 프로젝트와 같습니다(한 줄에 `이름=값`, `#` 줄은 설명, 값에 공백이 있으면 큰따옴표).
 
 ```
-ANALYSIS03_DSN=host=127.0.0.1 port=5432 dbname=analysis03 user=analysis03 password=위에서 정한 암호
-ANALYSIS03_KEYSTORE=windows
+PORT=8765
+DATABASE_URL=postgres://analysis03:직접 정한 암호@localhost:5432/analysis03
+PG_BIN=F:\works\tools\pgsql16\bin
+KEYSTORE=windows
 ```
 
-- `ANALYSIS03_KEYSTORE=windows` 는 프로젝트별 암호화 키를 Windows 자격 증명 관리자에 둔다는 뜻입니다.
+- `DATABASE_URL` 의 포트는 PC 의 PostgreSQL 포트로 맞춥니다(기본 5432). 암호에 `@ : / #` 가 있으면 `%40 %3A %2F %23` 으로 적습니다.
+- `KEYSTORE=windows` 는 프로젝트별 암호화 키를 Windows 자격 증명 관리자에 둔다는 뜻입니다.
   키를 잃으면 그 프로젝트 자료는 복구할 수 없습니다. 백업 방법은 `docs/backup.md` 에 있습니다.
-- 포트가 5432 가 아니면 `port=` 를 고칩니다.
+- 서버·워커·백업 도구가 이 파일을 직접 읽습니다. 셸에 같은 이름의 환경 변수(`ANALYSIS03_DSN` 등)가 있으면 그쪽이 우선입니다.
+- 비밀값은 대화창·메일·git 어디에도 붙여 넣지 마세요.
 
 ## 3. 설치와 화면 빌드
 
@@ -70,7 +75,7 @@ cd ..
 
 | 화면 문구 | 원인 |
 |---|---|
-| `.env 에 ANALYSIS03_DSN 이 없습니다` | 2번의 `.env` 가 없거나 줄이 틀림 |
+| `.env 파일이 없습니다` / `DSN 없음` | 2번의 `.env` 가 없거나 `DATABASE_URL` 줄이 비어 있음 |
 | `데이터베이스에 연결할 수 없음` | PostgreSQL 이 꺼져 있거나 포트·암호가 다름 |
 | `키 저장소를 쓸 수 없음` | `ANALYSIS03_KEYSTORE` 값 확인 (Windows 에서는 `windows`) |
 | 브라우저에 "서버가 출력한 주소로 여세요" | 주소의 `#launch=...` 부분이 빠졌거나, 이미 한 번 썼거나 5분이 지남 → 서버를 다시 시작 |

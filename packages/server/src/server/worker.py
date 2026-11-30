@@ -141,6 +141,9 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
     from server.incident import install_worker_logging
 
     install_worker_logging()  # T-43: 예외 정보(traceback)를 로그에 쓰지 않음
+    from store.envfile import load_env_file
+
+    load_env_file()  # 저장소 폴더의 .env (있을 때만; 셸에서 준 값이 우선)
     import os
 
     from server.__main__ import STARTUP_FAILED

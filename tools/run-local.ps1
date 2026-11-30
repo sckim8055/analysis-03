@@ -1,5 +1,5 @@
 # analysis-03 로컬 실행 (Windows PowerShell). 저장소 루트에서:  .\tools\run-local.ps1
-# - 저장소 루트의 .env 파일에서 설정을 읽는다 (.env 는 커밋되지 않는다).
+# - 설정은 저장소 루트의 .env 파일 (.env.example 을 복사해 만든다; 커밋되지 않는다).
 # - 분석 워커를 새 창으로 띄우고, 이 창에서 서버를 실행한다. 서버가 출력하는 주소를 브라우저로 연다.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -10,21 +10,7 @@ if (-not (Test-Path $envFile)) {
     Write-Host ".env 파일이 없습니다. docs\setup-windows.md 의 2번을 따라 만드세요." -ForegroundColor Red
     exit 2
 }
-Get-Content $envFile -Encoding UTF8 | ForEach-Object {
-    $line = $_.Trim()
-    if ($line -and -not $line.StartsWith("#")) {
-        $i = $line.IndexOf("=")
-        if ($i -gt 0) {
-            $name = $line.Substring(0, $i).Trim()
-            $value = $line.Substring($i + 1).Trim()
-            [Environment]::SetEnvironmentVariable($name, $value, "Process")
-        }
-    }
-}
-if (-not $env:ANALYSIS03_DSN) {
-    Write-Host ".env 에 ANALYSIS03_DSN 이 없습니다." -ForegroundColor Red
-    exit 2
-}
+# .env 는 서버·워커가 직접 읽는다 (이 스크립트는 값을 읽거나 출력하지 않는다).
 if (-not (Test-Path (Join-Path $root "web\dist\index.html"))) {
     Write-Host "화면 빌드(web\dist)가 없습니다. docs\setup-windows.md 의 3번(화면 빌드)을 먼저 실행하세요." -ForegroundColor Yellow
 }

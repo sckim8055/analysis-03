@@ -323,6 +323,9 @@ def _backup_into(target: Path, keys_dir: Path | None, stamp: str, dsn: str, pg_d
 
 
 def main(argv: list[str] | None = None) -> int:
+    from store.envfile import load_env_file
+
+    load_env_file()  # 저장소 폴더의 .env (있을 때만; 셸에서 준 값이 우선)
     parser = argparse.ArgumentParser(description="analysis-03 데이터베이스 백업 (pg_dump + manifest + 키 묶음)")
     parser.add_argument("--out", required=True, help="백업 폴더를 만들 상위 폴더")
     parser.add_argument("--keys-out", help="키 묶음을 쓸 폴더 (덤프와 다른 폴더; 주지 않으면 키를 내보내지 않음)")

@@ -201,6 +201,9 @@ def restore(backup_dir: Path, keys_file: Path | None, pg_bin: str | None, dsn_en
 
 
 def main(argv: list[str] | None = None) -> int:
+    from store.envfile import load_env_file
+
+    load_env_file()  # 저장소 폴더의 .env (있을 때만; 셸에서 준 값이 우선)
     parser = argparse.ArgumentParser(description="analysis-03 데이터베이스 복원 (빈 데이터베이스에만) + 무결성 검사")
     parser.add_argument("--backup", required=True, help="backup.py 가 만든 백업 폴더 (manifest.json, db.dump)")
     parser.add_argument("--keys", help="backup.py --keys-out 이 만든 키 묶음 파일")

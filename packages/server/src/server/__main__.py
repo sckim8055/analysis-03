@@ -92,6 +92,14 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
 
     from store.setup import migrate_from_env
 
+    from store.envfile import EnvFileError, load_env_file
+
+    try:
+        load_env_file()  # 저장소 폴더의 .env (있을 때만; 셸에서 준 값이 우선)
+    except EnvFileError as exc:
+        print(f"analysis-03: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
+
     try:
         settings = Settings.from_env()
     except SettingsError as exc:
