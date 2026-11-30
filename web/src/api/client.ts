@@ -41,6 +41,7 @@ import type {
 import type {
   Evaluation,
   PlanDoc,
+  PlanRunHistory,
   PlanRunRequest,
   PlanRunResult,
   PlanSettingsBody,
@@ -347,8 +348,21 @@ export const api = {
   planStatus: (projectId: string) => requestJson<PlanStatus>('GET', `/projects/${p(projectId)}/plan/status`),
   getRun: (projectId: string, runId: string) =>
     requestJson<RunDetail>('GET', `/projects/${p(projectId)}/runs/${p(runId)}`),
+  getRunTablesCompared: (projectId: string, runId: string, compareTo: string) =>
+    requestJson<RunTables>('GET', `/projects/${p(projectId)}/runs/${p(runId)}/tables`, {
+      query: { compare_to: compareTo },
+    }),
+  planRuns: (projectId: string, analysisId: string) =>
+    requestJson<PlanRunHistory>('GET', `/projects/${p(projectId)}/plan/runs`, {
+      query: { analysis_id: analysisId },
+    }),
   getSpssLayout: (projectId: string, runId: string) =>
     requestJson<SpssLayoutResponse>('GET', `/projects/${p(projectId)}/runs/${p(runId)}/spss-layout`),
+  exportSpssLayout: (projectId: string, runId: string) =>
+    requestDownload(
+      `/projects/${p(projectId)}/runs/${p(runId)}/spss-layout.xlsx`,
+      'analysis03-spss-layout.xlsx',
+    ),
   evaluateHypotheses: (projectId: string) =>
     requestJson<Evaluation>('POST', `/projects/${p(projectId)}/hypotheses/evaluate`, { json: {} }),
   overrideHypothesis: (projectId: string, hypothesisId: string, status: string, reason: string) =>

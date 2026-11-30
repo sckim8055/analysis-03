@@ -1,0 +1,18 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_document",
+      "message": "문서 형식이 올바르지 않음",
+      "detail": [
+        {
+          "loc": [
+            "boot"
+          ],
+          "type": "value_error",
+          "msg": "Value error, boot 는 0 또는 1000 이상"
+        }
+      ]
+    }
+  }
+}

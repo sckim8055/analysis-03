@@ -242,27 +242,30 @@ function cellKey(tableIndex: number, title: string, r: number, c: number, source
   return source ? `s:${source}` : `p:${tableIndex}:${title}:${r}:${c}`;
 }
 
-/** 지금 표의 칸 중 이전 실행의 같은 칸(같은 셀 주소, 주소가 없으면 같은 표·위치)과 글자가 다른 칸의 키. */
-export function changedCells(
-  current: readonly RenderedTable[],
-  previous: readonly RenderedTable[],
-): Set<string> {
-  const prev = new Map<string, string>();
-  previous.forEach((t, ti) =>
-    t.rows.forEach((row, r) =>
-      row.forEach((c, ci) => prev.set(cellKey(ti, t.title, r, ci, c.source), c.text)),
-    ),
-  );
+/** 서버가 ?compare_to= 응답에서 changed: true 로 표시한 칸의 키 (화면은 비교하지 않음). */
+export function serverChangedCells(tables: readonly RenderedTable[]): Set<string> {
   const out = new Set<string>();
-  current.forEach((t, ti) =>
+  tables.forEach((t, ti) =>
     t.rows.forEach((row, r) =>
       row.forEach((c, ci) => {
-        const k = cellKey(ti, t.title, r, ci, c.source);
-        if (prev.get(k) !== c.text) out.add(k);
+        if (c.changed === true) out.add(cellKey(ti, t.title, r, ci, c.source));
       }),
     ),
   );
   return out;
+}
+
+/** 실행 기록(GET P/plan/runs)에서 이 실행 바로 앞에 끝난 같은 분석 id 의 실행 (없으면 null). */
+export function previousRunId(
+  runs: readonly { run_id: string; finished_at: string | null }[],
+  runId: string,
+): string | null {
+  const done = runs.filter((r) => r.finished_at !== null);
+  const me = done.find((r) => r.run_id === runId);
+  const older = done
+    .filter((r) => r.run_id !== runId && (me === undefined || r.finished_at! <= me.finished_at!))
+    .sort((a, b) => (a.finished_at! < b.finished_at! ? 1 : a.finished_at! > b.finished_at! ? -1 : 0));
+  return older[0]?.run_id ?? null;
 }
 
 export { cellKey };

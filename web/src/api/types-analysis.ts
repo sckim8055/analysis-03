@@ -127,6 +127,8 @@ export interface VerificationMark {
 }
 
 export interface RenderedCell {
+  /** ?compare_to= 로 읽었을 때: 비교한 실행의 같은 칸과 서버가 렌더링한 글자가 다른지 (서버 문자열 비교) */
+  changed?: boolean | null;
   /** 서버가 만든 표시 문자열 (그대로 보여 줌) */
   text: string;
   /** 결과 셀 주소 "표/행/열" (근거 연결용) 또는 null */

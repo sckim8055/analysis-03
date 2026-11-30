@@ -28,6 +28,8 @@ export type PlanSettingsBody = S['PlanSettingsBody'];
 export type PlanRequest = S['PlanRequest'];
 export type PlanRunRequest = S['PlanRunRequest'];
 export type PlanRunResult = S['PlanRunResult'];
+/** 같은 분석 id 의 끝난 실행 기록 (GET P/plan/runs?analysis_id=) */
+export type PlanRunHistory = S['PlanRunHistory'];
 export type OverrideRequest = S['OverrideRequest'];
 export type ReportRequest = S['ReportRequest'];
 export type ReportSection = NonNullable<ReportRequest['sections']>[number];
@@ -107,19 +109,11 @@ export type RunMeta = Omit<Known<S['RunMeta']>, 'request'> & {
 
 export type RunDetail = Omit<Known<S['RunDetail']>, 'run'> & { run: RunMeta };
 
-export interface SpssLayoutCell {
-  address: string;
-  /** 결과 JSON 의 정확한 값 (전체 정밀도; 화면은 반올림하지 않고 그대로 글자로 바꿈) */
-  value: number | string | null;
-}
+/** SPSS 배치 칸 (생성 타입: address, value = 전체 정밀도, text = 서버 표시 문자열, decimals) */
+export type SpssLayoutCell = Known<S['SpssLayoutCell']>;
 
-export interface SpssLayout {
-  title: string;
-  sheet_name: string;
-  label_headers: string[];
-  column_headers: string[][];
-  header_depth: number;
-  rows: { labels: string[]; cells: SpssLayoutCell[] }[];
+export type SpssLayout = Omit<Known<S['SpssLayout']>, 'correspondence' | 'rows'> & {
+  rows: { labels: string[]; cells: (SpssLayoutCell | null)[] }[];
   correspondence: {
     table: string;
     table_row: number;
@@ -131,7 +125,7 @@ export interface SpssLayout {
     layout_column: number | null;
     layout_cell: string;
   }[];
-}
+};
 
 export type SpssLayoutResponse = Omit<Known<S['SpssLayoutResponse']>, 'layouts'> & { layouts: SpssLayout[] };
 
@@ -172,7 +166,17 @@ export interface HypothesisResult {
 
 export type Evaluation = Omit<Known<S['Evaluation']>, 'results'> & { results: HypothesisResult[] };
 
+/** 프로젝트 설정 문서 (server.schemas.SettingsDoc; 기본값은 GET /meta settings_defaults) */
 export interface SettingsBody {
   display: { p_mode: 'A' | 'B' | 'C'; decimals: Record<string, number>; star_target: 'statistic' | 'beta' };
   alpha: number;
+  small_group_threshold: number;
+  efa_thresholds: Record<
+    'communality' | 'loading' | 'cross_loading' | 'cumulative_variance' | 'hide_below',
+    number
+  >;
+  harman_threshold: number;
+  report: { font_name: string; font_size: number };
+  boot: number;
+  conf: number;
 }

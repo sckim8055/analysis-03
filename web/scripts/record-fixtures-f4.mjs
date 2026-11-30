@@ -189,6 +189,8 @@ for (const a of done.body.analyses) {
   });
   if (t.status === 200 && t.body.spss_layout) {
     await save(`spss_${a.id}`, await call('GET', `${P}/runs/${a.run_id}/spss-layout`));
+    if (a.id === 'S002')
+      await save('export_spss_xlsx', await call('GET', `${P}/runs/${a.run_id}/spss-layout.xlsx`));
   }
 }
 const freq = done.body.analyses.find((a) => a.purpose === 'frequencies');
@@ -242,10 +244,19 @@ if (pending) {
 // ---- 표시 설정 --------------------------------------------------------------
 await save(
   'settings_put',
-  await call('PUT', `${P}/docs/settings`, { body: { display: { p_mode: 'A', decimals: {} }, alpha: 0.05 } }),
+  await call('PUT', `${P}/docs/settings`, {
+    body: {
+      display: { p_mode: 'A', decimals: {} },
+      alpha: 0.05,
+      small_group_threshold: 20,
+      harman_threshold: 40,
+      report: { font_name: '바탕', font_size: 11 },
+    },
+  }),
 );
 await save('settings_get', await call('GET', `${P}/docs/settings`));
 await save('settings_invalid', await call('PUT', `${P}/docs/settings`, { body: { small_group: 20 } }));
+await save('settings_invalid_boot', await call('PUT', `${P}/docs/settings`, { body: { boot: 10 } }));
 
 // ---- 계획 v2: 신뢰수준만 바꿈 (이전 설정과 비교) ---------------------------------
 must(await call('POST', `${P}/plan`, { settings: { boot: 10000, conf: 90 } }), 200, 'plan v2');
@@ -260,6 +271,15 @@ const done2 = await drain(P, 'plan_status_running');
 await save('plan_status_v2', done2);
 const a001v2 = done2.body.analyses.find((a) => a.id === 'A001');
 await save('tables_A001_v2', await call('GET', `${P}/runs/${a001v2.run_id}/tables`));
+// 같은 분석 id 의 이전 실행 (이전 설정과 비교: 실행 기록과 서버가 표시한 바뀐 칸)
+const hist = must(await call('GET', `${P}/plan/runs?analysis_id=A001`), 200, 'runs A001');
+await save('plan_runs_A001', { status: 200, body: hist });
+await save('plan_runs_A001-g1', await call('GET', `${P}/plan/runs?analysis_id=A001-g1`));
+const prevRun = hist.runs.find((r) => !r.is_current);
+await save(
+  'tables_A001_v2_compare',
+  await call('GET', `${P}/runs/${a001v2.run_id}/tables?compare_to=${prevRun.run_id}`),
+);
 const d2 = await call('GET', `${P}/runs/${a001v2.run_id}`);
 await save('run_A001_v2', { status: d2.status, body: { ...d2.body, result: null, display_order: null } });
 

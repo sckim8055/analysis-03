@@ -5,7 +5,7 @@ import { ko } from '../../../i18n/ko';
 import { displayCell } from '../../../lib/cells';
 import { useCategories, usePlan } from '../../../api/hooks';
 import { useWorkspace } from '../../../state/WorkspaceContext';
-import { usePlanStatus, useRecordRuns } from './hooks';
+import { usePlanStatus } from './hooks';
 import { analysisVariables, buildMenu, FAMILIES } from './logic';
 import { F4Error, VerificationLegend } from './parts';
 import { RunPage, type GroupNaming } from './RunPage';
@@ -41,7 +41,6 @@ export function ResultBrowser({ pid }: { pid: string }) {
   const cell = params.get('cell');
   const plan = usePlan(pid);
   const status = usePlanStatus(pid);
-  useRecordRuns(pid, status.data);
   const naming = useGroupNaming(pid);
   const menu = useMemo(
     () => buildMenu(plan.data?.body.analyses ?? [], status.data ?? undefined),

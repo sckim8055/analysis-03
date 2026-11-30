@@ -24,8 +24,19 @@ export function StepGate({ n, children }: { n: number; children: ReactNode }) {
       </section>
     );
   }
+  const help = ko.steps.help[n - 1];
   return (
     <>
+      {help && state?.status === 'not_started' ? (
+        <details className="step-help" open aria-label={ko.steps.helpLabel(ko.steps.names[n - 1] ?? '')}>
+          <summary>{ko.steps.helpToggle}</summary>
+          <ul>
+            {help.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {state?.status === 'stale' ? (
         <p className="notice notice-warn step-stale" role="status">
           {ko.steps.staleNotice(state.reasons.map(staleReasonText).join(', '))}

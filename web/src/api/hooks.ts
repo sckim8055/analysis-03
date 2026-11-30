@@ -31,6 +31,9 @@ export const qk = {
   doc: (pid: string, kind: DocKind, version: number | 'latest') => ['doc', pid, kind, version] as const,
   runTables: (pid: string, rid: string) => ['run-tables', pid, rid] as const,
   runTablesAll: (pid: string) => ['run-tables', pid] as const,
+  runTablesCompared: (pid: string, rid: string, to: string) =>
+    ['run-tables', pid, rid, 'compare', to] as const,
+  planRuns: (pid: string, analysisId: string) => ['plan-runs', pid, analysisId] as const,
   // 6~9단계
   templates: ['templates'] as const,
   plan: (pid: string) => ['plan', pid] as const,
@@ -214,4 +217,23 @@ export function useInvalidatePlan(pid: string) {
     },
     [qc, pid],
   );
+}
+
+/** 같은 분석 id 의 끝난 실행 기록 (서버; 새로 고쳐도 남음). */
+export function usePlanRuns(pid: string, analysisId: string, enabled = true) {
+  return useQuery({
+    queryKey: qk.planRuns(pid, analysisId),
+    queryFn: () => api.planRuns(pid, analysisId),
+    enabled,
+  });
+}
+
+/** 실행 결과 표를 다른 실행과 비교해 읽는다 (칸마다 서버가 changed 를 붙임). */
+export function useRunTablesCompared(pid: string, rid: string | null, compareTo: string | null) {
+  return useQuery({
+    queryKey: qk.runTablesCompared(pid, rid ?? '', compareTo ?? ''),
+    queryFn: () => api.getRunTablesCompared(pid, rid!, compareTo!),
+    enabled: rid !== null && compareTo !== null,
+    staleTime: Infinity,
+  });
 }

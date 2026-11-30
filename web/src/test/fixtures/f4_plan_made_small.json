@@ -3,8 +3,8 @@
   "body": {
     "kind": "plan",
     "version": 5,
-    "sha256": "97de75e0d6ddc0ded815b4864dd8b05d6b6309eba0311b87c0485afaf5a27b93",
-    "created_at": "2026-11-30T01:55:30.430217Z",
+    "sha256": "0158efd460a06b61086fb5a718dc9eb5926e8f0754f2441d07726494defd441d",
+    "created_at": "2026-11-30T02:03:34.095182Z",
     "body": {
       "analyses": [
         {
@@ -28,7 +28,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 1685761378,
+            "seed": 1094938355,
             "stand": false,
             "total": false,
             "type": "process",
@@ -37,7 +37,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:a369b5bd95a445dc5bbd4ed69d5c2486673202181ad9202c321fb105bee47343",
+          "request_hash": "sha256:7c85523042a3458aace3850665657586d38262510b913176921ff30cbb58c3c4",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -71,7 +71,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 1723118075,
+            "seed": 118324152,
             "stand": false,
             "total": false,
             "type": "process",
@@ -80,7 +80,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:72d70d3ac76cdc50b44771f14f1e708a114e6603ac73f9dd8caf576139958087",
+          "request_hash": "sha256:d02b8342c3466de8b4586c7464292b3d3b8ca431865062850bfc8f556a40302f",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -114,7 +114,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 1323526843,
+            "seed": 1035174128,
             "stand": false,
             "total": false,
             "type": "process",
@@ -123,7 +123,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:a7daad0170eab0c48ff4d6a4fbc4050be536eaecb5f6fbd68e5500b5d399dc7a",
+          "request_hash": "sha256:c38a8b4130c86b8df722908dd45c463d137fdc564fe0960c643216d53f8395dd",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -157,7 +157,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 276244133,
+            "seed": 342139951,
             "stand": false,
             "total": false,
             "type": "process",
@@ -166,7 +166,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:ac42761b363f035e3a987080392e798e54428802d2ce78d125033ff14267c150",
+          "request_hash": "sha256:3e49148b413a7669244c2cb8d10df8af43c13975806e5ef4df7c9382189116db",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -200,7 +200,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 587121939,
+            "seed": 1792487309,
             "stand": false,
             "total": false,
             "type": "process",
@@ -209,7 +209,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:273a0ff1667b2aa44f779e3b8b011d55a14c51c47a08b5cd26552ca4537ad56d",
+          "request_hash": "sha256:4b92390ec0be9f6a1a1313a70977208f98087426ee9d6b0c7dabebb016d18d9b",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -240,7 +240,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 1857745330,
+            "seed": 755544742,
             "stand": false,
             "total": true,
             "type": "process",
@@ -249,7 +249,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:af1e50fd0008820fd0e323b318076b62c879edb0c54b97ae9f66dd7205b08674",
+          "request_hash": "sha256:9a073d3e69eab1e336b7cac1e9fe84d3495a9435265fd4887eef230755cf6abb",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -280,7 +280,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 1445823188,
+            "seed": 1812384044,
             "stand": false,
             "total": true,
             "type": "process",
@@ -289,7 +289,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:b3ba084fe3405419eeb046a44c51af773de7519a052efcfe2baffdea4b0dba18",
+          "request_hash": "sha256:edeeec335ef0e3311c58a4005a460ee86c58a1ff0eeb4517b526a055fe3ecec6",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -320,7 +320,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 1789253942,
+            "seed": 813330665,
             "stand": false,
             "total": true,
             "type": "process",
@@ -329,7 +329,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:29f5f1cc53b1e89c1d122760a17e7a6c28cba72b6b3fd7a14cba8a6b4b26d604",
+          "request_hash": "sha256:e1cd55893407451914a27ce3b1b74e9fb4d5aa00d6380abca9f4f5b7cf8a4084",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -360,7 +360,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 12138767,
+            "seed": 578968867,
             "stand": false,
             "total": true,
             "type": "process",
@@ -369,7 +369,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:c52ac89c98a43a9d2a7bbfdae5c57ffddfab0de5857663378d6e49c8d4f9496b",
+          "request_hash": "sha256:60907c37f38843fb2b1c5b130a810f3d3854bdada7f12132d06067edf1d83efe",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -400,7 +400,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 16434758,
+            "seed": 628060512,
             "stand": false,
             "total": true,
             "type": "process",
@@ -409,7 +409,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:634e732bc0fb7fac5505347ff511110ba24972be219cdd79fa2d55fc96541f71",
+          "request_hash": "sha256:99957b8acd7d9fa470a74c2caf9548fd7d91d0d50cc5b04cf6ebfdb2bc8d5856",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -2141,7 +2141,7 @@
         }
       ],
       "format": "planner.plan.v1",
-      "hash": "sha256:4d1890002313bbe1bb6725316d930347a2d633f42501c46f091c6689a67c7a87",
+      "hash": "sha256:cbe5504aedbaefe47a8f4146e4fe008c5045f0d46f27487ce9fb438c9ae02db3",
       "issues": [
         {
           "code": "conditional_main_effect",
@@ -2754,7 +2754,7 @@
         "mediation_criterion": "bootstrap",
         "moments": true,
         "multicategorical": {},
-        "project_seed": 1247344727807189800,
+        "project_seed": 6443082208269886000,
         "sub_factor_entry": "simultaneous",
         "unit": "variable"
       },
@@ -2766,16 +2766,16 @@
         },
         "hypotheses_sha256": "sha256:0792bec26fb7ed2736f03a421120b268355e869af52ae88ffab9dae5a53712d8",
         "mapping": {
-          "sha256": "d323037997611cbb6ee8ce0689ee1b48fa5727217b51b87eaef973637476b2a7",
+          "sha256": "2d95639e8510bb9a72d570d67b5c0775a280f6e7a62bfad5863107441889fef3",
           "version": 1
         },
-        "mapping_sha256": "sha256:d323037997611cbb6ee8ce0689ee1b48fa5727217b51b87eaef973637476b2a7",
+        "mapping_sha256": "sha256:2d95639e8510bb9a72d570d67b5c0775a280f6e7a62bfad5863107441889fef3",
         "measurement": null,
         "model": {
           "sha256": "ba9888d8db8c32466227e061f94c44e1925f0a3debada57d219e7286e828ce50",
           "version": 1
         },
-        "sample_snapshot_id": "b0b306b8-d8a8-4b90-94e6-e524dc0ba82f",
+        "sample_snapshot_id": "f25dff3d-fe93-47ef-838b-cb019ef3e503",
         "verdicts": {
           "sha256": "ee34855d583dbd3f0085e0e16ed05404e6d1deba2f3fa2af0514f724090c7707",
           "version": 1

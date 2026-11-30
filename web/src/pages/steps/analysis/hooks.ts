@@ -1,7 +1,7 @@
 // 8·9단계 react-query 훅. 요청 함수는 src/api/client.ts 의 api, 키는 src/api/hooks.ts 의 qk 에 있다
 // (계획·결과 표·범주·메타처럼 다른 단계와 같이 쓰는 훅은 src/api/hooks.ts).
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useRef } from 'react';
 import { ApiError, api } from '../../../api/client';
 import { qk, useDoc } from '../../../api/hooks';
 import { hasActiveJobs, pollDelay, statusFingerprint } from './logic';
@@ -82,66 +82,3 @@ export function useEvaluation(pid: string, enabled = true) {
 
 /** 표시 설정 문서 (없으면 null → 서버 기본값). */
 export const useSettingsDoc = (pid: string) => useDoc<SettingsBody>(pid, 'settings');
-
-// ---------------------------------------------------------------------------
-// 같은 분석 id 의 이전 실행 (이 화면을 연 동안 본 실행만; API 에 실행 이력 조회가 없음 — 보고서 참고)
-// ---------------------------------------------------------------------------
-
-type History = Map<string, string[]>;
-const histories = new Map<string, History>();
-const listeners = new Set<() => void>();
-let version = 0;
-
-function historyOf(pid: string): History {
-  let h = histories.get(pid);
-  if (!h) {
-    h = new Map();
-    histories.set(pid, h);
-  }
-  return h;
-}
-
-/** 계획 상태에서 분석 id → 실행 id 를 기록한다 (새 실행이면 목록 끝에 붙임). */
-export function recordRuns(pid: string, status: PlanStatus | null | undefined): void {
-  if (!status) return;
-  const h = historyOf(pid);
-  let changed = false;
-  for (const a of status.analyses) {
-    if (a.run_id === null || a.status !== 'done') continue;
-    const list = h.get(a.id) ?? [];
-    if (list[list.length - 1] !== a.run_id) {
-      h.set(a.id, [...list.filter((r) => r !== a.run_id), a.run_id]);
-      changed = true;
-    }
-  }
-  if (changed) {
-    version += 1;
-    for (const l of listeners) l();
-  }
-}
-
-/** 시험용 */
-export function resetRunHistory(): void {
-  histories.clear();
-  version += 1;
-  for (const l of listeners) l();
-}
-
-/** 이 실행 바로 앞의 같은 분석 id 실행 (없으면 null). */
-export function usePreviousRun(pid: string, analysisId: string, runId: string | null): string | null {
-  useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    () => version,
-  );
-  const list = historyOf(pid).get(analysisId) ?? [];
-  const i = runId === null ? -1 : list.indexOf(runId);
-  return i > 0 ? list[i - 1]! : null;
-}
-
-/** 상태를 받을 때마다 이력에 기록한다. */
-export function useRecordRuns(pid: string, status: PlanStatus | null | undefined): void {
-  useEffect(() => recordRuns(pid, status), [pid, status]);
-}

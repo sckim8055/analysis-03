@@ -5,9 +5,16 @@ import { Button } from '../../../components/Button';
 import { ko } from '../../../i18n/ko';
 import { shortHash, displayCell } from '../../../lib/cells';
 import { formatCount } from '../../../lib/counts';
-import { useRunTables } from '../../../api/hooks';
-import { usePreviousRun, useRunDetail } from './hooks';
-import { analysisVariables, changedCells, tableAddresses, tableVisible, type MenuEntry } from './logic';
+import { usePlanRuns, useRunTables, useRunTablesCompared } from '../../../api/hooks';
+import { useRunDetail } from './hooks';
+import {
+  analysisVariables,
+  previousRunId,
+  serverChangedCells,
+  tableAddresses,
+  tableVisible,
+  type MenuEntry,
+} from './logic';
 import { F4Error, Paragraphs, ThesisTable, VerificationBadge, type LinkState } from './parts';
 import { SpssView } from './SpssView';
 import type { AnalysisGroup, PlanAnalysis, RunTables } from '../../../api/types-results';
@@ -89,8 +96,9 @@ function RunSection({
   onTables,
 }: SectionProps) {
   const q = useRunTables(pid, runId);
-  const prevId = usePreviousRun(pid, analysis.id, runId);
-  const prev = useRunTables(pid, compare ? prevId : null);
+  const history = usePlanRuns(pid, analysis.id, compare);
+  const prevId = compare ? previousRunId(history.data?.runs ?? [], runId) : null;
+  const compared = useRunTablesCompared(pid, compare ? runId : null, prevId);
   const [address, setAddress] = useState<string | null>(initialAddress);
   useEffect(() => setAddress(initialAddress), [initialAddress]);
   const data = q.data;
@@ -111,8 +119,8 @@ function RunSection({
   );
   const targets = useMemo(() => tableAddresses(data?.tables ?? []), [data]);
   const changed = useMemo(
-    () => (compare && data && prev.data ? changedCells(data.tables, prev.data.tables) : undefined),
-    [compare, data, prev.data],
+    () => (compare && compared.data ? serverChangedCells(compared.data.tables) : undefined),
+    [compare, compared.data],
   );
 
   if (q.isLoading) return <p className="muted">{ko.common.loading}</p>;
@@ -127,9 +135,11 @@ function RunSection({
       {data.result_status !== 'ok' ? <p className="notice notice-warn">{ko.analysis.resultNotOk}</p> : null}
       {compare ? (
         <p className="muted" role="status">
-          {prevId === null
-            ? ko.analysis.compareNone
-            : `${ko.analysis.compareWith(shortHash(prevId))} ${changed ? ko.analysis.changedCount(formatCount(changed.size)) : ''}`}
+          {history.isLoading
+            ? ko.common.loading
+            : prevId === null
+              ? ko.analysis.compareNone
+              : `${ko.analysis.compareWith(shortHash(prevId))} ${changed ? ko.analysis.changedCount(formatCount(changed.size)) : ''}`}
         </p>
       ) : null}
       {data.tables.map((t, i) =>

@@ -12,7 +12,7 @@ import { formatCount, percent } from '../../../lib/counts';
 import { api } from '../../../api/client';
 import { useCategories, useInvalidatePlan, usePlan } from '../../../api/hooks';
 import { useWorkspace } from '../../../state/WorkspaceContext';
-import { usePlanStatus, useRecordRuns } from './hooks';
+import { usePlanStatus } from './hooks';
 import { analysisVariables, hasActiveJobs, needsRerun, requestSettings } from './logic';
 import { F4Error, f4ErrorText } from './parts';
 import type { PlanBody, PlanIssue, PlanSettingsBody, PlanStatusItem } from '../../../api/types-results';
@@ -271,7 +271,7 @@ function StatusRow({
   plan: PlanBody;
   groupLabel: string;
   onCancel: (jobId: string, id: string) => void;
-  onRerun: (which: Which) => void;
+  onRerun: (ids: string[]) => void;
   busy: boolean;
 }) {
   const a = plan.analyses.find((x) => x.id === item.id);
@@ -320,7 +320,7 @@ function StatusRow({
             variant="ghost"
             disabled={busy}
             title={ko.analysis.rerunHint}
-            onClick={() => onRerun(item.section === 'hypotheses' ? 'hypotheses' : 'standard')}
+            onClick={() => onRerun([item.id])}
           >
             {ko.analysis.rerunOne(item.id)}
           </Button>
@@ -338,17 +338,21 @@ export function RunControl({ pid }: { pid: string }) {
   const cats = useCategories(pid, sampleId);
   const plan = usePlan(pid);
   const status = usePlanStatus(pid, plan.data !== null && plan.data !== undefined);
-  useRecordRuns(pid, status.data);
   const body = plan.data?.body;
   const st = status.data ?? undefined;
   const outdated = st?.plan_outdated ?? [];
   const demographics = (cats.data?.variables ?? []) as unknown as CategoryVariable[];
 
   const run = useMutation({
-    mutationFn: async ({ which, replan }: { which: Which; replan: boolean }) => {
+    mutationFn: async ({ which, replan, ids }: { which: Which; replan: boolean; ids?: string[] }) => {
       if (!sampleId) throw new Error('no sample');
       if (replan) await api.makePlan(pid, requestSettings(body?.settings));
-      return api.runPlan(pid, { sample_snapshot_id: sampleId, which });
+      // ids: 고른 분석만 (POST P/plan/run analysis_ids)
+      return api.runPlan(pid, {
+        sample_snapshot_id: sampleId,
+        which,
+        ...(ids !== undefined ? { analysis_ids: ids } : {}),
+      });
     },
     onSuccess: async (r) => {
       toast.show(ko.analysis.runSubmitted(formatCount(Object.keys(r.analyses).length)), 'ok');
@@ -382,6 +386,7 @@ export function RunControl({ pid }: { pid: string }) {
   const staleItems = (st?.analyses ?? []).filter(needsRerun);
   const outdatedText = outdated.map((s) => ko.analysis.sources[s] ?? s).join(', ');
   const doRun = (which: Which) => run.mutate({ which, replan: outdated.length > 0 });
+  const runIds = (ids: string[]) => run.mutate({ which: 'all', replan: outdated.length > 0, ids });
 
   return (
     <div className="run-control">
@@ -430,7 +435,7 @@ export function RunControl({ pid }: { pid: string }) {
                 <Button
                   disabled={!sampleId || busy}
                   title={ko.analysis.rerunHint}
-                  onClick={() => doRun('all')}
+                  onClick={() => runIds(staleItems.map((i) => i.id))}
                 >
                   {ko.analysis.rerunStale}
                 </Button>
@@ -468,7 +473,7 @@ export function RunControl({ pid }: { pid: string }) {
                         groupLabel={groupLabel(item)}
                         busy={busy}
                         onCancel={(jobId, id) => cancel.mutate({ jobId, id })}
-                        onRerun={(which) => doRun(which)}
+                        onRerun={runIds}
                       />
                     ))}
                   </tbody>

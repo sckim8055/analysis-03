@@ -34,7 +34,7 @@ function reply(rec: Recorded<JsonBodyType>) {
 function byRunId(prefix: string): Map<string, Recorded<JsonBodyType>> {
   const out = new Map<string, Recorded<JsonBodyType>>();
   for (const [name, rec] of Object.entries(f4fx)) {
-    if (!name.startsWith(prefix) || rec.status !== 200) continue;
+    if (!name.startsWith(prefix) || name.endsWith('_compare') || rec.status !== 200) continue;
     const body = rec.body as { run_id?: string; run?: { id: string } };
     const rid = body.run_id ?? body.run?.id;
     if (rid) out.set(rid, rec);
@@ -108,7 +108,20 @@ const f4Routes = [
   route.post(`${P}/plan/run`, () => reply(f4('plan_run'))),
   route.get(`${P}/plan/status`, () => reply(f4(state.status))),
   route.post(`${P}/jobs/:jid/cancel`, () => reply(f4('job_cancel'))),
-  route.get(`${P}/runs/:rid/tables`, ({ params }) => {
+  route.get(`${P}/plan/runs`, ({ request }) => {
+    const id = new URL(request.url).searchParams.get('analysis_id') ?? '';
+    const rec = f4fx[`plan_runs_${id}`];
+    return rec ? reply(rec) : notRecorded('F4', `plan/runs ${id}`);
+  }),
+  route.get(`${P}/runs/:rid/spss-layout.xlsx`, () => download('export_spss_xlsx')),
+  route.get(`${P}/runs/:rid/tables`, ({ params, request }) => {
+    const to = new URL(request.url).searchParams.get('compare_to');
+    if (to !== null) {
+      const cmp = f4('tables_A001_v2_compare');
+      return (cmp.body as { run_id: string }).run_id === String(params.rid)
+        ? reply(cmp)
+        : notRecorded('F4', `tables compare_to ${to}`);
+    }
     const rec = TABLES.get(String(params.rid));
     return rec
       ? reply(rec)

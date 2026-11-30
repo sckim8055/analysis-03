@@ -3,15 +3,16 @@ import { f4body } from '../../../test/f4-handlers';
 import {
   baseIdOf,
   buildMenu,
-  changedCells,
   familyOf,
   hasActiveJobs,
   needsRerun,
   pollDelay,
+  previousRunId,
   POLL_MAX_MS,
   requestSettings,
   segmentParagraph,
   segmentText,
+  serverChangedCells,
   statusFingerprint,
   tableVisible,
 } from './logic';
@@ -115,14 +116,29 @@ describe('문단 조각', () => {
 });
 
 describe('이전 설정과 비교 (글자 비교)', () => {
-  it('신뢰수준을 바꾼 실행은 신뢰구간 칸만 달라진다', () => {
-    const v1 = f4body<RunTables>('tables_A001').tables;
-    const v2 = f4body<RunTables>('tables_A001_v2').tables;
-    const changed = changedCells(v2, v1);
+  it('신뢰수준을 바꾼 실행: 서버가 compare_to 로 신뢰구간 칸만 changed 로 표시', () => {
+    const cmp = f4body<RunTables>('tables_A001_v2_compare').tables;
+    const changed = serverChangedCells(cmp);
     expect(changed.size).toBeGreaterThan(0);
     expect(changed.has('s:eq_m1_coefficients/xa/llci')).toBe(true);
     expect(changed.has('s:eq_m1_coefficients/xa/coeff')).toBe(false);
-    expect(changedCells(v1, v1).size).toBe(0);
+    expect(serverChangedCells(f4body<RunTables>('tables_A001_v2').tables).size).toBe(0);
+  });
+
+  it('실행 기록에서 이 실행 바로 앞의 끝난 실행', () => {
+    const hist = f4body<{ runs: { run_id: string; finished_at: string | null; is_current: boolean }[] }>(
+      'plan_runs_A001',
+    );
+    const current = hist.runs.find((r) => r.is_current)!;
+    const prev = previousRunId(hist.runs, current.run_id);
+    expect(prev).not.toBeNull();
+    expect(prev).not.toBe(current.run_id);
+    expect(
+      previousRunId(
+        hist.runs.filter((r) => r.run_id === current.run_id),
+        current.run_id,
+      ),
+    ).toBeNull();
   });
 });
 
