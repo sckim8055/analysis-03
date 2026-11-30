@@ -48,7 +48,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          printf '%s\n' 'CREATE ROLE :"me" LOGIN;' 'CREATE DATABASE :"me" OWNER :"me";' \
+          printf '%s\n' 'CREATE ROLE :"me" LOGIN CREATEDB;' 'CREATE DATABASE :"me" OWNER :"me";' \
             | docker exec -i -u 999 "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -v me="$(id -un)"
 
       - name: 테스트
