@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../../api/client';
+import { ko } from '../../../i18n/ko';
 import { fx67 } from '../../../test/fixtures-model';
 import { describeError, edgeLabels, errorsByElement, hypothesisElements } from './describe';
 import { moderationId, pathId } from './graphState';
@@ -93,7 +94,10 @@ describe('모형 판정 패널 (기록한 판정 응답)', () => {
     expect(within(items[0]!).getByText('나머지 X → 공변량: 전문성')).toBeTruthy();
     expect(within(items[0]!).getByText('PROCESS 모형 4')).toBeTruthy();
     expect(within(items[1]!).getByText('중심 변수: 전문성')).toBeTruthy();
-    expect(within(p).getByText('가설별로 나눠 분석')).toBeTruthy();
+    // 나눈 그래프가 모두 지원 모형이면 (서버 supported) 그대로 저장·분석된다
+    expect(fx67.matchMultiX.body.supported).toBe(true);
+    expect(within(p).getByText(ko.model.match.multiSupported)).toBeTruthy();
+    expect(within(p).queryByText('가설별로 나눠 분석')).toBeNull();
   });
 
   it('회귀: 매개·조절 없이 X → Y', () => {

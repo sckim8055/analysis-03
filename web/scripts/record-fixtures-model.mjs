@@ -231,6 +231,9 @@ export async function recordModelFixtures({ call, save: saveAs, must, pid, sampl
     'hypotheses_m7_reordered',
     await call('POST', `/projects/${pid}/model/hypotheses`, { graph: GRAPHS.m7 }),
   );
+  // X 둘(T-41): 저장되고, 가설은 나눈 그래프마다 한 줄 번호로
+  await save('put_model_multi_x', await call('PUT', `/projects/${pid}/docs/model`, { body: GRAPHS.multiX }));
+  await save('hypotheses_multi_x', await call('POST', `/projects/${pid}/model/hypotheses`, { graph: GRAPHS.multiX }));
   // 열 변수: 매핑에 gender 를 조절(W) 열 변수로 더한 뒤 그 열을 W 로 쓰는 모형 7 판정
   const withColumns = {
     ...mappingBody(sampleSnapshotId),

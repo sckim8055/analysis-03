@@ -101,6 +101,8 @@ export interface ExpandedMatch {
 export interface MatchResponse {
   match: MatchResult;
   expanded: ExpandedMatch[];
+  /** 다중 X·Y: 나눈 그래프가 모두 지원 모형·회귀인지 (T-41) */
+  supported?: boolean;
 }
 
 // ---- 가설 (modelspec.hypotheses) ----
@@ -122,6 +124,8 @@ export interface HypothesisItem {
   children: HypothesisItem[];
   /** 서버 표시 번호 (H1, H1-1 …; T-41). id 는 내부 키라 번호로 보이지 않는다 */
   display_number?: string | null;
+  /** X·Y 가 여럿일 때 이 가설이 속한 나눈 그래프 (노드 id; T-41) */
+  expansion?: { x: string | null; y: string | null } | null;
 }
 
 export interface HypothesisList {

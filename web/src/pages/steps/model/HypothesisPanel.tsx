@@ -30,6 +30,8 @@ export interface HypothesisPanelProps {
   numbersStale: boolean;
   onMove: (id: string, to: number) => void;
   onNumber: (id: string, spec: { number: string; locked: boolean } | null) => void;
+  /** 노드 id → 화면 이름 (나눈 그래프 표시용) */
+  nameOf?: (nodeId: string) => string;
   edits: Edits;
   criteria: CriteriaByKey;
   onEdit: (key: string, patch: { text?: string; expected?: Expected }) => void;
@@ -166,6 +168,14 @@ function Row({
         </button>
         <Badge tone="info">{ko.hypotheses.kinds[it.kind] ?? it.kind}</Badge>
         {it.text_edited ? <span className="mv-small muted">{ko.hypotheses.textEdited}</span> : null}
+        {!child && it.expansion ? (
+          <span className="mv-small muted">
+            {ko.hypotheses.expansionOf(
+              it.expansion.x ? (props.nameOf?.(it.expansion.x) ?? it.expansion.x) : '',
+              it.expansion.y ? (props.nameOf?.(it.expansion.y) ?? it.expansion.y) : '',
+            )}
+          </span>
+        ) : null}
       </div>
       {child ? null : <OrderControls it={it} index={index} props={props} />}
       <input

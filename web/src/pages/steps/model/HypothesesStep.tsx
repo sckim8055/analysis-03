@@ -13,7 +13,7 @@ import { modelKeys, useAfterDocSaved, useHypotheses, useHypothesesDoc, useModelD
 import { ApiErrorView } from './ApiErrorView';
 import { describeError, edgeLabels, hypothesisElements } from './describe';
 import { FlowCanvas } from './FlowCanvas';
-import { autoLayout, normalizeGraph } from './graphState';
+import { autoLayout, nodeName, normalizeGraph } from './graphState';
 import { HypothesisPanel } from './HypothesisPanel';
 import {
   applyEdits,
@@ -207,6 +207,7 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
         </div>
         <HypothesisPanel
           list={list}
+          nameOf={(id) => nodeName(graph, id)}
           order={order}
           numbers={numbers}
           numbersStale={numbersStale}

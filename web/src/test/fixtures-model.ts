@@ -13,6 +13,8 @@ import docModelMissing from './fixtures/step67_doc_model_missing.json';
 import hypothesesM59Merged from './fixtures/step67_hypotheses_m59_merged.json';
 import hypothesesM7 from './fixtures/step67_hypotheses_m7.json';
 import hypothesesM7Merged from './fixtures/step67_hypotheses_m7_merged.json';
+import hypothesesMultiX from './fixtures/step67_hypotheses_multi_x.json';
+import putModelMultiX from './fixtures/step67_put_model_multi_x.json';
 import hypothesesM7Reordered from './fixtures/step67_hypotheses_m7_reordered.json';
 import hypothesesNoMatch from './fixtures/step67_hypotheses_no_match.json';
 import matchError from './fixtures/step67_match_error.json';
@@ -57,6 +59,8 @@ export const fx67 = {
   hypothesesM59Merged: r<HypothesesResponse>(hypothesesM59Merged),
   hypothesesM7: r<HypothesesResponse>(hypothesesM7),
   hypothesesM7Merged: r<HypothesesResponse>(hypothesesM7Merged),
+  hypothesesMultiX: r<HypothesesResponse>(hypothesesMultiX),
+  putModelMultiX: r<DocPutResult>(putModelMultiX),
   hypothesesM7Reordered: r<HypothesesResponse>(hypothesesM7Reordered),
   hypothesesNoMatch: r<HypothesesResponse>(hypothesesNoMatch),
   matchError: r<MatchResponse>(matchError),

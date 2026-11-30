@@ -18,7 +18,7 @@
       "model": 58,
       "moments": true,
       "normal": false,
-      "seed": 1552620842,
+      "seed": 343194537,
       "stand": false,
       "total": false,
       "type": "process",
@@ -29,8 +29,8 @@
     },
     "runs": [
       {
-        "run_id": "e4576780-72ea-4e1b-adb4-618dc9498993",
-        "finished_at": "2026-11-30T02:21:53.334325Z",
+        "run_id": "bfea0727-f4c7-4350-9b68-155817e34ab7",
+        "finished_at": "2026-11-30T02:25:49.323287Z",
         "plan_version": 3,
         "request": {
           "boot": 10000,
@@ -48,7 +48,7 @@
           "model": 58,
           "moments": true,
           "normal": false,
-          "seed": 1552620842,
+          "seed": 343194537,
           "stand": false,
           "total": false,
           "type": "process",
@@ -62,8 +62,8 @@
         "diff": []
       },
       {
-        "run_id": "a87c599c-9a5a-48b0-88ec-3a539cbde696",
-        "finished_at": "2026-11-30T02:21:50.454264Z",
+        "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+        "finished_at": "2026-11-30T02:25:46.536968Z",
         "plan_version": 1,
         "request": {
           "boot": 1000,
@@ -81,7 +81,7 @@
           "model": 58,
           "moments": true,
           "normal": false,
-          "seed": 1248309218,
+          "seed": 917276664,
           "stand": false,
           "total": false,
           "type": "process",
@@ -105,8 +105,8 @@
           },
           {
             "key": "seed",
-            "previous": 1248309218,
-            "current": 1552620842
+            "previous": 917276664,
+            "current": 343194537
           }
         ]
       }

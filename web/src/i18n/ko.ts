@@ -1243,7 +1243,8 @@ export const ko = {
       expandedFocal: (x: string) => `중심 변수: ${x}`,
       othersAsCov: (names: string) => `나머지 X → 공변량: ${names}`,
       othersDropped: (names: string) => `빠진 변수: ${names}`,
-      multiYNotSavable: 'Y 가 여럿인 그래프는 연구모형 문서로 저장할 수 없습니다 (서버 검사: multiple_y).',
+      multiSupported:
+        'X·Y 가 여럿인 모형: 서버가 나눈 그래프마다 지원 모형(또는 회귀)이라 저장·가설·계획이 됩니다 (가설 번호는 한 줄로 이어짐).',
     },
     errorCodes: {
       malformed: () => '그래프 형식이 올바르지 않습니다.',
@@ -1323,6 +1324,7 @@ export const ko = {
       '부모 가설의 순서는 손잡이를 끌거나 ↑·↓ 단추(키보드)로 바꿉니다. 번호(H1, H1-1 …)는 저장하면 서버가 순서대로 매기며, 잠근 번호는 그대로 둡니다. 순서·번호만 바꾸면 분석을 다시 할 필요가 없습니다.',
     numbersStale:
       '순서나 잠근 번호를 바꿨습니다. 보이는 번호는 저장 전 번호이고, 저장하면 서버가 다시 매깁니다.',
+    expansionOf: (x: string, y: string) => `나눈 그래프: X = ${x}, Y = ${y}`,
     dragHandle: (n: string) => `${n} 끌어서 순서 바꾸기`,
     moveUp: (n: string) => `${n} 위로`,
     moveDown: (n: string) => `${n} 아래로`,

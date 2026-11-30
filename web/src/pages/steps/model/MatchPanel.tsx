@@ -169,7 +169,15 @@ export function needsSplit(r: MatchResponse): boolean {
   const m = r.match;
   if (m.status === 'no_match' || m.status === 'ambiguous') return true;
   if (m.status !== 'error') return false;
-  return r.expanded.length > 0 || m.errors.some((e) => e.code === 'multiple_x' || e.code === 'multiple_y');
+  const multi =
+    r.expanded.length > 0 || m.errors.some((e) => e.code === 'multiple_x' || e.code === 'multiple_y');
+  // X·Y 여럿: 나눈 그래프가 모두 지원되면 (서버 supported) 그대로 저장·분석된다 (T-41)
+  return multi && !isMultiSupported(r);
+}
+
+/** X·Y 가 여럿이고 서버가 나눈 그래프가 모두 지원 모형·회귀인지 (서버 supported). */
+export function isMultiSupported(r: MatchResponse): boolean {
+  return r.expanded.length > 1 && r.supported === true;
 }
 
 export function MatchPanel({ graph, data, error, pending }: MatchPanelProps) {
@@ -184,8 +192,10 @@ export function MatchPanel({ graph, data, error, pending }: MatchPanelProps) {
         <>
           <Summary graph={graph} m={data.match} />
           {data.expanded.length > 0 ? <Expansion graph={graph} items={data.expanded} /> : null}
-          {data.match.errors.some((e) => e.code === 'multiple_y') ? (
-            <p className="notice notice-warn">{ko.model.match.multiYNotSavable}</p>
+          {isMultiSupported(data) ? (
+            <p className="notice notice-ok" role="note">
+              {ko.model.match.multiSupported}
+            </p>
           ) : null}
           {needsSplit(data) ? (
             <div className="notice notice-warn" role="note">

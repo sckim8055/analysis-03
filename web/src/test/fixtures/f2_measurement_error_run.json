@@ -5,7 +5,7 @@
       "code": "run_not_usable",
       "message": "근거 실행을 측정 모형에 쓸 수 없음",
       "detail": {
-        "run_id": "7837b4c6-c2d4-4b79-9f28-78cb86566060",
+        "run_id": "54d5184c-147a-4792-97c0-a601ae36d504",
         "field": "reliability_run_ids",
         "problems": [
           "wrong_analysis_type"

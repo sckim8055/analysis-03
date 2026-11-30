@@ -168,6 +168,17 @@ describe('7단계 가설 확정', () => {
     expect(within(screen.getByTestId('hyp-row-H3')).getAllByRole('button')[0]!.textContent).toBe('H9');
   });
 
+  it('X 둘(다중 X): 나눈 그래프마다 가설, 번호는 한 줄로 (서버 표시 번호, 나눈 그래프 표시)', async () => {
+    handlers({ model: fx67.putModelMultiX, lists: [fx67.hypothesesMultiX] });
+    const panel = await open();
+    const items = fx67.hypothesesMultiX.body.hypotheses.items;
+    const xc = items.find((i) => i.expansion?.x === 'xc')!;
+    const row = within(panel).getByTestId(`hyp-row-${xc.id}`);
+    expect(within(row).getAllByRole('button')[0]!.textContent).toBe(xc.display_number);
+    expect(within(row).getByText(ko.hypotheses.expansionOf('전문성', '성과'))).toBeTruthy();
+    expect(screen.queryByText(ko.hypotheses.notMatched)).toBeNull();
+  });
+
   it('저장된 판정 덮어쓰기(overrides)는 그대로 보낸다; 서버 거부 오류를 보인다', async () => {
     const stored = {
       ...storedDoc,
