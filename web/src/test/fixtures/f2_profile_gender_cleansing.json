@@ -1,0 +1,42 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot_id": "f17e188c-3c35-4fbe-8d3a-6b91b591c63e",
+    "total_columns": 32,
+    "offset": 0,
+    "profiles": [
+      {
+        "column": "gender",
+        "role": "demographic",
+        "label": null,
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false,
+        "n": 320,
+        "missing": 1,
+        "numeric_count": 319,
+        "text_count": 0,
+        "has_text": false,
+        "min": 1,
+        "max": 2,
+        "frequencies": [
+          {
+            "value": 1,
+            "count": 150,
+            "numeric": true,
+            "label": null,
+            "out_of_range": false
+          },
+          {
+            "value": 2,
+            "count": 169,
+            "numeric": true,
+            "label": null,
+            "out_of_range": false
+          }
+        ],
+        "out_of_range": []
+      }
+    ]
+  }
+}

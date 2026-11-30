@@ -1,0 +1,162 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "65520c14-5576-44f4-b27b-50b3d5d53e3d",
+    "analysis_type": "reliability",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "신뢰도 통계",
+        "columns": [
+          "척도",
+          "Cronbach 알파",
+          "문항 수"
+        ],
+        "rows": [
+          [
+            {
+              "text": "척도",
+              "source": null
+            },
+            {
+              "text": "0.743",
+              "source": "reliability/scale/alpha"
+            },
+            {
+              "text": "2",
+              "source": "reliability/scale/n_items"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "항목 총계 통계",
+        "columns": [
+          "문항",
+          "항목 삭제 시 척도 평균",
+          "항목 삭제 시 척도 분산",
+          "수정된 항목-전체 상관",
+          "항목 삭제 시 Cronbach 알파"
+        ],
+        "rows": [
+          [
+            {
+              "text": "xc1",
+              "source": null
+            },
+            {
+              "text": "4.060",
+              "source": "item_total/xc1/scale_mean_if_deleted"
+            },
+            {
+              "text": "1.717",
+              "source": "item_total/xc1/scale_variance_if_deleted"
+            },
+            {
+              "text": ".591",
+              "source": "item_total/xc1/corrected_item_total_r"
+            },
+            {
+              "text": "",
+              "source": "item_total/xc1/alpha_if_deleted"
+            }
+          ],
+          [
+            {
+              "text": "xc2",
+              "source": null
+            },
+            {
+              "text": "4.047",
+              "source": "item_total/xc2/scale_mean_if_deleted"
+            },
+            {
+              "text": "1.636",
+              "source": "item_total/xc2/scale_variance_if_deleted"
+            },
+            {
+              "text": ".591",
+              "source": "item_total/xc2/corrected_item_total_r"
+            },
+            {
+              "text": "",
+              "source": "item_total/xc2/alpha_if_deleted"
+            }
+          ]
+        ],
+        "notes": [
+          "빈 칸: 문항을 빼면 1개만 남아 알파가 정의되지 않음"
+        ],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "측정도구의 내적 일관성 신뢰도를 확인하기 위해 Cronbach's α를 산출하였다. xc의 신뢰도는 α = .743으로 나타났다.",
+        "italic": [
+          [
+            37,
+            38
+          ],
+          [
+            56,
+            57
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "reliability/scale/alpha",
+            "span": [
+              60,
+              64
+            ],
+            "fmt": "bstat:3",
+            "value": 0.7430111024052739,
+            "source": "xc"
+          }
+        ],
+        "statements": []
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)",
+      "golden": [
+        "S1 RELIABILITY 1-4",
+        "S2 RELIABILITY 1-2"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "reliability",
+        "spss_table": "신뢰도 통계",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "item_total",
+        "spss_table": "항목 총계 통계",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": true,
+    "output_blocks": []
+  }
+}

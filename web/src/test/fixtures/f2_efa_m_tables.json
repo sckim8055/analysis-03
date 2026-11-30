@@ -1,0 +1,494 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "8dbe876a-9e42-4731-ade2-66dd770190f2",
+    "analysis_type": "factor",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "KMO 와 Bartlett 의 검정",
+        "columns": [
+          "",
+          "KMO",
+          "χ²",
+          "자유도",
+          "p"
+        ],
+        "rows": [
+          [
+            {
+              "text": "표본 적합도 (KMO)",
+              "source": null
+            },
+            {
+              "text": "0.886",
+              "source": "kmo_bartlett/kmo/kmo"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "Bartlett 의 구형성 검정",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "824.684",
+              "source": "kmo_bartlett/bartlett/chi_square"
+            },
+            {
+              "text": "10",
+              "source": "kmo_bartlett/bartlett/df"
+            },
+            {
+              "text": ".000",
+              "source": "kmo_bartlett/bartlett/p"
+            }
+          ]
+        ],
+        "notes": [
+          ".000은 p < .001을 뜻함"
+        ],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A7, S2 FACTOR 1 (MINEIGEN(1), 요인 1개 — 회전 없음) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "설명된 총분산",
+        "columns": [
+          "성분",
+          "초기 고유값",
+          "분산 %",
+          "누적 %",
+          "추출 제곱합",
+          "추출 분산 %",
+          "추출 누적 %"
+        ],
+        "rows": [
+          [
+            {
+              "text": "1",
+              "source": null
+            },
+            {
+              "text": "3.466",
+              "source": "total_variance/1/initial_total"
+            },
+            {
+              "text": "69.33",
+              "source": "total_variance/1/initial_percent"
+            },
+            {
+              "text": "69.33",
+              "source": "total_variance/1/initial_cumulative_percent"
+            },
+            {
+              "text": "3.466",
+              "source": "total_variance/1/extraction_total"
+            },
+            {
+              "text": "69.33",
+              "source": "total_variance/1/extraction_percent"
+            },
+            {
+              "text": "69.33",
+              "source": "total_variance/1/extraction_cumulative_percent"
+            }
+          ],
+          [
+            {
+              "text": "2",
+              "source": null
+            },
+            {
+              "text": "0.436",
+              "source": "total_variance/2/initial_total"
+            },
+            {
+              "text": "8.72",
+              "source": "total_variance/2/initial_percent"
+            },
+            {
+              "text": "78.05",
+              "source": "total_variance/2/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "3",
+              "source": null
+            },
+            {
+              "text": "0.405",
+              "source": "total_variance/3/initial_total"
+            },
+            {
+              "text": "8.10",
+              "source": "total_variance/3/initial_percent"
+            },
+            {
+              "text": "86.15",
+              "source": "total_variance/3/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "4",
+              "source": null
+            },
+            {
+              "text": "0.363",
+              "source": "total_variance/4/initial_total"
+            },
+            {
+              "text": "7.26",
+              "source": "total_variance/4/initial_percent"
+            },
+            {
+              "text": "93.41",
+              "source": "total_variance/4/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "5",
+              "source": null
+            },
+            {
+              "text": "0.329",
+              "source": "total_variance/5/initial_total"
+            },
+            {
+              "text": "6.59",
+              "source": "total_variance/5/initial_percent"
+            },
+            {
+              "text": "100.00",
+              "source": "total_variance/5/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A7, S2 FACTOR 1 (MINEIGEN(1), 요인 1개 — 회전 없음) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "성분 행렬",
+        "columns": [
+          "문항",
+          "성분 1"
+        ],
+        "rows": [
+          [
+            {
+              "text": "m5",
+              "source": null
+            },
+            {
+              "text": "0.842",
+              "source": "component_matrix/m5/1"
+            }
+          ],
+          [
+            {
+              "text": "m3",
+              "source": null
+            },
+            {
+              "text": "0.842",
+              "source": "component_matrix/m3/1"
+            }
+          ],
+          [
+            {
+              "text": "m4",
+              "source": null
+            },
+            {
+              "text": "0.841",
+              "source": "component_matrix/m4/1"
+            }
+          ],
+          [
+            {
+              "text": "m1",
+              "source": null
+            },
+            {
+              "text": "0.829",
+              "source": "component_matrix/m1/1"
+            }
+          ],
+          [
+            {
+              "text": "m2",
+              "source": null
+            },
+            {
+              "text": "0.808",
+              "source": "component_matrix/m2/1"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A7, S2 FACTOR 1 (MINEIGEN(1), 요인 1개 — 회전 없음) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "측정도구의 타당성을 확인하기 위해 주성분 분석을 이용한 탐색적 요인분석을 실시하였다. 표본 적합성을 나타내는 KMO 값은 .886이었고, Bartlett의 구형성 검정 결과는 통계적으로 유의하였다(χ²(10) = 824.684, p < .001). 고유값이 1보다 큰 요인을 기준으로 1개의 요인이 추출되었으며, 추출된 요인의 누적 설명 분산은 69.33%였다. 모든 문항은 하나의 요인에만 요인 적재량 .40 이상으로 적재되었다.",
+        "italic": [
+          [
+            110,
+            112
+          ],
+          [
+            128,
+            129
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "kmo_bartlett/kmo/kmo",
+            "span": [
+              68,
+              72
+            ],
+            "fmt": "bstat:3",
+            "value": 0.8856094138299159,
+            "source": null
+          },
+          {
+            "address": "kmo_bartlett/bartlett/df",
+            "span": [
+              113,
+              115
+            ],
+            "fmt": "df:3",
+            "value": 10,
+            "source": null
+          },
+          {
+            "address": "kmo_bartlett/bartlett/chi_square",
+            "span": [
+              119,
+              126
+            ],
+            "fmt": "stat:3",
+            "value": 824.6835325911585,
+            "source": null
+          },
+          {
+            "address": "kmo_bartlett/bartlett/p",
+            "span": [
+              128,
+              136
+            ],
+            "fmt": "ptext:C",
+            "value": 1.0169215774772751e-170,
+            "source": null
+          },
+          {
+            "address": "options/min_eigenvalue",
+            "span": [
+              144,
+              145
+            ],
+            "fmt": "stat:0",
+            "value": 1,
+            "source": null
+          },
+          {
+            "address": "total_variance/*/extraction_total",
+            "span": [
+              159,
+              160
+            ],
+            "fmt": "count",
+            "value": 1,
+            "source": null
+          },
+          {
+            "address": "total_variance/1/extraction_cumulative_percent",
+            "span": [
+              193,
+              198
+            ],
+            "fmt": "pct:2",
+            "value": 69.32532514823421,
+            "source": null
+          },
+          {
+            "address": "settings/loading_threshold",
+            "span": [
+              226,
+              229
+            ],
+            "fmt": "bstat:2",
+            "value": 0.4,
+            "source": null
+          }
+        ],
+        "statements": [
+          {
+            "verdict": {
+              "claim_id": "bartlett",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "kmo_bartlett/bartlett/chi_square",
+                "kmo_bartlett/bartlett/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              48,
+              138
+            ],
+            "role": "effect"
+          }
+        ]
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 FACTOR A7, S2 FACTOR 1 (MINEIGEN(1), 요인 1개 — 회전 없음) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)",
+      "golden": [
+        "S1 FACTOR A7",
+        "S2 FACTOR 1"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "kmo_bartlett",
+        "spss_table": "KMO 및 Bartlett의 검정",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "communalities",
+        "spss_table": "공통성",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "total_variance",
+        "spss_table": "설명된 총 분산",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "component_matrix",
+        "spss_table": "성분 행렬",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "sort_order",
+        "spss_table": null,
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": false,
+    "output_blocks": []
+  }
+}

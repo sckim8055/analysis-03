@@ -1,0 +1,42 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot_id": "d3869306-4dbf-486e-b8f2-f285f719b048",
+    "total_columns": 33,
+    "offset": 0,
+    "profiles": [
+      {
+        "column": "gender",
+        "role": "demographic",
+        "label": null,
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false,
+        "n": 319,
+        "missing": 0,
+        "numeric_count": 319,
+        "text_count": 0,
+        "has_text": false,
+        "min": 1,
+        "max": 2,
+        "frequencies": [
+          {
+            "value": 1,
+            "count": 150,
+            "numeric": true,
+            "label": "남",
+            "out_of_range": false
+          },
+          {
+            "value": 2,
+            "count": 169,
+            "numeric": true,
+            "label": "여",
+            "out_of_range": false
+          }
+        ],
+        "out_of_range": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,432 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "3569c49a-06b4-4f14-bb8e-3fb5a4013a5e",
+    "mapping_version": 2,
+    "format": "planner.efa_suggestion.v1",
+    "status": "ok",
+    "thresholds": {
+      "communality": 0.4,
+      "loading": 0.5,
+      "cross_loading": 0.4,
+      "cumulative_variance": 60,
+      "hide_below": 0.4
+    },
+    "n_factors": 3,
+    "loading_table": "rotated_component_matrix",
+    "suggestion": null,
+    "items": [
+      {
+        "item": "xa1",
+        "variable": "X",
+        "designed": "xa",
+        "communality": 0.6687688721973615,
+        "communality_cell": "communalities/xa1/extraction",
+        "loadings": {
+          "1": 0.7952430497333323,
+          "2": 0.12821409980632628,
+          "3": 0.1411329467524995
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xa1/1",
+          "2": "rotated_component_matrix/xa1/2",
+          "3": "rotated_component_matrix/xa1/3"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.7952430497333323,
+        "second_factor": "3",
+        "second_abs_loading": 0.1411329467524995,
+        "max_factor_sub_factor": "xa",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.7952430497333323,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "2",
+          "3"
+        ]
+      },
+      {
+        "item": "xa2",
+        "variable": "X",
+        "designed": "xa",
+        "communality": 0.7339540950195412,
+        "communality_cell": "communalities/xa2/extraction",
+        "loadings": {
+          "1": 0.8528915580068014,
+          "2": 0.05279319262478345,
+          "3": 0.061179768819069155
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xa2/1",
+          "2": "rotated_component_matrix/xa2/2",
+          "3": "rotated_component_matrix/xa2/3"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.8528915580068014,
+        "second_factor": "3",
+        "second_abs_loading": 0.061179768819069155,
+        "max_factor_sub_factor": "xa",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.8528915580068014,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "2",
+          "3"
+        ]
+      },
+      {
+        "item": "xa3",
+        "variable": "X",
+        "designed": "xa",
+        "communality": 0.7009129706679298,
+        "communality_cell": "communalities/xa3/extraction",
+        "loadings": {
+          "1": 0.8064745313293527,
+          "2": 0.19268701820230696,
+          "3": 0.11568713844388387
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xa3/1",
+          "2": "rotated_component_matrix/xa3/2",
+          "3": "rotated_component_matrix/xa3/3"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.8064745313293527,
+        "second_factor": "2",
+        "second_abs_loading": 0.19268701820230696,
+        "max_factor_sub_factor": "xa",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.8064745313293527,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "2",
+          "3"
+        ]
+      },
+      {
+        "item": "xa4",
+        "variable": "X",
+        "designed": "xa",
+        "communality": 0.7634253190960303,
+        "communality_cell": "communalities/xa4/extraction",
+        "loadings": {
+          "1": 0.8483088012733498,
+          "2": 0.15582401424437903,
+          "3": 0.13970101418017736
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xa4/1",
+          "2": "rotated_component_matrix/xa4/2",
+          "3": "rotated_component_matrix/xa4/3"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.8483088012733498,
+        "second_factor": "2",
+        "second_abs_loading": 0.15582401424437903,
+        "max_factor_sub_factor": "xa",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.8483088012733498,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "2",
+          "3"
+        ]
+      },
+      {
+        "item": "xb1",
+        "variable": "X",
+        "designed": "xb",
+        "communality": 0.6977764360518443,
+        "communality_cell": "communalities/xb1/extraction",
+        "loadings": {
+          "1": 0.11867470774234881,
+          "2": 0.817876268914273,
+          "3": 0.12153665513325514
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xb1/1",
+          "2": "rotated_component_matrix/xb1/2",
+          "3": "rotated_component_matrix/xb1/3"
+        },
+        "max_factor": "2",
+        "max_abs_loading": 0.817876268914273,
+        "second_factor": "3",
+        "second_abs_loading": 0.12153665513325514,
+        "max_factor_sub_factor": "xb",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "2"
+        ],
+        "designed_abs_loading": 0.817876268914273,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "1",
+          "3"
+        ]
+      },
+      {
+        "item": "xb2",
+        "variable": "X",
+        "designed": "xb",
+        "communality": 0.6811516796961095,
+        "communality_cell": "communalities/xb2/extraction",
+        "loadings": {
+          "1": 0.12035106559806522,
+          "2": 0.798251639833906,
+          "3": 0.17164387611563542
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xb2/1",
+          "2": "rotated_component_matrix/xb2/2",
+          "3": "rotated_component_matrix/xb2/3"
+        },
+        "max_factor": "2",
+        "max_abs_loading": 0.798251639833906,
+        "second_factor": "3",
+        "second_abs_loading": 0.17164387611563542,
+        "max_factor_sub_factor": "xb",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "2"
+        ],
+        "designed_abs_loading": 0.798251639833906,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "1",
+          "3"
+        ]
+      },
+      {
+        "item": "xb3",
+        "variable": "X",
+        "designed": "xb",
+        "communality": 0.7162491488593941,
+        "communality_cell": "communalities/xb3/extraction",
+        "loadings": {
+          "1": 0.14189956134023302,
+          "2": 0.8266500135948425,
+          "3": 0.11297529984244424
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xb3/1",
+          "2": "rotated_component_matrix/xb3/2",
+          "3": "rotated_component_matrix/xb3/3"
+        },
+        "max_factor": "2",
+        "max_abs_loading": 0.8266500135948425,
+        "second_factor": "1",
+        "second_abs_loading": 0.14189956134023302,
+        "max_factor_sub_factor": "xb",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "2"
+        ],
+        "designed_abs_loading": 0.8266500135948425,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "1",
+          "3"
+        ]
+      },
+      {
+        "item": "xb4",
+        "variable": "X",
+        "designed": "xb",
+        "communality": 0.7281821702983379,
+        "communality_cell": "communalities/xb4/extraction",
+        "loadings": {
+          "1": 0.13260247940916606,
+          "2": 0.842595732710246,
+          "3": 0.025123374999450672
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xb4/1",
+          "2": "rotated_component_matrix/xb4/2",
+          "3": "rotated_component_matrix/xb4/3"
+        },
+        "max_factor": "2",
+        "max_abs_loading": 0.842595732710246,
+        "second_factor": "1",
+        "second_abs_loading": 0.13260247940916606,
+        "max_factor_sub_factor": "xb",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "2"
+        ],
+        "designed_abs_loading": 0.842595732710246,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "1",
+          "3"
+        ]
+      },
+      {
+        "item": "xc1",
+        "variable": "X",
+        "designed": "xc",
+        "communality": 0.8245763983889444,
+        "communality_cell": "communalities/xc1/extraction",
+        "loadings": {
+          "1": 0.10957635571528189,
+          "2": 0.08103447673521243,
+          "3": 0.8977766059757587
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xc1/1",
+          "2": "rotated_component_matrix/xc1/2",
+          "3": "rotated_component_matrix/xc1/3"
+        },
+        "max_factor": "3",
+        "max_abs_loading": 0.8977766059757587,
+        "second_factor": "1",
+        "second_abs_loading": 0.10957635571528189,
+        "max_factor_sub_factor": "xc",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "3"
+        ],
+        "designed_abs_loading": 0.8977766059757587,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "item": "xc2",
+        "variable": "X",
+        "designed": "xc",
+        "communality": 0.7796098927163577,
+        "communality_cell": "communalities/xc2/extraction",
+        "loadings": {
+          "1": 0.21454911540798682,
+          "2": 0.22727314767583412,
+          "3": 0.8257877972817996
+        },
+        "loading_cells": {
+          "1": "rotated_component_matrix/xc2/1",
+          "2": "rotated_component_matrix/xc2/2",
+          "3": "rotated_component_matrix/xc2/3"
+        },
+        "max_factor": "3",
+        "max_abs_loading": 0.8257877972817996,
+        "second_factor": "2",
+        "second_abs_loading": 0.22727314767583412,
+        "max_factor_sub_factor": "xc",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "3"
+        ],
+        "designed_abs_loading": 0.8257877972817996,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": [
+          "1",
+          "2"
+        ]
+      }
+    ],
+    "factor_assignment": {
+      "1": {
+        "status": "assigned",
+        "sub_factor": "xa",
+        "candidates": [
+          "xa"
+        ],
+        "counts": {
+          "xa": 4
+        }
+      },
+      "2": {
+        "status": "assigned",
+        "sub_factor": "xb",
+        "candidates": [
+          "xb"
+        ],
+        "counts": {
+          "xb": 4
+        }
+      },
+      "3": {
+        "status": "assigned",
+        "sub_factor": "xc",
+        "candidates": [
+          "xc"
+        ],
+        "counts": {
+          "xc": 2
+        }
+      }
+    },
+    "designed_structure_differs": false,
+    "warnings": [],
+    "cumulative_variance": {
+      "value": 72.94606982991851,
+      "threshold": 60,
+      "ok": true,
+      "address": "total_variance/3/extraction_cumulative_percent"
+    },
+    "applied": false
+  }
+}

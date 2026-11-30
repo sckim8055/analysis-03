@@ -1,0 +1,946 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot": {
+      "id": "47f944ed-a803-4328-a0c0-052f961adae5",
+      "step": 1,
+      "parent_id": "c20ed300-360c-487f-ae70-3b1fa795c1de",
+      "sha256": "1ea606a14a002b243b9dc506f57c2249bab409e08d749c0977684301a8620bfa",
+      "n_rows": 320,
+      "n_cols": 32,
+      "created_at": "2026-11-30T00:53:05.236297Z"
+    },
+    "base_snapshot_id": "c20ed300-360c-487f-ae70-3b1fa795c1de",
+    "hash": "1ea606a14a002b243b9dc506f57c2249bab409e08d749c0977684301a8620bfa",
+    "base_hash": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
+    "columns": [
+      "id",
+      "xa1",
+      "xa2",
+      "xa3",
+      "xa4",
+      "xb1",
+      "xb2",
+      "xb3",
+      "xb4",
+      "xc1",
+      "xc2",
+      "xc3",
+      "m1",
+      "m2",
+      "m3",
+      "m4",
+      "m5",
+      "w1",
+      "w2",
+      "w3",
+      "w4",
+      "y1",
+      "y2",
+      "y3",
+      "y4",
+      "y5",
+      "gender",
+      "agegrp",
+      "region",
+      "nrm1",
+      "nrm2",
+      "nrm3"
+    ],
+    "codebook": {
+      "id": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xa1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xa2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xa3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xa4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xb1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xb2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xb3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xb4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xc1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xc2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xc3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m5": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "w1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "w2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "w3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "w4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y5": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "gender": {
+        "label": null,
+        "value_labels": {},
+        "role": "demographic",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "agegrp": {
+        "label": null,
+        "value_labels": {},
+        "role": "demographic",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "region": {
+        "label": null,
+        "value_labels": {},
+        "role": "demographic",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      }
+    },
+    "excluded": [],
+    "changes": [
+      {
+        "op": "set_role",
+        "seq": 1,
+        "params": {
+          "role": "other",
+          "column": "id"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 2,
+        "params": {
+          "role": "item",
+          "column": "xa1"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 3,
+        "params": {
+          "column": "xa1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 4,
+        "params": {
+          "role": "item",
+          "column": "xa2"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 5,
+        "params": {
+          "column": "xa2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 6,
+        "params": {
+          "role": "item",
+          "column": "xa3"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 7,
+        "params": {
+          "column": "xa3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 8,
+        "params": {
+          "role": "item",
+          "column": "xa4"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 9,
+        "params": {
+          "column": "xa4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 10,
+        "params": {
+          "role": "item",
+          "column": "xb1"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 11,
+        "params": {
+          "column": "xb1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 12,
+        "params": {
+          "role": "item",
+          "column": "xb2"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 13,
+        "params": {
+          "column": "xb2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 14,
+        "params": {
+          "role": "item",
+          "column": "xb3"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 15,
+        "params": {
+          "column": "xb3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 16,
+        "params": {
+          "role": "item",
+          "column": "xb4"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 17,
+        "params": {
+          "column": "xb4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 18,
+        "params": {
+          "role": "item",
+          "column": "xc1"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 19,
+        "params": {
+          "column": "xc1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 20,
+        "params": {
+          "role": "item",
+          "column": "xc2"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 21,
+        "params": {
+          "column": "xc2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 22,
+        "params": {
+          "role": "item",
+          "column": "xc3"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 23,
+        "params": {
+          "column": "xc3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 24,
+        "params": {
+          "role": "item",
+          "column": "m1"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 25,
+        "params": {
+          "column": "m1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 26,
+        "params": {
+          "role": "item",
+          "column": "m2"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 27,
+        "params": {
+          "column": "m2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 28,
+        "params": {
+          "role": "item",
+          "column": "m3"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 29,
+        "params": {
+          "column": "m3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 30,
+        "params": {
+          "role": "item",
+          "column": "m4"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 31,
+        "params": {
+          "column": "m4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 32,
+        "params": {
+          "role": "item",
+          "column": "m5"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 33,
+        "params": {
+          "column": "m5",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 34,
+        "params": {
+          "role": "item",
+          "column": "w1"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 35,
+        "params": {
+          "column": "w1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 36,
+        "params": {
+          "role": "item",
+          "column": "w2"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 37,
+        "params": {
+          "column": "w2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 38,
+        "params": {
+          "role": "item",
+          "column": "w3"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 39,
+        "params": {
+          "column": "w3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 40,
+        "params": {
+          "role": "item",
+          "column": "w4"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 41,
+        "params": {
+          "column": "w4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 42,
+        "params": {
+          "role": "item",
+          "column": "y1"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 43,
+        "params": {
+          "column": "y1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 44,
+        "params": {
+          "role": "item",
+          "column": "y2"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 45,
+        "params": {
+          "column": "y2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 46,
+        "params": {
+          "role": "item",
+          "column": "y3"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 47,
+        "params": {
+          "column": "y3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 48,
+        "params": {
+          "role": "item",
+          "column": "y4"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 49,
+        "params": {
+          "column": "y4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 50,
+        "params": {
+          "role": "item",
+          "column": "y5"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_scale",
+        "seq": 51,
+        "params": {
+          "column": "y5",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 52,
+        "params": {
+          "role": "demographic",
+          "column": "gender"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 53,
+        "params": {
+          "role": "demographic",
+          "column": "agegrp"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 54,
+        "params": {
+          "role": "demographic",
+          "column": "region"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 55,
+        "params": {
+          "role": "other",
+          "column": "nrm1"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 56,
+        "params": {
+          "role": "other",
+          "column": "nrm2"
+        },
+        "reason": "",
+        "operator": ""
+      },
+      {
+        "op": "set_role",
+        "seq": 57,
+        "params": {
+          "role": "other",
+          "column": "nrm3"
+        },
+        "reason": "",
+        "operator": ""
+      }
+    ],
+    "issues": {
+      "out_of_range": [],
+      "non_numeric": [],
+      "missing": [],
+      "straight_lining": [],
+      "duplicates": [],
+      "reverse_candidates": [
+        {
+          "item": "xa3",
+          "r": -0.5908892848504718,
+          "n": 320,
+          "already_reverse": false,
+          "r_text": "-.591"
+        },
+        {
+          "item": "m4",
+          "r": -0.568922490443642,
+          "n": 320,
+          "already_reverse": false,
+          "r_text": "-.569"
+        }
+      ],
+      "notes": []
+    },
+    "small_groups": {
+      "region": [
+        {
+          "value": 3,
+          "count": 20,
+          "label": null
+        },
+        {
+          "value": 4,
+          "count": 12,
+          "label": null
+        }
+      ]
+    },
+    "small_group_threshold": 30
+  }
+}

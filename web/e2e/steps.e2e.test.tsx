@@ -14,8 +14,8 @@ afterAll(async () => {
   if (projectId) await api.deleteProject(projectId);
 });
 
-describe('로컬 서버 연기 시험: 1~3단계', () => {
-  it('프로젝트 만들기 → 업로드·역할 → 클린징 완료 → 분석 표본 확정', async () => {
+describe('로컬 서버 연기 시험: 1~5단계', () => {
+  it('프로젝트 만들기 → 업로드·역할 → 클린징 완료 → 분석 표본 확정 → 변수 매핑 → 요인분석·신뢰도 확정', async () => {
     render(<App initialPath="/" />);
     fireEvent.change(await screen.findByLabelText('새 프로젝트 이름'), { target: { value: NAME } });
     fireEvent.click(screen.getByRole('button', { name: '프로젝트 만들기' }));
@@ -52,5 +52,33 @@ describe('로컬 서버 연기 시험: 1~3단계', () => {
     await screen.findByText('분석 표본을 확정했습니다 (N = 320).', undefined, { timeout: 30000 });
     expect(screen.getByTestId('topbar-n').textContent).toBe('N = 320');
     await waitFor(() => expect(within(nav).queryAllByText('잠김')).toHaveLength(0), { timeout: 20000 });
+
+    // 4단계: 자동 제안 적용 → m4 역문항 → 저장
+    fireEvent.click(within(nav).getByRole('link', { name: /변수 매핑/ }));
+    await screen.findByRole('heading', { name: '4단계 · 변수 매핑' });
+    await waitFor(() => expect(screen.getByTestId('unmapped-count').textContent).toBe('25개'), {
+      timeout: 20000,
+    });
+    fireEvent.click(screen.getByRole('button', { name: '자동 제안 보기' }));
+    fireEvent.click(screen.getByRole('button', { name: '제안 적용' }));
+    expect(screen.getByTestId('unmapped-count').textContent).toBe('0개');
+    fireEvent.click(within(screen.getByRole('region', { name: 'm › m' })).getByLabelText('m4 역문항'));
+    fireEvent.click(screen.getByRole('button', { name: '매핑 저장' }));
+    await screen.findByText('매핑을 저장했습니다 (버전 1).', undefined, { timeout: 30000 });
+
+    // 5단계: 서버 작업(워커)이 끝나면 표, 확정 → 문항 수 표, Harman
+    fireEvent.click(within(nav).getByRole('link', { name: /요인분석/ }));
+    await screen.findByRole('heading', { name: '5단계 · 요인분석·신뢰도 (측정 모형 확정)' });
+    await waitFor(() => expect(screen.getAllByText('KMO 와 Bartlett 의 검정')).toHaveLength(4), {
+      timeout: 90000,
+    });
+    await waitFor(() => expect(screen.getAllByText('신뢰도 통계')).toHaveLength(7), { timeout: 90000 });
+    const confirm = screen.getByRole('button', { name: '분석 확정 및 승인' });
+    await waitFor(() => expect(confirm).toHaveProperty('disabled', false), { timeout: 30000 });
+    fireEvent.click(confirm);
+    await screen.findByText('측정 모형을 확정했습니다 (버전 1).', undefined, { timeout: 30000 });
+    await screen.findByText('최초 → 최종 문항 수', undefined, { timeout: 30000 });
+    const harman = await screen.findByRole('region', { name: /Harman 단일요인 검정/ }, { timeout: 30000 });
+    await waitFor(() => expect(within(harman).getAllByRole('table').length).toBe(1), { timeout: 90000 });
   });
 });

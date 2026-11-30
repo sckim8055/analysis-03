@@ -1,0 +1,16 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "run_not_usable",
+      "message": "근거 실행을 측정 모형에 쓸 수 없음",
+      "detail": {
+        "run_id": "aa934b89-7a31-4cf5-8e2e-630ddb20a112",
+        "field": "reliability_run_ids",
+        "problems": [
+          "wrong_analysis_type"
+        ]
+      }
+    }
+  }
+}

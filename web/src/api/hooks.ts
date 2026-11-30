@@ -1,8 +1,7 @@
 // react-query 훅 (서버 상태). 키는 qk 한 곳에서 만든다.
 import { useQuery } from '@tanstack/react-query';
-import { api } from './client';
-import type { RowRecord, RowsPage } from './types';
-import type { DocsState } from '../lib/steps';
+import { ApiError, api } from './client';
+import type { DocKind, RowRecord, RowsPage } from './types';
 
 export const qk = {
   projects: ['projects'] as const,
@@ -12,6 +11,18 @@ export const qk = {
   rowsAll: (pid: string, sid: string) => ['rows-all', pid, sid] as const,
   rowsEdge: (pid: string, sid: string) => ['rows-edge', pid, sid] as const,
   docs: (pid: string) => ['docs', pid] as const,
+  // F2
+  meta: ['meta'] as const,
+  workspace: (pid: string) => ['workspace', pid] as const,
+  uploads: (pid: string) => ['uploads', pid] as const,
+  upload: (pid: string, uid: string) => ['upload', pid, uid] as const,
+  profile: (pid: string, sid: string, column: string) => ['profile', pid, sid, column] as const,
+  categories: (pid: string, sid: string, threshold: number) => ['categories', pid, sid, threshold] as const,
+  codeSuggestion: (pid: string, sid: string, column: string) =>
+    ['code-suggestion', pid, sid, column] as const,
+  docVersions: (pid: string, kind: DocKind) => ['doc-versions', pid, kind] as const,
+  doc: (pid: string, kind: DocKind, version: number | 'latest') => ['doc', pid, kind, version] as const,
+  runTables: (pid: string, rid: string) => ['run-tables', pid, rid] as const,
 };
 
 export const ALL_ROWS_PAGE = 500;
@@ -73,23 +84,78 @@ export function useEdgeRows(pid: string, sid: string | undefined, n: number, tot
   });
 }
 
-/** 4~9단계 상태 계산용 문서 버전 (mapping 은 최신 본문까지). */
-export function useDocsState(pid: string, enabled: boolean) {
+// ---- F2 ----
+export function useMeta() {
+  return useQuery({ queryKey: qk.meta, queryFn: api.meta, staleTime: Infinity });
+}
+
+export function useUploads(pid: string) {
+  return useQuery({ queryKey: qk.uploads(pid), queryFn: () => api.listUploads(pid) });
+}
+
+/** 업로드 정보와 업로드 때의 구조 (역할 제안 포함). */
+export function useUploadDetail(pid: string, uid: string | undefined) {
   return useQuery({
-    queryKey: qk.docs(pid),
+    queryKey: qk.upload(pid, uid ?? ''),
+    queryFn: () => api.getUpload(pid, uid!),
+    enabled: uid !== undefined,
+    staleTime: Infinity,
+  });
+}
+
+/** 변수 프로파일 (서버 dataprep.column_profile). */
+export function useProfile(pid: string, sid: string | undefined, column: string) {
+  return useQuery({
+    queryKey: qk.profile(pid, sid ?? '', column),
+    queryFn: () => api.getProfile(pid, sid!, column),
+    enabled: sid !== undefined && column !== '',
+    staleTime: Infinity,
+  });
+}
+
+/** 인구통계 범주 빈도와 소수 집단 (서버 dataprep.category_frequencies). */
+export function useCategories(pid: string, sid: string | undefined, threshold: number | null) {
+  return useQuery({
+    queryKey: qk.categories(pid, sid ?? '', threshold ?? 0),
+    queryFn: () => api.getCategories(pid, sid!, threshold!),
+    enabled: sid !== undefined && threshold !== null,
+    staleTime: Infinity,
+  });
+}
+
+export function useCodeSuggestion(pid: string, sid: string, column: string) {
+  return useQuery({
+    queryKey: qk.codeSuggestion(pid, sid, column),
+    queryFn: () => api.getCodeSuggestion(pid, sid, column),
+    staleTime: Infinity,
+  });
+}
+
+export function useDocVersions(pid: string, kind: DocKind) {
+  return useQuery({ queryKey: qk.docVersions(pid, kind), queryFn: () => api.docVersionList(pid, kind) });
+}
+
+/** 문서 본문 (version 이 없으면 최신; 없으면 null). */
+export function useDoc<B>(pid: string, kind: DocKind, version?: number, enabled = true) {
+  return useQuery({
+    queryKey: qk.doc(pid, kind, version ?? 'latest'),
     enabled,
-    queryFn: async (): Promise<DocsState> => {
-      const [mapping, model, hypotheses] = await Promise.all([
-        api.docVersions(pid, 'mapping'),
-        api.docVersions(pid, 'model'),
-        api.docVersions(pid, 'hypotheses'),
-      ]);
-      const latest = mapping.versions.length > 0 ? await api.getDoc(pid, 'mapping') : null;
-      return {
-        mapping: { versions: mapping.versions, latest },
-        model: { versions: model.versions },
-        hypotheses: { versions: hypotheses.versions },
-      };
+    queryFn: async () => {
+      try {
+        return await api.getDocBody<B>(pid, kind, version);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null;
+        throw err;
+      }
     },
+  });
+}
+
+export function useRunTables(pid: string, rid: string | undefined) {
+  return useQuery({
+    queryKey: qk.runTables(pid, rid ?? ''),
+    queryFn: () => api.getRunTables(pid, rid!),
+    enabled: rid !== undefined,
+    staleTime: Infinity,
   });
 }

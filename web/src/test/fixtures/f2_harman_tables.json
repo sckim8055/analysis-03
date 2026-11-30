@@ -1,0 +1,178 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "21590ef3-1601-4fe6-8243-6a9458e14245",
+    "analysis_type": "harman",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "Harman 단일요인 검정",
+        "columns": [
+          "",
+          "첫 요인 고유값",
+          "첫 요인 분산(%)",
+          "기준(%)",
+          "고유값 1 이상 요인 수"
+        ],
+        "rows": [
+          [
+            {
+              "text": "회전하지 않은 첫 요인",
+              "source": null
+            },
+            {
+              "text": "7.837",
+              "source": "harman/first_factor/eigenvalue"
+            },
+            {
+              "text": "32.65",
+              "source": "harman/first_factor/percent_of_variance"
+            },
+            {
+              "text": "50.00",
+              "source": "harman/first_factor/threshold",
+              "verification": {
+                "reason": "SPSS 출력이 아닌 제품 판정·선택 규칙 (골든 대조 대상 아님)",
+                "status": "unverified"
+              }
+            },
+            {
+              "text": "6",
+              "source": "harman/first_factor/n_eigenvalue_above_1",
+              "verification": {
+                "reason": "골든 셀에서 다시 센 값 (SPSS 출력 셀이 아님)",
+                "status": "unverified"
+              }
+            }
+          ]
+        ],
+        "notes": [
+          "첫 번째 요인이 설명하는 분산이 기준보다 작아 공통방법편의의 우려가 낮음."
+        ],
+        "verification": {
+          "status": "partial",
+          "reasons": [
+            "SPSS 출력이 아닌 제품 판정·선택 규칙 (골든 대조 대상 아님)",
+            "골든 셀에서 다시 센 값 (SPSS 출력 셀이 아님)"
+          ],
+          "n_unverified_cells": 2,
+          "n_cells": 4
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "공통방법편의를 확인하기 위해 Harman의 단일요인 검정을 실시한 결과, 회전하지 않은 첫 번째 요인이 설명하는 분산은 32.65%로 기준(50%)보다 작아 단일 요인이 대부분의 분산을 설명하지는 않는 것으로 나타났다. 회전하지 않은 첫 번째 요인의 고유값은 7.837이었고, 고유값이 1 이상인 요인은 6개였다.",
+        "italic": [],
+        "evidence": [
+          {
+            "address": "harman/first_factor/percent_of_variance",
+            "span": [
+              67,
+              72
+            ],
+            "fmt": "pct:2",
+            "value": 32.65482066833824,
+            "source": null
+          },
+          {
+            "address": "harman/first_factor/threshold",
+            "span": [
+              78,
+              80
+            ],
+            "fmt": "stat:0",
+            "value": 50,
+            "source": null
+          },
+          {
+            "address": "harman/first_factor/below_threshold",
+            "span": null,
+            "fmt": null,
+            "value": 1,
+            "source": null
+          },
+          {
+            "address": "harman/first_factor/eigenvalue",
+            "span": [
+              145,
+              150
+            ],
+            "fmt": "stat:3",
+            "value": 7.837156960401178,
+            "source": null
+          },
+          {
+            "address": "const/1",
+            "span": [
+              160,
+              161
+            ],
+            "fmt": "const",
+            "value": "1",
+            "source": null
+          },
+          {
+            "address": "harman/first_factor/n_eigenvalue_above_1",
+            "span": [
+              170,
+              171
+            ],
+            "fmt": "int",
+            "value": 6,
+            "source": null
+          }
+        ],
+        "statements": []
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 FACTOR A1–A7, S2 FACTOR 1–3 의 초기 고유값·분산 % 와 같음 (factor.pca 골든 셀과 같은 값임을 확인, tests/test_factor.py)",
+      "golden": [
+        "S1 FACTOR A1-A7",
+        "S2 FACTOR 1-3"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "harman",
+        "spss_table": null,
+        "verification": {
+          "status": "partial"
+        },
+        "unverified_cells": [
+          {
+            "row": [
+              "first_factor"
+            ],
+            "col": "n_eigenvalue_above_1",
+            "reason": "골든 셀에서 다시 센 값 (SPSS 출력 셀이 아님)",
+            "status": "unverified"
+          },
+          {
+            "row": [
+              "first_factor"
+            ],
+            "col": "threshold",
+            "reason": "SPSS 출력이 아닌 제품 판정·선택 규칙 (골든 대조 대상 아님)",
+            "status": "unverified"
+          },
+          {
+            "row": [
+              "first_factor"
+            ],
+            "col": "below_threshold",
+            "reason": "SPSS 출력이 아닌 제품 판정·선택 규칙 (골든 대조 대상 아님)",
+            "status": "unverified"
+          }
+        ]
+      }
+    ],
+    "spss_layout": false,
+    "output_blocks": []
+  }
+}

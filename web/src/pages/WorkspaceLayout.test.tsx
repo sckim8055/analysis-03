@@ -1,13 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ko } from '../i18n/ko';
-import { fx, IDS, PROJECT } from '../test/fixtures';
-import { renderApp, seedWorkspace } from '../test/render';
+import { fx2, PROJECT2 as PROJECT } from '../test/fixtures-f2';
+import { useF2 } from '../test/handlers-f2';
+import { renderApp } from '../test/render';
 import { STEP_ROUTES } from '../routes';
 
 describe('작업 공간 틀', () => {
   it('위 막대(프로젝트 이름·표본·비교 집단 자리), 왼쪽 9단계, 아래 진행 막대', async () => {
-    seedWorkspace(PROJECT.id, { headSnapshotId: IDS.roles });
+    useF2({ workspace: fx2.wsPutStep1 });
     renderApp(`/projects/${PROJECT.id}`);
     expect((await screen.findByTestId('topbar-project')).textContent).toBe(PROJECT.name);
     expect(screen.getByText('확정 전')).toBeTruthy();
@@ -22,29 +23,20 @@ describe('작업 공간 틀', () => {
   });
 
   it('잠긴 단계에 주소로 들어오면 안내', async () => {
-    seedWorkspace(PROJECT.id, { headSnapshotId: IDS.roles });
+    useF2({ workspace: fx2.wsPutStep1 });
     renderApp(`/projects/${PROJECT.id}/mapping`);
     expect(await screen.findByText(ko.steps.lockedHint, { selector: 'p' })).toBeTruthy();
   });
 
-  it('표본 확정 뒤 4~9단계가 열림 (routes 표 한 곳에서 등록)', async () => {
-    const ok = fx.confirmOk.body as Extract<typeof fx.confirmOk.body, { confirmed: true }>;
-    seedWorkspace(PROJECT.id, {
-      headSnapshotId: IDS.merged,
-      sample: {
-        snapshotId: ok.snapshot_id,
-        n: ok.n,
-        sampleHash: ok.sample_hash,
-        snapshotHash: ok.snapshot_hash,
-      },
-    });
+  it('표본 확정 뒤 6~9단계는 자리표시 화면 (routes 표 한 곳에서 등록), 진행 막대는 서버 단계 상태', async () => {
+    useF2({ workspace: fx2.wsRemarked });
     renderApp(`/projects/${PROJECT.id}/report`);
     expect(await screen.findByRole('heading', { name: ko.report.title })).toBeTruthy();
     expect(STEP_ROUTES.map((r) => r.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(new Set(STEP_ROUTES.map((r) => r.path)).size).toBe(9);
     await waitFor(() => expect(screen.getByTestId('topbar-n').textContent).toBe('N = 319'));
-    // 1/9 완료 (3단계) → 11%
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('11');
+    // 서버 작업 상태: 1~3단계 완료 → 3/9 → 33%
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('33');
   });
 
   it('없는 프로젝트는 오류와 목록 링크', async () => {

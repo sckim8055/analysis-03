@@ -104,7 +104,7 @@ export function IssuesPanel({ issues, onEditCell, onExcludeRows }: IssuesPanelPr
         <ul className="issue-list">
           {issues.reverse_candidates.map((c) => (
             <li key={c.item}>
-              <code>{c.item}</code> · {ko.cleansing.rLabel} {displayCell(c.r)}
+              <code>{c.item}</code> · {ko.cleansing.rLabel} <span data-testid="reverse-r">{c.r_text}</span>
               {c.already_reverse ? (
                 <>
                   {' '}

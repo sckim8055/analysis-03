@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 import type { RowsPage, SnapshotDetail } from '../api/types';
 import { f4Handlers } from './f4-handlers';
 import { fx, IDS, PROJECT, type Recorded } from './fixtures';
+import { f2Handlers } from './handlers-f2';
 
 export const API = 'http://localhost:3000/api/v1';
 
@@ -56,6 +57,7 @@ export const handlers = [
     if (!authorized(request)) return reply(fx.errorUnauthorized);
     return undefined;
   }),
+  ...f2Handlers, // F2 기록 세트 (F2 프로젝트 요청만; 나머지는 아래 F1 처리기로)
   http.get(`${API}/projects`, () => reply(fx.projectsList)),
   http.post(`${API}/projects`, () => reply(fx.projectCreate)),
   http.get(`${API}/projects/:pid`, ({ params }) =>

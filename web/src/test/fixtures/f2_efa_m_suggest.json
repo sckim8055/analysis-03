@@ -1,0 +1,192 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "8dbe876a-9e42-4731-ade2-66dd770190f2",
+    "mapping_version": 2,
+    "format": "planner.efa_suggestion.v1",
+    "status": "ok",
+    "thresholds": {
+      "communality": 0.4,
+      "loading": 0.5,
+      "cross_loading": 0.4,
+      "cumulative_variance": 60,
+      "hide_below": 0.4
+    },
+    "n_factors": 1,
+    "loading_table": "component_matrix",
+    "suggestion": null,
+    "items": [
+      {
+        "item": "m1",
+        "variable": "M",
+        "designed": "M",
+        "communality": 0.6870179134523342,
+        "communality_cell": "communalities/m1/extraction",
+        "loadings": {
+          "1": 0.8288654374820645
+        },
+        "loading_cells": {
+          "1": "component_matrix/m1/1"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.8288654374820645,
+        "second_factor": null,
+        "second_abs_loading": null,
+        "max_factor_sub_factor": "M",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.8288654374820645,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": []
+      },
+      {
+        "item": "m2",
+        "variable": "M",
+        "designed": "M",
+        "communality": 0.6534389444167712,
+        "communality_cell": "communalities/m2/extraction",
+        "loadings": {
+          "1": 0.8083557041406779
+        },
+        "loading_cells": {
+          "1": "component_matrix/m2/1"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.8083557041406779,
+        "second_factor": null,
+        "second_abs_loading": null,
+        "max_factor_sub_factor": "M",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.8083557041406779,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": []
+      },
+      {
+        "item": "m3",
+        "variable": "M",
+        "designed": "M",
+        "communality": 0.709467048333502,
+        "communality_cell": "communalities/m3/extraction",
+        "loadings": {
+          "1": 0.8422986693171859
+        },
+        "loading_cells": {
+          "1": "component_matrix/m3/1"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.8422986693171859,
+        "second_factor": null,
+        "second_abs_loading": null,
+        "max_factor_sub_factor": "M",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.8422986693171859,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": []
+      },
+      {
+        "item": "m4",
+        "variable": "M",
+        "designed": "M",
+        "communality": 0.7065976519052423,
+        "communality_cell": "communalities/m4/extraction",
+        "loadings": {
+          "1": 0.8405936306594538
+        },
+        "loading_cells": {
+          "1": "component_matrix/m4/1"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.8405936306594538,
+        "second_factor": null,
+        "second_abs_loading": null,
+        "max_factor_sub_factor": "M",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.8405936306594538,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": []
+      },
+      {
+        "item": "m5",
+        "variable": "M",
+        "designed": "M",
+        "communality": 0.7097446993038606,
+        "communality_cell": "communalities/m5/extraction",
+        "loadings": {
+          "1": 0.8424634706050231
+        },
+        "loading_cells": {
+          "1": "component_matrix/m5/1"
+        },
+        "max_factor": "1",
+        "max_abs_loading": 0.8424634706050231,
+        "second_factor": null,
+        "second_abs_loading": null,
+        "max_factor_sub_factor": "M",
+        "max_factor_ambiguous": false,
+        "designed_factors": [
+          "1"
+        ],
+        "designed_abs_loading": 0.8424634706050231,
+        "flags": {
+          "low_communality": false,
+          "low_loading": false,
+          "cross_loading": false,
+          "wrong_factor": false
+        },
+        "hidden_loadings": []
+      }
+    ],
+    "factor_assignment": {
+      "1": {
+        "status": "assigned",
+        "sub_factor": "M",
+        "candidates": [
+          "M"
+        ],
+        "counts": {
+          "M": 5
+        }
+      }
+    },
+    "designed_structure_differs": false,
+    "warnings": [],
+    "cumulative_variance": {
+      "value": 69.32532514823421,
+      "threshold": 60,
+      "ok": true,
+      "address": "total_variance/1/extraction_cumulative_percent"
+    },
+    "applied": false
+  }
+}

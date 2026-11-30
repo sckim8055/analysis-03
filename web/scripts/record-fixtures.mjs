@@ -171,3 +171,5 @@ console.log(`기록: ${written.length}개 (${written.join(', ')})`);
 
 // 8·9단계 고정 응답 (F4; 별도 프로젝트를 만들고 끝나면 지움)
 await import('./record-fixtures-f4.mjs');
+// F2 기록 세트 (작업 상태·프로파일·변수 매핑·요인분석·신뢰도·측정 모형; 파일 이름 f2_*)
+await import('./record-fixtures-f2.mjs');

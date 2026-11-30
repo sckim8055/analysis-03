@@ -1,0 +1,27 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot_id": "4fe9247b-6adb-4549-abcf-83e455cb4020",
+    "column": "agegrp",
+    "basis": "natural",
+    "suggestion": [
+      {
+        "value": "20대",
+        "count": 96,
+        "code": 1
+      },
+      {
+        "value": "30대",
+        "count": 128,
+        "code": 2
+      },
+      {
+        "value": "40대 이상",
+        "count": 95,
+        "code": 3
+      }
+    ],
+    "numeric_values": 0,
+    "applied": false
+  }
+}

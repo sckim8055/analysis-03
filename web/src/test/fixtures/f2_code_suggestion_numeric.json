@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot_id": "d3869306-4dbf-486e-b8f2-f285f719b048",
+    "column": "gender",
+    "basis": "first_appearance",
+    "suggestion": [],
+    "numeric_values": 2,
+    "applied": false
+  }
+}

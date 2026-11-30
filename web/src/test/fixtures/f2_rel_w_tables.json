@@ -1,0 +1,204 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "c0cdd22b-5d6a-448f-bfcd-b8e2b21c7393",
+    "analysis_type": "reliability",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "신뢰도 통계",
+        "columns": [
+          "척도",
+          "Cronbach 알파",
+          "문항 수"
+        ],
+        "rows": [
+          [
+            {
+              "text": "척도",
+              "source": null
+            },
+            {
+              "text": "0.852",
+              "source": "reliability/scale/alpha"
+            },
+            {
+              "text": "4",
+              "source": "reliability/scale/n_items"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "항목 총계 통계",
+        "columns": [
+          "문항",
+          "항목 삭제 시 척도 평균",
+          "항목 삭제 시 척도 분산",
+          "수정된 항목-전체 상관",
+          "항목 삭제 시 Cronbach 알파"
+        ],
+        "rows": [
+          [
+            {
+              "text": "w1",
+              "source": null
+            },
+            {
+              "text": "11.994",
+              "source": "item_total/w1/scale_mean_if_deleted"
+            },
+            {
+              "text": "10.157",
+              "source": "item_total/w1/scale_variance_if_deleted"
+            },
+            {
+              "text": ".709",
+              "source": "item_total/w1/corrected_item_total_r"
+            },
+            {
+              "text": "0.805",
+              "source": "item_total/w1/alpha_if_deleted"
+            }
+          ],
+          [
+            {
+              "text": "w2",
+              "source": null
+            },
+            {
+              "text": "11.966",
+              "source": "item_total/w2/scale_mean_if_deleted"
+            },
+            {
+              "text": "10.838",
+              "source": "item_total/w2/scale_variance_if_deleted"
+            },
+            {
+              "text": ".691",
+              "source": "item_total/w2/corrected_item_total_r"
+            },
+            {
+              "text": "0.813",
+              "source": "item_total/w2/alpha_if_deleted"
+            }
+          ],
+          [
+            {
+              "text": "w3",
+              "source": null
+            },
+            {
+              "text": "11.944",
+              "source": "item_total/w3/scale_mean_if_deleted"
+            },
+            {
+              "text": "10.412",
+              "source": "item_total/w3/scale_variance_if_deleted"
+            },
+            {
+              "text": ".706",
+              "source": "item_total/w3/corrected_item_total_r"
+            },
+            {
+              "text": "0.806",
+              "source": "item_total/w3/alpha_if_deleted"
+            }
+          ],
+          [
+            {
+              "text": "w4",
+              "source": null
+            },
+            {
+              "text": "12.013",
+              "source": "item_total/w4/scale_mean_if_deleted"
+            },
+            {
+              "text": "10.428",
+              "source": "item_total/w4/scale_variance_if_deleted"
+            },
+            {
+              "text": ".666",
+              "source": "item_total/w4/corrected_item_total_r"
+            },
+            {
+              "text": "0.823",
+              "source": "item_total/w4/alpha_if_deleted"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "측정도구의 내적 일관성 신뢰도를 확인하기 위해 Cronbach's α를 산출하였다. W의 신뢰도는 α = .852로 나타났다.",
+        "italic": [
+          [
+            37,
+            38
+          ],
+          [
+            55,
+            56
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "reliability/scale/alpha",
+            "span": [
+              59,
+              63
+            ],
+            "fmt": "bstat:3",
+            "value": 0.8520220485968164,
+            "source": "W"
+          }
+        ],
+        "statements": []
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)",
+      "golden": [
+        "S1 RELIABILITY 1-4",
+        "S2 RELIABILITY 1-2"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "reliability",
+        "spss_table": "신뢰도 통계",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "item_total",
+        "spss_table": "항목 총계 통계",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": true,
+    "output_blocks": []
+  }
+}

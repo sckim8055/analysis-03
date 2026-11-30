@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ChangeEntry, SnapshotDetail } from '../api/types';
+import type { ChangeEntry } from '../api/types';
 import { fx } from '../test/fixtures';
+import { fx2, IDS2 } from '../test/fixtures-f2';
 import {
+  byValueOrder,
   codeKey,
   columnKind,
   displayCell,
@@ -10,10 +12,10 @@ import {
   parseStrictNumber,
   shortHash,
 } from './cells';
-import { formatBytes, formatCount, percent, profileColumn, sortedFrequencies } from './counts';
+import { formatBytes, formatCount, percent } from './counts';
 import { planWithout } from './history';
 import { computeSteps } from './steps';
-import { fnv1a, loadWorkspace, markFor, opsDigest, saveWorkspace, stableStringify } from './workspace';
+import { forgetWorkspace, sampleIsCurrent, workspaceState } from './workspace';
 
 describe('counts', () => {
   it('개수·크기·진행률', () => {
@@ -23,35 +25,6 @@ describe('counts', () => {
     expect(formatBytes(512)).toBe('512 B');
     expect(percent(1, 9)).toBe(11);
     expect(percent(0, 0)).toBe(0);
-  });
-
-  it('프로파일은 제외되지 않은 행의 셀 값을 센다 (값은 서버 값 그대로)', () => {
-    const rows = fx.rowsMerged.body; // 3행 제외
-    const i = rows.columns.indexOf('region');
-    const p = profileColumn('region', i, rows.rows);
-    expect(p.n).toBe(319);
-    expect(p.missing).toBe(0);
-    const total = p.frequencies.reduce((a, f) => a + f.count, 0);
-    expect(total).toBe(319);
-    expect(sortedFrequencies(p.frequencies).map((f) => f.value)).toEqual([1, 2, 3, 4]);
-    // 서버 small_groups 와 같은 빈도
-    const server = fx.changesMerged.body.small_groups.region!;
-    for (const g of server) expect(p.frequencies.find((f) => f.value === g.value)?.count).toBe(g.count);
-    expect(p.min).toBe(1);
-    expect(p.max).toBe(4);
-    expect(p.hasText).toBe(false);
-  });
-
-  it('결측과 문자 셀', () => {
-    const rows = [
-      { row_id: 1, excluded: null, values: ['남'] },
-      { row_id: 2, excluded: null, values: [null] },
-      { row_id: 3, excluded: '사유', values: ['여'] },
-      { row_id: 4, excluded: null, values: ['남'] },
-    ];
-    const p = profileColumn('g', 0, rows);
-    expect(p).toMatchObject({ n: 3, missing: 1, hasText: true, min: null, max: null });
-    expect(p.frequencies).toEqual([{ value: '남', count: 2 }]);
   });
 });
 
@@ -80,26 +53,36 @@ describe('cells', () => {
     expect(parseRowIds('0')).toBeNull();
     expect(parseRowIds('a')).toBeNull();
   });
+
+  it('서버 빈도 행을 값 순서로 (값은 그대로, 글자는 서버 순서)', () => {
+    const rows = fx2.profileXa1.body.profiles[0]!.frequencies;
+    expect(byValueOrder(rows).map((r) => r.value)).toEqual([1, 2, 3, 4, 5, 6, 7, 9]);
+    expect(
+      byValueOrder([{ value: '나' }, { value: 2 }, { value: '가' }, { value: 1 }]).map((r) => r.value),
+    ).toEqual([1, 2, '나', '가']);
+  });
 });
 
-describe('workspace', () => {
-  it('키 순서와 상관없는 지문', () => {
-    expect(stableStringify({ b: 1, a: [1, { d: 2, c: 3 }] })).toBe('{"a":[1,{"c":3,"d":2}],"b":1}');
-    expect(fnv1a('')).toBe('811c9dc5');
-    const e: ChangeEntry[] = [
-      { seq: 1, op: 'set_role', operator: '', reason: '', params: { role: 'item', column: 'a' } },
-    ];
-    const f: ChangeEntry[] = [
-      { seq: 1, op: 'set_role', operator: 'x', reason: '', params: { column: 'a', role: 'item' } },
-    ];
-    expect(opsDigest(e, 1)).toBe(opsDigest(f, 1));
+describe('workspace: 서버 작업 상태에서 끌어냄', () => {
+  it('지금 스냅숏·업로드·확정 표본', () => {
+    const ws = workspaceState(fx2.wsConfirmed.body);
+    expect(ws.headSnapshotId).toBe(IDS2.merged);
+    expect(ws.uploadId).toBe(IDS2.upload);
+    expect(ws.sample).toMatchObject({ snapshotId: IDS2.merged, n: 319 });
+    expect(workspaceState(fx2.wsEmpty.body)).toEqual({
+      headSnapshotId: undefined,
+      uploadId: undefined,
+      sample: undefined,
+    });
+    expect(sampleIsCurrent(fx2.wsConfirmed.body)).toBe(true);
+    expect(sampleIsCurrent(fx2.wsText.body)).toBe(false);
+    expect(sampleIsCurrent(undefined)).toBe(false);
   });
 
-  it('localStorage 왕복, 깨진 값은 빈 상태', () => {
-    saveWorkspace('p', { marks: {}, headSnapshotId: 's' });
-    expect(loadWorkspace('p').headSnapshotId).toBe('s');
-    window.localStorage.setItem('analysis03.ws.q', '{bad');
-    expect(loadWorkspace('q')).toEqual({ marks: {} });
+  it('F1 이 남긴 옛 localStorage 항목을 지운다', () => {
+    window.localStorage.setItem('analysis03.ws.p', '{}');
+    forgetWorkspace('p');
+    expect(window.localStorage.getItem('analysis03.ws.p')).toBeNull();
   });
 });
 
@@ -148,68 +131,36 @@ describe('history: 되돌리기 계획', () => {
   });
 });
 
-describe('steps: 단계 상태', () => {
-  const roles = fx.snapshotRoles.body;
-  const merged = fx.snapshotMerged.body;
-
+describe('steps: 서버 단계 상태', () => {
   it('자료가 없으면 1단계만 열림', () => {
-    const s = computeSteps(undefined, { marks: {} });
+    const s = computeSteps(fx2.wsEmpty.body);
     expect(s.map((x) => x.locked)).toEqual([false, true, true, true, true, true, true, true, true]);
     expect(s.every((x) => x.status === 'not_started')).toBe(true);
+    expect(computeSteps(undefined).every((x) => x.status === 'not_started')).toBe(true);
   });
 
-  it('완료 표시 뒤에 작업을 덧붙여도 앞 단계는 완료', () => {
-    const ws = { marks: { 1: markFor(roles.base_snapshot_id, roles.changes) } };
-    expect(computeSteps(roles, ws)[0]!.status).toBe('done');
-    expect(computeSteps(merged, ws)[0]!.status).toBe('done');
+  it('서버 state·reasons·marked_done 을 그대로 쓴다 (재실행 필요 = stale)', () => {
+    const s = computeSteps(fx2.wsConfirmed.body);
+    expect(s[1]).toMatchObject({ status: 'stale', reasons: ['snapshot_changed'], markedDone: true });
+    expect(s[2]).toMatchObject({ status: 'stale', reasons: ['earlier_step_2'] });
+    // 확정한 표본이 지금 스냅숏의 것이면 4~9단계는 열린다 (앞 단계가 재실행 필요여도)
+    expect(s.slice(3).every((x) => !x.locked)).toBe(true);
+    const done = computeSteps(fx2.wsMeasured.body);
+    expect(done.slice(0, 5).map((x) => x.status)).toEqual(['done', 'done', 'done', 'done', 'done']);
   });
 
-  it('앞 기록이 바뀌면(되돌리기) 재실행 필요, 뒤 완료 단계도 재실행 필요', () => {
-    const changed: SnapshotDetail = { ...merged, changes: merged.changes.slice(1) };
-    const ws = {
-      marks: { 1: markFor(roles.base_snapshot_id, roles.changes) },
-      sample: { snapshotId: merged.snapshot.id, n: 319, sampleHash: 'h', snapshotHash: changed.hash },
-    };
-    const s = computeSteps(changed, ws);
-    expect(s[0]!.status).toBe('stale');
-    expect(s[2]!.status).toBe('stale');
+  it('지금 스냅숏이 확정 표본과 다르면 4~9단계 잠김', () => {
+    const s = computeSteps(fx2.wsText.body);
+    expect(s.slice(3).every((x) => x.locked)).toBe(true);
+    expect(s[1]!.locked).toBe(false);
   });
+});
 
-  it('표본 확정 = head 해시일 때만 완료, 그때 4~9 단계가 열린다', () => {
-    const sample = { snapshotId: merged.snapshot.id, n: 319, sampleHash: 'h', snapshotHash: merged.hash };
-    const done = computeSteps(merged, { marks: {}, sample });
-    expect(done[2]!.status).toBe('done');
-    expect(done.slice(3).every((x) => !x.locked)).toBe(true);
-    const stale = computeSteps(roles, { marks: {}, sample });
-    expect(stale[2]!.status).toBe('stale');
-    expect(stale.slice(3).every((x) => x.locked)).toBe(true);
-  });
-
-  it('문서 버전: mapping 의 표본이 다르면 재실행 필요, model 이 mapping 보다 오래되면 재실행 필요', () => {
-    const sample = { snapshotId: merged.snapshot.id, n: 319, sampleHash: 'h', snapshotHash: merged.hash };
-    const v = (t: string) => [{ version: 1, sha256: 'x', created_at: t }];
-    const docs = {
-      mapping: {
-        versions: v('2026-11-02T00:00:00Z'),
-        latest: {
-          kind: 'mapping' as const,
-          version: 1,
-          sha256: 'x',
-          created_at: '',
-          body: { sample_snapshot_id: merged.snapshot.id },
-        },
-      },
-      model: { versions: v('2026-11-01T00:00:00Z') },
-      hypotheses: { versions: v('2026-11-03T00:00:00Z') },
-    };
-    const s = computeSteps(merged, { marks: {}, sample }, docs);
-    expect(s[3]!.status).toBe('done');
-    expect(s[5]!.status).toBe('stale');
-    expect(s[6]!.status).toBe('stale');
-    const other = {
-      ...docs,
-      mapping: { ...docs.mapping, latest: { ...docs.mapping.latest, body: { sample_snapshot_id: 'other' } } },
-    };
-    expect(computeSteps(merged, { marks: {}, sample }, other)[3]!.status).toBe('stale');
+describe('기록 세트 일치: F2 스냅숏과 F1 행 기록', () => {
+  it('내용 해시가 같아 F1 행 기록을 F2 스냅숏의 행으로 쓴다', () => {
+    expect(fx2.snapshotRoles.body.hash).toBe(fx.snapshotRoles.body.hash);
+    expect(fx2.snapshotCleansing.body.hash).toBe(fx.snapshotCleansing.body.hash);
+    expect(fx2.snapshotMerged.body.hash).toBe(fx.snapshotMerged.body.hash);
+    expect(fx2.snapshotRaw.body.hash).toBe(fx.snapshotRaw.body.hash);
   });
 });

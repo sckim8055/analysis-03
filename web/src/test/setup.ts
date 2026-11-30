@@ -2,6 +2,7 @@ import { File as NodeFile } from 'node:buffer';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { setTokenForTests } from '../api/token';
+import { resetF2, resetJobPolls } from './handlers-f2';
 import { server } from './server';
 
 // jsdom 의 FormData·File 은 Node 의 fetch 가 multipart 로 보낼 때 파일 이름을 잃는다.
@@ -25,5 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   if (typeof window !== 'undefined') cleanup();
   server.resetHandlers();
+  resetF2();
+  resetJobPolls();
 });
 afterAll(() => server.close());

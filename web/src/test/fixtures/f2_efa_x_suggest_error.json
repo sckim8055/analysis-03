@@ -1,0 +1,15 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_thresholds",
+      "message": "문항 제거 제안을 만들 수 없음",
+      "detail": {
+        "key": "communality",
+        "value": 0.9,
+        "min": 0.2,
+        "max": 0.7
+      }
+    }
+  }
+}

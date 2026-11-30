@@ -1,0 +1,10 @@
+{
+  "status": 404,
+  "body": {
+    "error": {
+      "code": "not_found",
+      "message": "요청한 대상을 찾을 수 없음",
+      "detail": {}
+    }
+  }
+}

@@ -1,0 +1,325 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot": {
+      "id": "c20ed300-360c-487f-ae70-3b1fa795c1de",
+      "step": 0,
+      "parent_id": null,
+      "sha256": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
+      "n_rows": 320,
+      "n_cols": 32,
+      "created_at": "2026-11-30T00:53:05.118074Z"
+    },
+    "base_snapshot_id": "c20ed300-360c-487f-ae70-3b1fa795c1de",
+    "hash": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
+    "base_hash": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
+    "columns": [
+      "id",
+      "xa1",
+      "xa2",
+      "xa3",
+      "xa4",
+      "xb1",
+      "xb2",
+      "xb3",
+      "xb4",
+      "xc1",
+      "xc2",
+      "xc3",
+      "m1",
+      "m2",
+      "m3",
+      "m4",
+      "m5",
+      "w1",
+      "w2",
+      "w3",
+      "w4",
+      "y1",
+      "y2",
+      "y3",
+      "y4",
+      "y5",
+      "gender",
+      "agegrp",
+      "region",
+      "nrm1",
+      "nrm2",
+      "nrm3"
+    ],
+    "codebook": {
+      "id": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xa1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xa2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xa3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xa4": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xb1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xb2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xb3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xb4": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xc1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xc2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xc3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "m1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "m2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "m3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "m4": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "m5": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "w1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "w2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "w3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "w4": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "y1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "y2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "y3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "y4": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "y5": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "gender": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "agegrp": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "region": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      }
+    },
+    "excluded": [],
+    "changes": [],
+    "issues": {
+      "out_of_range": [],
+      "non_numeric": [],
+      "missing": [],
+      "straight_lining": [],
+      "duplicates": [],
+      "reverse_candidates": [],
+      "notes": [
+        "문항이 5개 미만이라 일자 응답 점검을 건너뜀",
+        "역문항 후보 점검에는 문항 2개 이상, 완전한 행 3개 이상이 필요함"
+      ]
+    },
+    "small_groups": {},
+    "small_group_threshold": 30
+  }
+}

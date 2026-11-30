@@ -74,8 +74,11 @@ API 계약이 바뀌면 `npm run gen:api` 로 `src/api/schema.d.ts` 를 다시 �
 - `src/test/fixtures/*.json` 은 실제 로컬 서버에 합성 자료 `golden/synthetic/s1/syn_a.sav` 를 올려 기록한 응답입니다.
   다시 기록하려면 서버를 띄운 셸에서 `ANALYSIS03_TOKEN=<서버 토큰> npm run fixtures:record` 를 실행합니다.
   합성 자료만 쓰며, 기록 스크립트는 토큰이 응답에 들어가지 않았는지 확인합니다.
-- `npm run e2e:local` 은 실제 로컬 서버에 붙어 1~3단계(프로젝트 만들기 → 업로드·역할 → 클린징 완료 →
-  분석 표본 확정)를 화면으로 진행하는 연기 시험입니다. 서버와 같은 `ANALYSIS03_TOKEN` 이 셸에 있어야 하며,
+  `f2_*.json` (작업 상태·프로파일·범주·코드 제안·변수 매핑·요인분석·신뢰도·측정 모형)은
+  `scripts/record-fixtures-f2.mjs` 가 기록하며 분석 작업을 끝까지 돌리므로 워커(`python -m server.worker`)도 띄워야
+  합니다 (`npm run fixtures:record` 가 F1 기록 뒤에 함께 실행; 따로 돌리려면 `node scripts/record-fixtures-f2.mjs`).
+- `npm run e2e:local` 은 실제 로컬 서버(와 워커)에 붙어 1~5단계(프로젝트 만들기 → 업로드·역할 → 클린징 완료 →
+  분석 표본 확정 → 변수 매핑 → 요인분석·신뢰도 확정)를 화면으로 진행하는 연기 시험입니다. 서버와 같은 `ANALYSIS03_TOKEN` 이 셸에 있어야 하며,
   CI 에서는 돌리지 않습니다. 시험이 만든 프로젝트는 끝나면 지웁니다.
 
 ## 구조
@@ -86,5 +89,5 @@ API 계약이 바뀌면 `npm run gen:api` 로 `src/api/schema.d.ts` 를 다시 �
 | `src/components/` | `Button`, `Dialog`, `Field`, `Badge`, `Toast`, `Stepper`, `FileDrop`, `DataTable`, `ProgressBar` |
 | `src/pages/`      | 프로젝트 목록, 작업 공간 틀, 단계 화면 (`steps/`)                                                |
 | `src/routes.tsx`  | 9단계 경로 표 (뒤 작업은 자리표시 한 줄을 자기 화면으로 바꿈)                                    |
-| `src/lib/`        | 개수·셀 표시·단계 상태·되돌리기 계획·작업 상태 저장                                              |
-| `src/state/`      | 작업 공간 상태 (지금 스냅숏, 단계 상태, 변경 저장)                                               |
+| `src/lib/`        | 개수·셀 표시·단계 상태·되돌리기 계획·서버 작업 상태 요약                                         |
+| `src/state/`      | 작업 공간 상태 (서버 GET/PUT P/workspace: 지금 스냅숏, 확정 표본, 단계 상태; 브라우저 저장 없음) |

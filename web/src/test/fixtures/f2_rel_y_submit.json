@@ -1,0 +1,12 @@
+{
+  "status": 202,
+  "body": {
+    "run_id": "d8a4f30f-7280-4bb6-9dd0-b30650606dbb",
+    "job_id": "2748e613-6fce-4e46-8122-8664540c3dbd",
+    "status": "pending",
+    "created": true,
+    "seed": null,
+    "seed_derived": false,
+    "measurement_version": null
+  }
+}

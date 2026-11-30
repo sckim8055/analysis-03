@@ -21,6 +21,27 @@ import type {
   SnapshotList,
   UploadResult,
 } from './types';
+import type {
+  AnalysisRequest,
+  DocPutResult,
+  DocVersionInfo,
+  EfaSuggestion,
+  Job,
+  RunTables,
+  StoredDoc,
+  SubmitResult,
+  Thresholds,
+} from './types-analysis';
+import type {
+  CategoryList,
+  CodeSuggestion,
+  Meta,
+  ProfilePage,
+  UploadDetail,
+  UploadList,
+  Workspace,
+  WorkspacePut,
+} from './types-workspace';
 
 export const API_PREFIX = '/api/v1';
 export const UPLOAD_EXTENSIONS = ['csv', 'xlsx', 'sav'] as const;
@@ -170,6 +191,8 @@ export interface UploadOptions {
   sheet?: string;
   encoding?: string;
   signal?: AbortSignal;
+  /** 서버 한도 (GET /meta 의 max_upload_bytes) */
+  maxBytes?: number;
 }
 
 const p = encodeURIComponent;
@@ -185,7 +208,7 @@ export const api = {
   deleteProject: (id: string) => requestJson<DeleteResult>('DELETE', `/projects/${p(id)}`),
 
   uploadFile: async (projectId: string, file: File, opts: UploadOptions = {}): Promise<UploadResult> => {
-    const problem = checkUploadFile(file);
+    const problem = checkUploadFile(file, opts.maxBytes);
     if (problem !== null) throw problem;
     const form = new FormData();
     form.append('file', file, file.name);
@@ -226,6 +249,54 @@ export const api = {
     requestJson<DocVersions>('GET', `/projects/${p(projectId)}/docs/${p(kind)}/versions`),
   getDoc: (projectId: string, kind: DocKind) =>
     requestJson<DocRecord>('GET', `/projects/${p(projectId)}/docs/${p(kind)}`),
+
+  // ---- F2: 작업 상태, 메타, 업로드 목록, 프로파일·범주·코드 제안, 문서 저장, 분석 실행 ----
+  meta: () => requestJson<Meta>('GET', '/meta'),
+  getWorkspace: (projectId: string) => requestJson<Workspace>('GET', `/projects/${p(projectId)}/workspace`),
+  putWorkspace: (projectId: string, body: WorkspacePut) =>
+    requestJson<Workspace>('PUT', `/projects/${p(projectId)}/workspace`, { json: body }),
+  listUploads: (projectId: string) => requestJson<UploadList>('GET', `/projects/${p(projectId)}/uploads`),
+  getUpload: (projectId: string, uploadId: string) =>
+    requestJson<UploadDetail>('GET', `/projects/${p(projectId)}/uploads/${p(uploadId)}`),
+  getProfile: (projectId: string, snapshotId: string, column: string) =>
+    requestJson<ProfilePage>('GET', `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/profile`, {
+      query: { column },
+    }),
+  getCategories: (projectId: string, snapshotId: string, threshold: number) =>
+    requestJson<CategoryList>('GET', `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/categories`, {
+      query: { threshold },
+    }),
+  getCodeSuggestion: (projectId: string, snapshotId: string, column: string) =>
+    requestJson<CodeSuggestion>(
+      'GET',
+      `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/code-suggestion`,
+      { query: { column } },
+    ),
+  getDocBody: <B>(projectId: string, kind: DocKind, version?: number) =>
+    requestJson<StoredDoc<B>>('GET', `/projects/${p(projectId)}/docs/${p(kind)}`, {
+      query: version === undefined ? {} : { version },
+    }),
+  docVersionList: (projectId: string, kind: DocKind) =>
+    requestJson<{ kind: string; versions: DocVersionInfo[] }>(
+      'GET',
+      `/projects/${p(projectId)}/docs/${p(kind)}/versions`,
+    ),
+  putDoc: <B>(projectId: string, kind: DocKind, body: unknown) =>
+    requestJson<DocPutResult<B>>('PUT', `/projects/${p(projectId)}/docs/${p(kind)}`, { json: { body } }),
+  submitAnalysis: (projectId: string, sampleSnapshotId: string, id: string, request: AnalysisRequest) =>
+    requestJson<SubmitResult>('POST', `/projects/${p(projectId)}/analyses`, {
+      json: { sample_snapshot_id: sampleSnapshotId, analysis: { id, request } },
+    }),
+  getJob: (projectId: string, jobId: string, signal?: AbortSignal) =>
+    requestJson<Job>('GET', `/projects/${p(projectId)}/jobs/${p(jobId)}`, { signal }),
+  cancelJob: (projectId: string, jobId: string) =>
+    requestJson<Job>('POST', `/projects/${p(projectId)}/jobs/${p(jobId)}/cancel`),
+  getRunTables: (projectId: string, runId: string) =>
+    requestJson<RunTables>('GET', `/projects/${p(projectId)}/runs/${p(runId)}/tables`),
+  efaSuggest: (projectId: string, runId: string, thresholds?: Partial<Thresholds>) =>
+    requestJson<EfaSuggestion>('POST', `/projects/${p(projectId)}/efa/suggest`, {
+      json: thresholds === undefined ? { run_id: runId } : { run_id: runId, thresholds },
+    }),
 };
 
 export type Api = typeof api;

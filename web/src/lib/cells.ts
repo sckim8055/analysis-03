@@ -62,3 +62,11 @@ export function parseRowIds(text: string): number[] | null {
 export function shortHash(hash: string): string {
   return hash.slice(0, 12);
 }
+
+/** 서버가 준 값별 행(빈도·범주)을 값 순서로 (숫자는 크기순, 그다음 글자 값은 서버 순서). 값은 바꾸지 않는다. */
+export function byValueOrder<T extends { value: Cell }>(rows: readonly T[]): T[] {
+  const nums = rows.filter((r) => typeof r.value === 'number');
+  const rest = rows.filter((r) => typeof r.value !== 'number');
+  nums.sort((a, b) => (a.value as number) - (b.value as number));
+  return [...nums, ...rest];
+}

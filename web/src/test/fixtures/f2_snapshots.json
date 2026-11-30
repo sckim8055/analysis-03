@@ -1,0 +1,61 @@
+{
+  "status": 200,
+  "body": {
+    "snapshots": [
+      {
+        "id": "c20ed300-360c-487f-ae70-3b1fa795c1de",
+        "step": 0,
+        "parent_id": null,
+        "sha256": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
+        "n_rows": 320,
+        "n_cols": 32,
+        "created_at": "2026-11-30T00:53:05.118074Z"
+      },
+      {
+        "id": "47f944ed-a803-4328-a0c0-052f961adae5",
+        "step": 1,
+        "parent_id": "c20ed300-360c-487f-ae70-3b1fa795c1de",
+        "sha256": "1ea606a14a002b243b9dc506f57c2249bab409e08d749c0977684301a8620bfa",
+        "n_rows": 320,
+        "n_cols": 32,
+        "created_at": "2026-11-30T00:53:05.236297Z"
+      },
+      {
+        "id": "f17e188c-3c35-4fbe-8d3a-6b91b591c63e",
+        "step": 2,
+        "parent_id": "47f944ed-a803-4328-a0c0-052f961adae5",
+        "sha256": "2af0f331490256ae58bad04cf9d378d5ae9553d73d0e9fab86522ad005d208dc",
+        "n_rows": 320,
+        "n_cols": 32,
+        "created_at": "2026-11-30T00:53:05.383508Z"
+      },
+      {
+        "id": "dd9377ca-2644-4b66-94e8-e145cca7d373",
+        "step": 3,
+        "parent_id": "f17e188c-3c35-4fbe-8d3a-6b91b591c63e",
+        "sha256": "32ba80747b9f72765a2bddd9e56ca58d0951485ae646827dddc42b805906b97c",
+        "n_rows": 320,
+        "n_cols": 32,
+        "created_at": "2026-11-30T00:53:05.513132Z"
+      },
+      {
+        "id": "d3869306-4dbf-486e-b8f2-f285f719b048",
+        "step": 4,
+        "parent_id": "dd9377ca-2644-4b66-94e8-e145cca7d373",
+        "sha256": "61f08b57861f646bf91cb3c38a36abddf23c4abaae87a018c94f942bf1c1c2f0",
+        "n_rows": 320,
+        "n_cols": 33,
+        "created_at": "2026-11-30T00:53:05.693998Z"
+      },
+      {
+        "id": "4fe9247b-6adb-4549-abcf-83e455cb4020",
+        "step": 5,
+        "parent_id": "d3869306-4dbf-486e-b8f2-f285f719b048",
+        "sha256": "4f6223b5a137fb2bf702a5f22b76b7eddad032677c9ac60d389f5aa72e072de6",
+        "n_rows": 320,
+        "n_cols": 33,
+        "created_at": "2026-11-30T00:53:05.828629Z"
+      }
+    ]
+  }
+}

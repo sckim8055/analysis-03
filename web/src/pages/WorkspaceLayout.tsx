@@ -13,8 +13,9 @@ import { useWorkspace, WorkspaceProvider } from '../state/WorkspaceContext';
 import { ComparisonGroupSelect } from './steps/analysis/ComparisonGroupSelect';
 
 function TopBar() {
-  const { project, ws, steps } = useWorkspace();
-  const sampleStatus = steps[2]?.status;
+  const { project, ws } = useWorkspace();
+  // 확정한 표본이 지금 스냅숏의 것이면 N 을 보여 준다 (서버 confirmed_sample)
+  const sampleCurrent = ws.sample !== undefined && ws.sample.snapshotId === ws.headSnapshotId;
   return (
     <header className="topbar">
       <Link to="/" className="topbar-home">
@@ -25,7 +26,7 @@ function TopBar() {
       </div>
       <div className="topbar-sample" aria-label={ko.topbar.sample}>
         <span className="muted">{ko.topbar.sample}</span>
-        {ws.sample && sampleStatus === 'done' ? (
+        {ws.sample && sampleCurrent ? (
           <>
             <strong data-testid="topbar-n">{ko.topbar.sampleN(formatCount(ws.sample.n))}</strong>
             <span>

@@ -1,0 +1,12 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "excluded_item_unknown",
+      "message": "측정 모형 값이 올바르지 않음",
+      "detail": {
+        "item": "zz9"
+      }
+    }
+  }
+}

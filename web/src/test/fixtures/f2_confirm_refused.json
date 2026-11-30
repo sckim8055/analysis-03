@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "body": {
+    "confirmed": false,
+    "snapshot_id": "f17e188c-3c35-4fbe-8d3a-6b91b591c63e",
+    "refusals": [
+      {
+        "problem": "out_of_range",
+        "column": "xa1",
+        "row_id": 3,
+        "value": 9
+      },
+      {
+        "problem": "missing",
+        "column": "gender",
+        "row_id": 5,
+        "value": null
+      }
+    ]
+  }
+}
