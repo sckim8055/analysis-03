@@ -1,0 +1,96 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot_id": "52b05af6-2a88-48fa-b54e-fe70ad0bcb71",
+    "threshold": 30,
+    "variables": [
+      {
+        "column": "gender",
+        "threshold": 30,
+        "n": 320,
+        "missing": 0,
+        "categories": [
+          {
+            "value": 1,
+            "count": 150,
+            "numeric": true,
+            "label": null,
+            "small": false
+          },
+          {
+            "value": 2,
+            "count": 170,
+            "numeric": true,
+            "label": null,
+            "small": false
+          }
+        ]
+      },
+      {
+        "column": "agegrp",
+        "threshold": 30,
+        "n": 320,
+        "missing": 0,
+        "categories": [
+          {
+            "value": 2,
+            "count": 128,
+            "numeric": true,
+            "label": null,
+            "small": false
+          },
+          {
+            "value": 1,
+            "count": 96,
+            "numeric": true,
+            "label": null,
+            "small": false
+          },
+          {
+            "value": 3,
+            "count": 96,
+            "numeric": true,
+            "label": null,
+            "small": false
+          }
+        ]
+      },
+      {
+        "column": "region",
+        "threshold": 30,
+        "n": 320,
+        "missing": 0,
+        "categories": [
+          {
+            "value": 3,
+            "count": 20,
+            "numeric": true,
+            "label": null,
+            "small": true
+          },
+          {
+            "value": 2,
+            "count": 140,
+            "numeric": true,
+            "label": null,
+            "small": false
+          },
+          {
+            "value": 1,
+            "count": 148,
+            "numeric": true,
+            "label": null,
+            "small": false
+          },
+          {
+            "value": 4,
+            "count": 12,
+            "numeric": true,
+            "label": null,
+            "small": true
+          }
+        ]
+      }
+    ]
+  }
+}

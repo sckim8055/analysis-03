@@ -1,0 +1,2783 @@
+{
+  "status": 200,
+  "body": {
+    "kind": "plan",
+    "version": 5,
+    "sha256": "685a6b0c978feca6a4343d0e04954bef92198fad67ed910b8a21a0499d3ef51d",
+    "created_at": "2026-11-30T00:41:15.903892Z",
+    "body": {
+      "hash": "sha256:e59143b4bf6cef51a3c97376829c09a0fca2b8e5a3d3c0ba3fa6527fead66baf",
+      "links": [
+        {
+          "kind": "direct",
+          "model": 58,
+          "groups": [
+            {
+              "value": 1,
+              "analysis": "A001-g1"
+            },
+            {
+              "value": 2,
+              "analysis": "A001-g2"
+            },
+            {
+              "value": 3,
+              "analysis": "A001-g3"
+            },
+            {
+              "value": 4,
+              "analysis": "A001-g4"
+            }
+          ],
+          "method": "process",
+          "parent": null,
+          "locator": {
+            "args": {
+              "eq": "y",
+              "term": "xa"
+            },
+            "cells": [
+              {
+                "col": "coeff",
+                "row": [
+                  "xa"
+                ],
+                "table": "eq_y_coefficients"
+              },
+              {
+                "col": "p",
+                "row": [
+                  "xa"
+                ],
+                "table": "eq_y_coefficients"
+              }
+            ],
+            "reader": "process_coefficient"
+          },
+          "analysis": "A001",
+          "decision": null,
+          "criterion": null,
+          "hypothesis": "H1",
+          "multi_index_rule": "any",
+          "separately_estimated": false
+        },
+        {
+          "kind": "direct",
+          "model": 58,
+          "groups": [
+            {
+              "value": 1,
+              "analysis": "A001-g1"
+            },
+            {
+              "value": 2,
+              "analysis": "A001-g2"
+            },
+            {
+              "value": 3,
+              "analysis": "A001-g3"
+            },
+            {
+              "value": 4,
+              "analysis": "A001-g4"
+            }
+          ],
+          "method": "process",
+          "parent": null,
+          "locator": {
+            "args": {
+              "eq": "m1",
+              "term": "xa"
+            },
+            "cells": [
+              {
+                "col": "coeff",
+                "row": [
+                  "xa"
+                ],
+                "table": "eq_m1_coefficients"
+              },
+              {
+                "col": "p",
+                "row": [
+                  "xa"
+                ],
+                "table": "eq_m1_coefficients"
+              }
+            ],
+            "reader": "process_coefficient"
+          },
+          "analysis": "A001",
+          "decision": null,
+          "criterion": null,
+          "hypothesis": "H2",
+          "multi_index_rule": "any",
+          "separately_estimated": false
+        },
+        {
+          "kind": "direct",
+          "model": 58,
+          "groups": [
+            {
+              "value": 1,
+              "analysis": "A001-g1"
+            },
+            {
+              "value": 2,
+              "analysis": "A001-g2"
+            },
+            {
+              "value": 3,
+              "analysis": "A001-g3"
+            },
+            {
+              "value": 4,
+              "analysis": "A001-g4"
+            }
+          ],
+          "method": "process",
+          "parent": null,
+          "locator": {
+            "args": {
+              "eq": "y",
+              "term": "med"
+            },
+            "cells": [
+              {
+                "col": "coeff",
+                "row": [
+                  "med"
+                ],
+                "table": "eq_y_coefficients"
+              },
+              {
+                "col": "p",
+                "row": [
+                  "med"
+                ],
+                "table": "eq_y_coefficients"
+              }
+            ],
+            "reader": "process_coefficient"
+          },
+          "analysis": "A001",
+          "decision": null,
+          "criterion": null,
+          "hypothesis": "H3",
+          "multi_index_rule": "any",
+          "separately_estimated": false
+        },
+        {
+          "kind": "mediation",
+          "model": 4,
+          "groups": [
+            {
+              "value": 1,
+              "analysis": "A002-g1"
+            },
+            {
+              "value": 2,
+              "analysis": "A002-g2"
+            },
+            {
+              "value": 3,
+              "analysis": "A002-g3"
+            },
+            {
+              "value": 4,
+              "analysis": "A002-g4"
+            }
+          ],
+          "method": "process",
+          "parent": null,
+          "locator": {
+            "args": {
+              "row": [
+                "ind1"
+              ],
+              "method": "bootstrap"
+            },
+            "cells": [
+              {
+                "col": "effect",
+                "row": [
+                  "ind1"
+                ],
+                "table": "indirect"
+              },
+              {
+                "col": "boot_llci",
+                "row": [
+                  "ind1"
+                ],
+                "table": "indirect_boot"
+              },
+              {
+                "col": "boot_ulci",
+                "row": [
+                  "ind1"
+                ],
+                "table": "indirect_boot"
+              }
+            ],
+            "reader": "process_indirect"
+          },
+          "analysis": "A002",
+          "decision": {
+            "reason": "unconditional_indirect_effect",
+            "drawn_path": "ind1",
+            "drawn_model": 58,
+            "estimated_model": 4
+          },
+          "criterion": "bootstrap",
+          "hypothesis": "H4",
+          "multi_index_rule": "any",
+          "separately_estimated": true
+        },
+        {
+          "kind": "moderation",
+          "model": 1,
+          "groups": [
+            {
+              "value": 1,
+              "analysis": "A003-g1"
+            },
+            {
+              "value": 2,
+              "analysis": "A003-g2"
+            },
+            {
+              "value": 3,
+              "analysis": "A003-g3"
+            },
+            {
+              "value": 4,
+              "analysis": "A003-g4"
+            }
+          ],
+          "method": "process",
+          "parent": null,
+          "locator": {
+            "args": {
+              "eq": "y",
+              "label": "X*W"
+            },
+            "cells": [
+              {
+                "col": "df1",
+                "row": [
+                  "X*W"
+                ],
+                "table": "eq_y_interactions"
+              },
+              {
+                "col": "p",
+                "row": [
+                  "X*W"
+                ],
+                "table": "eq_y_interactions"
+              },
+              {
+                "col": "coeff",
+                "row": [
+                  "Int_1"
+                ],
+                "table": "eq_y_coefficients"
+              },
+              {
+                "col": "p",
+                "row": [
+                  "Int_1"
+                ],
+                "table": "eq_y_coefficients"
+              }
+            ],
+            "reader": "process_interaction"
+          },
+          "analysis": "A003",
+          "decision": {
+            "reason": "moderation_of_single_path",
+            "drawn_term": "X*W",
+            "drawn_model": 58,
+            "estimated_model": 1
+          },
+          "criterion": null,
+          "hypothesis": "H5",
+          "multi_index_rule": "any",
+          "separately_estimated": true
+        },
+        {
+          "kind": "moderation",
+          "model": 1,
+          "groups": [
+            {
+              "value": 1,
+              "analysis": "A004-g1"
+            },
+            {
+              "value": 2,
+              "analysis": "A004-g2"
+            },
+            {
+              "value": 3,
+              "analysis": "A004-g3"
+            },
+            {
+              "value": 4,
+              "analysis": "A004-g4"
+            }
+          ],
+          "method": "process",
+          "parent": null,
+          "locator": {
+            "args": {
+              "eq": "y",
+              "label": "X*W"
+            },
+            "cells": [
+              {
+                "col": "df1",
+                "row": [
+                  "X*W"
+                ],
+                "table": "eq_y_interactions"
+              },
+              {
+                "col": "p",
+                "row": [
+                  "X*W"
+                ],
+                "table": "eq_y_interactions"
+              },
+              {
+                "col": "coeff",
+                "row": [
+                  "Int_1"
+                ],
+                "table": "eq_y_coefficients"
+              },
+              {
+                "col": "p",
+                "row": [
+                  "Int_1"
+                ],
+                "table": "eq_y_coefficients"
+              }
+            ],
+            "reader": "process_interaction"
+          },
+          "analysis": "A004",
+          "decision": {
+            "reason": "moderation_of_single_path",
+            "drawn_term": "M1*W",
+            "drawn_model": 58,
+            "estimated_model": 1
+          },
+          "criterion": null,
+          "hypothesis": "H6",
+          "multi_index_rule": "any",
+          "separately_estimated": true
+        },
+        {
+          "kind": "moderated_mediation",
+          "model": 58,
+          "groups": [
+            {
+              "value": 1,
+              "analysis": "A001-g1"
+            },
+            {
+              "value": 2,
+              "analysis": "A001-g2"
+            },
+            {
+              "value": 3,
+              "analysis": "A001-g3"
+            },
+            {
+              "value": 4,
+              "analysis": "A001-g4"
+            }
+          ],
+          "method": "process",
+          "parent": null,
+          "locator": {
+            "args": {
+              "path": "ind1"
+            },
+            "cells": [
+              {
+                "col": "effect",
+                "row": [
+                  "ind1",
+                  "w=*"
+                ],
+                "table": "indirect"
+              },
+              {
+                "col": "boot_llci",
+                "row": [
+                  "ind1",
+                  "w=*"
+                ],
+                "table": "indirect_boot"
+              },
+              {
+                "col": "boot_ulci",
+                "row": [
+                  "ind1",
+                  "w=*"
+                ],
+                "table": "indirect_boot"
+              }
+            ],
+            "reader": "process_index"
+          },
+          "analysis": "A001",
+          "decision": {
+            "user_judgement": "no_index_for_model"
+          },
+          "criterion": null,
+          "hypothesis": "H7",
+          "multi_index_rule": "any",
+          "separately_estimated": false
+        }
+      ],
+      "match": {
+        "model": 58,
+        "status": "matched",
+        "arguments": {
+          "m": [
+            "med"
+          ],
+          "w": "wv",
+          "x": "xa",
+          "y": "yv",
+          "z": null,
+          "cov": [
+            "xb"
+          ],
+          "model": 58
+        },
+        "assignment": {
+          "W": "w",
+          "X": "x",
+          "Y": "y",
+          "M1": "m"
+        },
+        "n_mediators": 1
+      },
+      "format": "planner.plan.v1",
+      "issues": [
+        {
+          "code": "conditional_main_effect",
+          "level": "info",
+          "detail": {
+            "hypothesis": "H2"
+          }
+        },
+        {
+          "code": "conditional_main_effect",
+          "level": "info",
+          "detail": {
+            "hypothesis": "H3"
+          }
+        },
+        {
+          "code": "separately_estimated",
+          "level": "info",
+          "detail": {
+            "hypothesis": "H4",
+            "drawn_model": 58,
+            "estimated_model": 4
+          }
+        },
+        {
+          "code": "separately_estimated",
+          "level": "info",
+          "detail": {
+            "hypothesis": "H5",
+            "drawn_model": 58,
+            "estimated_model": 1
+          }
+        },
+        {
+          "code": "separately_estimated",
+          "level": "info",
+          "detail": {
+            "hypothesis": "H6",
+            "drawn_model": 58,
+            "estimated_model": 1
+          }
+        },
+        {
+          "code": "no_index_for_model",
+          "level": "info",
+          "detail": {
+            "model": 58,
+            "hypothesis": "H7"
+          }
+        },
+        {
+          "code": "group_small",
+          "level": "warning",
+          "detail": {
+            "n": 20,
+            "value": 3,
+            "variable": "region",
+            "threshold": 30
+          }
+        },
+        {
+          "code": "group_small",
+          "level": "warning",
+          "detail": {
+            "n": 12,
+            "value": 4,
+            "variable": "region",
+            "threshold": 30
+          }
+        },
+        {
+          "code": "comparison_group_excluded",
+          "level": "info",
+          "detail": {
+            "reason": "own_variable",
+            "analysis": "S001",
+            "variable": "region"
+          }
+        },
+        {
+          "code": "comparison_group_excluded",
+          "level": "info",
+          "detail": {
+            "reason": "measurement_model",
+            "analysis": "S008"
+          }
+        },
+        {
+          "code": "comparison_group_excluded",
+          "level": "info",
+          "detail": {
+            "reason": "measurement_model",
+            "analysis": "S009"
+          }
+        },
+        {
+          "code": "comparison_group_excluded",
+          "level": "info",
+          "detail": {
+            "reason": "measurement_model",
+            "analysis": "S010"
+          }
+        },
+        {
+          "code": "comparison_group_excluded",
+          "level": "info",
+          "detail": {
+            "reason": "measurement_model",
+            "analysis": "S011"
+          }
+        },
+        {
+          "code": "comparison_group_excluded",
+          "level": "info",
+          "detail": {
+            "reason": "measurement_model",
+            "analysis": "S012"
+          }
+        },
+        {
+          "code": "comparison_group_excluded",
+          "level": "info",
+          "detail": {
+            "reason": "measurement_model",
+            "analysis": "S013"
+          }
+        }
+      ],
+      "sources": {
+        "model": {
+          "sha256": "ba9888d8db8c32466227e061f94c44e1925f0a3debada57d219e7286e828ce50",
+          "version": 1
+        },
+        "mapping": {
+          "sha256": "c566ae84b426383bb936d198ee01a98e5d40db2e6dadcab808d1ddc88f397e4f",
+          "version": 1
+        },
+        "hypotheses": {
+          "sha256": "e9687aab53acabaf3a92c09be401fe914d9d1d3ff012c1df9ceee01db5eb6563",
+          "version": 2
+        },
+        "measurement": null,
+        "graph_sha256": "ba9888d8db8c32466227e061f94c44e1925f0a3debada57d219e7286e828ce50",
+        "mapping_sha256": "sha256:c566ae84b426383bb936d198ee01a98e5d40db2e6dadcab808d1ddc88f397e4f",
+        "hypotheses_sha256": "sha256:c959a8bf86a9388cacca7a2e326992aeae0ea8234031e1360758375f52d9ea6c",
+        "sample_snapshot_id": "52b05af6-2a88-48fa-b54e-fe70ad0bcb71"
+      },
+      "analyses": [
+        {
+          "id": "A001",
+          "base": null,
+          "group": null,
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": "wv",
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 589734680,
+            "type": "process",
+            "model": 58,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H1",
+            "H2",
+            "H3",
+            "H7"
+          ],
+          "request_hash": "sha256:d5a89a3b9647abdb168a891e875a9df8143fa7ce0bc7734a102988a3521487df",
+          "separately_estimated": false
+        },
+        {
+          "id": "A001-g1",
+          "base": "A001",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": "wv",
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 504411508,
+            "type": "process",
+            "model": 58,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H1",
+            "H2",
+            "H3",
+            "H7"
+          ],
+          "request_hash": "sha256:cf1d467d890d6d3a7140d30c92496f880efdb680e34d3fc12a2330e789c02d0c",
+          "separately_estimated": false
+        },
+        {
+          "id": "A001-g2",
+          "base": "A001",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": "wv",
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 1557843273,
+            "type": "process",
+            "model": 58,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H1",
+            "H2",
+            "H3",
+            "H7"
+          ],
+          "request_hash": "sha256:3fc2c089e5a60378fb59c63ed4e095aa796f390f651ab2b55c0d15ecca25218d",
+          "separately_estimated": false
+        },
+        {
+          "id": "A001-g3",
+          "base": "A001",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": "wv",
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 354766172,
+            "type": "process",
+            "model": 58,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H1",
+            "H2",
+            "H3",
+            "H7"
+          ],
+          "request_hash": "sha256:cd7946cf8c3acae81652ec5b6e0e3b959bb6ae3db3fb58bdeb6bb9e94175831f",
+          "separately_estimated": false
+        },
+        {
+          "id": "A001-g4",
+          "base": "A001",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": "wv",
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 1191838508,
+            "type": "process",
+            "model": 58,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H1",
+            "H2",
+            "H3",
+            "H7"
+          ],
+          "request_hash": "sha256:0543931f6f948e5df1363848461e135531a1ef632384567441fbb23f589ddeef",
+          "separately_estimated": false
+        },
+        {
+          "id": "A002",
+          "base": null,
+          "group": null,
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": null,
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 1533282053,
+            "type": "process",
+            "model": 4,
+            "stand": false,
+            "total": true,
+            "center": 0,
+            "normal": true,
+            "moments": false,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H4"
+          ],
+          "request_hash": "sha256:ea3d0087ed498db5f73a86a1915c2c42f69df896de34c6ad8990390f98215354",
+          "separately_estimated": true
+        },
+        {
+          "id": "A002-g1",
+          "base": "A002",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": null,
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 725052130,
+            "type": "process",
+            "model": 4,
+            "stand": false,
+            "total": true,
+            "center": 0,
+            "normal": true,
+            "moments": false,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H4"
+          ],
+          "request_hash": "sha256:6460f216704f61f00b29c83f4d71c3afab277b734b0b04038eb49ebffe184603",
+          "separately_estimated": true
+        },
+        {
+          "id": "A002-g2",
+          "base": "A002",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": null,
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 1815078954,
+            "type": "process",
+            "model": 4,
+            "stand": false,
+            "total": true,
+            "center": 0,
+            "normal": true,
+            "moments": false,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H4"
+          ],
+          "request_hash": "sha256:2ae2379e68209a86b5c910d7cf2f52aee6445c32d262f9048c7340ca1000203b",
+          "separately_estimated": true
+        },
+        {
+          "id": "A002-g3",
+          "base": "A002",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": null,
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 754459469,
+            "type": "process",
+            "model": 4,
+            "stand": false,
+            "total": true,
+            "center": 0,
+            "normal": true,
+            "moments": false,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H4"
+          ],
+          "request_hash": "sha256:c42587d4957904976f74f25c87ca171061d76bb423c6323f9255effbfb719dc1",
+          "separately_estimated": true
+        },
+        {
+          "id": "A002-g4",
+          "base": "A002",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [
+              "med"
+            ],
+            "w": null,
+            "x": "xa",
+            "y": "yv",
+            "z": null,
+            "jn": false,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": 1000,
+            "conf": 95,
+            "seed": 2145052178,
+            "type": "process",
+            "model": 4,
+            "stand": false,
+            "total": true,
+            "center": 0,
+            "normal": true,
+            "moments": false,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H4"
+          ],
+          "request_hash": "sha256:4b0e5976be925dad8bdef01c34ed2f5230715107766ce03cbf6df131c2fb3693",
+          "separately_estimated": true
+        },
+        {
+          "id": "A003",
+          "base": null,
+          "group": null,
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "xa",
+            "y": "med",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H5"
+          ],
+          "request_hash": "sha256:b15b10e38e69055dcf73e0ad01feb3bea80cc3d64704362bfbf05e234668cf6d",
+          "separately_estimated": true
+        },
+        {
+          "id": "A003-g1",
+          "base": "A003",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "xa",
+            "y": "med",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H5"
+          ],
+          "request_hash": "sha256:4213789c179e64c1ebd2dc0516ebe73e492290c0f6d6f163e7936cb96780c703",
+          "separately_estimated": true
+        },
+        {
+          "id": "A003-g2",
+          "base": "A003",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "xa",
+            "y": "med",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H5"
+          ],
+          "request_hash": "sha256:5079c811ae6dbbcc294c33827b7ae7f1b1118b6b00b921b4530605d224f48446",
+          "separately_estimated": true
+        },
+        {
+          "id": "A003-g3",
+          "base": "A003",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "xa",
+            "y": "med",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H5"
+          ],
+          "request_hash": "sha256:e3c12ed7f41ab4867ea8d9d2b785c71ae3a52209e207ec809c25dcbf87c6654b",
+          "separately_estimated": true
+        },
+        {
+          "id": "A003-g4",
+          "base": "A003",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "xa",
+            "y": "med",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H5"
+          ],
+          "request_hash": "sha256:623626722f3137088246f0423f82c5a78100d9769c5ad8bfa07185321019a7fa",
+          "separately_estimated": true
+        },
+        {
+          "id": "A004",
+          "base": null,
+          "group": null,
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "med",
+            "y": "yv",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xa",
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H6"
+          ],
+          "request_hash": "sha256:48a3a03bacc2c58508c991c2e94429fa738499850be03f1a0c4dbf0ca2cd96af",
+          "separately_estimated": true
+        },
+        {
+          "id": "A004-g1",
+          "base": "A004",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "med",
+            "y": "yv",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xa",
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H6"
+          ],
+          "request_hash": "sha256:31fc71bcb17d515a66af3f1a536437a7f2d70cc0d16f4d4210fb0c62f730d761",
+          "separately_estimated": true
+        },
+        {
+          "id": "A004-g2",
+          "base": "A004",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "med",
+            "y": "yv",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xa",
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H6"
+          ],
+          "request_hash": "sha256:bae5d16bc41e580d96bbb852aa823ccbb3ec347c9256ff1fdb7b66eb34ea73eb",
+          "separately_estimated": true
+        },
+        {
+          "id": "A004-g3",
+          "base": "A004",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "med",
+            "y": "yv",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xa",
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H6"
+          ],
+          "request_hash": "sha256:0aac93d7874b4bc9f15a8bd3e435c2376b5df2420381d082ef2fd8c76dcaa1f0",
+          "separately_estimated": true
+        },
+        {
+          "id": "A004-g4",
+          "base": "A004",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "hypothesis",
+          "request": {
+            "m": [],
+            "w": "wv",
+            "x": "med",
+            "y": "yv",
+            "z": null,
+            "jn": true,
+            "cov": [
+              "xa",
+              "xb"
+            ],
+            "mcw": 0,
+            "boot": null,
+            "conf": 95,
+            "seed": null,
+            "type": "process",
+            "model": 1,
+            "stand": false,
+            "total": false,
+            "center": 2,
+            "normal": false,
+            "moments": true,
+            "contrast": 0
+          },
+          "section": "hypotheses",
+          "used_by": [
+            "H6"
+          ],
+          "request_hash": "sha256:21ed7f7e25fcebbc16128abf0fc8e1914d01dbf913fc24c9a4846e2832921dd5",
+          "separately_estimated": true
+        },
+        {
+          "id": "S001",
+          "base": null,
+          "group": null,
+          "purpose": "frequencies",
+          "request": {
+            "type": "frequencies",
+            "variables": [
+              "gender",
+              "agegrp",
+              "region"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:0599f5508bb1cb259e91747fa0559695bf8b45476f72d4f0533a29a543fbab89",
+          "separately_estimated": false
+        },
+        {
+          "id": "S001-g1",
+          "base": "S001",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "frequencies",
+          "request": {
+            "type": "frequencies",
+            "variables": [
+              "gender",
+              "agegrp"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:b9d695612758105b1ccec27c3f859ed5d4a7227e6367ec38929da299377c2bb7",
+          "separately_estimated": false
+        },
+        {
+          "id": "S001-g2",
+          "base": "S001",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "frequencies",
+          "request": {
+            "type": "frequencies",
+            "variables": [
+              "gender",
+              "agegrp"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:233b5cd3cb3c61784ac572beccfb357a9e12896f887854ffcdcb739d8fe71eae",
+          "separately_estimated": false
+        },
+        {
+          "id": "S001-g3",
+          "base": "S001",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "frequencies",
+          "request": {
+            "type": "frequencies",
+            "variables": [
+              "gender",
+              "agegrp"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:440122b2f56a687b2ed249ae75356228f0a7310510d25428f82079491f41e333",
+          "separately_estimated": false
+        },
+        {
+          "id": "S001-g4",
+          "base": "S001",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "frequencies",
+          "request": {
+            "type": "frequencies",
+            "variables": [
+              "gender",
+              "agegrp"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:bb3a37f1c70f531c8b6d3d2ccadaedc304cb31e09ac30c99f9eec08e76ee0d99",
+          "separately_estimated": false
+        },
+        {
+          "id": "S002",
+          "base": null,
+          "group": null,
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4"
+            ],
+            "reverse": [
+              "xa3"
+            ],
+            "scale_name": "xa"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:a9c90e04d5e4ea9e317b032591f9ab733b60f091d791d6b1a95efa556ff3d73b",
+          "separately_estimated": false
+        },
+        {
+          "id": "S002-g1",
+          "base": "S002",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4"
+            ],
+            "reverse": [
+              "xa3"
+            ],
+            "scale_name": "xa"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:8c17c4756cdf71f4c3d663a2c6073a961079fe3cfccb13273d71399c6ba31a0b",
+          "separately_estimated": false
+        },
+        {
+          "id": "S002-g2",
+          "base": "S002",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4"
+            ],
+            "reverse": [
+              "xa3"
+            ],
+            "scale_name": "xa"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:b5329a457329e8eda1859900e6b74f448aca76e98d7d35a0f605a2222d8e7370",
+          "separately_estimated": false
+        },
+        {
+          "id": "S002-g3",
+          "base": "S002",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4"
+            ],
+            "reverse": [
+              "xa3"
+            ],
+            "scale_name": "xa"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:c3610475fe0e4d9b2314a7bf729503c4bd5870417d741419f3f9c50a0fead082",
+          "separately_estimated": false
+        },
+        {
+          "id": "S002-g4",
+          "base": "S002",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4"
+            ],
+            "reverse": [
+              "xa3"
+            ],
+            "scale_name": "xa"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:1a1521a540cde4e5d0aafdf44a6f87f6a3f1c052fe44eb7deafc8952ec61d45d",
+          "separately_estimated": false
+        },
+        {
+          "id": "S003",
+          "base": null,
+          "group": null,
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4"
+            ],
+            "reverse": [],
+            "scale_name": "xb"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:bf873ff26acda61c1e02ee6c67d253e3c3b5d959ce7e673c8dab82481657c692",
+          "separately_estimated": false
+        },
+        {
+          "id": "S003-g1",
+          "base": "S003",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4"
+            ],
+            "reverse": [],
+            "scale_name": "xb"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:c7159dac1c95b7d7b2322daa06ff22388ae02080cc7520f0cc99f484dc63058c",
+          "separately_estimated": false
+        },
+        {
+          "id": "S003-g2",
+          "base": "S003",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4"
+            ],
+            "reverse": [],
+            "scale_name": "xb"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:9bedd59c42274bb5d4eeafdb03a30a771195d5a27ffe9db58bac086d59c3de5f",
+          "separately_estimated": false
+        },
+        {
+          "id": "S003-g3",
+          "base": "S003",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4"
+            ],
+            "reverse": [],
+            "scale_name": "xb"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:1d62babed399f8b8720c22901d6a5f38b91f406706c85d47554824587949ac3a",
+          "separately_estimated": false
+        },
+        {
+          "id": "S003-g4",
+          "base": "S003",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4"
+            ],
+            "reverse": [],
+            "scale_name": "xb"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:2a35673d03c7931d15c6c275c9d4f2156a853a8541bd7f6e31c80a6e2c0b6fd5",
+          "separately_estimated": false
+        },
+        {
+          "id": "S004",
+          "base": null,
+          "group": null,
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xc1",
+              "xc2",
+              "xc3"
+            ],
+            "reverse": [],
+            "scale_name": "xc"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:850428f45206c93f10e1e987b8ec038d214fad1e2d3873c5c15c4ac6193986fe",
+          "separately_estimated": false
+        },
+        {
+          "id": "S004-g1",
+          "base": "S004",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xc1",
+              "xc2",
+              "xc3"
+            ],
+            "reverse": [],
+            "scale_name": "xc"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:4772df54c136644f9b32cc375818955a5352ea8e4cbb991e72997d8ad6942d86",
+          "separately_estimated": false
+        },
+        {
+          "id": "S004-g2",
+          "base": "S004",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xc1",
+              "xc2",
+              "xc3"
+            ],
+            "reverse": [],
+            "scale_name": "xc"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:7d20a690d10b97262a519a2cbc4674ad9d3b6f9b62398df4cc0820496ae0bb22",
+          "separately_estimated": false
+        },
+        {
+          "id": "S004-g3",
+          "base": "S004",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xc1",
+              "xc2",
+              "xc3"
+            ],
+            "reverse": [],
+            "scale_name": "xc"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:fd066ca019e81293c744535156303e308e9466c2450ff2d0bbd5af0720e596f0",
+          "separately_estimated": false
+        },
+        {
+          "id": "S004-g4",
+          "base": "S004",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "xc1",
+              "xc2",
+              "xc3"
+            ],
+            "reverse": [],
+            "scale_name": "xc"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:beb128edf6bbeaed3c2d5d88c97e732e0275ddfe86ee0e07b91a79f5873e2cf0",
+          "separately_estimated": false
+        },
+        {
+          "id": "S005",
+          "base": null,
+          "group": null,
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "reverse": [
+              "m4"
+            ],
+            "scale_name": "med"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:cf72ae675575d6bb1e57926cf51c59d18a7e1748d0d4fb3afd91d5a0c1fca83a",
+          "separately_estimated": false
+        },
+        {
+          "id": "S005-g1",
+          "base": "S005",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "reverse": [
+              "m4"
+            ],
+            "scale_name": "med"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:6d98046a6b0b7268995e8b82ec54cc4424e75a3f1d0e3bb3ea117d1d44dcad20",
+          "separately_estimated": false
+        },
+        {
+          "id": "S005-g2",
+          "base": "S005",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "reverse": [
+              "m4"
+            ],
+            "scale_name": "med"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:224003bb3ad5bfe2e076ca1a3b6a7345574b69fec3af5cabf09fde9c36fac47e",
+          "separately_estimated": false
+        },
+        {
+          "id": "S005-g3",
+          "base": "S005",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "reverse": [
+              "m4"
+            ],
+            "scale_name": "med"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:3dce9799cebe516f0630a88c55d58590b2138225caebfe4b0fe069801d98b575",
+          "separately_estimated": false
+        },
+        {
+          "id": "S005-g4",
+          "base": "S005",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "reverse": [
+              "m4"
+            ],
+            "scale_name": "med"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:12927c145653f8598fb3fe753b3bc68bf5fcb41a049b88a7f71d1e6e27955acb",
+          "separately_estimated": false
+        },
+        {
+          "id": "S006",
+          "base": null,
+          "group": null,
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "w1",
+              "w2",
+              "w3",
+              "w4"
+            ],
+            "reverse": [],
+            "scale_name": "wv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:bce683633d0cc64de0fce495e9b7526bed7e12525087908ab92d96da54930cf2",
+          "separately_estimated": false
+        },
+        {
+          "id": "S006-g1",
+          "base": "S006",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "w1",
+              "w2",
+              "w3",
+              "w4"
+            ],
+            "reverse": [],
+            "scale_name": "wv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:4fc3d96b7b81cb99524e2c49a1683f4306aa40086a90ecb8751614bd1906b30f",
+          "separately_estimated": false
+        },
+        {
+          "id": "S006-g2",
+          "base": "S006",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "w1",
+              "w2",
+              "w3",
+              "w4"
+            ],
+            "reverse": [],
+            "scale_name": "wv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:5b6066700e88ef395a3151bdb3976ac34cd420c3121b26ac9396d762bd5b81ee",
+          "separately_estimated": false
+        },
+        {
+          "id": "S006-g3",
+          "base": "S006",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "w1",
+              "w2",
+              "w3",
+              "w4"
+            ],
+            "reverse": [],
+            "scale_name": "wv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:fd65ade8ddeb73821c6d03a7a18c5d6f9b952f30b9e12fbcf21aaee4eba20731",
+          "separately_estimated": false
+        },
+        {
+          "id": "S006-g4",
+          "base": "S006",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "w1",
+              "w2",
+              "w3",
+              "w4"
+            ],
+            "reverse": [],
+            "scale_name": "wv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:7b7ea69c64234650e540bafa4c144e13c04b4dfaeb43e151d1edf87526f13b74",
+          "separately_estimated": false
+        },
+        {
+          "id": "S007",
+          "base": null,
+          "group": null,
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "reverse": [],
+            "scale_name": "yv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:ab1e6fdb7bc5421b9524d340a88494416494e7c234ac937658abc269efed7de4",
+          "separately_estimated": false
+        },
+        {
+          "id": "S007-g1",
+          "base": "S007",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "reverse": [],
+            "scale_name": "yv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:139f0a9719218e644cb63e9edc813599b551518e3b236ba9f45c881bd61e9f04",
+          "separately_estimated": false
+        },
+        {
+          "id": "S007-g2",
+          "base": "S007",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "reverse": [],
+            "scale_name": "yv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:4779b01b6586fd293492aef2ced857bed84d8835a56e1e6f1a39c1db3a41c9d2",
+          "separately_estimated": false
+        },
+        {
+          "id": "S007-g3",
+          "base": "S007",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "reverse": [],
+            "scale_name": "yv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:65859f3c077b3be061155972faa5c0e977cdec938171e7d97a82e093df67c137",
+          "separately_estimated": false
+        },
+        {
+          "id": "S007-g4",
+          "base": "S007",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "reliability",
+          "request": {
+            "type": "reliability",
+            "items": [
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "reverse": [],
+            "scale_name": "yv"
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:65b8ddad2fd66e95fa23def6945b27b7ac2c26cade1ebbe84bcbcde25bfe9a0f",
+          "separately_estimated": false
+        },
+        {
+          "id": "S008",
+          "base": null,
+          "group": null,
+          "purpose": "factor",
+          "request": {
+            "type": "factor",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4"
+            ],
+            "factors": null,
+            "reverse": [
+              "xa3"
+            ],
+            "mineigen": 1
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:c298e8846169d7b42fdc31e7b0279552f0d718cf73347676d99ff63456a0a1ca",
+          "separately_estimated": false
+        },
+        {
+          "id": "S009",
+          "base": null,
+          "group": null,
+          "purpose": "factor",
+          "request": {
+            "type": "factor",
+            "items": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "factors": null,
+            "reverse": [
+              "m4"
+            ],
+            "mineigen": 1
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:33685e17f2feaf31d9f03e7296a1ac5ca444474dec0095ca0794995928f0ae03",
+          "separately_estimated": false
+        },
+        {
+          "id": "S010",
+          "base": null,
+          "group": null,
+          "purpose": "factor",
+          "request": {
+            "type": "factor",
+            "items": [
+              "w1",
+              "w2",
+              "w3",
+              "w4"
+            ],
+            "factors": null,
+            "reverse": [],
+            "mineigen": 1
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:422e18cbdb67ac06915d299b4248c273045b7555f86980ee25f131195858fde5",
+          "separately_estimated": false
+        },
+        {
+          "id": "S011",
+          "base": null,
+          "group": null,
+          "purpose": "factor",
+          "request": {
+            "type": "factor",
+            "items": [
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "factors": null,
+            "reverse": [],
+            "mineigen": 1
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:bf7e12356df948aa146fe08eea02cc28442f5ed20969a9f6f86c94c19a224fa5",
+          "separately_estimated": false
+        },
+        {
+          "id": "S012",
+          "base": null,
+          "group": null,
+          "purpose": "factor",
+          "request": {
+            "type": "factor",
+            "items": [
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4",
+              "xc1",
+              "xc2",
+              "xc3"
+            ],
+            "factors": null,
+            "reverse": [],
+            "mineigen": 1
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:5a1512fc1bfdcf0fa2c7f858a557411b06286174ed2171859bfeb78a165e2b4b",
+          "separately_estimated": false
+        },
+        {
+          "id": "S013",
+          "base": null,
+          "group": null,
+          "purpose": "harman",
+          "request": {
+            "type": "harman",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4",
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4",
+              "xc1",
+              "xc2",
+              "xc3",
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5",
+              "w1",
+              "w2",
+              "w3",
+              "w4",
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "reverse": [
+              "xa3",
+              "m4"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:6c9c4739f7e71fcbe8cf98176b7ffbea99ee84f0b1f73fc2de0d06771f410752",
+          "separately_estimated": false
+        },
+        {
+          "id": "S014",
+          "base": null,
+          "group": null,
+          "purpose": "descriptives",
+          "request": {
+            "type": "descriptives",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:53d21997b56e27223049930c9792f64716d147764fc3c6b2f6d50503e53d8025",
+          "separately_estimated": false
+        },
+        {
+          "id": "S014-g1",
+          "base": "S014",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "descriptives",
+          "request": {
+            "type": "descriptives",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:5a6088b9c158e6022a319d9e9026f47a81a0079e7b787f4a47853ee5f1020646",
+          "separately_estimated": false
+        },
+        {
+          "id": "S014-g2",
+          "base": "S014",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "descriptives",
+          "request": {
+            "type": "descriptives",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:ba47e326455fc29b15e57d2b9445214d80c0988506243504bdb00f5b6fcbb688",
+          "separately_estimated": false
+        },
+        {
+          "id": "S014-g3",
+          "base": "S014",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "descriptives",
+          "request": {
+            "type": "descriptives",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:f230a8153372a8f5698b8fe1fb1771be0de45d0b9dd70baf55aeb7323f7ca2e3",
+          "separately_estimated": false
+        },
+        {
+          "id": "S014-g4",
+          "base": "S014",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "descriptives",
+          "request": {
+            "type": "descriptives",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:abff06f3af60f829da789787b8714cbfe2f8ef69a0d811c1a18ff82449c59a4e",
+          "separately_estimated": false
+        },
+        {
+          "id": "S015",
+          "base": null,
+          "group": null,
+          "purpose": "examine",
+          "request": {
+            "by": null,
+            "type": "examine",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:9ec75603341570c84ff0279206435bac2c40c7b0ca7c366aceed1968b3f74162",
+          "separately_estimated": false
+        },
+        {
+          "id": "S015-g1",
+          "base": "S015",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "examine",
+          "request": {
+            "by": null,
+            "type": "examine",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:2989bfaa3a1eca2fb1cedf008093128501b536adcd1548c2a3e9907a04f0fbc1",
+          "separately_estimated": false
+        },
+        {
+          "id": "S015-g2",
+          "base": "S015",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "examine",
+          "request": {
+            "by": null,
+            "type": "examine",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:0d63ea6bcb432aa2f678fdcd97511f22c966990814d117d8cf39a7915bc75a9b",
+          "separately_estimated": false
+        },
+        {
+          "id": "S015-g3",
+          "base": "S015",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "examine",
+          "request": {
+            "by": null,
+            "type": "examine",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:16e11b4533e96f6c8aa81e6e92d1a14e0ed962f7fc325fc9ba6689e25395c0b7",
+          "separately_estimated": false
+        },
+        {
+          "id": "S015-g4",
+          "base": "S015",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "examine",
+          "request": {
+            "by": null,
+            "type": "examine",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:43372c078a439a4bd8c5f555bf07053691ffb37b8b9822f9ef71a6cdb5fba5d6",
+          "separately_estimated": false
+        },
+        {
+          "id": "S016",
+          "base": null,
+          "group": null,
+          "purpose": "correlations",
+          "request": {
+            "type": "correlations",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:2a8fc9d657b7e7cd6e081f6aa5db26d7c46a5f90fe85b5700ca20954843503b1",
+          "separately_estimated": false
+        },
+        {
+          "id": "S016-g1",
+          "base": "S016",
+          "group": {
+            "value": 1,
+            "variable": "region"
+          },
+          "purpose": "correlations",
+          "request": {
+            "type": "correlations",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:31ebe0798ff716b8d9f21e06917d60e9efd0d49e77ad0ae23b3435daaadcad2f",
+          "separately_estimated": false
+        },
+        {
+          "id": "S016-g2",
+          "base": "S016",
+          "group": {
+            "value": 2,
+            "variable": "region"
+          },
+          "purpose": "correlations",
+          "request": {
+            "type": "correlations",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:4bb8ec75884d62516f540924835673410129d742a43a94370621187cbf24a102",
+          "separately_estimated": false
+        },
+        {
+          "id": "S016-g3",
+          "base": "S016",
+          "group": {
+            "value": 3,
+            "variable": "region"
+          },
+          "purpose": "correlations",
+          "request": {
+            "type": "correlations",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:2600f756d6dab285eaf4bab8116f2c24116d912fa8f54dd133cb5bf899276b9d",
+          "separately_estimated": false
+        },
+        {
+          "id": "S016-g4",
+          "base": "S016",
+          "group": {
+            "value": 4,
+            "variable": "region"
+          },
+          "purpose": "correlations",
+          "request": {
+            "type": "correlations",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          },
+          "section": "standard",
+          "used_by": [],
+          "request_hash": "sha256:7b143b3995c8f9710211b9fc25d2698efb985550654494a3c762add1d3a18433",
+          "separately_estimated": false
+        }
+      ],
+      "settings": {
+        "boot": 1000,
+        "conf": 95,
+        "unit": "variable",
+        "center": 2,
+        "moments": true,
+        "efa_scope": "pooled",
+        "group_efa": false,
+        "efa_mineigen": 1,
+        "project_seed": 3340482291748420000,
+        "efa_extraction": "eigen",
+        "comparison_codes": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "comparison_group": "region",
+        "comparison_sizes": {
+          "1": 148,
+          "2": 140,
+          "3": 20,
+          "4": 12
+        },
+        "multicategorical": {},
+        "sub_factor_entry": "simultaneous",
+        "mediation_criterion": "bootstrap"
+      }
+    },
+    "created": true
+  }
+}

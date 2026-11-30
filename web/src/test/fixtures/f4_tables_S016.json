@@ -1,0 +1,1145 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "0123dc0e-0c30-4718-a8b5-a8f316ac06ee",
+    "analysis_type": "correlations",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "상관",
+        "columns": [
+          "변수",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "rows": [
+          [
+            {
+              "text": "1. xa",
+              "source": null
+            },
+            {
+              "text": "1",
+              "source": "correlations/xa.xa/r"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "2. xb",
+              "source": null
+            },
+            {
+              "text": ".321***",
+              "source": "correlations/xb.xa/r"
+            },
+            {
+              "text": "1",
+              "source": "correlations/xb.xb/r"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "3. xc",
+              "source": null
+            },
+            {
+              "text": ".362***",
+              "source": "correlations/xc.xa/r"
+            },
+            {
+              "text": ".326***",
+              "source": "correlations/xc.xb/r"
+            },
+            {
+              "text": "1",
+              "source": "correlations/xc.xc/r"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "4. med",
+              "source": null
+            },
+            {
+              "text": ".506***",
+              "source": "correlations/med.xa/r"
+            },
+            {
+              "text": ".344***",
+              "source": "correlations/med.xb/r"
+            },
+            {
+              "text": ".308***",
+              "source": "correlations/med.xc/r"
+            },
+            {
+              "text": "1",
+              "source": "correlations/med.med/r"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "5. wv",
+              "source": null
+            },
+            {
+              "text": ".289***",
+              "source": "correlations/wv.xa/r"
+            },
+            {
+              "text": ".086",
+              "source": "correlations/wv.xb/r"
+            },
+            {
+              "text": ".152**",
+              "source": "correlations/wv.xc/r"
+            },
+            {
+              "text": ".300***",
+              "source": "correlations/wv.med/r"
+            },
+            {
+              "text": "1",
+              "source": "correlations/wv.wv/r"
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "6. yv",
+              "source": null
+            },
+            {
+              "text": ".449***",
+              "source": "correlations/yv.xa/r"
+            },
+            {
+              "text": ".306***",
+              "source": "correlations/yv.xb/r"
+            },
+            {
+              "text": ".332***",
+              "source": "correlations/yv.xc/r"
+            },
+            {
+              "text": ".455***",
+              "source": "correlations/yv.med/r"
+            },
+            {
+              "text": ".304***",
+              "source": "correlations/yv.wv/r"
+            },
+            {
+              "text": "1",
+              "source": "correlations/yv.yv/r"
+            }
+          ]
+        ],
+        "notes": [
+          "*p<.05, **p<.01, ***p<.001"
+        ],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 CORRELATIONS 6변수, S2 CORRELATIONS 3변수 (Pearson, 양측; SPSS 22 셀 단위, tests/test_descriptives.py)"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "주요 변수 간의 관계를 확인하기 위해 Pearson 상관분석을 실시하였다. xa와 xb(r = .321, p < .001), xa와 xc(r = .362, p < .001), xa와 med(r = .506, p < .001), xa와 wv(r = .289, p < .001), xa와 yv(r = .449, p < .001), xb과 xc(r = .326, p < .001), xb과 med(r = .344, p < .001), xb과 yv(r = .306, p < .001), xc과 med(r = .308, p < .001), xc과 wv(r = .152, p = .006), xc과 yv(r = .332, p < .001), med과 wv(r = .300, p < .001), med과 yv(r = .455, p < .001), wv와 yv(r = .304, p < .001) 간에는 통계적으로 유의한 정적 상관이 나타났다. xb과 wv(r = .086, p = .125) 간의 상관은 통계적으로 유의하지 않았다.",
+        "italic": [
+          [
+            49,
+            50
+          ],
+          [
+            59,
+            60
+          ],
+          [
+            77,
+            78
+          ],
+          [
+            87,
+            88
+          ],
+          [
+            106,
+            107
+          ],
+          [
+            116,
+            117
+          ],
+          [
+            134,
+            135
+          ],
+          [
+            144,
+            145
+          ],
+          [
+            162,
+            163
+          ],
+          [
+            172,
+            173
+          ],
+          [
+            190,
+            191
+          ],
+          [
+            200,
+            201
+          ],
+          [
+            219,
+            220
+          ],
+          [
+            229,
+            230
+          ],
+          [
+            247,
+            248
+          ],
+          [
+            257,
+            258
+          ],
+          [
+            276,
+            277
+          ],
+          [
+            286,
+            287
+          ],
+          [
+            304,
+            305
+          ],
+          [
+            314,
+            315
+          ],
+          [
+            332,
+            333
+          ],
+          [
+            342,
+            343
+          ],
+          [
+            361,
+            362
+          ],
+          [
+            371,
+            372
+          ],
+          [
+            390,
+            391
+          ],
+          [
+            400,
+            401
+          ],
+          [
+            418,
+            419
+          ],
+          [
+            428,
+            429
+          ],
+          [
+            472,
+            473
+          ],
+          [
+            482,
+            483
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "correlations/xa.xb/r",
+            "span": [
+              53,
+              57
+            ],
+            "fmt": "bstat:3",
+            "value": 0.3207813239334911,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.xb/p",
+            "span": [
+              59,
+              67
+            ],
+            "fmt": "ptext:C",
+            "value": 4.312209468969456e-9,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.xc/r",
+            "span": [
+              81,
+              85
+            ],
+            "fmt": "bstat:3",
+            "value": 0.362022456002874,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.xc/p",
+            "span": [
+              87,
+              95
+            ],
+            "fmt": "ptext:C",
+            "value": 2.4122878052518037e-11,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.med/r",
+            "span": [
+              110,
+              114
+            ],
+            "fmt": "bstat:3",
+            "value": 0.5063418726606417,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.med/p",
+            "span": [
+              116,
+              124
+            ],
+            "fmt": "ptext:C",
+            "value": 3.067003530305252e-22,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.wv/r",
+            "span": [
+              138,
+              142
+            ],
+            "fmt": "bstat:3",
+            "value": 0.2885756853779044,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.wv/p",
+            "span": [
+              144,
+              152
+            ],
+            "fmt": "ptext:C",
+            "value": 1.4867228433373855e-7,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.yv/r",
+            "span": [
+              166,
+              170
+            ],
+            "fmt": "bstat:3",
+            "value": 0.44870555784289484,
+            "source": null
+          },
+          {
+            "address": "correlations/xa.yv/p",
+            "span": [
+              172,
+              180
+            ],
+            "fmt": "ptext:C",
+            "value": 2.944632631480882e-17,
+            "source": null
+          },
+          {
+            "address": "correlations/xb.xc/r",
+            "span": [
+              194,
+              198
+            ],
+            "fmt": "bstat:3",
+            "value": 0.32592530712263484,
+            "source": null
+          },
+          {
+            "address": "correlations/xb.xc/p",
+            "span": [
+              200,
+              208
+            ],
+            "fmt": "ptext:C",
+            "value": 2.3529795676459497e-9,
+            "source": null
+          },
+          {
+            "address": "correlations/xb.med/r",
+            "span": [
+              223,
+              227
+            ],
+            "fmt": "bstat:3",
+            "value": 0.34352064725790604,
+            "source": null
+          },
+          {
+            "address": "correlations/xb.med/p",
+            "span": [
+              229,
+              237
+            ],
+            "fmt": "ptext:C",
+            "value": 2.715313502403752e-10,
+            "source": null
+          },
+          {
+            "address": "correlations/xb.yv/r",
+            "span": [
+              251,
+              255
+            ],
+            "fmt": "bstat:3",
+            "value": 0.3058667482780441,
+            "source": null
+          },
+          {
+            "address": "correlations/xb.yv/p",
+            "span": [
+              257,
+              265
+            ],
+            "fmt": "ptext:C",
+            "value": 2.343702388576894e-8,
+            "source": null
+          },
+          {
+            "address": "correlations/xc.med/r",
+            "span": [
+              280,
+              284
+            ],
+            "fmt": "bstat:3",
+            "value": 0.30814168403298575,
+            "source": null
+          },
+          {
+            "address": "correlations/xc.med/p",
+            "span": [
+              286,
+              294
+            ],
+            "fmt": "ptext:C",
+            "value": 1.8212900533911926e-8,
+            "source": null
+          },
+          {
+            "address": "correlations/xc.wv/r",
+            "span": [
+              308,
+              312
+            ],
+            "fmt": "bstat:3",
+            "value": 0.15214461181662078,
+            "source": null
+          },
+          {
+            "address": "correlations/xc.wv/p",
+            "span": [
+              314,
+              322
+            ],
+            "fmt": "ptext:C",
+            "value": 0.006393483347106735,
+            "source": null
+          },
+          {
+            "address": "correlations/xc.yv/r",
+            "span": [
+              336,
+              340
+            ],
+            "fmt": "bstat:3",
+            "value": 0.33172445579714327,
+            "source": null
+          },
+          {
+            "address": "correlations/xc.yv/p",
+            "span": [
+              342,
+              350
+            ],
+            "fmt": "ptext:C",
+            "value": 1.172380162092306e-9,
+            "source": null
+          },
+          {
+            "address": "correlations/med.wv/r",
+            "span": [
+              365,
+              369
+            ],
+            "fmt": "bstat:3",
+            "value": 0.30022841065289196,
+            "source": null
+          },
+          {
+            "address": "correlations/med.wv/p",
+            "span": [
+              371,
+              379
+            ],
+            "fmt": "ptext:C",
+            "value": 4.338577204907239e-8,
+            "source": null
+          },
+          {
+            "address": "correlations/med.yv/r",
+            "span": [
+              394,
+              398
+            ],
+            "fmt": "bstat:3",
+            "value": 0.4548023571956972,
+            "source": null
+          },
+          {
+            "address": "correlations/med.yv/p",
+            "span": [
+              400,
+              408
+            ],
+            "fmt": "ptext:C",
+            "value": 9.669882022503914e-18,
+            "source": null
+          },
+          {
+            "address": "correlations/wv.yv/r",
+            "span": [
+              422,
+              426
+            ],
+            "fmt": "bstat:3",
+            "value": 0.303863382634124,
+            "source": null
+          },
+          {
+            "address": "correlations/wv.yv/p",
+            "span": [
+              428,
+              436
+            ],
+            "fmt": "ptext:C",
+            "value": 2.921327974352535e-8,
+            "source": null
+          },
+          {
+            "address": "correlations/xb.wv/r",
+            "span": [
+              476,
+              480
+            ],
+            "fmt": "bstat:3",
+            "value": 0.08595239581533386,
+            "source": null
+          },
+          {
+            "address": "correlations/xb.wv/p",
+            "span": [
+              482,
+              490
+            ],
+            "fmt": "ptext:C",
+            "value": 0.12493445338441747,
+            "source": null
+          }
+        ],
+        "statements": [
+          {
+            "verdict": {
+              "claim_id": "xa|xb",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xa.xb/r",
+                "correlations/xa.xb/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xa|xc",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xa.xc/r",
+                "correlations/xa.xc/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xa|med",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xa.med/r",
+                "correlations/xa.med/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xa|wv",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xa.wv/r",
+                "correlations/xa.wv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xa|yv",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xa.yv/r",
+                "correlations/xa.yv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xb|xc",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xb.xc/r",
+                "correlations/xb.xc/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xb|med",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xb.med/r",
+                "correlations/xb.med/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xb|yv",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xb.yv/r",
+                "correlations/xb.yv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xc|med",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xc.med/r",
+                "correlations/xc.med/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xc|wv",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xc.wv/r",
+                "correlations/xc.wv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xc|yv",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/xc.yv/r",
+                "correlations/xc.yv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "med|wv",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/med.wv/r",
+                "correlations/med.wv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "med|yv",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/med.yv/r",
+                "correlations/med.yv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "wv|yv",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "correlations/wv.yv/r",
+                "correlations/wv.yv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              42,
+              464
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "xb|wv",
+              "kind": "direct",
+              "status": "rejected",
+              "auto_status": "rejected",
+              "significant": false,
+              "reason": "not_significant",
+              "evidence": [
+                "correlations/xb.wv/r",
+                "correlations/xb.wv/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "기각",
+              "type": "leaf"
+            },
+            "span": [
+              465,
+              514
+            ],
+            "role": "effect"
+          }
+        ]
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 CORRELATIONS 6변수, S2 CORRELATIONS 3변수 (Pearson, 양측; SPSS 22 셀 단위, tests/test_descriptives.py)",
+      "golden": [
+        "S1 CORRELATIONS",
+        "S2 CORRELATIONS"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "correlations",
+        "spss_table": "상관",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": false,
+    "output_blocks": []
+  }
+}

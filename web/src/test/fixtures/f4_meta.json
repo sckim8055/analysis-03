@@ -1,0 +1,64 @@
+{
+  "status": 200,
+  "body": {
+    "app_version": "0.1.0",
+    "engine_version": "0.1.0",
+    "max_upload_bytes": 52428800,
+    "max_json_bytes": 2097152,
+    "max_file_bytes": 52428800,
+    "max_rows": 200000,
+    "max_columns": 2000,
+    "upload_kinds": [
+      "csv",
+      "sav",
+      "xlsx"
+    ],
+    "google_sheet": true,
+    "doc_kinds": [
+      "mapping",
+      "model",
+      "hypotheses",
+      "settings",
+      "measurement"
+    ],
+    "small_group_threshold": {
+      "default": 30,
+      "min": 1,
+      "max": 10000
+    },
+    "efa_thresholds": {
+      "communality": {
+        "default": 0.4,
+        "min": 0.2,
+        "max": 0.7
+      },
+      "loading": {
+        "default": 0.5,
+        "min": 0.3,
+        "max": 0.8
+      },
+      "cross_loading": {
+        "default": 0.4,
+        "min": 0.3,
+        "max": 0.6
+      },
+      "cumulative_variance": {
+        "default": 60,
+        "min": 40,
+        "max": 80
+      },
+      "hide_below": {
+        "default": 0.4,
+        "min": 0,
+        "max": 0.5
+      }
+    },
+    "report_sections": [
+      "sample",
+      "measurement",
+      "descriptives",
+      "hypotheses",
+      "summary"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_plan_settings",
+      "message": "계획 설정이 올바르지 않음",
+      "detail": {
+        "problem": "boot: 0 또는 1000 이상의 정수 (10)"
+      }
+    }
+  }
+}

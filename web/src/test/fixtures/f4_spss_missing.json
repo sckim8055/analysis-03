@@ -1,0 +1,18 @@
+{
+  "status": 404,
+  "body": {
+    "error": {
+      "code": "no_spss_layout",
+      "message": "이 분석 종류(또는 결과)에는 SPSS 배치가 없음",
+      "detail": {
+        "analysis_type": "frequencies",
+        "available_for": [
+          "reliability",
+          "regression",
+          "moderated_regression",
+          "descriptives"
+        ]
+      }
+    }
+  }
+}

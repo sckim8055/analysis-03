@@ -1,0 +1,760 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "206ca59e-f16e-4870-b168-bc742cf7359e",
+    "analysis_type": "process",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "모형 요약 (결과변수: med)",
+        "columns": [
+          "",
+          "R²",
+          "F",
+          "df1",
+          "df2",
+          "p"
+        ],
+        "rows": [
+          [
+            {
+              "text": "모형",
+              "source": null
+            },
+            {
+              "text": ".320",
+              "source": "eq_y_summary/model/r2"
+            },
+            {
+              "text": "37.066***",
+              "source": "eq_y_summary/model/f"
+            },
+            {
+              "text": "4",
+              "source": "eq_y_summary/model/df1"
+            },
+            {
+              "text": "315",
+              "source": "eq_y_summary/model/df2"
+            },
+            {
+              "text": ".000",
+              "source": "eq_y_summary/model/p"
+            }
+          ]
+        ],
+        "notes": [
+          "*p<.05, **p<.01, ***p<.001",
+          ".000은 p < .001을 뜻함",
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3"
+        },
+        "blocks": []
+      },
+      {
+        "title": "계수 (결과변수: med)",
+        "columns": [
+          "변수",
+          "B",
+          "표준오차",
+          "t",
+          "p",
+          "LLCI",
+          "ULCI"
+        ],
+        "rows": [
+          [
+            {
+              "text": "(상수)",
+              "source": null
+            },
+            {
+              "text": "3.171",
+              "source": "eq_y_coefficients/constant/coeff"
+            },
+            {
+              "text": "0.203",
+              "source": "eq_y_coefficients/constant/se"
+            },
+            {
+              "text": "15.648***",
+              "source": "eq_y_coefficients/constant/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_y_coefficients/constant/p"
+            },
+            {
+              "text": "2.772",
+              "source": "eq_y_coefficients/constant/llci"
+            },
+            {
+              "text": "3.570",
+              "source": "eq_y_coefficients/constant/ulci"
+            }
+          ],
+          [
+            {
+              "text": "xa",
+              "source": null
+            },
+            {
+              "text": "0.370",
+              "source": "eq_y_coefficients/xa/coeff"
+            },
+            {
+              "text": "0.048",
+              "source": "eq_y_coefficients/xa/se"
+            },
+            {
+              "text": "7.651***",
+              "source": "eq_y_coefficients/xa/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_y_coefficients/xa/p"
+            },
+            {
+              "text": "0.275",
+              "source": "eq_y_coefficients/xa/llci"
+            },
+            {
+              "text": "0.465",
+              "source": "eq_y_coefficients/xa/ulci"
+            }
+          ],
+          [
+            {
+              "text": "wv",
+              "source": null
+            },
+            {
+              "text": "0.167",
+              "source": "eq_y_coefficients/wv/coeff"
+            },
+            {
+              "text": "0.048",
+              "source": "eq_y_coefficients/wv/se"
+            },
+            {
+              "text": "3.454***",
+              "source": "eq_y_coefficients/wv/t"
+            },
+            {
+              "text": ".001",
+              "source": "eq_y_coefficients/wv/p"
+            },
+            {
+              "text": "0.072",
+              "source": "eq_y_coefficients/wv/llci"
+            },
+            {
+              "text": "0.263",
+              "source": "eq_y_coefficients/wv/ulci"
+            }
+          ],
+          [
+            {
+              "text": "Int_1",
+              "source": null
+            },
+            {
+              "text": "0.024",
+              "source": "eq_y_coefficients/Int_1/coeff"
+            },
+            {
+              "text": "0.041",
+              "source": "eq_y_coefficients/Int_1/se"
+            },
+            {
+              "text": "0.587",
+              "source": "eq_y_coefficients/Int_1/t"
+            },
+            {
+              "text": ".558",
+              "source": "eq_y_coefficients/Int_1/p"
+            },
+            {
+              "text": "-0.057",
+              "source": "eq_y_coefficients/Int_1/llci"
+            },
+            {
+              "text": "0.106",
+              "source": "eq_y_coefficients/Int_1/ulci"
+            }
+          ],
+          [
+            {
+              "text": "xb",
+              "source": null
+            },
+            {
+              "text": "0.202",
+              "source": "eq_y_coefficients/xb/coeff"
+            },
+            {
+              "text": "0.048",
+              "source": "eq_y_coefficients/xb/se"
+            },
+            {
+              "text": "4.171***",
+              "source": "eq_y_coefficients/xb/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_y_coefficients/xb/p"
+            },
+            {
+              "text": "0.107",
+              "source": "eq_y_coefficients/xb/llci"
+            },
+            {
+              "text": "0.297",
+              "source": "eq_y_coefficients/xb/ulci"
+            }
+          ]
+        ],
+        "notes": [
+          "*p<.05, **p<.01, ***p<.001",
+          ".000은 p < .001을 뜻함",
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3"
+        },
+        "blocks": []
+      },
+      {
+        "title": "상호작용에 따른 R² 변화 (결과변수: med)",
+        "columns": [
+          "상호작용",
+          "ΔR²",
+          "F",
+          "df1",
+          "df2",
+          "p"
+        ],
+        "rows": [
+          [
+            {
+              "text": "X*W",
+              "source": null
+            },
+            {
+              "text": ".001",
+              "source": "eq_y_interactions/X*W/r2_change"
+            },
+            {
+              "text": "0.344",
+              "source": "eq_y_interactions/X*W/f"
+            },
+            {
+              "text": "1",
+              "source": "eq_y_interactions/X*W/df1"
+            },
+            {
+              "text": "315",
+              "source": "eq_y_interactions/X*W/df2"
+            },
+            {
+              "text": ".558",
+              "source": "eq_y_interactions/X*W/p"
+            }
+          ]
+        ],
+        "notes": [
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "xa와 med의 관계에서 wv의 조절효과를 검증하기 위해 PROCESS macro Model 1을 이용하여 분석하였다. xa × wv 상호작용은 med에 대해 통계적으로 유의하지 않았다(B = 0.024, t = 0.587, p = .558, ΔR² = .001). wv(평균중심화) = -1.054일 때 xa가 med에 미치는 조건부 효과는 통계적으로 유의하였다(B = 0.344, t = 5.168, p < .001). wv(평균중심화) = 0.000일 때 xa가 med에 미치는 조건부 효과는 통계적으로 유의하였다(B = 0.370, t = 7.651, p < .001). wv(평균중심화) = 1.054일 때 xa가 med에 미치는 조건부 효과는 통계적으로 유의하였다(B = 0.395, t = 6.207, p < .001). Johnson-Neyman 기법으로 확인한 결과, 관측된 wv의 범위 안에서 조건부 효과의 유의성이 바뀌는 지점은 없었다.",
+        "italic": [
+          [
+            104,
+            105
+          ],
+          [
+            115,
+            116
+          ],
+          [
+            126,
+            127
+          ],
+          [
+            137,
+            139
+          ],
+          [
+            204,
+            205
+          ],
+          [
+            215,
+            216
+          ],
+          [
+            226,
+            227
+          ],
+          [
+            291,
+            292
+          ],
+          [
+            302,
+            303
+          ],
+          [
+            313,
+            314
+          ],
+          [
+            378,
+            379
+          ],
+          [
+            389,
+            390
+          ],
+          [
+            400,
+            401
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "options/model",
+            "span": [
+              52,
+              53
+            ],
+            "fmt": "stat:0",
+            "value": 1,
+            "source": null
+          },
+          {
+            "address": "eq_y_coefficients/Int_1/coeff",
+            "span": [
+              108,
+              113
+            ],
+            "fmt": "stat:3",
+            "value": 0.024318357010314793,
+            "source": null
+          },
+          {
+            "address": "eq_y_coefficients/Int_1/t",
+            "span": [
+              119,
+              124
+            ],
+            "fmt": "stat:3",
+            "value": 0.5867807378223416,
+            "source": null
+          },
+          {
+            "address": "eq_y_coefficients/Int_1/p",
+            "span": [
+              126,
+              134
+            ],
+            "fmt": "ptext:C",
+            "value": 0.5577712625663099,
+            "source": null
+          },
+          {
+            "address": "eq_y_interactions/X*W/r2_change",
+            "span": [
+              142,
+              146
+            ],
+            "fmt": "bstat:3",
+            "value": 0.0007432292200589602,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=-1sd/w_value",
+            "span": [
+              161,
+              167
+            ],
+            "fmt": "stat:3",
+            "value": -1.05407961336361,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=-1sd/effect",
+            "span": [
+              208,
+              213
+            ],
+            "fmt": "stat:3",
+            "value": 0.343913073518881,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=-1sd/t",
+            "span": [
+              219,
+              224
+            ],
+            "fmt": "stat:3",
+            "value": 5.167636670778736,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=-1sd/p",
+            "span": [
+              226,
+              234
+            ],
+            "fmt": "ptext:C",
+            "value": 4.217178349562286e-7,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=mean/w_value",
+            "span": [
+              249,
+              254
+            ],
+            "fmt": "stat:3",
+            "value": 6.522560269672795e-17,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=mean/effect",
+            "span": [
+              295,
+              300
+            ],
+            "fmt": "stat:3",
+            "value": 0.36954655787395185,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=mean/t",
+            "span": [
+              306,
+              311
+            ],
+            "fmt": "stat:3",
+            "value": 7.650799818215195,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=mean/p",
+            "span": [
+              313,
+              321
+            ],
+            "fmt": "ptext:C",
+            "value": 2.4524151137514957e-13,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=+1sd/w_value",
+            "span": [
+              336,
+              341
+            ],
+            "fmt": "stat:3",
+            "value": 1.05407961336361,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=+1sd/effect",
+            "span": [
+              382,
+              387
+            ],
+            "fmt": "stat:3",
+            "value": 0.3951800422290227,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=+1sd/t",
+            "span": [
+              393,
+              398
+            ],
+            "fmt": "stat:3",
+            "value": 6.206762310490182,
+            "source": null
+          },
+          {
+            "address": "conditional_x_on_y/w=+1sd/p",
+            "span": [
+              400,
+              408
+            ],
+            "fmt": "ptext:C",
+            "value": 1.702852951384369e-9,
+            "source": null
+          }
+        ],
+        "statements": [
+          {
+            "verdict": {
+              "claim_id": "interaction:y:X*W",
+              "kind": "moderation",
+              "status": "rejected",
+              "auto_status": "rejected",
+              "significant": false,
+              "reason": "not_significant",
+              "evidence": [
+                "eq_y_coefficients/Int_1/coeff",
+                "eq_y_coefficients/Int_1/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "기각",
+              "type": "leaf"
+            },
+            "span": [
+              67,
+              148
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "cond:w=-1sd",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "conditional_x_on_y/w=-1sd/effect",
+                "conditional_x_on_y/w=-1sd/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              149,
+              236
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "cond:w=mean",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "conditional_x_on_y/w=mean/effect",
+                "conditional_x_on_y/w=mean/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              237,
+              323
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "cond:w=+1sd",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "conditional_x_on_y/w=+1sd/effect",
+                "conditional_x_on_y/w=+1sd/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              324,
+              410
+            ],
+            "role": "effect"
+          }
+        ]
+      }
+    ],
+    "verdict_inputs": [
+      {
+        "id": "H5",
+        "kind": "moderation",
+        "expected": null,
+        "method": null,
+        "multi_index_rule": "any",
+        "analysis_id": "A003",
+        "locator": {
+          "args": {
+            "eq": "y",
+            "label": "X*W"
+          },
+          "cells": [
+            {
+              "col": "df1",
+              "row": [
+                "X*W"
+              ],
+              "table": "eq_y_interactions"
+            },
+            {
+              "col": "p",
+              "row": [
+                "X*W"
+              ],
+              "table": "eq_y_interactions"
+            },
+            {
+              "col": "coeff",
+              "row": [
+                "Int_1"
+              ],
+              "table": "eq_y_coefficients"
+            },
+            {
+              "col": "p",
+              "row": [
+                "Int_1"
+              ],
+              "table": "eq_y_coefficients"
+            }
+          ],
+          "reader": "process_interaction"
+        },
+        "evidence": [
+          "eq_y_coefficients/Int_1/coeff",
+          "eq_y_coefficients/Int_1/p"
+        ]
+      }
+    ],
+    "verification": {
+      "golden": [],
+      "level": "unverified",
+      "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3",
+      "status": "unverified"
+    },
+    "result_tables": [
+      {
+        "id": "eq_y_summary",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "eq_y_coefficients",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "eq_y_interactions",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "conditional_x_on_y",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "jn_table",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 3"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": false,
+    "output_blocks": [
+      {
+        "block": "conditional_effects",
+        "tables": [
+          "conditional_x_on_y"
+        ]
+      },
+      {
+        "block": "jn",
+        "tables": [
+          "jn_table"
+        ]
+      }
+    ]
+  }
+}

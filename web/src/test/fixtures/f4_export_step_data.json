@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "body": null,
+  "headers": {
+    "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "content-disposition": "attachment; filename=\"analysis03-step1-20261130-004112.xlsx\"",
+    "x-report-missing": null
+  },
+  "bytes": 44779
+}

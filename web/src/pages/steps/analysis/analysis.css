@@ -1,0 +1,260 @@
+/* 8·9단계 화면 (F4). 색·간격은 tokens.css 변수만 쓴다. */
+.analysis-step .small,
+.report-step .small,
+.topbar-group .small {
+  font-size: var(--font-size-sm);
+}
+.analysis-step .button-row,
+.report-step .button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+.notice-ok {
+  background: var(--color-ok-bg);
+  color: var(--color-ok);
+}
+.notice-info {
+  background: var(--color-info-bg);
+}
+.server-step {
+  margin: 0 0 var(--space-3);
+}
+
+/* 화면 고르기 */
+.view-tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-4);
+}
+.view-tab {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.view-tab[aria-current='page'] {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  font-weight: 600;
+}
+.view-tab:focus-visible,
+.cell-link:focus-visible,
+.num-link:focus-visible,
+.vbadge-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* 실행 제어 */
+.plan-settings {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 48rem;
+  margin-bottom: var(--space-5);
+}
+.radio-group,
+.efa,
+.blocks,
+.decimals {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+.status-table td,
+.status-table th {
+  vertical-align: middle;
+}
+.status-table .progress {
+  min-width: 10rem;
+}
+
+/* 결과표 */
+.result-browser {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+.result-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.result-menu > ul > li {
+  margin-bottom: var(--space-2);
+}
+.result-menu li li {
+  padding-left: var(--space-3);
+}
+.result-family {
+  display: block;
+  font-weight: 600;
+}
+.result-menu a[aria-current='page'] {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.vlegend {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+.vlegend ul {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+}
+.run-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+.run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.run-section {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+  margin-top: var(--space-4);
+}
+.vbadge-button {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.vbadge-reason {
+  display: block;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+/* 논문 표 (삼선표) */
+.thesis-table {
+  margin: var(--space-4) 0;
+}
+.thesis-caption {
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+.thesis-scroll {
+  overflow-x: auto;
+}
+.three-line,
+.spss-grid {
+  border-collapse: collapse;
+  background: var(--color-surface);
+  font-variant-numeric: tabular-nums;
+}
+.three-line {
+  border-top: 2px solid var(--color-text);
+  border-bottom: 2px solid var(--color-text);
+}
+.three-line thead th {
+  border-bottom: 1px solid var(--color-text);
+  font-weight: 600;
+}
+.three-line th,
+.three-line td,
+.spss-grid th,
+.spss-grid td {
+  padding: var(--space-1) var(--space-3);
+  text-align: center;
+  white-space: nowrap;
+}
+.spss-grid th,
+.spss-grid td {
+  border: 1px solid var(--color-border);
+}
+.thesis-notes {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.thesis-notes p {
+  margin: var(--space-1) 0;
+}
+td.is-changed {
+  background: var(--color-warn-bg);
+  outline: 1px dashed var(--color-warn);
+}
+td.is-linked,
+tr.is-linked td,
+.num-link.is-linked {
+  background: var(--color-info-bg);
+  outline: 2px solid var(--color-primary);
+}
+.cell-link,
+.num-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.cell-vmark {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  margin-left: var(--space-1);
+}
+.interp-paragraph {
+  line-height: 1.7;
+  max-width: 60rem;
+}
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+}
+.kv-row {
+  display: contents;
+}
+.spss-view,
+.run-options {
+  margin: var(--space-3) 0;
+}
+
+/* 가설 요약 */
+.hyp-child th {
+  padding-left: var(--space-5);
+}
+.evidence-list {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.need-user-item {
+  border: 1px solid var(--color-warn);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+/* 9단계 */
+.report-block {
+  margin-bottom: var(--space-5);
+}
+.run-picklist {
+  list-style: none;
+  padding: 0;
+  max-height: 20rem;
+  overflow-y: auto;
+}

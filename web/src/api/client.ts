@@ -85,7 +85,7 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-async function send(method: string, path: string, opts: RequestOptions = {}): Promise<Response> {
+export async function send(method: string, path: string, opts: RequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const token = getToken();
   if (token !== null) headers.Authorization = `Bearer ${token}`;
@@ -118,7 +118,7 @@ async function send(method: string, path: string, opts: RequestOptions = {}): Pr
   return res;
 }
 
-async function requestJson<T>(method: string, path: string, opts?: RequestOptions): Promise<T> {
+export async function requestJson<T>(method: string, path: string, opts?: RequestOptions): Promise<T> {
   const res = await send(method, path, opts);
   try {
     return (await res.json()) as T;
@@ -132,7 +132,7 @@ export interface Download {
   filename: string;
 }
 
-function filenameFrom(res: Response, fallback: string): string {
+export function filenameFrom(res: Response, fallback: string): string {
   const cd = res.headers.get('Content-Disposition') ?? '';
   const m = /filename="([^"]+)"/.exec(cd);
   const name = m?.[1] ?? fallback;

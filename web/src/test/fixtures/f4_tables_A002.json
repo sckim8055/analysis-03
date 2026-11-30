@@ -1,0 +1,1130 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "8dd94386-60f5-41b3-af3c-0e7d375ef706",
+    "analysis_type": "process",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "모형 요약 (결과변수: med)",
+        "columns": [
+          "",
+          "R²",
+          "F",
+          "df1",
+          "df2",
+          "p"
+        ],
+        "rows": [
+          [
+            {
+              "text": "모형",
+              "source": null
+            },
+            {
+              "text": ".293",
+              "source": "eq_m1_summary/model/r2"
+            },
+            {
+              "text": "65.668***",
+              "source": "eq_m1_summary/model/f"
+            },
+            {
+              "text": "2",
+              "source": "eq_m1_summary/model/df1"
+            },
+            {
+              "text": "317",
+              "source": "eq_m1_summary/model/df2"
+            },
+            {
+              "text": ".000",
+              "source": "eq_m1_summary/model/p"
+            }
+          ]
+        ],
+        "notes": [
+          "*p<.05, **p<.01, ***p<.001",
+          ".000은 p < .001을 뜻함",
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "blocks": []
+      },
+      {
+        "title": "계수 (결과변수: med)",
+        "columns": [
+          "변수",
+          "B",
+          "표준오차",
+          "t",
+          "p",
+          "LLCI",
+          "ULCI"
+        ],
+        "rows": [
+          [
+            {
+              "text": "(상수)",
+              "source": null
+            },
+            {
+              "text": "1.510",
+              "source": "eq_m1_coefficients/constant/coeff"
+            },
+            {
+              "text": "0.232",
+              "source": "eq_m1_coefficients/constant/se"
+            },
+            {
+              "text": "6.519***",
+              "source": "eq_m1_coefficients/constant/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_m1_coefficients/constant/p"
+            },
+            {
+              "text": "1.054",
+              "source": "eq_m1_coefficients/constant/llci"
+            },
+            {
+              "text": "1.965",
+              "source": "eq_m1_coefficients/constant/ulci"
+            }
+          ],
+          [
+            {
+              "text": "xa",
+              "source": null
+            },
+            {
+              "text": "0.417",
+              "source": "eq_m1_coefficients/xa/coeff"
+            },
+            {
+              "text": "0.047",
+              "source": "eq_m1_coefficients/xa/se"
+            },
+            {
+              "text": "8.856***",
+              "source": "eq_m1_coefficients/xa/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_m1_coefficients/xa/p"
+            },
+            {
+              "text": "0.325",
+              "source": "eq_m1_coefficients/xa/llci"
+            },
+            {
+              "text": "0.510",
+              "source": "eq_m1_coefficients/xa/ulci"
+            }
+          ],
+          [
+            {
+              "text": "xb",
+              "source": null
+            },
+            {
+              "text": "0.199",
+              "source": "eq_m1_coefficients/xb/coeff"
+            },
+            {
+              "text": "0.049",
+              "source": "eq_m1_coefficients/xb/se"
+            },
+            {
+              "text": "4.048***",
+              "source": "eq_m1_coefficients/xb/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_m1_coefficients/xb/p"
+            },
+            {
+              "text": "0.102",
+              "source": "eq_m1_coefficients/xb/llci"
+            },
+            {
+              "text": "0.295",
+              "source": "eq_m1_coefficients/xb/ulci"
+            }
+          ]
+        ],
+        "notes": [
+          "*p<.05, **p<.01, ***p<.001",
+          ".000은 p < .001을 뜻함",
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "blocks": []
+      },
+      {
+        "title": "모형 요약 (결과변수: yv)",
+        "columns": [
+          "",
+          "R²",
+          "F",
+          "df1",
+          "df2",
+          "p"
+        ],
+        "rows": [
+          [
+            {
+              "text": "모형",
+              "source": null
+            },
+            {
+              "text": ".284",
+              "source": "eq_y_summary/model/r2"
+            },
+            {
+              "text": "41.842***",
+              "source": "eq_y_summary/model/f"
+            },
+            {
+              "text": "3",
+              "source": "eq_y_summary/model/df1"
+            },
+            {
+              "text": "316",
+              "source": "eq_y_summary/model/df2"
+            },
+            {
+              "text": ".000",
+              "source": "eq_y_summary/model/p"
+            }
+          ]
+        ],
+        "notes": [
+          "*p<.05, **p<.01, ***p<.001",
+          ".000은 p < .001을 뜻함",
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "blocks": []
+      },
+      {
+        "title": "계수 (결과변수: yv)",
+        "columns": [
+          "변수",
+          "B",
+          "표준오차",
+          "t",
+          "p",
+          "LLCI",
+          "ULCI"
+        ],
+        "rows": [
+          [
+            {
+              "text": "(상수)",
+              "source": null
+            },
+            {
+              "text": "1.385",
+              "source": "eq_y_coefficients/constant/coeff"
+            },
+            {
+              "text": "0.244",
+              "source": "eq_y_coefficients/constant/se"
+            },
+            {
+              "text": "5.670***",
+              "source": "eq_y_coefficients/constant/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_y_coefficients/constant/p"
+            },
+            {
+              "text": "0.905",
+              "source": "eq_y_coefficients/constant/llci"
+            },
+            {
+              "text": "1.866",
+              "source": "eq_y_coefficients/constant/ulci"
+            }
+          ],
+          [
+            {
+              "text": "xa",
+              "source": null
+            },
+            {
+              "text": "0.250",
+              "source": "eq_y_coefficients/xa/coeff"
+            },
+            {
+              "text": "0.052",
+              "source": "eq_y_coefficients/xa/se"
+            },
+            {
+              "text": "4.795***",
+              "source": "eq_y_coefficients/xa/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_y_coefficients/xa/p"
+            },
+            {
+              "text": "0.147",
+              "source": "eq_y_coefficients/xa/llci"
+            },
+            {
+              "text": "0.353",
+              "source": "eq_y_coefficients/xa/ulci"
+            }
+          ],
+          [
+            {
+              "text": "med",
+              "source": null
+            },
+            {
+              "text": "0.271",
+              "source": "eq_y_coefficients/med/coeff"
+            },
+            {
+              "text": "0.056",
+              "source": "eq_y_coefficients/med/se"
+            },
+            {
+              "text": "4.871***",
+              "source": "eq_y_coefficients/med/t"
+            },
+            {
+              "text": ".000",
+              "source": "eq_y_coefficients/med/p"
+            },
+            {
+              "text": "0.162",
+              "source": "eq_y_coefficients/med/llci"
+            },
+            {
+              "text": "0.381",
+              "source": "eq_y_coefficients/med/ulci"
+            }
+          ],
+          [
+            {
+              "text": "xb",
+              "source": null
+            },
+            {
+              "text": "0.121",
+              "source": "eq_y_coefficients/xb/coeff"
+            },
+            {
+              "text": "0.050",
+              "source": "eq_y_coefficients/xb/se"
+            },
+            {
+              "text": "2.423*",
+              "source": "eq_y_coefficients/xb/t"
+            },
+            {
+              "text": ".016",
+              "source": "eq_y_coefficients/xb/p"
+            },
+            {
+              "text": "0.023",
+              "source": "eq_y_coefficients/xb/llci"
+            },
+            {
+              "text": "0.219",
+              "source": "eq_y_coefficients/xb/ulci"
+            }
+          ]
+        ],
+        "notes": [
+          "*p<.05, **p<.01, ***p<.001",
+          ".000은 p < .001을 뜻함",
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "blocks": []
+      },
+      {
+        "title": "총효과와 직접효과",
+        "columns": [
+          "효과",
+          "효과",
+          "표준오차",
+          "t",
+          "p",
+          "LLCI",
+          "ULCI"
+        ],
+        "rows": [
+          [
+            {
+              "text": "총효과",
+              "source": null
+            },
+            {
+              "text": "0.363",
+              "source": "effects/total/effect"
+            },
+            {
+              "text": "0.048",
+              "source": "effects/total/se"
+            },
+            {
+              "text": "7.513***",
+              "source": "effects/total/t"
+            },
+            {
+              "text": ".000",
+              "source": "effects/total/p"
+            },
+            {
+              "text": "0.268",
+              "source": "effects/total/llci"
+            },
+            {
+              "text": "0.458",
+              "source": "effects/total/ulci"
+            }
+          ],
+          [
+            {
+              "text": "직접효과",
+              "source": null
+            },
+            {
+              "text": "0.250",
+              "source": "effects/direct/effect"
+            },
+            {
+              "text": "0.052",
+              "source": "effects/direct/se"
+            },
+            {
+              "text": "4.795***",
+              "source": "effects/direct/t"
+            },
+            {
+              "text": ".000",
+              "source": "effects/direct/p"
+            },
+            {
+              "text": "0.147",
+              "source": "effects/direct/llci"
+            },
+            {
+              "text": "0.353",
+              "source": "effects/direct/ulci"
+            }
+          ]
+        ],
+        "notes": [
+          "*p<.05, **p<.01, ***p<.001",
+          ".000은 p < .001을 뜻함",
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "blocks": [
+          "direct",
+          "total"
+        ]
+      },
+      {
+        "title": "간접효과",
+        "columns": [
+          "",
+          "효과"
+        ],
+        "rows": [
+          [
+            {
+              "text": "ind1",
+              "source": null
+            },
+            {
+              "text": "0.113",
+              "source": "indirect/ind1/effect"
+            }
+          ]
+        ],
+        "notes": [
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "blocks": [
+          "indirect"
+        ]
+      },
+      {
+        "title": "간접효과의 부트스트랩 신뢰구간",
+        "columns": [
+          "",
+          "Boot SE",
+          "BootLLCI",
+          "BootULCI"
+        ],
+        "rows": [
+          [
+            {
+              "text": "ind1",
+              "source": null
+            },
+            {
+              "text": "0.024",
+              "source": "indirect_boot/ind1/boot_se"
+            },
+            {
+              "text": "0.067",
+              "source": "indirect_boot/ind1/boot_llci"
+            },
+            {
+              "text": "0.160",
+              "source": "indirect_boot/ind1/boot_ulci"
+            }
+          ]
+        ],
+        "notes": [
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ],
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "blocks": [
+          "indirect"
+        ]
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "xa와 yv의 관계에서 med의 매개효과를 검증하기 위해 PROCESS macro Model 4를 이용하여 분석하였다. 간접효과의 유의성은 1000회의 부트스트랩으로 구한 95% 신뢰구간으로 판단하였다. xa는 med에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.417, t = 8.856, p < .001). med은 yv에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.271, t = 4.871, p < .001). xa가 yv에 미치는 직접효과는 통계적으로 유의하였다(B = 0.250, t = 4.795, p < .001). xa가 yv에 미치는 총효과는 통계적으로 유의하였다(B = 0.363, t = 7.513, p < .001). xa → med → yv 경로의 간접효과는 0.113이며, 95% 부트스트랩 신뢰구간 [0.067, 0.160]에 0이 포함되지 않아 통계적으로 유의하였다. xa → med → yv 경로의 매개 유형은 부분매개로 나타났다.",
+        "italic": [
+          [
+            156,
+            157
+          ],
+          [
+            167,
+            168
+          ],
+          [
+            178,
+            179
+          ],
+          [
+            231,
+            232
+          ],
+          [
+            242,
+            243
+          ],
+          [
+            253,
+            254
+          ],
+          [
+            294,
+            295
+          ],
+          [
+            305,
+            306
+          ],
+          [
+            316,
+            317
+          ],
+          [
+            356,
+            357
+          ],
+          [
+            367,
+            368
+          ],
+          [
+            378,
+            379
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "options/model",
+            "span": [
+              52,
+              53
+            ],
+            "fmt": "stat:0",
+            "value": 4,
+            "source": null
+          },
+          {
+            "address": "bootstrap/resamples/boot",
+            "span": [
+              78,
+              82
+            ],
+            "fmt": "int",
+            "value": 1000,
+            "source": null
+          },
+          {
+            "address": "options/conf",
+            "span": [
+              96,
+              98
+            ],
+            "fmt": "stat:0",
+            "value": 95,
+            "source": null
+          },
+          {
+            "address": "eq_m1_coefficients/xa/coeff",
+            "span": [
+              160,
+              165
+            ],
+            "fmt": "stat:3",
+            "value": 0.41744659112045307,
+            "source": null
+          },
+          {
+            "address": "eq_m1_coefficients/xa/t",
+            "span": [
+              171,
+              176
+            ],
+            "fmt": "stat:3",
+            "value": 8.85599366642011,
+            "source": null
+          },
+          {
+            "address": "eq_m1_coefficients/xa/p",
+            "span": [
+              178,
+              186
+            ],
+            "fmt": "ptext:C",
+            "value": 6.02037892267111e-17,
+            "source": null
+          },
+          {
+            "address": "eq_y_coefficients/med/coeff",
+            "span": [
+              235,
+              240
+            ],
+            "fmt": "stat:3",
+            "value": 0.2710284624032467,
+            "source": null
+          },
+          {
+            "address": "eq_y_coefficients/med/t",
+            "span": [
+              246,
+              251
+            ],
+            "fmt": "stat:3",
+            "value": 4.870744015950751,
+            "source": null
+          },
+          {
+            "address": "eq_y_coefficients/med/p",
+            "span": [
+              253,
+              261
+            ],
+            "fmt": "ptext:C",
+            "value": 0.0000017607746726851228,
+            "source": null
+          },
+          {
+            "address": "effects/direct/effect",
+            "span": [
+              298,
+              303
+            ],
+            "fmt": "stat:3",
+            "value": 0.25007913302168944,
+            "source": null
+          },
+          {
+            "address": "effects/direct/t",
+            "span": [
+              309,
+              314
+            ],
+            "fmt": "stat:3",
+            "value": 4.794686168406057,
+            "source": null
+          },
+          {
+            "address": "effects/direct/p",
+            "span": [
+              316,
+              324
+            ],
+            "fmt": "ptext:C",
+            "value": 0.0000025131997039851576,
+            "source": null
+          },
+          {
+            "address": "effects/total/effect",
+            "span": [
+              360,
+              365
+            ],
+            "fmt": "stat:3",
+            "value": 0.3632190407485429,
+            "source": null
+          },
+          {
+            "address": "effects/total/t",
+            "span": [
+              371,
+              376
+            ],
+            "fmt": "stat:3",
+            "value": 7.513152103896222,
+            "source": null
+          },
+          {
+            "address": "effects/total/p",
+            "span": [
+              378,
+              386
+            ],
+            "fmt": "ptext:C",
+            "value": 5.936631913290922e-13,
+            "source": null
+          },
+          {
+            "address": "indirect/ind1/effect",
+            "span": [
+              413,
+              418
+            ],
+            "fmt": "stat:3",
+            "value": 0.1131399077268532,
+            "source": null
+          },
+          {
+            "address": "options/conf",
+            "span": [
+              422,
+              424
+            ],
+            "fmt": "stat:0",
+            "value": 95,
+            "source": null
+          },
+          {
+            "address": "indirect_boot/ind1/boot_llci",
+            "span": [
+              438,
+              443
+            ],
+            "fmt": "stat:3",
+            "value": 0.06705938041457757,
+            "source": null
+          },
+          {
+            "address": "indirect_boot/ind1/boot_ulci",
+            "span": [
+              445,
+              450
+            ],
+            "fmt": "stat:3",
+            "value": 0.16042873072194913,
+            "source": null
+          },
+          {
+            "address": "const/0",
+            "span": [
+              453,
+              454
+            ],
+            "fmt": "const",
+            "value": "0",
+            "source": null
+          }
+        ],
+        "statements": [
+          {
+            "verdict": {
+              "claim_id": "coef:m1:xa",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "eq_m1_coefficients/xa/coeff",
+                "eq_m1_coefficients/xa/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              114,
+              188
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "coef:y:med",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "eq_y_coefficients/med/coeff",
+                "eq_y_coefficients/med/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              189,
+              263
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "c_prime",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "effects/direct/effect",
+                "effects/direct/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              264,
+              326
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "c",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "effects/total/effect",
+                "effects/total/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              327,
+              388
+            ],
+            "role": "effect"
+          },
+          {
+            "verdict": {
+              "claim_id": "indirect:ind1",
+              "kind": "mediation",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "indirect/ind1/effect",
+                "indirect_boot/ind1/boot_llci",
+                "indirect_boot/ind1/boot_ulci"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": "bootstrap",
+              "conf": {
+                "address": "options/conf",
+                "value": 95,
+                "kind": "option",
+                "reason": null
+              },
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              389,
+              476
+            ],
+            "role": "effect"
+          }
+        ]
+      }
+    ],
+    "verdict_inputs": [
+      {
+        "id": "H4",
+        "kind": "mediation",
+        "expected": null,
+        "method": "bootstrap",
+        "multi_index_rule": "any",
+        "analysis_id": "A002",
+        "locator": {
+          "args": {
+            "row": [
+              "ind1"
+            ],
+            "method": "bootstrap"
+          },
+          "cells": [
+            {
+              "col": "effect",
+              "row": [
+                "ind1"
+              ],
+              "table": "indirect"
+            },
+            {
+              "col": "boot_llci",
+              "row": [
+                "ind1"
+              ],
+              "table": "indirect_boot"
+            },
+            {
+              "col": "boot_ulci",
+              "row": [
+                "ind1"
+              ],
+              "table": "indirect_boot"
+            }
+          ],
+          "reader": "process_indirect"
+        },
+        "evidence": [
+          "indirect/ind1/effect",
+          "indirect_boot/ind1/boot_llci",
+          "indirect_boot/ind1/boot_ulci"
+        ]
+      }
+    ],
+    "verification": {
+      "golden": [],
+      "level": "unverified",
+      "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1",
+      "status": "unverified"
+    },
+    "result_tables": [
+      {
+        "id": "eq_m1_summary",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "eq_m1_coefficients",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "eq_y_summary",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "eq_y_coefficients",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "total_effect_summary",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "total_effect_coefficients",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "effects",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "indirect",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "normal_theory",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "indirect_boot",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "bootstrap",
+        "spss_table": null,
+        "verification": {
+          "status": "unverified",
+          "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": false,
+    "output_blocks": [
+      {
+        "block": "direct",
+        "tables": [
+          "effects"
+        ]
+      },
+      {
+        "block": "indirect",
+        "tables": [
+          "indirect",
+          "indirect_boot"
+        ]
+      },
+      {
+        "block": "total",
+        "tables": [
+          "total_effect_summary",
+          "total_effect_coefficients",
+          "effects"
+        ]
+      },
+      {
+        "block": "sobel",
+        "tables": [
+          "normal_theory"
+        ]
+      }
+    ]
+  }
+}

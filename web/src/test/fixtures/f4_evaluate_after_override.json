@@ -1,0 +1,801 @@
+{
+  "status": 200,
+  "body": {
+    "hypotheses_version": 2,
+    "plan_version": 1,
+    "plan_hash": "sha256:05d6427bb3b8e4550343e9970d25d988ae15294d4ebba921a28bf4f572887ffa",
+    "results": [
+      {
+        "id": "H1",
+        "kind": "direct",
+        "text": "직무요구는 yv에 영향을 미칠 것이다.",
+        "method": null,
+        "multi_index_rule": "any",
+        "verdict": {
+          "claim_id": "H1",
+          "kind": "direct",
+          "status": "rejected",
+          "auto_status": "rejected",
+          "significant": true,
+          "reason": "opposite_direction",
+          "evidence": [
+            "eq_y_coefficients/xa/coeff",
+            "eq_y_coefficients/xa/p"
+          ],
+          "expected": "−",
+          "sign": "+",
+          "chosen": null,
+          "missing": [],
+          "override_reason": null,
+          "criterion": null,
+          "conf": null,
+          "significant_rows": [],
+          "nonsignificant_rows": [],
+          "notes": [
+            "가설과 반대 방향으로 유의"
+          ],
+          "decided_by": "rule",
+          "decision": "기각",
+          "type": "leaf"
+        },
+        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "analysis_id": "A001",
+        "separately_estimated": false,
+        "criterion": null,
+        "locator": {
+          "reader": "process_coefficient",
+          "args": {
+            "eq": "y",
+            "term": "xa"
+          },
+          "cells": [
+            {
+              "table": "eq_y_coefficients",
+              "row": [
+                "xa"
+              ],
+              "col": "coeff"
+            },
+            {
+              "table": "eq_y_coefficients",
+              "row": [
+                "xa"
+              ],
+              "col": "p"
+            }
+          ]
+        },
+        "decision": null,
+        "children": [],
+        "paragraph": {
+          "text": "효과는 통계적으로 유의하였으나 가설과 반대 방향으로 나타났으므로(가설과 반대 방향으로 유의), 가설 H1은 기각되었다(연구자의 검토가 필요하다).",
+          "italic": [],
+          "evidence": [],
+          "statements": [
+            {
+              "verdict": {
+                "claim_id": "H1",
+                "kind": "direct",
+                "status": "rejected",
+                "auto_status": "rejected",
+                "significant": true,
+                "reason": "opposite_direction",
+                "evidence": [
+                  "eq_y_coefficients/xa/coeff",
+                  "eq_y_coefficients/xa/p"
+                ],
+                "expected": "−",
+                "sign": "+",
+                "chosen": null,
+                "missing": [],
+                "override_reason": null,
+                "criterion": null,
+                "conf": null,
+                "significant_rows": [],
+                "nonsignificant_rows": [],
+                "notes": [
+                  "가설과 반대 방향으로 유의"
+                ],
+                "decided_by": "rule",
+                "decision": "기각",
+                "type": "leaf"
+              },
+              "span": [
+                0,
+                81
+              ],
+              "role": "hypothesis"
+            }
+          ]
+        },
+        "groups": []
+      },
+      {
+        "id": "H2",
+        "kind": "direct",
+        "text": "직무요구는 med에 영향을 미칠 것이다.",
+        "method": null,
+        "multi_index_rule": "any",
+        "verdict": {
+          "claim_id": "H2",
+          "kind": "direct",
+          "status": "supported",
+          "auto_status": "supported",
+          "significant": true,
+          "reason": null,
+          "evidence": [
+            "eq_m1_coefficients/xa/coeff",
+            "eq_m1_coefficients/xa/p"
+          ],
+          "expected": "+",
+          "sign": "+",
+          "chosen": null,
+          "missing": [],
+          "override_reason": null,
+          "criterion": null,
+          "conf": null,
+          "significant_rows": [],
+          "nonsignificant_rows": [],
+          "notes": [],
+          "decided_by": "rule",
+          "decision": "채택",
+          "type": "leaf"
+        },
+        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "analysis_id": "A001",
+        "separately_estimated": false,
+        "criterion": null,
+        "locator": {
+          "reader": "process_coefficient",
+          "args": {
+            "eq": "m1",
+            "term": "xa"
+          },
+          "cells": [
+            {
+              "table": "eq_m1_coefficients",
+              "row": [
+                "xa"
+              ],
+              "col": "coeff"
+            },
+            {
+              "table": "eq_m1_coefficients",
+              "row": [
+                "xa"
+              ],
+              "col": "p"
+            }
+          ]
+        },
+        "decision": null,
+        "children": [],
+        "paragraph": {
+          "text": "따라서 가설 H2는 채택되었다.",
+          "italic": [],
+          "evidence": [],
+          "statements": [
+            {
+              "verdict": {
+                "claim_id": "H2",
+                "kind": "direct",
+                "status": "supported",
+                "auto_status": "supported",
+                "significant": true,
+                "reason": null,
+                "evidence": [
+                  "eq_m1_coefficients/xa/coeff",
+                  "eq_m1_coefficients/xa/p"
+                ],
+                "expected": "+",
+                "sign": "+",
+                "chosen": null,
+                "missing": [],
+                "override_reason": null,
+                "criterion": null,
+                "conf": null,
+                "significant_rows": [],
+                "nonsignificant_rows": [],
+                "notes": [],
+                "decided_by": "rule",
+                "decision": "채택",
+                "type": "leaf"
+              },
+              "span": [
+                0,
+                17
+              ],
+              "role": "hypothesis"
+            }
+          ]
+        },
+        "groups": []
+      },
+      {
+        "id": "H3",
+        "kind": "direct",
+        "text": "med는 yv에 영향을 미칠 것이다.",
+        "method": null,
+        "multi_index_rule": "any",
+        "verdict": {
+          "claim_id": "H3",
+          "kind": "direct",
+          "status": "supported",
+          "auto_status": "supported",
+          "significant": true,
+          "reason": null,
+          "evidence": [
+            "eq_y_coefficients/med/coeff",
+            "eq_y_coefficients/med/p"
+          ],
+          "expected": null,
+          "sign": "+",
+          "chosen": null,
+          "missing": [],
+          "override_reason": null,
+          "criterion": null,
+          "conf": null,
+          "significant_rows": [],
+          "nonsignificant_rows": [],
+          "notes": [],
+          "decided_by": "rule",
+          "decision": "채택",
+          "type": "leaf"
+        },
+        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "analysis_id": "A001",
+        "separately_estimated": false,
+        "criterion": null,
+        "locator": {
+          "reader": "process_coefficient",
+          "args": {
+            "eq": "y",
+            "term": "med"
+          },
+          "cells": [
+            {
+              "table": "eq_y_coefficients",
+              "row": [
+                "med"
+              ],
+              "col": "coeff"
+            },
+            {
+              "table": "eq_y_coefficients",
+              "row": [
+                "med"
+              ],
+              "col": "p"
+            }
+          ]
+        },
+        "decision": null,
+        "children": [],
+        "paragraph": {
+          "text": "따라서 가설 H3은 채택되었다.",
+          "italic": [],
+          "evidence": [],
+          "statements": [
+            {
+              "verdict": {
+                "claim_id": "H3",
+                "kind": "direct",
+                "status": "supported",
+                "auto_status": "supported",
+                "significant": true,
+                "reason": null,
+                "evidence": [
+                  "eq_y_coefficients/med/coeff",
+                  "eq_y_coefficients/med/p"
+                ],
+                "expected": null,
+                "sign": "+",
+                "chosen": null,
+                "missing": [],
+                "override_reason": null,
+                "criterion": null,
+                "conf": null,
+                "significant_rows": [],
+                "nonsignificant_rows": [],
+                "notes": [],
+                "decided_by": "rule",
+                "decision": "채택",
+                "type": "leaf"
+              },
+              "span": [
+                0,
+                17
+              ],
+              "role": "hypothesis"
+            }
+          ]
+        },
+        "groups": []
+      },
+      {
+        "id": "H4",
+        "kind": "mediation",
+        "text": "직무요구와 yv의 관계에서 med는 매개역할을 할 것이다.",
+        "method": "bootstrap",
+        "multi_index_rule": "any",
+        "verdict": {
+          "claim_id": "H4",
+          "kind": "mediation",
+          "status": "supported",
+          "auto_status": "supported",
+          "significant": true,
+          "reason": null,
+          "evidence": [
+            "indirect/ind1/effect",
+            "indirect_boot/ind1/boot_llci",
+            "indirect_boot/ind1/boot_ulci"
+          ],
+          "expected": null,
+          "sign": "+",
+          "chosen": null,
+          "missing": [],
+          "override_reason": null,
+          "criterion": "bootstrap",
+          "conf": {
+            "address": "options/conf",
+            "value": 95,
+            "kind": "option",
+            "reason": null
+          },
+          "significant_rows": [],
+          "nonsignificant_rows": [],
+          "notes": [],
+          "decided_by": "rule",
+          "decision": "채택",
+          "type": "leaf"
+        },
+        "run_id": "8dd94386-60f5-41b3-af3c-0e7d375ef706",
+        "analysis_id": "A002",
+        "separately_estimated": true,
+        "criterion": "bootstrap",
+        "locator": {
+          "reader": "process_indirect",
+          "args": {
+            "row": [
+              "ind1"
+            ],
+            "method": "bootstrap"
+          },
+          "cells": [
+            {
+              "table": "indirect",
+              "row": [
+                "ind1"
+              ],
+              "col": "effect"
+            },
+            {
+              "table": "indirect_boot",
+              "row": [
+                "ind1"
+              ],
+              "col": "boot_llci"
+            },
+            {
+              "table": "indirect_boot",
+              "row": [
+                "ind1"
+              ],
+              "col": "boot_ulci"
+            }
+          ]
+        },
+        "decision": {
+          "drawn_model": 58,
+          "estimated_model": 4,
+          "drawn_path": "ind1",
+          "reason": "unconditional_indirect_effect"
+        },
+        "children": [],
+        "paragraph": {
+          "text": "따라서 부트스트랩 95% 신뢰구간 기준에 따라 가설 H4는 채택되었다.",
+          "italic": [],
+          "evidence": [
+            {
+              "address": "options/conf",
+              "span": [
+                10,
+                12
+              ],
+              "fmt": "stat:0",
+              "value": 95,
+              "source": null
+            }
+          ],
+          "statements": [
+            {
+              "verdict": {
+                "claim_id": "H4",
+                "kind": "mediation",
+                "status": "supported",
+                "auto_status": "supported",
+                "significant": true,
+                "reason": null,
+                "evidence": [
+                  "indirect/ind1/effect",
+                  "indirect_boot/ind1/boot_llci",
+                  "indirect_boot/ind1/boot_ulci"
+                ],
+                "expected": null,
+                "sign": "+",
+                "chosen": null,
+                "missing": [],
+                "override_reason": null,
+                "criterion": "bootstrap",
+                "conf": {
+                  "address": "options/conf",
+                  "value": 95,
+                  "kind": "option",
+                  "reason": null
+                },
+                "significant_rows": [],
+                "nonsignificant_rows": [],
+                "notes": [],
+                "decided_by": "rule",
+                "decision": "채택",
+                "type": "leaf"
+              },
+              "span": [
+                0,
+                39
+              ],
+              "role": "hypothesis"
+            }
+          ]
+        },
+        "groups": []
+      },
+      {
+        "id": "H5",
+        "kind": "moderation",
+        "text": "wv는 직무요구와 med의 관계를 조절할 것이다.",
+        "method": null,
+        "multi_index_rule": "any",
+        "verdict": {
+          "claim_id": "H5",
+          "kind": "moderation",
+          "status": "rejected",
+          "auto_status": "rejected",
+          "significant": false,
+          "reason": "not_significant",
+          "evidence": [
+            "eq_y_coefficients/Int_1/coeff",
+            "eq_y_coefficients/Int_1/p"
+          ],
+          "expected": null,
+          "sign": "+",
+          "chosen": null,
+          "missing": [],
+          "override_reason": null,
+          "criterion": null,
+          "conf": null,
+          "significant_rows": [],
+          "nonsignificant_rows": [],
+          "notes": [],
+          "decided_by": "rule",
+          "decision": "기각",
+          "type": "leaf"
+        },
+        "run_id": "206ca59e-f16e-4870-b168-bc742cf7359e",
+        "analysis_id": "A003",
+        "separately_estimated": true,
+        "criterion": null,
+        "locator": {
+          "reader": "process_interaction",
+          "args": {
+            "eq": "y",
+            "label": "X*W"
+          },
+          "cells": [
+            {
+              "table": "eq_y_interactions",
+              "row": [
+                "X*W"
+              ],
+              "col": "df1"
+            },
+            {
+              "table": "eq_y_interactions",
+              "row": [
+                "X*W"
+              ],
+              "col": "p"
+            },
+            {
+              "table": "eq_y_coefficients",
+              "row": [
+                "Int_1"
+              ],
+              "col": "coeff"
+            },
+            {
+              "table": "eq_y_coefficients",
+              "row": [
+                "Int_1"
+              ],
+              "col": "p"
+            }
+          ]
+        },
+        "decision": {
+          "drawn_model": 58,
+          "estimated_model": 1,
+          "drawn_term": "X*W",
+          "reason": "moderation_of_single_path"
+        },
+        "children": [],
+        "paragraph": {
+          "text": "따라서 가설 H5는 기각되었다.",
+          "italic": [],
+          "evidence": [],
+          "statements": [
+            {
+              "verdict": {
+                "claim_id": "H5",
+                "kind": "moderation",
+                "status": "rejected",
+                "auto_status": "rejected",
+                "significant": false,
+                "reason": "not_significant",
+                "evidence": [
+                  "eq_y_coefficients/Int_1/coeff",
+                  "eq_y_coefficients/Int_1/p"
+                ],
+                "expected": null,
+                "sign": "+",
+                "chosen": null,
+                "missing": [],
+                "override_reason": null,
+                "criterion": null,
+                "conf": null,
+                "significant_rows": [],
+                "nonsignificant_rows": [],
+                "notes": [],
+                "decided_by": "rule",
+                "decision": "기각",
+                "type": "leaf"
+              },
+              "span": [
+                0,
+                17
+              ],
+              "role": "hypothesis"
+            }
+          ]
+        },
+        "groups": []
+      },
+      {
+        "id": "H6",
+        "kind": "moderation",
+        "text": "wv는 med와 yv의 관계를 조절할 것이다.",
+        "method": null,
+        "multi_index_rule": "any",
+        "verdict": {
+          "claim_id": "H6",
+          "kind": "moderation",
+          "status": "supported",
+          "auto_status": "supported",
+          "significant": true,
+          "reason": null,
+          "evidence": [
+            "eq_y_coefficients/Int_1/coeff",
+            "eq_y_coefficients/Int_1/p"
+          ],
+          "expected": null,
+          "sign": "+",
+          "chosen": null,
+          "missing": [],
+          "override_reason": null,
+          "criterion": null,
+          "conf": null,
+          "significant_rows": [],
+          "nonsignificant_rows": [],
+          "notes": [],
+          "decided_by": "rule",
+          "decision": "채택",
+          "type": "leaf"
+        },
+        "run_id": "72cb9c67-a86d-4a0b-8a27-65c5ff14776f",
+        "analysis_id": "A004",
+        "separately_estimated": true,
+        "criterion": null,
+        "locator": {
+          "reader": "process_interaction",
+          "args": {
+            "eq": "y",
+            "label": "X*W"
+          },
+          "cells": [
+            {
+              "table": "eq_y_interactions",
+              "row": [
+                "X*W"
+              ],
+              "col": "df1"
+            },
+            {
+              "table": "eq_y_interactions",
+              "row": [
+                "X*W"
+              ],
+              "col": "p"
+            },
+            {
+              "table": "eq_y_coefficients",
+              "row": [
+                "Int_1"
+              ],
+              "col": "coeff"
+            },
+            {
+              "table": "eq_y_coefficients",
+              "row": [
+                "Int_1"
+              ],
+              "col": "p"
+            }
+          ]
+        },
+        "decision": {
+          "drawn_model": 58,
+          "estimated_model": 1,
+          "drawn_term": "M1*W",
+          "reason": "moderation_of_single_path"
+        },
+        "children": [],
+        "paragraph": {
+          "text": "따라서 가설 H6은 채택되었다.",
+          "italic": [],
+          "evidence": [],
+          "statements": [
+            {
+              "verdict": {
+                "claim_id": "H6",
+                "kind": "moderation",
+                "status": "supported",
+                "auto_status": "supported",
+                "significant": true,
+                "reason": null,
+                "evidence": [
+                  "eq_y_coefficients/Int_1/coeff",
+                  "eq_y_coefficients/Int_1/p"
+                ],
+                "expected": null,
+                "sign": "+",
+                "chosen": null,
+                "missing": [],
+                "override_reason": null,
+                "criterion": null,
+                "conf": null,
+                "significant_rows": [],
+                "nonsignificant_rows": [],
+                "notes": [],
+                "decided_by": "rule",
+                "decision": "채택",
+                "type": "leaf"
+              },
+              "span": [
+                0,
+                17
+              ],
+              "role": "hypothesis"
+            }
+          ]
+        },
+        "groups": []
+      },
+      {
+        "id": "H7",
+        "kind": "moderated_mediation",
+        "text": "wv는 직무요구가 med를 거쳐 yv에 미치는 간접효과를 조절할 것이다.",
+        "method": null,
+        "multi_index_rule": "any",
+        "verdict": {
+          "claim_id": "H7",
+          "kind": "moderated_mediation",
+          "status": "supported",
+          "auto_status": "undetermined",
+          "significant": null,
+          "reason": "no_index_for_model",
+          "evidence": [],
+          "expected": null,
+          "sign": null,
+          "chosen": null,
+          "missing": [],
+          "override_reason": "조건부 간접효과의 신뢰구간을 보고 판정함",
+          "criterion": null,
+          "conf": null,
+          "significant_rows": [],
+          "nonsignificant_rows": [],
+          "notes": [],
+          "decided_by": "user",
+          "decision": "채택",
+          "type": "leaf"
+        },
+        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "analysis_id": "A001",
+        "separately_estimated": false,
+        "criterion": null,
+        "locator": {
+          "reader": "process_index",
+          "args": {
+            "path": "ind1"
+          },
+          "cells": [
+            {
+              "table": "indirect",
+              "row": [
+                "ind1",
+                "w=*"
+              ],
+              "col": "effect"
+            },
+            {
+              "table": "indirect_boot",
+              "row": [
+                "ind1",
+                "w=*"
+              ],
+              "col": "boot_llci"
+            },
+            {
+              "table": "indirect_boot",
+              "row": [
+                "ind1",
+                "w=*"
+              ],
+              "col": "boot_ulci"
+            }
+          ]
+        },
+        "decision": {
+          "user_judgement": "no_index_for_model"
+        },
+        "children": [],
+        "paragraph": {
+          "text": "따라서 가설 H7은 채택되었다. 이 판정은 연구자가 직접 정한 것이다(사용자 판정; 자동 판정: 보류, 사유: 조건부 간접효과의 신뢰구간을 보고 판정함).",
+          "italic": [],
+          "evidence": [],
+          "statements": [
+            {
+              "verdict": {
+                "claim_id": "H7",
+                "kind": "moderated_mediation",
+                "status": "supported",
+                "auto_status": "undetermined",
+                "significant": null,
+                "reason": "no_index_for_model",
+                "evidence": [],
+                "expected": null,
+                "sign": null,
+                "chosen": null,
+                "missing": [],
+                "override_reason": "조건부 간접효과의 신뢰구간을 보고 판정함",
+                "criterion": null,
+                "conf": null,
+                "significant_rows": [],
+                "nonsignificant_rows": [],
+                "notes": [],
+                "decided_by": "user",
+                "decision": "채택",
+                "type": "leaf"
+              },
+              "span": [
+                0,
+                86
+              ],
+              "role": "hypothesis"
+            }
+          ]
+        },
+        "groups": []
+      }
+    ]
+  }
+}

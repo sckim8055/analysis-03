@@ -1,0 +1,17 @@
+{
+  "status": 200,
+  "body": {
+    "kind": "settings",
+    "version": 1,
+    "sha256": "e05c3e152de8cf54d97102348522fce1e239775582ccda2d4bda8063e9ea2e92",
+    "created_at": "2026-11-30T00:41:12.960651Z",
+    "body": {
+      "alpha": 0.05,
+      "display": {
+        "p_mode": "A",
+        "decimals": {},
+        "star_target": "statistic"
+      }
+    }
+  }
+}

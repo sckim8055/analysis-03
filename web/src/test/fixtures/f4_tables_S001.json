@@ -1,0 +1,614 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "acd718b2-ef8a-47be-a833-0787090d2506",
+    "analysis_type": "frequencies",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "조사대상자의 일반적 특성 (gender)",
+        "columns": [
+          "변수",
+          "범주",
+          "빈도(N)",
+          "비율(%)"
+        ],
+        "rows": [
+          [
+            {
+              "text": "gender",
+              "source": null
+            },
+            {
+              "text": "1",
+              "source": null
+            },
+            {
+              "text": "150",
+              "source": "p1_frequencies/1/count"
+            },
+            {
+              "text": "46.88",
+              "source": "p1_frequencies/1/percent"
+            }
+          ],
+          [
+            {
+              "text": "gender",
+              "source": null
+            },
+            {
+              "text": "2",
+              "source": null
+            },
+            {
+              "text": "170",
+              "source": "p1_frequencies/2/count"
+            },
+            {
+              "text": "53.13",
+              "source": "p1_frequencies/2/percent"
+            }
+          ],
+          [
+            {
+              "text": "gender",
+              "source": null
+            },
+            {
+              "text": "전체",
+              "source": null
+            },
+            {
+              "text": "320",
+              "source": "p1_frequencies/total/count"
+            },
+            {
+              "text": "100.00",
+              "source": "p1_frequencies/total/percent"
+            }
+          ]
+        ],
+        "notes": [
+          "비율(%)은 소수 둘째 자리까지 표시함."
+        ],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FREQUENCIES gender·agegrp·region·xa1, S2 FREQUENCIES grp·g3 (SPSS 22 셀 단위, tests/test_descriptives.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "조사대상자의 일반적 특성 (agegrp)",
+        "columns": [
+          "변수",
+          "범주",
+          "빈도(N)",
+          "비율(%)"
+        ],
+        "rows": [
+          [
+            {
+              "text": "agegrp",
+              "source": null
+            },
+            {
+              "text": "1",
+              "source": null
+            },
+            {
+              "text": "96",
+              "source": "p2_frequencies/1/count"
+            },
+            {
+              "text": "30.00",
+              "source": "p2_frequencies/1/percent"
+            }
+          ],
+          [
+            {
+              "text": "agegrp",
+              "source": null
+            },
+            {
+              "text": "2",
+              "source": null
+            },
+            {
+              "text": "128",
+              "source": "p2_frequencies/2/count"
+            },
+            {
+              "text": "40.00",
+              "source": "p2_frequencies/2/percent"
+            }
+          ],
+          [
+            {
+              "text": "agegrp",
+              "source": null
+            },
+            {
+              "text": "3",
+              "source": null
+            },
+            {
+              "text": "96",
+              "source": "p2_frequencies/3/count"
+            },
+            {
+              "text": "30.00",
+              "source": "p2_frequencies/3/percent"
+            }
+          ],
+          [
+            {
+              "text": "agegrp",
+              "source": null
+            },
+            {
+              "text": "전체",
+              "source": null
+            },
+            {
+              "text": "320",
+              "source": "p2_frequencies/total/count"
+            },
+            {
+              "text": "100.00",
+              "source": "p2_frequencies/total/percent"
+            }
+          ]
+        ],
+        "notes": [
+          "비율(%)은 소수 둘째 자리까지 표시함."
+        ],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FREQUENCIES gender·agegrp·region·xa1, S2 FREQUENCIES grp·g3 (SPSS 22 셀 단위, tests/test_descriptives.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "조사대상자의 일반적 특성 (region)",
+        "columns": [
+          "변수",
+          "범주",
+          "빈도(N)",
+          "비율(%)"
+        ],
+        "rows": [
+          [
+            {
+              "text": "region",
+              "source": null
+            },
+            {
+              "text": "1",
+              "source": null
+            },
+            {
+              "text": "148",
+              "source": "p3_frequencies/1/count"
+            },
+            {
+              "text": "46.25",
+              "source": "p3_frequencies/1/percent"
+            }
+          ],
+          [
+            {
+              "text": "region",
+              "source": null
+            },
+            {
+              "text": "2",
+              "source": null
+            },
+            {
+              "text": "140",
+              "source": "p3_frequencies/2/count"
+            },
+            {
+              "text": "43.75",
+              "source": "p3_frequencies/2/percent"
+            }
+          ],
+          [
+            {
+              "text": "region",
+              "source": null
+            },
+            {
+              "text": "3",
+              "source": null
+            },
+            {
+              "text": "20",
+              "source": "p3_frequencies/3/count"
+            },
+            {
+              "text": "6.25",
+              "source": "p3_frequencies/3/percent"
+            }
+          ],
+          [
+            {
+              "text": "region",
+              "source": null
+            },
+            {
+              "text": "4",
+              "source": null
+            },
+            {
+              "text": "12",
+              "source": "p3_frequencies/4/count"
+            },
+            {
+              "text": "3.75",
+              "source": "p3_frequencies/4/percent"
+            }
+          ],
+          [
+            {
+              "text": "region",
+              "source": null
+            },
+            {
+              "text": "전체",
+              "source": null
+            },
+            {
+              "text": "320",
+              "source": "p3_frequencies/total/count"
+            },
+            {
+              "text": "100.00",
+              "source": "p3_frequencies/total/percent"
+            }
+          ]
+        ],
+        "notes": [
+          "비율(%)은 소수 둘째 자리까지 표시함."
+        ],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FREQUENCIES gender·agegrp·region·xa1, S2 FREQUENCIES grp·g3 (SPSS 22 셀 단위, tests/test_descriptives.py)"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "조사대상자의 일반적 특성을 살펴보기 위해 빈도분석을 실시하였다. gender은 1 150명(46.88%), 2 170명(53.13%)으로 나타났다.",
+        "italic": [],
+        "evidence": [
+          {
+            "address": "p1_frequencies/1/count",
+            "span": [
+              44,
+              45
+            ],
+            "fmt": "label",
+            "value": "1",
+            "source": null
+          },
+          {
+            "address": "p1_frequencies/1/count",
+            "span": [
+              46,
+              49
+            ],
+            "fmt": "int",
+            "value": 150,
+            "source": null
+          },
+          {
+            "address": "p1_frequencies/1/percent",
+            "span": [
+              51,
+              56
+            ],
+            "fmt": "pct:2",
+            "value": 46.875,
+            "source": null
+          },
+          {
+            "address": "p1_frequencies/2/count",
+            "span": [
+              60,
+              61
+            ],
+            "fmt": "label",
+            "value": "2",
+            "source": null
+          },
+          {
+            "address": "p1_frequencies/2/count",
+            "span": [
+              62,
+              65
+            ],
+            "fmt": "int",
+            "value": 170,
+            "source": null
+          },
+          {
+            "address": "p1_frequencies/2/percent",
+            "span": [
+              67,
+              72
+            ],
+            "fmt": "pct:2",
+            "value": 53.125,
+            "source": null
+          }
+        ],
+        "statements": []
+      },
+      {
+        "text": "agegrp은 1 96명(30.00%), 2 128명(40.00%), 3 96명(30.00%)으로 나타났다.",
+        "italic": [],
+        "evidence": [
+          {
+            "address": "p2_frequencies/1/count",
+            "span": [
+              8,
+              9
+            ],
+            "fmt": "label",
+            "value": "1",
+            "source": null
+          },
+          {
+            "address": "p2_frequencies/1/count",
+            "span": [
+              10,
+              12
+            ],
+            "fmt": "int",
+            "value": 96,
+            "source": null
+          },
+          {
+            "address": "p2_frequencies/1/percent",
+            "span": [
+              14,
+              19
+            ],
+            "fmt": "pct:2",
+            "value": 30,
+            "source": null
+          },
+          {
+            "address": "p2_frequencies/2/count",
+            "span": [
+              23,
+              24
+            ],
+            "fmt": "label",
+            "value": "2",
+            "source": null
+          },
+          {
+            "address": "p2_frequencies/2/count",
+            "span": [
+              25,
+              28
+            ],
+            "fmt": "int",
+            "value": 128,
+            "source": null
+          },
+          {
+            "address": "p2_frequencies/2/percent",
+            "span": [
+              30,
+              35
+            ],
+            "fmt": "pct:2",
+            "value": 40,
+            "source": null
+          },
+          {
+            "address": "p2_frequencies/3/count",
+            "span": [
+              39,
+              40
+            ],
+            "fmt": "label",
+            "value": "3",
+            "source": null
+          },
+          {
+            "address": "p2_frequencies/3/count",
+            "span": [
+              41,
+              43
+            ],
+            "fmt": "int",
+            "value": 96,
+            "source": null
+          },
+          {
+            "address": "p2_frequencies/3/percent",
+            "span": [
+              45,
+              50
+            ],
+            "fmt": "pct:2",
+            "value": 30,
+            "source": null
+          }
+        ],
+        "statements": []
+      },
+      {
+        "text": "region은 1 148명(46.25%), 2 140명(43.75%), 3 20명(6.25%), 4 12명(3.75%)으로 나타났다.",
+        "italic": [],
+        "evidence": [
+          {
+            "address": "p3_frequencies/1/count",
+            "span": [
+              8,
+              9
+            ],
+            "fmt": "label",
+            "value": "1",
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/1/count",
+            "span": [
+              10,
+              13
+            ],
+            "fmt": "int",
+            "value": 148,
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/1/percent",
+            "span": [
+              15,
+              20
+            ],
+            "fmt": "pct:2",
+            "value": 46.25,
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/2/count",
+            "span": [
+              24,
+              25
+            ],
+            "fmt": "label",
+            "value": "2",
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/2/count",
+            "span": [
+              26,
+              29
+            ],
+            "fmt": "int",
+            "value": 140,
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/2/percent",
+            "span": [
+              31,
+              36
+            ],
+            "fmt": "pct:2",
+            "value": 43.75,
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/3/count",
+            "span": [
+              40,
+              41
+            ],
+            "fmt": "label",
+            "value": "3",
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/3/count",
+            "span": [
+              42,
+              44
+            ],
+            "fmt": "int",
+            "value": 20,
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/3/percent",
+            "span": [
+              46,
+              50
+            ],
+            "fmt": "pct:2",
+            "value": 6.25,
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/4/count",
+            "span": [
+              54,
+              55
+            ],
+            "fmt": "label",
+            "value": "4",
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/4/count",
+            "span": [
+              56,
+              58
+            ],
+            "fmt": "int",
+            "value": 12,
+            "source": null
+          },
+          {
+            "address": "p3_frequencies/4/percent",
+            "span": [
+              60,
+              64
+            ],
+            "fmt": "pct:2",
+            "value": 3.75,
+            "source": null
+          }
+        ],
+        "statements": []
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 FREQUENCIES gender·agegrp·region·xa1, S2 FREQUENCIES grp·g3 (SPSS 22 셀 단위, tests/test_descriptives.py)",
+      "golden": [
+        "S1 FREQUENCIES",
+        "S2 FREQUENCIES"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "p1_frequencies",
+        "spss_table": "gender",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "p2_frequencies",
+        "spss_table": "agegrp",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "p3_frequencies",
+        "spss_table": "region",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": false,
+    "output_blocks": []
+  }
+}

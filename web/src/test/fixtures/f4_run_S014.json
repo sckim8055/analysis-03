@@ -1,0 +1,107 @@
+{
+  "status": 200,
+  "body": {
+    "run": {
+      "id": "487dca4a-50c9-4b90-b851-c436885dc6cd",
+      "status": "done",
+      "sample_sha256": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
+      "request_sha256": "09d16b709bc45aefa1cdd5b8b8c1257e1abfb69f814396a71ebf1378b89dd61a",
+      "seed": null,
+      "engine_version": "0.1.0",
+      "request": {
+        "format": "server.run_request.v1",
+        "scores": [
+          {
+            "name": "xa",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4"
+            ],
+            "reverse": [
+              "xa3"
+            ]
+          },
+          {
+            "name": "xb",
+            "items": [
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4"
+            ],
+            "reverse": []
+          },
+          {
+            "name": "xc",
+            "items": [
+              "xc1",
+              "xc2",
+              "xc3"
+            ],
+            "reverse": []
+          },
+          {
+            "name": "med",
+            "items": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "reverse": [
+              "m4"
+            ]
+          },
+          {
+            "name": "wv",
+            "items": [
+              "w1",
+              "w2",
+              "w3",
+              "w4"
+            ],
+            "reverse": []
+          },
+          {
+            "name": "yv",
+            "items": [
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "reverse": []
+          }
+        ],
+        "analysis": {
+          "id": "S014",
+          "group": null,
+          "request": {
+            "type": "descriptives",
+            "variables": [
+              "xa",
+              "xb",
+              "xc",
+              "med",
+              "wv",
+              "yv"
+            ]
+          }
+        },
+        "mapping_version": 1,
+        "sample_snapshot_id": "52b05af6-2a88-48fa-b54e-fe70ad0bcb71",
+        "measurement_version": null
+      },
+      "error": null,
+      "result_sha256": "e98c9f10eccffb24373482fa01edaf0ee15ff10fb826a0aa71fa1624d49286b4",
+      "created_at": "2026-11-30T00:41:10.234047Z",
+      "finished_at": "2026-11-30T00:41:11.168937Z"
+    },
+    "result": null,
+    "display_order": null
+  }
+}

@@ -1,0 +1,545 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "60c14026-7983-4aa2-bab1-58c5c2ca62f1",
+    "analysis_type": "descriptives",
+    "result_status": "ok",
+    "tables": [
+      {
+        "title": "기술통계",
+        "columns": [
+          "변수",
+          "N",
+          "최솟값",
+          "최댓값",
+          "평균",
+          "표준편차",
+          "왜도",
+          "왜도 표준오차",
+          "첨도",
+          "첨도 표준오차"
+        ],
+        "rows": [
+          [
+            {
+              "text": "xa",
+              "source": null
+            },
+            {
+              "text": "150",
+              "source": "descriptives/xa/n"
+            },
+            {
+              "text": "1.250",
+              "source": "descriptives/xa/min"
+            },
+            {
+              "text": "6.750",
+              "source": "descriptives/xa/max"
+            },
+            {
+              "text": "3.947",
+              "source": "descriptives/xa/mean"
+            },
+            {
+              "text": "1.121",
+              "source": "descriptives/xa/sd"
+            },
+            {
+              "text": "0.187",
+              "source": "descriptives/xa/skewness"
+            },
+            {
+              "text": "0.198",
+              "source": "descriptives/xa/skewness_se"
+            },
+            {
+              "text": "-0.042",
+              "source": "descriptives/xa/kurtosis"
+            },
+            {
+              "text": "0.394",
+              "source": "descriptives/xa/kurtosis_se"
+            }
+          ],
+          [
+            {
+              "text": "xb",
+              "source": null
+            },
+            {
+              "text": "150",
+              "source": "descriptives/xb/n"
+            },
+            {
+              "text": "1.500",
+              "source": "descriptives/xb/min"
+            },
+            {
+              "text": "6.500",
+              "source": "descriptives/xb/max"
+            },
+            {
+              "text": "3.933",
+              "source": "descriptives/xb/mean"
+            },
+            {
+              "text": "1.069",
+              "source": "descriptives/xb/sd"
+            },
+            {
+              "text": "0.246",
+              "source": "descriptives/xb/skewness"
+            },
+            {
+              "text": "0.198",
+              "source": "descriptives/xb/skewness_se"
+            },
+            {
+              "text": "-0.419",
+              "source": "descriptives/xb/kurtosis"
+            },
+            {
+              "text": "0.394",
+              "source": "descriptives/xb/kurtosis_se"
+            }
+          ],
+          [
+            {
+              "text": "xc",
+              "source": null
+            },
+            {
+              "text": "150",
+              "source": "descriptives/xc/n"
+            },
+            {
+              "text": "1.667",
+              "source": "descriptives/xc/min"
+            },
+            {
+              "text": "7.000",
+              "source": "descriptives/xc/max"
+            },
+            {
+              "text": "3.929",
+              "source": "descriptives/xc/mean"
+            },
+            {
+              "text": "1.153",
+              "source": "descriptives/xc/sd"
+            },
+            {
+              "text": "0.233",
+              "source": "descriptives/xc/skewness"
+            },
+            {
+              "text": "0.198",
+              "source": "descriptives/xc/skewness_se"
+            },
+            {
+              "text": "-0.448",
+              "source": "descriptives/xc/kurtosis"
+            },
+            {
+              "text": "0.394",
+              "source": "descriptives/xc/kurtosis_se"
+            }
+          ],
+          [
+            {
+              "text": "med",
+              "source": null
+            },
+            {
+              "text": "150",
+              "source": "descriptives/med/n"
+            },
+            {
+              "text": "1.200",
+              "source": "descriptives/med/min"
+            },
+            {
+              "text": "6.600",
+              "source": "descriptives/med/max"
+            },
+            {
+              "text": "3.945",
+              "source": "descriptives/med/mean"
+            },
+            {
+              "text": "1.025",
+              "source": "descriptives/med/sd"
+            },
+            {
+              "text": "0.005",
+              "source": "descriptives/med/skewness"
+            },
+            {
+              "text": "0.198",
+              "source": "descriptives/med/skewness_se"
+            },
+            {
+              "text": "0.022",
+              "source": "descriptives/med/kurtosis"
+            },
+            {
+              "text": "0.394",
+              "source": "descriptives/med/kurtosis_se"
+            }
+          ],
+          [
+            {
+              "text": "wv",
+              "source": null
+            },
+            {
+              "text": "150",
+              "source": "descriptives/wv/n"
+            },
+            {
+              "text": "1.500",
+              "source": "descriptives/wv/min"
+            },
+            {
+              "text": "6.750",
+              "source": "descriptives/wv/max"
+            },
+            {
+              "text": "3.860",
+              "source": "descriptives/wv/mean"
+            },
+            {
+              "text": "1.035",
+              "source": "descriptives/wv/sd"
+            },
+            {
+              "text": "0.158",
+              "source": "descriptives/wv/skewness"
+            },
+            {
+              "text": "0.198",
+              "source": "descriptives/wv/skewness_se"
+            },
+            {
+              "text": "-0.387",
+              "source": "descriptives/wv/kurtosis"
+            },
+            {
+              "text": "0.394",
+              "source": "descriptives/wv/kurtosis_se"
+            }
+          ],
+          [
+            {
+              "text": "yv",
+              "source": null
+            },
+            {
+              "text": "150",
+              "source": "descriptives/yv/n"
+            },
+            {
+              "text": "1.600",
+              "source": "descriptives/yv/min"
+            },
+            {
+              "text": "6.400",
+              "source": "descriptives/yv/max"
+            },
+            {
+              "text": "3.860",
+              "source": "descriptives/yv/mean"
+            },
+            {
+              "text": "0.996",
+              "source": "descriptives/yv/sd"
+            },
+            {
+              "text": "0.276",
+              "source": "descriptives/yv/skewness"
+            },
+            {
+              "text": "0.198",
+              "source": "descriptives/yv/skewness_se"
+            },
+            {
+              "text": "-0.203",
+              "source": "descriptives/yv/kurtosis"
+            },
+            {
+              "text": "0.394",
+              "source": "descriptives/yv/kurtosis_se"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 DESCRIPTIVES xa·xb·xc·med·wv·yv, S2 DESCRIPTIVES pv·qv·ybv (SPSS 22 셀 단위, tests/test_descriptives.py)"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "주요 변수의 평균과 표준편차는 xa(M = 3.947, SD = 1.121), xb(M = 3.933, SD = 1.069), xc(M = 3.929, SD = 1.153), med(M = 3.945, SD = 1.025), wv(M = 3.860, SD = 1.035), yv(M = 3.860, SD = 0.996)로 나타났다. 정규성을 확인한 결과 왜도는 0.005~0.276, 첨도는 -0.448~0.022의 범위였다. 모든 변수가 왜도 절댓값 2, 첨도 절댓값 7의 기준을 넘지 않아 정규분포 가정에 큰 문제가 없는 것으로 판단하였다.",
+        "italic": [
+          [
+            20,
+            21
+          ],
+          [
+            31,
+            33
+          ],
+          [
+            47,
+            48
+          ],
+          [
+            58,
+            60
+          ],
+          [
+            74,
+            75
+          ],
+          [
+            85,
+            87
+          ],
+          [
+            102,
+            103
+          ],
+          [
+            113,
+            115
+          ],
+          [
+            129,
+            130
+          ],
+          [
+            140,
+            142
+          ],
+          [
+            156,
+            157
+          ],
+          [
+            167,
+            169
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "descriptives/xa/mean",
+            "span": [
+              24,
+              29
+            ],
+            "fmt": "stat:3",
+            "value": 3.9466666666666668,
+            "source": null
+          },
+          {
+            "address": "descriptives/xa/sd",
+            "span": [
+              36,
+              41
+            ],
+            "fmt": "stat:3",
+            "value": 1.1205024440264961,
+            "source": null
+          },
+          {
+            "address": "descriptives/xb/mean",
+            "span": [
+              51,
+              56
+            ],
+            "fmt": "stat:3",
+            "value": 3.933333333333333,
+            "source": null
+          },
+          {
+            "address": "descriptives/xb/sd",
+            "span": [
+              63,
+              68
+            ],
+            "fmt": "stat:3",
+            "value": 1.068802043227025,
+            "source": null
+          },
+          {
+            "address": "descriptives/xc/mean",
+            "span": [
+              78,
+              83
+            ],
+            "fmt": "stat:3",
+            "value": 3.9288888888888884,
+            "source": null
+          },
+          {
+            "address": "descriptives/xc/sd",
+            "span": [
+              90,
+              95
+            ],
+            "fmt": "stat:3",
+            "value": 1.1531409407922975,
+            "source": null
+          },
+          {
+            "address": "descriptives/med/mean",
+            "span": [
+              106,
+              111
+            ],
+            "fmt": "stat:3",
+            "value": 3.945333333333333,
+            "source": null
+          },
+          {
+            "address": "descriptives/med/sd",
+            "span": [
+              118,
+              123
+            ],
+            "fmt": "stat:3",
+            "value": 1.0250281820756035,
+            "source": null
+          },
+          {
+            "address": "descriptives/wv/mean",
+            "span": [
+              133,
+              138
+            ],
+            "fmt": "stat:3",
+            "value": 3.86,
+            "source": null
+          },
+          {
+            "address": "descriptives/wv/sd",
+            "span": [
+              145,
+              150
+            ],
+            "fmt": "stat:3",
+            "value": 1.034829688026719,
+            "source": null
+          },
+          {
+            "address": "descriptives/yv/mean",
+            "span": [
+              160,
+              165
+            ],
+            "fmt": "stat:3",
+            "value": 3.86,
+            "source": null
+          },
+          {
+            "address": "descriptives/yv/sd",
+            "span": [
+              172,
+              177
+            ],
+            "fmt": "stat:3",
+            "value": 0.9960323975216628,
+            "source": null
+          },
+          {
+            "address": "descriptives/med/skewness",
+            "span": [
+              202,
+              207
+            ],
+            "fmt": "stat:3",
+            "value": 0.005021081328655919,
+            "source": null
+          },
+          {
+            "address": "descriptives/yv/skewness",
+            "span": [
+              208,
+              213
+            ],
+            "fmt": "stat:3",
+            "value": 0.27639492443352676,
+            "source": null
+          },
+          {
+            "address": "descriptives/xc/kurtosis",
+            "span": [
+              219,
+              225
+            ],
+            "fmt": "stat:3",
+            "value": -0.4478564351413672,
+            "source": null
+          },
+          {
+            "address": "descriptives/med/kurtosis",
+            "span": [
+              226,
+              231
+            ],
+            "fmt": "stat:3",
+            "value": 0.02191996133842844,
+            "source": null
+          },
+          {
+            "address": "settings/skew_limit",
+            "span": [
+              253,
+              254
+            ],
+            "fmt": "stat:0",
+            "value": 2,
+            "source": null
+          },
+          {
+            "address": "settings/kurt_limit",
+            "span": [
+              263,
+              264
+            ],
+            "fmt": "stat:0",
+            "value": 7,
+            "source": null
+          }
+        ],
+        "statements": []
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 DESCRIPTIVES xa·xb·xc·med·wv·yv, S2 DESCRIPTIVES pv·qv·ybv (SPSS 22 셀 단위, tests/test_descriptives.py)",
+      "golden": [
+        "S1 DESCRIPTIVES",
+        "S2 DESCRIPTIVES"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "descriptives",
+        "spss_table": "기술통계",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": true,
+    "output_blocks": []
+  }
+}

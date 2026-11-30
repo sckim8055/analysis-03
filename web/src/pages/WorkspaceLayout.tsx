@@ -10,6 +10,7 @@ import { formatCount, percent } from '../lib/counts';
 import { doneCount, STEP_COUNT } from '../lib/steps';
 import { STEP_ROUTES, stepPath } from '../routes';
 import { useWorkspace, WorkspaceProvider } from '../state/WorkspaceContext';
+import { ComparisonGroupSelect } from './steps/analysis/ComparisonGroupSelect';
 
 function TopBar() {
   const { project, ws, steps } = useWorkspace();
@@ -35,12 +36,7 @@ function TopBar() {
           <span>{ws.sample ? ko.topbar.sampleStale : ko.topbar.sampleNone}</span>
         )}
       </div>
-      <label className="topbar-group">
-        <span className="muted">{ko.topbar.group}</span>
-        <select disabled value="all" onChange={() => undefined}>
-          <option value="all">{ko.topbar.groupPlaceholder}</option>
-        </select>
-      </label>
+      <ComparisonGroupSelect />
     </header>
   );
 }

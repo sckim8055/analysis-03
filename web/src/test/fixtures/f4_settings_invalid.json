@@ -1,0 +1,18 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_document",
+      "message": "문서 형식이 올바르지 않음",
+      "detail": [
+        {
+          "loc": [
+            "small_group"
+          ],
+          "type": "extra_forbidden",
+          "msg": "Extra inputs are not permitted"
+        }
+      ]
+    }
+  }
+}

@@ -166,3 +166,6 @@ await save('project_rename', await call('PATCH', `/projects/${pid}`, { name: '�
 await save('project_delete', await call('DELETE', `/projects/${pid}`));
 
 console.log(`기록: ${written.length}개 (${written.join(', ')})`);
+
+// 8·9단계 고정 응답 (F4; 별도 프로젝트를 만들고 끝나면 지움)
+await import('./record-fixtures-f4.mjs');

@@ -1,0 +1,230 @@
+{
+  "status": 200,
+  "body": {
+    "plan_version": 1,
+    "plan_hash": "sha256:3975df64fa3d77d503217e6644a3909821d136612addd6f689304f0410467ec5",
+    "plan_outdated": [],
+    "analyses": [
+      {
+        "id": "A001",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A002",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A003",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A004",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S001",
+        "section": "standard",
+        "purpose": "frequencies",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S002",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S003",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S004",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S005",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S006",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S007",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S008",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S009",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S010",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S011",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S012",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S013",
+        "section": "standard",
+        "purpose": "harman",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S014",
+        "section": "standard",
+        "purpose": "descriptives",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S015",
+        "section": "standard",
+        "purpose": "examine",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S016",
+        "section": "standard",
+        "purpose": "correlations",
+        "group": null,
+        "status": "not_run",
+        "run_id": null,
+        "job": null,
+        "stale": false,
+        "stale_reasons": []
+      }
+    ]
+  }
+}

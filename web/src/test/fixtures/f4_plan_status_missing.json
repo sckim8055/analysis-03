@@ -1,0 +1,10 @@
+{
+  "status": 404,
+  "body": {
+    "error": {
+      "code": "not_found",
+      "message": "저장된 계획이 없음 (POST /plan 먼저)",
+      "detail": {}
+    }
+  }
+}

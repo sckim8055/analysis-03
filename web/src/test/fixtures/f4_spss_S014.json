@@ -1,0 +1,911 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "487dca4a-50c9-4b90-b851-c436885dc6cd",
+    "analysis_type": "descriptives",
+    "layouts": [
+      {
+        "title": "기술통계",
+        "sheet_name": "기술통계",
+        "label_headers": [
+          ""
+        ],
+        "column_headers": [
+          [
+            "N",
+            "통계"
+          ],
+          [
+            "최소값",
+            "통계"
+          ],
+          [
+            "최대값",
+            "통계"
+          ],
+          [
+            "평균",
+            "통계"
+          ],
+          [
+            "표준 편차",
+            "통계"
+          ],
+          [
+            "왜도",
+            "통계"
+          ],
+          [
+            "왜도",
+            "표준 오차"
+          ],
+          [
+            "첨도",
+            "통계"
+          ],
+          [
+            "첨도",
+            "표준 오차"
+          ]
+        ],
+        "header_depth": 2,
+        "rows": [
+          {
+            "labels": [
+              "xa"
+            ],
+            "cells": [
+              {
+                "address": "descriptives/xa/n",
+                "value": 320
+              },
+              {
+                "address": "descriptives/xa/min",
+                "value": 1.25
+              },
+              {
+                "address": "descriptives/xa/max",
+                "value": 6.75
+              },
+              {
+                "address": "descriptives/xa/mean",
+                "value": 4.03046875
+              },
+              {
+                "address": "descriptives/xa/sd",
+                "value": 1.1106712784057886
+              },
+              {
+                "address": "descriptives/xa/skewness",
+                "value": -0.0624390614741441
+              },
+              {
+                "address": "descriptives/xa/skewness_se",
+                "value": 0.1362945903080944
+              },
+              {
+                "address": "descriptives/xa/kurtosis",
+                "value": -0.2677437809164833
+              },
+              {
+                "address": "descriptives/xa/kurtosis_se",
+                "value": 0.27175976625404863
+              }
+            ]
+          },
+          {
+            "labels": [
+              "xb"
+            ],
+            "cells": [
+              {
+                "address": "descriptives/xb/n",
+                "value": 320
+              },
+              {
+                "address": "descriptives/xb/min",
+                "value": 1.25
+              },
+              {
+                "address": "descriptives/xb/max",
+                "value": 6.5
+              },
+              {
+                "address": "descriptives/xb/mean",
+                "value": 4.0359375
+              },
+              {
+                "address": "descriptives/xb/sd",
+                "value": 1.0670495441280243
+              },
+              {
+                "address": "descriptives/xb/skewness",
+                "value": -0.03874828443729812
+              },
+              {
+                "address": "descriptives/xb/skewness_se",
+                "value": 0.1362945903080944
+              },
+              {
+                "address": "descriptives/xb/kurtosis",
+                "value": -0.3091484299296092
+              },
+              {
+                "address": "descriptives/xb/kurtosis_se",
+                "value": 0.27175976625404863
+              }
+            ]
+          },
+          {
+            "labels": [
+              "xc"
+            ],
+            "cells": [
+              {
+                "address": "descriptives/xc/n",
+                "value": 320
+              },
+              {
+                "address": "descriptives/xc/min",
+                "value": 1.3333333333333333
+              },
+              {
+                "address": "descriptives/xc/max",
+                "value": 7
+              },
+              {
+                "address": "descriptives/xc/mean",
+                "value": 4.054166666666666
+              },
+              {
+                "address": "descriptives/xc/sd",
+                "value": 1.1165999917710585
+              },
+              {
+                "address": "descriptives/xc/skewness",
+                "value": 0.07834921486531145
+              },
+              {
+                "address": "descriptives/xc/skewness_se",
+                "value": 0.1362945903080944
+              },
+              {
+                "address": "descriptives/xc/kurtosis",
+                "value": -0.39781827514095003
+              },
+              {
+                "address": "descriptives/xc/kurtosis_se",
+                "value": 0.27175976625404863
+              }
+            ]
+          },
+          {
+            "labels": [
+              "med"
+            ],
+            "cells": [
+              {
+                "address": "descriptives/med/n",
+                "value": 320
+              },
+              {
+                "address": "descriptives/med/min",
+                "value": 1.2
+              },
+              {
+                "address": "descriptives/med/max",
+                "value": 7
+              },
+              {
+                "address": "descriptives/med/mean",
+                "value": 3.99375
+              },
+              {
+                "address": "descriptives/med/sd",
+                "value": 1.049955216241556
+              },
+              {
+                "address": "descriptives/med/skewness",
+                "value": -0.01338181930108924
+              },
+              {
+                "address": "descriptives/med/skewness_se",
+                "value": 0.1362945903080944
+              },
+              {
+                "address": "descriptives/med/kurtosis",
+                "value": -0.012593278223824722
+              },
+              {
+                "address": "descriptives/med/kurtosis_se",
+                "value": 0.27175976625404863
+              }
+            ]
+          },
+          {
+            "labels": [
+              "wv"
+            ],
+            "cells": [
+              {
+                "address": "descriptives/wv/n",
+                "value": 320
+              },
+              {
+                "address": "descriptives/wv/min",
+                "value": 1.25
+              },
+              {
+                "address": "descriptives/wv/max",
+                "value": 6.75
+              },
+              {
+                "address": "descriptives/wv/mean",
+                "value": 3.99765625
+              },
+              {
+                "address": "descriptives/wv/sd",
+                "value": 1.05407961336361
+              },
+              {
+                "address": "descriptives/wv/skewness",
+                "value": 0.03663522920584698
+              },
+              {
+                "address": "descriptives/wv/skewness_se",
+                "value": 0.1362945903080944
+              },
+              {
+                "address": "descriptives/wv/kurtosis",
+                "value": -0.37798173903651167
+              },
+              {
+                "address": "descriptives/wv/kurtosis_se",
+                "value": 0.27175976625404863
+              }
+            ]
+          },
+          {
+            "labels": [
+              "yv"
+            ],
+            "cells": [
+              {
+                "address": "descriptives/yv/n",
+                "value": 320
+              },
+              {
+                "address": "descriptives/yv/min",
+                "value": 1.2
+              },
+              {
+                "address": "descriptives/yv/max",
+                "value": 7
+              },
+              {
+                "address": "descriptives/yv/mean",
+                "value": 3.9631250000000007
+              },
+              {
+                "address": "descriptives/yv/sd",
+                "value": 1.032276716503737
+              },
+              {
+                "address": "descriptives/yv/skewness",
+                "value": 0.05794102599753072
+              },
+              {
+                "address": "descriptives/yv/skewness_se",
+                "value": 0.1362945903080944
+              },
+              {
+                "address": "descriptives/yv/kurtosis",
+                "value": -0.15566515337707987
+              },
+              {
+                "address": "descriptives/yv/kurtosis_se",
+                "value": 0.27175976625404863
+              }
+            ]
+          }
+        ],
+        "correspondence": [
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "N",
+            "text": "320",
+            "source": "descriptives/xa/n",
+            "layout_row": 0,
+            "layout_column": 0,
+            "layout_cell": "B4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "최솟값",
+            "text": "1.250",
+            "source": "descriptives/xa/min",
+            "layout_row": 0,
+            "layout_column": 1,
+            "layout_cell": "C4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "최댓값",
+            "text": "6.750",
+            "source": "descriptives/xa/max",
+            "layout_row": 0,
+            "layout_column": 2,
+            "layout_cell": "D4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "평균",
+            "text": "4.030",
+            "source": "descriptives/xa/mean",
+            "layout_row": 0,
+            "layout_column": 3,
+            "layout_cell": "E4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "표준편차",
+            "text": "1.111",
+            "source": "descriptives/xa/sd",
+            "layout_row": 0,
+            "layout_column": 4,
+            "layout_cell": "F4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "왜도",
+            "text": "-0.062",
+            "source": "descriptives/xa/skewness",
+            "layout_row": 0,
+            "layout_column": 5,
+            "layout_cell": "G4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "왜도 표준오차",
+            "text": "0.136",
+            "source": "descriptives/xa/skewness_se",
+            "layout_row": 0,
+            "layout_column": 6,
+            "layout_cell": "H4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "첨도",
+            "text": "-0.268",
+            "source": "descriptives/xa/kurtosis",
+            "layout_row": 0,
+            "layout_column": 7,
+            "layout_cell": "I4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 1,
+            "row_label": "xa",
+            "column": "첨도 표준오차",
+            "text": "0.272",
+            "source": "descriptives/xa/kurtosis_se",
+            "layout_row": 0,
+            "layout_column": 8,
+            "layout_cell": "J4"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "N",
+            "text": "320",
+            "source": "descriptives/xb/n",
+            "layout_row": 1,
+            "layout_column": 0,
+            "layout_cell": "B5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "최솟값",
+            "text": "1.250",
+            "source": "descriptives/xb/min",
+            "layout_row": 1,
+            "layout_column": 1,
+            "layout_cell": "C5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "최댓값",
+            "text": "6.500",
+            "source": "descriptives/xb/max",
+            "layout_row": 1,
+            "layout_column": 2,
+            "layout_cell": "D5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "평균",
+            "text": "4.036",
+            "source": "descriptives/xb/mean",
+            "layout_row": 1,
+            "layout_column": 3,
+            "layout_cell": "E5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "표준편차",
+            "text": "1.067",
+            "source": "descriptives/xb/sd",
+            "layout_row": 1,
+            "layout_column": 4,
+            "layout_cell": "F5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "왜도",
+            "text": "-0.039",
+            "source": "descriptives/xb/skewness",
+            "layout_row": 1,
+            "layout_column": 5,
+            "layout_cell": "G5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "왜도 표준오차",
+            "text": "0.136",
+            "source": "descriptives/xb/skewness_se",
+            "layout_row": 1,
+            "layout_column": 6,
+            "layout_cell": "H5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "첨도",
+            "text": "-0.309",
+            "source": "descriptives/xb/kurtosis",
+            "layout_row": 1,
+            "layout_column": 7,
+            "layout_cell": "I5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 2,
+            "row_label": "xb",
+            "column": "첨도 표준오차",
+            "text": "0.272",
+            "source": "descriptives/xb/kurtosis_se",
+            "layout_row": 1,
+            "layout_column": 8,
+            "layout_cell": "J5"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "N",
+            "text": "320",
+            "source": "descriptives/xc/n",
+            "layout_row": 2,
+            "layout_column": 0,
+            "layout_cell": "B6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "최솟값",
+            "text": "1.333",
+            "source": "descriptives/xc/min",
+            "layout_row": 2,
+            "layout_column": 1,
+            "layout_cell": "C6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "최댓값",
+            "text": "7.000",
+            "source": "descriptives/xc/max",
+            "layout_row": 2,
+            "layout_column": 2,
+            "layout_cell": "D6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "평균",
+            "text": "4.054",
+            "source": "descriptives/xc/mean",
+            "layout_row": 2,
+            "layout_column": 3,
+            "layout_cell": "E6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "표준편차",
+            "text": "1.117",
+            "source": "descriptives/xc/sd",
+            "layout_row": 2,
+            "layout_column": 4,
+            "layout_cell": "F6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "왜도",
+            "text": "0.078",
+            "source": "descriptives/xc/skewness",
+            "layout_row": 2,
+            "layout_column": 5,
+            "layout_cell": "G6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "왜도 표준오차",
+            "text": "0.136",
+            "source": "descriptives/xc/skewness_se",
+            "layout_row": 2,
+            "layout_column": 6,
+            "layout_cell": "H6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "첨도",
+            "text": "-0.398",
+            "source": "descriptives/xc/kurtosis",
+            "layout_row": 2,
+            "layout_column": 7,
+            "layout_cell": "I6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 3,
+            "row_label": "xc",
+            "column": "첨도 표준오차",
+            "text": "0.272",
+            "source": "descriptives/xc/kurtosis_se",
+            "layout_row": 2,
+            "layout_column": 8,
+            "layout_cell": "J6"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "N",
+            "text": "320",
+            "source": "descriptives/med/n",
+            "layout_row": 3,
+            "layout_column": 0,
+            "layout_cell": "B7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "최솟값",
+            "text": "1.200",
+            "source": "descriptives/med/min",
+            "layout_row": 3,
+            "layout_column": 1,
+            "layout_cell": "C7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "최댓값",
+            "text": "7.000",
+            "source": "descriptives/med/max",
+            "layout_row": 3,
+            "layout_column": 2,
+            "layout_cell": "D7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "평균",
+            "text": "3.994",
+            "source": "descriptives/med/mean",
+            "layout_row": 3,
+            "layout_column": 3,
+            "layout_cell": "E7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "표준편차",
+            "text": "1.050",
+            "source": "descriptives/med/sd",
+            "layout_row": 3,
+            "layout_column": 4,
+            "layout_cell": "F7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "왜도",
+            "text": "-0.013",
+            "source": "descriptives/med/skewness",
+            "layout_row": 3,
+            "layout_column": 5,
+            "layout_cell": "G7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "왜도 표준오차",
+            "text": "0.136",
+            "source": "descriptives/med/skewness_se",
+            "layout_row": 3,
+            "layout_column": 6,
+            "layout_cell": "H7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "첨도",
+            "text": "-0.013",
+            "source": "descriptives/med/kurtosis",
+            "layout_row": 3,
+            "layout_column": 7,
+            "layout_cell": "I7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 4,
+            "row_label": "med",
+            "column": "첨도 표준오차",
+            "text": "0.272",
+            "source": "descriptives/med/kurtosis_se",
+            "layout_row": 3,
+            "layout_column": 8,
+            "layout_cell": "J7"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "N",
+            "text": "320",
+            "source": "descriptives/wv/n",
+            "layout_row": 4,
+            "layout_column": 0,
+            "layout_cell": "B8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "최솟값",
+            "text": "1.250",
+            "source": "descriptives/wv/min",
+            "layout_row": 4,
+            "layout_column": 1,
+            "layout_cell": "C8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "최댓값",
+            "text": "6.750",
+            "source": "descriptives/wv/max",
+            "layout_row": 4,
+            "layout_column": 2,
+            "layout_cell": "D8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "평균",
+            "text": "3.998",
+            "source": "descriptives/wv/mean",
+            "layout_row": 4,
+            "layout_column": 3,
+            "layout_cell": "E8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "표준편차",
+            "text": "1.054",
+            "source": "descriptives/wv/sd",
+            "layout_row": 4,
+            "layout_column": 4,
+            "layout_cell": "F8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "왜도",
+            "text": "0.037",
+            "source": "descriptives/wv/skewness",
+            "layout_row": 4,
+            "layout_column": 5,
+            "layout_cell": "G8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "왜도 표준오차",
+            "text": "0.136",
+            "source": "descriptives/wv/skewness_se",
+            "layout_row": 4,
+            "layout_column": 6,
+            "layout_cell": "H8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "첨도",
+            "text": "-0.378",
+            "source": "descriptives/wv/kurtosis",
+            "layout_row": 4,
+            "layout_column": 7,
+            "layout_cell": "I8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 5,
+            "row_label": "wv",
+            "column": "첨도 표준오차",
+            "text": "0.272",
+            "source": "descriptives/wv/kurtosis_se",
+            "layout_row": 4,
+            "layout_column": 8,
+            "layout_cell": "J8"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "N",
+            "text": "320",
+            "source": "descriptives/yv/n",
+            "layout_row": 5,
+            "layout_column": 0,
+            "layout_cell": "B9"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "최솟값",
+            "text": "1.200",
+            "source": "descriptives/yv/min",
+            "layout_row": 5,
+            "layout_column": 1,
+            "layout_cell": "C9"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "최댓값",
+            "text": "7.000",
+            "source": "descriptives/yv/max",
+            "layout_row": 5,
+            "layout_column": 2,
+            "layout_cell": "D9"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "평균",
+            "text": "3.963",
+            "source": "descriptives/yv/mean",
+            "layout_row": 5,
+            "layout_column": 3,
+            "layout_cell": "E9"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "표준편차",
+            "text": "1.032",
+            "source": "descriptives/yv/sd",
+            "layout_row": 5,
+            "layout_column": 4,
+            "layout_cell": "F9"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "왜도",
+            "text": "0.058",
+            "source": "descriptives/yv/skewness",
+            "layout_row": 5,
+            "layout_column": 5,
+            "layout_cell": "G9"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "왜도 표준오차",
+            "text": "0.136",
+            "source": "descriptives/yv/skewness_se",
+            "layout_row": 5,
+            "layout_column": 6,
+            "layout_cell": "H9"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "첨도",
+            "text": "-0.156",
+            "source": "descriptives/yv/kurtosis",
+            "layout_row": 5,
+            "layout_column": 7,
+            "layout_cell": "I9"
+          },
+          {
+            "table": "기술통계",
+            "table_row": 6,
+            "row_label": "yv",
+            "column": "첨도 표준오차",
+            "text": "0.272",
+            "source": "descriptives/yv/kurtosis_se",
+            "layout_row": 5,
+            "layout_column": 8,
+            "layout_cell": "J9"
+          }
+        ]
+      }
+    ]
+  }
+}

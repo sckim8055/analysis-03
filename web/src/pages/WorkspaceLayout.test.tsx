@@ -27,7 +27,7 @@ describe('작업 공간 틀', () => {
     expect(await screen.findByText(ko.steps.lockedHint, { selector: 'p' })).toBeTruthy();
   });
 
-  it('표본 확정 뒤 4~9단계는 자리표시 화면 (routes 표 한 곳에서 등록)', async () => {
+  it('표본 확정 뒤 4~9단계가 열림 (routes 표 한 곳에서 등록)', async () => {
     const ok = fx.confirmOk.body as Extract<typeof fx.confirmOk.body, { confirmed: true }>;
     seedWorkspace(PROJECT.id, {
       headSnapshotId: IDS.merged,
@@ -39,7 +39,7 @@ describe('작업 공간 틀', () => {
       },
     });
     renderApp(`/projects/${PROJECT.id}/report`);
-    expect(await screen.findByRole('heading', { name: '보고서 (준비 중)' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: ko.report.title })).toBeTruthy();
     expect(STEP_ROUTES.map((r) => r.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(new Set(STEP_ROUTES.map((r) => r.path)).size).toBe(9);
     await waitFor(() => expect(screen.getByTestId('topbar-n').textContent).toBe('N = 319'));

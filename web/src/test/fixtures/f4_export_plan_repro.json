@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "body": null,
+  "headers": {
+    "content-type": "application/zip",
+    "content-disposition": "attachment; filename=\"analysis03-plan-repro-20261130-004112.zip\"",
+    "x-report-missing": "0"
+  },
+  "bytes": 14109
+}

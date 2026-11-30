@@ -1,0 +1,19 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_request",
+      "message": "요청 형식이 올바르지 않음",
+      "detail": [
+        {
+          "loc": [
+            "body",
+            "reason"
+          ],
+          "type": "value_error",
+          "msg": "Value error, 사유가 비어 있음"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "body": null,
+  "headers": {
+    "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "content-disposition": "attachment; filename=\"analysis03-report-20261130-004112.docx\"",
+    "x-report-missing": "0"
+  },
+  "bytes": 53520
+}

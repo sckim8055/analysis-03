@@ -1,0 +1,330 @@
+{
+  "status": 200,
+  "body": {
+    "plan_version": 3,
+    "plan_hash": "sha256:260caceb98c93524116f80fecb26c2f39085e615cc95634a7772d44ce26f0c03",
+    "plan_outdated": [],
+    "analyses": [
+      {
+        "id": "A001",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "pending",
+        "run_id": "5aaa692c-3771-4305-ac79-773c47d65535",
+        "job": {
+          "id": "84af6a34-16bb-400e-baf9-201e19e30ac1",
+          "status": "running",
+          "progress": 500,
+          "total": 10000
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A002",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "pending",
+        "run_id": "06eae4dc-060a-4ae9-9dbc-84dec8154c3f",
+        "job": {
+          "id": "5ef2992e-7cc3-4518-a7bb-ba4b50221931",
+          "status": "cancelled",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A003",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "pending",
+        "run_id": "4ff90b09-6c73-48c4-9ca7-f40f6d2535af",
+        "job": {
+          "id": "0b2cb90a-cca7-4f01-9a35-7aa9e3f5a615",
+          "status": "queued",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A004",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "pending",
+        "run_id": "a6c26608-bef0-46f5-a928-677ba6a17526",
+        "job": {
+          "id": "471e2718-1304-4498-8c3d-b29eae6b97f5",
+          "status": "queued",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S001",
+        "section": "standard",
+        "purpose": "frequencies",
+        "group": null,
+        "status": "done",
+        "run_id": "acd718b2-ef8a-47be-a833-0787090d2506",
+        "job": {
+          "id": "554bea4f-e1fb-489a-a0a8-b7f251c090e3",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S002",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "58f09c11-97dd-498b-9a45-353d8bc185c2",
+        "job": {
+          "id": "0df6965c-29fa-451e-9c3b-f34ad5612129",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S003",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "461aa814-7897-4748-9e79-735282ccd7fc",
+        "job": {
+          "id": "0d808995-4937-4b71-9817-7742ad8fa92f",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S004",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "40400ada-e7f0-412d-9fe9-97fa0d803089",
+        "job": {
+          "id": "e8af88c3-f42e-4e0e-8bf0-e29b58811992",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S005",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "de00af65-170f-4ce0-94d8-ae684d8558a2",
+        "job": {
+          "id": "e3262566-6e8e-4c71-a46f-7fd53a639287",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S006",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "5a7588ff-14e9-48e3-9064-24b414328af2",
+        "job": {
+          "id": "54cccd3f-7f95-4990-86b5-858deba2065a",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S007",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "963216af-9114-4e13-9355-3e80745eca5a",
+        "job": {
+          "id": "fe1e8eee-f6d9-4145-8b1e-60c65969f5a5",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S008",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "5fe52a59-60ad-48ab-b04f-d7edbfdc2702",
+        "job": {
+          "id": "55c883ed-23b6-4435-9c4e-75c309aab447",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S009",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "7c3def58-c301-4659-8f28-9f256a291c5b",
+        "job": {
+          "id": "82202d58-dd24-4972-a2a0-7ba22e1c4c30",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S010",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "c66a421f-52d0-4dda-862c-568384998854",
+        "job": {
+          "id": "e1051a15-c1e3-463f-baac-14a082c43a3b",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S011",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "b1afd192-61f4-4985-b937-1e26fc21f73a",
+        "job": {
+          "id": "3ba24f16-4dcd-4103-9bd6-709d2667c2b8",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S012",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "2005e1fe-c136-40e3-9746-611b6018f1c6",
+        "job": {
+          "id": "2ec3fd69-35d6-4b21-8719-1048ab718b6a",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S013",
+        "section": "standard",
+        "purpose": "harman",
+        "group": null,
+        "status": "done",
+        "run_id": "9ce07750-5efe-481b-a040-3116c85ab972",
+        "job": {
+          "id": "2757bc80-c3a1-4c19-aff3-2bc25b392589",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S014",
+        "section": "standard",
+        "purpose": "descriptives",
+        "group": null,
+        "status": "done",
+        "run_id": "487dca4a-50c9-4b90-b851-c436885dc6cd",
+        "job": {
+          "id": "3a1dc79c-a5c8-47ec-a2dd-3ace71756d2a",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S015",
+        "section": "standard",
+        "purpose": "examine",
+        "group": null,
+        "status": "done",
+        "run_id": "fb2a419e-afb7-4f13-aee1-e9f9dd92a3b4",
+        "job": {
+          "id": "29b4ce49-233d-4715-bc0a-7548abaf60cf",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S016",
+        "section": "standard",
+        "purpose": "correlations",
+        "group": null,
+        "status": "done",
+        "run_id": "0123dc0e-0c30-4718-a8b5-a8f316ac06ee",
+        "job": {
+          "id": "ab61f1c2-840a-4cc3-9b5c-07685752c9e1",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,325 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "58f09c11-97dd-498b-9a45-353d8bc185c2",
+    "analysis_type": "reliability",
+    "layouts": [
+      {
+        "title": "항목 총계 통계",
+        "sheet_name": "항목 총계 통계",
+        "label_headers": [
+          ""
+        ],
+        "column_headers": [
+          [
+            "항목 삭제 시 척도 평균"
+          ],
+          [
+            "항목 삭제 시 척도 분산"
+          ],
+          [
+            "수정된 항목 총계 상관"
+          ],
+          [
+            "항목 삭제 시 Cronbach의 알파"
+          ]
+        ],
+        "header_depth": 1,
+        "rows": [
+          {
+            "labels": [
+              "xa1"
+            ],
+            "cells": [
+              {
+                "address": "item_total/xa1/scale_mean_if_deleted",
+                "value": 12.153125
+              },
+              {
+                "address": "item_total/xa1/scale_variance_if_deleted",
+                "value": 11.866761363636362
+              },
+              {
+                "address": "item_total/xa1/corrected_item_total_r",
+                "value": 0.677813599051331
+              },
+              {
+                "address": "item_total/xa1/alpha_if_deleted",
+                "value": 0.8423514416452924
+              }
+            ]
+          },
+          {
+            "labels": [
+              "xa2"
+            ],
+            "cells": [
+              {
+                "address": "item_total/xa2/scale_mean_if_deleted",
+                "value": 12.090625
+              },
+              {
+                "address": "item_total/xa2/scale_variance_if_deleted",
+                "value": 11.549755094043888
+              },
+              {
+                "address": "item_total/xa2/corrected_item_total_r",
+                "value": 0.7145498120574307
+              },
+              {
+                "address": "item_total/xa2/alpha_if_deleted",
+                "value": 0.8275579538235402
+              }
+            ]
+          },
+          {
+            "labels": [
+              "xa3"
+            ],
+            "cells": [
+              {
+                "address": "item_total/xa3/scale_mean_if_deleted",
+                "value": 12.125
+              },
+              {
+                "address": "item_total/xa3/scale_variance_if_deleted",
+                "value": 11.677115987460816
+              },
+              {
+                "address": "item_total/xa3/corrected_item_total_r",
+                "value": 0.7031054890032294
+              },
+              {
+                "address": "item_total/xa3/alpha_if_deleted",
+                "value": 0.8321979865771811
+              }
+            ]
+          },
+          {
+            "labels": [
+              "xa4"
+            ],
+            "cells": [
+              {
+                "address": "item_total/xa4/scale_mean_if_deleted",
+                "value": 11.996875
+              },
+              {
+                "address": "item_total/xa4/scale_variance_if_deleted",
+                "value": 11.313469827586207
+              },
+              {
+                "address": "item_total/xa4/corrected_item_total_r",
+                "value": 0.7616362286358686
+              },
+              {
+                "address": "item_total/xa4/alpha_if_deleted",
+                "value": 0.8082405169719078
+              }
+            ]
+          }
+        ],
+        "correspondence": [
+          {
+            "table": "신뢰도 통계",
+            "table_row": 1,
+            "row_label": "척도",
+            "column": "Cronbach 알파",
+            "text": "0.865",
+            "source": "reliability/scale/alpha",
+            "layout_row": null,
+            "layout_column": null,
+            "layout_cell": "(SPSS 배치에 없음)"
+          },
+          {
+            "table": "신뢰도 통계",
+            "table_row": 1,
+            "row_label": "척도",
+            "column": "문항 수",
+            "text": "4",
+            "source": "reliability/scale/n_items",
+            "layout_row": null,
+            "layout_column": null,
+            "layout_cell": "(SPSS 배치에 없음)"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 1,
+            "row_label": "xa1",
+            "column": "항목 삭제 시 척도 평균",
+            "text": "12.153",
+            "source": "item_total/xa1/scale_mean_if_deleted",
+            "layout_row": 0,
+            "layout_column": 0,
+            "layout_cell": "B3"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 1,
+            "row_label": "xa1",
+            "column": "항목 삭제 시 척도 분산",
+            "text": "11.867",
+            "source": "item_total/xa1/scale_variance_if_deleted",
+            "layout_row": 0,
+            "layout_column": 1,
+            "layout_cell": "C3"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 1,
+            "row_label": "xa1",
+            "column": "수정된 항목-전체 상관",
+            "text": ".678",
+            "source": "item_total/xa1/corrected_item_total_r",
+            "layout_row": 0,
+            "layout_column": 2,
+            "layout_cell": "D3"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 1,
+            "row_label": "xa1",
+            "column": "항목 삭제 시 Cronbach 알파",
+            "text": "0.842",
+            "source": "item_total/xa1/alpha_if_deleted",
+            "layout_row": 0,
+            "layout_column": 3,
+            "layout_cell": "E3"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 2,
+            "row_label": "xa2",
+            "column": "항목 삭제 시 척도 평균",
+            "text": "12.091",
+            "source": "item_total/xa2/scale_mean_if_deleted",
+            "layout_row": 1,
+            "layout_column": 0,
+            "layout_cell": "B4"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 2,
+            "row_label": "xa2",
+            "column": "항목 삭제 시 척도 분산",
+            "text": "11.550",
+            "source": "item_total/xa2/scale_variance_if_deleted",
+            "layout_row": 1,
+            "layout_column": 1,
+            "layout_cell": "C4"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 2,
+            "row_label": "xa2",
+            "column": "수정된 항목-전체 상관",
+            "text": ".715",
+            "source": "item_total/xa2/corrected_item_total_r",
+            "layout_row": 1,
+            "layout_column": 2,
+            "layout_cell": "D4"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 2,
+            "row_label": "xa2",
+            "column": "항목 삭제 시 Cronbach 알파",
+            "text": "0.828",
+            "source": "item_total/xa2/alpha_if_deleted",
+            "layout_row": 1,
+            "layout_column": 3,
+            "layout_cell": "E4"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 3,
+            "row_label": "xa3",
+            "column": "항목 삭제 시 척도 평균",
+            "text": "12.125",
+            "source": "item_total/xa3/scale_mean_if_deleted",
+            "layout_row": 2,
+            "layout_column": 0,
+            "layout_cell": "B5"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 3,
+            "row_label": "xa3",
+            "column": "항목 삭제 시 척도 분산",
+            "text": "11.677",
+            "source": "item_total/xa3/scale_variance_if_deleted",
+            "layout_row": 2,
+            "layout_column": 1,
+            "layout_cell": "C5"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 3,
+            "row_label": "xa3",
+            "column": "수정된 항목-전체 상관",
+            "text": ".703",
+            "source": "item_total/xa3/corrected_item_total_r",
+            "layout_row": 2,
+            "layout_column": 2,
+            "layout_cell": "D5"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 3,
+            "row_label": "xa3",
+            "column": "항목 삭제 시 Cronbach 알파",
+            "text": "0.832",
+            "source": "item_total/xa3/alpha_if_deleted",
+            "layout_row": 2,
+            "layout_column": 3,
+            "layout_cell": "E5"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 4,
+            "row_label": "xa4",
+            "column": "항목 삭제 시 척도 평균",
+            "text": "11.997",
+            "source": "item_total/xa4/scale_mean_if_deleted",
+            "layout_row": 3,
+            "layout_column": 0,
+            "layout_cell": "B6"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 4,
+            "row_label": "xa4",
+            "column": "항목 삭제 시 척도 분산",
+            "text": "11.313",
+            "source": "item_total/xa4/scale_variance_if_deleted",
+            "layout_row": 3,
+            "layout_column": 1,
+            "layout_cell": "C6"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 4,
+            "row_label": "xa4",
+            "column": "수정된 항목-전체 상관",
+            "text": ".762",
+            "source": "item_total/xa4/corrected_item_total_r",
+            "layout_row": 3,
+            "layout_column": 2,
+            "layout_cell": "D6"
+          },
+          {
+            "table": "항목 총계 통계",
+            "table_row": 4,
+            "row_label": "xa4",
+            "column": "항목 삭제 시 Cronbach 알파",
+            "text": "0.808",
+            "source": "item_total/xa4/alpha_if_deleted",
+            "layout_row": 3,
+            "layout_column": 3,
+            "layout_cell": "E6"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { setupServer } from 'msw/node';
 import type { RowsPage, SnapshotDetail } from '../api/types';
+import { f4Handlers } from './f4-handlers';
 import { fx, IDS, PROJECT, type Recorded } from './fixtures';
 
 export const API = 'http://localhost:3000/api/v1';
@@ -86,6 +87,7 @@ export const handlers = [
   http.get(`${API}/projects/:pid/docs/:kind/versions`, ({ params }) =>
     HttpResponse.json({ ...fx.docVersionsMapping.body, kind: params.kind }),
   ),
+  ...f4Handlers,
   http.get(`${API}/projects/:pid/docs/:kind`, () => reply(fx.docMappingMissing)),
 ];
 

@@ -1,0 +1,862 @@
+{
+  "status": 200,
+  "body": {
+    "plan_version": 4,
+    "plan_hash": "sha256:85ba5529ac27d4129774a60783f96f09195cbdb972b4e21a14a8aef61276ef0f",
+    "plan_outdated": [],
+    "analyses": [
+      {
+        "id": "A001",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "done",
+        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "job": {
+          "id": "d0bfb745-8b5d-45d3-a143-0547f8e2605b",
+          "status": "done",
+          "progress": 1000,
+          "total": 1000
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A001-g1",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "9d8a935b-96a9-4d57-af51-ebab28d63535",
+        "job": {
+          "id": "a9e7d4ff-766e-424f-b9e0-b211244e7dec",
+          "status": "done",
+          "progress": 1000,
+          "total": 1000
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A001-g2",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "78615300-8a26-409e-b441-e64de765a3db",
+        "job": {
+          "id": "418bf10d-5523-440f-a60d-f345b4aab7b5",
+          "status": "done",
+          "progress": 1000,
+          "total": 1000
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A002",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "done",
+        "run_id": "8dd94386-60f5-41b3-af3c-0e7d375ef706",
+        "job": {
+          "id": "c6f9a40a-4fe3-4ba0-87b1-61cd181fffaf",
+          "status": "done",
+          "progress": 1000,
+          "total": 1000
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A002-g1",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "801c5a75-89c1-4420-9a9a-f3ff2787f76e",
+        "job": {
+          "id": "5e3958c3-4beb-4ae8-ad2c-e5b66d5a1d72",
+          "status": "done",
+          "progress": 1000,
+          "total": 1000
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A002-g2",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "994d57c5-88e5-4386-8d58-441dce7b0fc5",
+        "job": {
+          "id": "dff99d9f-e063-4591-96c8-dc22c9218e90",
+          "status": "done",
+          "progress": 1000,
+          "total": 1000
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A003",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "done",
+        "run_id": "206ca59e-f16e-4870-b168-bc742cf7359e",
+        "job": {
+          "id": "432c64da-8364-4f0f-ae4f-0d29819149b8",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A003-g1",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "b6a19370-ddbe-410a-bbb0-c6c6f116ea1b",
+        "job": {
+          "id": "e8d0cf4b-29ab-432d-b586-9200fa5162b4",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A003-g2",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "cf68cf00-b051-4c78-8ec4-06ece39e0b5b",
+        "job": {
+          "id": "fb6ee1ef-64b0-4116-b71d-edb060091879",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A004",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": null,
+        "status": "done",
+        "run_id": "72cb9c67-a86d-4a0b-8a27-65c5ff14776f",
+        "job": {
+          "id": "07d3f5bc-fdb3-4a5a-a137-977cac7ea22c",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A004-g1",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "22980aae-69db-4851-bb71-74adf4176152",
+        "job": {
+          "id": "d5392bdd-dbd3-4489-b521-cc8c04689677",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "A004-g2",
+        "section": "hypotheses",
+        "purpose": "hypothesis",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "dc2d5eea-4daf-45a9-b204-d8f8615104b4",
+        "job": {
+          "id": "43ed1adb-d79a-40b7-9206-9b704083223b",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S001",
+        "section": "standard",
+        "purpose": "frequencies",
+        "group": null,
+        "status": "done",
+        "run_id": "acd718b2-ef8a-47be-a833-0787090d2506",
+        "job": {
+          "id": "554bea4f-e1fb-489a-a0a8-b7f251c090e3",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S001-g1",
+        "section": "standard",
+        "purpose": "frequencies",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "e925074b-c036-4549-939a-b6caa78777d2",
+        "job": {
+          "id": "b477a2aa-3a1c-4b16-a25a-bc3b4f277fdd",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S001-g2",
+        "section": "standard",
+        "purpose": "frequencies",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "f655b548-d8cd-43aa-af56-92d6292520cb",
+        "job": {
+          "id": "3e8a6f2b-c8a1-46f2-b7ff-b5b32dfb50f3",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S002",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "58f09c11-97dd-498b-9a45-353d8bc185c2",
+        "job": {
+          "id": "0df6965c-29fa-451e-9c3b-f34ad5612129",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S002-g1",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "9d12d392-bcde-40e7-b0d2-a7500131e7c2",
+        "job": {
+          "id": "b347a944-42f3-4f2b-9a12-54aa7c088984",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S002-g2",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "1b978624-a7f9-42d4-b47e-7096625b9432",
+        "job": {
+          "id": "041352b2-7b41-4de2-b553-7ff97da668e3",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S003",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "461aa814-7897-4748-9e79-735282ccd7fc",
+        "job": {
+          "id": "0d808995-4937-4b71-9817-7742ad8fa92f",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S003-g1",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "83cc4602-2d73-4656-928a-22757deb2852",
+        "job": {
+          "id": "d2d71e3b-2fb5-4d35-8eac-dc9b19ba5782",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S003-g2",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "ea8d3076-a4fb-48bc-8301-c0dea5d00118",
+        "job": {
+          "id": "64009f8e-15ff-40b8-bb81-f096357b3a53",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S004",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "40400ada-e7f0-412d-9fe9-97fa0d803089",
+        "job": {
+          "id": "e8af88c3-f42e-4e0e-8bf0-e29b58811992",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S004-g1",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "492bf800-6edd-4c22-baf1-95bd7d7e77d3",
+        "job": {
+          "id": "1db8360d-2398-40fb-8014-6602b649d90a",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S004-g2",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "f58adae0-17fc-4beb-954c-f497dc914049",
+        "job": {
+          "id": "c41d74c7-d1ca-408c-8063-deaced9a9e65",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S005",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "de00af65-170f-4ce0-94d8-ae684d8558a2",
+        "job": {
+          "id": "e3262566-6e8e-4c71-a46f-7fd53a639287",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S005-g1",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "d4dc64f0-42e2-47bf-be90-677af65e1683",
+        "job": {
+          "id": "f5f13613-fd8c-4684-886b-b3c3efa0a67f",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S005-g2",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "3adb4952-cf5e-4e2a-9b58-3731c580f6a9",
+        "job": {
+          "id": "d89c1594-10fd-4ecc-a1ba-c2732b937b07",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S006",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "5a7588ff-14e9-48e3-9064-24b414328af2",
+        "job": {
+          "id": "54cccd3f-7f95-4990-86b5-858deba2065a",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S006-g1",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "f99437c4-119f-4d9a-b8bf-f527f7fb6ffc",
+        "job": {
+          "id": "ad318416-f919-4d99-87c8-94695a995d1e",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S006-g2",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "0b8bfe95-4a59-4a44-9a81-aa8252509391",
+        "job": {
+          "id": "b1ca2449-4d16-4253-b601-25ed71ddf349",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S007",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": null,
+        "status": "done",
+        "run_id": "963216af-9114-4e13-9355-3e80745eca5a",
+        "job": {
+          "id": "fe1e8eee-f6d9-4145-8b1e-60c65969f5a5",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S007-g1",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "6c721cf3-499d-492f-bee0-3ed01ae7547c",
+        "job": {
+          "id": "30260c3a-84fb-475b-98b4-ac22b65d2e7a",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S007-g2",
+        "section": "standard",
+        "purpose": "reliability",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "a2030a0e-0683-47c1-a585-11d4701abd01",
+        "job": {
+          "id": "a5360bcd-bfed-4bc6-a471-0a45f4a3c069",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S008",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "5fe52a59-60ad-48ab-b04f-d7edbfdc2702",
+        "job": {
+          "id": "55c883ed-23b6-4435-9c4e-75c309aab447",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S009",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "7c3def58-c301-4659-8f28-9f256a291c5b",
+        "job": {
+          "id": "82202d58-dd24-4972-a2a0-7ba22e1c4c30",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S010",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "c66a421f-52d0-4dda-862c-568384998854",
+        "job": {
+          "id": "e1051a15-c1e3-463f-baac-14a082c43a3b",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S011",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "b1afd192-61f4-4985-b937-1e26fc21f73a",
+        "job": {
+          "id": "3ba24f16-4dcd-4103-9bd6-709d2667c2b8",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S012",
+        "section": "standard",
+        "purpose": "factor",
+        "group": null,
+        "status": "done",
+        "run_id": "2005e1fe-c136-40e3-9746-611b6018f1c6",
+        "job": {
+          "id": "2ec3fd69-35d6-4b21-8719-1048ab718b6a",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S013",
+        "section": "standard",
+        "purpose": "harman",
+        "group": null,
+        "status": "done",
+        "run_id": "9ce07750-5efe-481b-a040-3116c85ab972",
+        "job": {
+          "id": "2757bc80-c3a1-4c19-aff3-2bc25b392589",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S014",
+        "section": "standard",
+        "purpose": "descriptives",
+        "group": null,
+        "status": "done",
+        "run_id": "487dca4a-50c9-4b90-b851-c436885dc6cd",
+        "job": {
+          "id": "3a1dc79c-a5c8-47ec-a2dd-3ace71756d2a",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S014-g1",
+        "section": "standard",
+        "purpose": "descriptives",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "60c14026-7983-4aa2-bab1-58c5c2ca62f1",
+        "job": {
+          "id": "d3f07122-6670-4abd-925b-57ecb3811521",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S014-g2",
+        "section": "standard",
+        "purpose": "descriptives",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "04ad88de-f9ea-48ce-846e-00bea97b27e1",
+        "job": {
+          "id": "7be22a94-dfcd-413e-bf12-806ee7b3f439",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S015",
+        "section": "standard",
+        "purpose": "examine",
+        "group": null,
+        "status": "done",
+        "run_id": "fb2a419e-afb7-4f13-aee1-e9f9dd92a3b4",
+        "job": {
+          "id": "29b4ce49-233d-4715-bc0a-7548abaf60cf",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S015-g1",
+        "section": "standard",
+        "purpose": "examine",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "0c079d26-9eea-485d-94c0-5622a56e8f2c",
+        "job": {
+          "id": "a683ab2e-eb64-45d5-91f0-ce5efef33ab0",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S015-g2",
+        "section": "standard",
+        "purpose": "examine",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "1c78563b-b799-4bfa-a11c-a616d8dd32be",
+        "job": {
+          "id": "ba5a53f8-13c4-45cf-989f-f04c9844b9d1",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S016",
+        "section": "standard",
+        "purpose": "correlations",
+        "group": null,
+        "status": "done",
+        "run_id": "0123dc0e-0c30-4718-a8b5-a8f316ac06ee",
+        "job": {
+          "id": "ab61f1c2-840a-4cc3-9b5c-07685752c9e1",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S016-g1",
+        "section": "standard",
+        "purpose": "correlations",
+        "group": {
+          "value": 1,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "ac8729f4-c8ef-48c2-86c7-df091c9f9235",
+        "job": {
+          "id": "b925f942-4d3e-437d-a95b-85dd45617eac",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      },
+      {
+        "id": "S016-g2",
+        "section": "standard",
+        "purpose": "correlations",
+        "group": {
+          "value": 2,
+          "variable": "gender"
+        },
+        "status": "done",
+        "run_id": "8377d1c5-6fe9-481a-b458-2291939e1c83",
+        "job": {
+          "id": "8fbc03a9-9793-4560-af07-969df4ef77a3",
+          "status": "done",
+          "progress": 0,
+          "total": null
+        },
+        "stale": false,
+        "stale_reasons": []
+      }
+    ]
+  }
+}
