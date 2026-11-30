@@ -1020,7 +1020,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
 
     @r.get("/meta", tags=["system"], responses={200: {"model": R.Meta}})
     def meta() -> dict:
-        """업로드·자료 한도, 받는 파일 종류, 버전 (비밀 정보 없음)."""
+        """업로드·자료 한도, 받는 파일 종류, 버전, 저장 암호화 상태 (비밀 정보·경로 없음)."""
         from dataprep import limits as dp_limits
 
         return {"app_version": __version__, "engine_version": ENGINE_VERSION,
@@ -1031,7 +1031,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 "small_group_threshold": {"default": SMALL_GROUP_DEFAULT, "min": 1, "max": SMALL_GROUP_MAX},
                 "efa_thresholds": {k: {"default": d, "min": lo, "max": hi}
                                    for k, (d, lo, hi) in planner.efa.THRESHOLDS.items()},
-                "report_sections": list(REPORT_SECTION_KEYS)}
+                "report_sections": list(REPORT_SECTION_KEYS),
+                "encryption": st.encryption_info()}
 
     @r.post("/projects/{project_id}/efa/suggest", tags=["analyses"], responses={200: {"model": R.EfaSuggestion}})
     def efa_suggest(project_id: uuid.UUID, body: EfaSuggestRequest) -> dict:

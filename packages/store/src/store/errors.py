@@ -51,6 +51,22 @@ class IllegalTransition(StoreError):
     """허용되지 않은 작업 상태 전이 (기대한 현재 상태·소유자와 다름 → 0 행 변경)."""
 
 
+class KeyUnavailable(StoreError):
+    """프로젝트의 데이터 키가 키 저장소에 없거나 맞지 않음 (T-32).
+
+    메시지와 속성에는 프로젝트 id 만 넣는다 (키 바이트·키 저장소 경로·자료 값 없음).
+    키를 잃으면 그 프로젝트의 암호화된 자료는 복구할 수 없다.
+    """
+
+    def __init__(self, project_id: object) -> None:
+        self.project_id = str(project_id)
+        super().__init__(f"프로젝트 {self.project_id} 의 데이터 키를 찾을 수 없거나 맞지 않음")
+
+
+class KeyStoreUnavailable(StoreConfigError):
+    """설정한 키 저장소를 쓸 수 없음 (백엔드 없음, 폴더 권한·위치 문제 등). 다른 저장소로 넘어가지 않는다."""
+
+
 class JobCancelled(Exception):
     """작업이 취소되었거나 워커가 소유권을 잃음. progress_cb 가 핸들러 안에서 던진다.
 

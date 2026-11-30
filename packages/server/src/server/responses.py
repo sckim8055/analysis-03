@@ -35,6 +35,13 @@ class Health(Out):
     version: str
 
 
+class Encryption(Out):
+    """저장 암호화 상태 (T-32). keystore: "windows" | "file" (테스트는 "memory"). 경로·키 없음."""
+
+    enabled: bool
+    keystore: str
+
+
 class Meta(Out):
     app_version: str
     engine_version: str
@@ -48,6 +55,7 @@ class Meta(Out):
     doc_kinds: list[str]
     small_group_threshold: dict[str, int]
     efa_thresholds: dict[str, dict[str, float]]
+    encryption: Encryption
     report_sections: list[str]
 
 

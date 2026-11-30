@@ -6,6 +6,9 @@
   루프백 주소의 http 출처만 받는다 (``*``, ``null``, 다른 호스트는 거부).
 - ``ANALYSIS03_WEB_DIST``: 정적 UI 폴더 (Vite 빌드 결과). 기본은 저장소 루트의 ``web/dist``.
   폴더가 없으면 API 만 낸다 (server.static).
+- ``ANALYSIS03_KEYSTORE``: 데이터 키 저장소 (T-32). ``windows`` (Windows 자격 증명 관리자; Windows 의 기본값) 또는
+  ``file:<저장소 밖의 폴더>`` (Windows 가 아닌 개발 환경). 설정한 저장소를 쓸 수 없으면 서버·워커가 시작하지 않는다
+  (다른 저장소로 넘어가지 않음).
 """
 
 from __future__ import annotations
@@ -15,6 +18,9 @@ import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from store.errors import KeyStoreUnavailable
+from store.keystore import KEYSTORE_ENV, KeyStore, default_keystore_setting, keystore_from_setting, parse_keystore_setting
 
 LOCAL_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -57,6 +63,7 @@ class Settings:
     max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES
     max_json_bytes: int = DEFAULT_MAX_JSON_BYTES
     web_dist: Path | None = DEFAULT_WEB_DIST  # 정적 UI 폴더 (None 또는 없는 폴더 → API 만)
+    keystore: str | None = field(default=None, repr=False)  # "windows" | "file:<폴더>" (None → 시작 거부)
 
     def __post_init__(self) -> None:
         if not isinstance(self.token, str) or len(self.token) < MIN_TOKEN_LEN or not self.token.isascii() \
@@ -73,6 +80,11 @@ class Settings:
             if not isinstance(self.web_dist, (str, Path)) or str(self.web_dist).strip() == "":
                 raise SettingsError("web_dist 는 폴더 경로 또는 None 이어야 함")
             object.__setattr__(self, "web_dist", Path(self.web_dist))
+        if self.keystore is not None:
+            try:
+                parse_keystore_setting(self.keystore)
+            except KeyStoreUnavailable as exc:
+                raise SettingsError(str(exc)) from None
 
     @property
     def allowed_hosts(self) -> frozenset[str]:
@@ -95,5 +107,14 @@ class Settings:
         web_dist = os.environ.get(WEB_DIST_ENV)
         if web_dist:
             kwargs["web_dist"] = Path(web_dist)
+        kwargs["keystore"] = (os.environ.get(KEYSTORE_ENV) or "").strip() or default_keystore_setting()
         kwargs.update(overrides)
         return cls(**kwargs)
+
+
+def open_keystore(setting: str | None) -> KeyStore:
+    """설정한 키 저장소를 열고 쓸 수 있는지 확인한다. 못 쓰면 SettingsError (한국어 이유, 경로·키 없음)."""
+    try:
+        return keystore_from_setting(setting)
+    except KeyStoreUnavailable as exc:
+        raise SettingsError(f"데이터 키 저장소를 쓸 수 없음: {exc}") from None

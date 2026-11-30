@@ -1,4 +1,5 @@
-"""분석 워커 (별도 프로세스): ``python -m server.worker`` (DSN 은 환경 변수 ANALYSIS03_DSN).
+"""분석 워커 (별도 프로세스): ``python -m server.worker`` (DSN 은 환경 변수 ANALYSIS03_DSN, 키 저장소는
+ANALYSIS03_KEYSTORE — 서버와 같은 키 저장소를 써야 한다; T-32).
 
 작업 종류 ``analysis`` 의 처리기
 1. payload ``{"run_id"}`` 의 분석 실행을 읽는다. 이미 끝난 실행이면 다시 계산하지 않는다.
@@ -18,6 +19,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 import time
 import uuid
@@ -99,10 +101,20 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
     import signal
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    import os
+
+    from server.__main__ import STARTUP_FAILED
+    from server.settings import SettingsError, open_keystore
+    from store.keystore import KEYSTORE_ENV, default_keystore_setting
     from store.setup import migrate_from_env
 
-    migrate_from_env()
-    st = store_pkg.Store.from_env()
+    try:  # 키 저장소를 쓸 수 없으면 시작하지 않는다 (T-32)
+        keystore = open_keystore((os.environ.get(KEYSTORE_ENV) or "").strip() or default_keystore_setting())
+    except SettingsError as exc:
+        print(f"analysis-03 워커를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
+        raise SystemExit(STARTUP_FAILED) from None
+    migrate_from_env(keystore=keystore)
+    st = store_pkg.Store.from_env(keystore=keystore)
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())

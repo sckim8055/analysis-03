@@ -1,6 +1,6 @@
 """오류 → 한 가지 JSON 형식 ``{"error": {"code", "message", "detail"}}``.
 
-응답과 로그에는 stack trace, SQL, 파일 경로, DSN 을 넣지 않는다. 패키지 오류는 코드와 (패키지가
+응답과 로그에는 stack trace, SQL, 파일 경로, DSN, 키를 넣지 않는다. 패키지 오류는 코드와 (패키지가
 사용자에게 보이려고 만든) 메시지·상세만 옮기고, 저장소·내부 오류는 고정 문구만 낸다.
 """
 
@@ -96,6 +96,16 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(RunnerError)
     async def _runner(_req: Request, exc: RunnerError):
         return error_response(422, exc.code, "분석 입력 오류", exc.detail)
+
+    @app.exception_handler(store.KeyUnavailable)
+    async def _key_unavailable(_req: Request, exc: store.KeyUnavailable):
+        # 프로젝트 id 만 (키·키 저장소 경로 없음). 키 없이는 자료를 복구할 수 없다.
+        log.warning("데이터 키 없음: 프로젝트 %s", exc.project_id)
+        return error_response(
+            503, "key_unavailable",
+            "이 프로젝트의 암호 키를 키 저장소에서 찾을 수 없거나 맞지 않아 자료를 읽을 수 없음 "
+            "(키가 없으면 자료를 되살릴 수 없음 — 백업한 키 묶음을 복원하거나 키 저장소 설정을 확인)",
+            {"project_id": exc.project_id})
 
     @app.exception_handler(store.StoreError)
     async def _store(_req: Request, exc: store.StoreError):

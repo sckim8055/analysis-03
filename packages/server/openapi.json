@@ -681,6 +681,26 @@
         "title": "EfaSuggestion",
         "type": "object"
       },
+      "Encryption": {
+        "additionalProperties": true,
+        "description": "저장 암호화 상태 (T-32). keystore: \"windows\" | \"file\" (테스트는 \"memory\"). 경로·키 없음.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "keystore": {
+            "title": "Keystore",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "keystore"
+        ],
+        "title": "Encryption",
+        "type": "object"
+      },
       "ErrorBody": {
         "additionalProperties": true,
         "properties": {
@@ -1101,6 +1121,9 @@
             "title": "Efa Thresholds",
             "type": "object"
           },
+          "encryption": {
+            "$ref": "#/components/schemas/Encryption"
+          },
           "engine_version": {
             "title": "Engine Version",
             "type": "string"
@@ -1164,6 +1187,7 @@
           "doc_kinds",
           "small_group_threshold",
           "efa_thresholds",
+          "encryption",
           "report_sections"
         ],
         "title": "Meta",
@@ -2925,7 +2949,7 @@
     },
     "/api/v1/meta": {
       "get": {
-        "description": "업로드·자료 한도, 받는 파일 종류, 버전 (비밀 정보 없음).",
+        "description": "업로드·자료 한도, 받는 파일 종류, 버전, 저장 암호화 상태 (비밀 정보·경로 없음).",
         "operationId": "meta_api_v1_meta_get",
         "responses": {
           "200": {

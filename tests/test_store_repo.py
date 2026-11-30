@@ -15,6 +15,7 @@ from store import (
     ImmutableError,
     IntegrityError,
     InvalidArgument,
+    MemoryKeyStore,
     NotFound,
     PayloadTooLarge,
     Store,
@@ -123,8 +124,9 @@ def test_snapshot_roundtrip_dedup_and_compression(store, raw_conn):
     full = store.get_snapshot(s1.id)
     assert full.payload == payload
     assert store.get_snapshot_by_sha(p.id, s1.sha256).id == s1.id
-    stored = raw_conn.execute("SELECT payload FROM snapshot WHERE id = %s", (s1.id,)).fetchone()[0]
-    assert zlib.decompress(stored) == payload and len(stored) < len(payload)
+    stored = bytes(raw_conn.execute("SELECT payload FROM snapshot WHERE id = %s", (s1.id,)).fetchone()[0])
+    # T-32: 압축한 뒤 암호화한다 (저장 바이트는 봉투; 압축 덕에 원문보다 작음, 원문 조각 없음)
+    assert len(stored) < len(payload) and b'{"rows"' not in stored
     assert [s.id for s in store.list_snapshots(p.id)] == [s1.id, child.id]
     # 다른 프로젝트의 부모는 거부
     other = store.create_project("q")
@@ -145,10 +147,20 @@ def test_snapshot_corruption_flipped_byte(store, raw_conn):
 
 
 def test_snapshot_corruption_valid_zlib_wrong_content(store, raw_conn):
+    from store.crypto import aad
+
     p = store.create_project("p")
     s, _ = store.put_snapshot(p.id, b"original", step=0, n_rows=1, n_cols=1)
-    raw_conn.execute("UPDATE snapshot SET payload = %s WHERE id = %s", (zlib.compress(b"tampered"), s.id))
+    # T-32: 올바른 키·AAD 로 암호화한 다른 내용 (봉투·압축은 유효, 해시만 다름)
+    with store._tx() as cur:
+        key = store._key(cur, p.id)
+    forged = key.seal(zlib.compress(b"tampered"), aad(p.id, "snapshot", s.id, "payload"))
+    raw_conn.execute("UPDATE snapshot SET payload = %s WHERE id = %s", (forged, s.id))
     with pytest.raises(IntegrityError, match="해시"):
+        store.get_snapshot(s.id)
+    # 평문 zlib 을 넣으면 봉투가 아니므로 거부
+    raw_conn.execute("UPDATE snapshot SET payload = %s WHERE id = %s", (zlib.compress(b"tampered"), s.id))
+    with pytest.raises(IntegrityError, match="봉투"):
         store.get_snapshot(s.id)
 
 
@@ -292,7 +304,7 @@ def test_run_result_corruption_detected(store, raw_conn):
 
 
 def test_payload_size_limit(pg_dsn, migrated_schema):
-    with Store(pg_dsn, schema=migrated_schema, max_payload_bytes=100) as s:
+    with Store(pg_dsn, schema=migrated_schema, max_payload_bytes=100, keystore=MemoryKeyStore()) as s:
         p = s.create_project("p")
         s.add_upload(p.id, "csv", "a", b"x" * 100)
         with pytest.raises(PayloadTooLarge):
@@ -355,7 +367,8 @@ def test_delete_project_removes_every_row(store, raw_conn, migrated_schema):
     before = {t: count(t, victim.id) for t in tables}
     assert all(n > 0 for n in before.values())
     counts = store.delete_project(victim.id)
-    assert counts == {**before, "project": 1}
+    # T-32: 행 수 + 지운 키 수 (crypto-shredding)
+    assert counts == {**before, "project": 1, "key": 1, "key_delete_failed": 0}
     for t in tables:
         assert count(t, victim.id) == 0, t
         assert count(t, keep.id) > 0, t
@@ -363,7 +376,8 @@ def test_delete_project_removes_every_row(store, raw_conn, migrated_schema):
     # 삭제 기록은 project_id 없이 남는다 (자료 값 없음)
     entries = [e for e in store.list_audit() if e.action == "project.delete"]
     assert len(entries) == 1 and entries[0].project_id is None
-    assert entries[0].detail == {"project_id": str(victim.id), "counts": counts}
+    assert entries[0].detail == {"project_id": str(victim.id),
+                                 "counts": {k: v for k, v in counts.items() if not k.startswith("key")}}
     with pytest.raises(NotFound):
         store.delete_project(victim.id)
 
@@ -422,14 +436,14 @@ def test_errors_do_not_leak_dsn_or_values(pg_dsn, store, raw_conn):
     secret_value = "RESPONDENT-VALUE-777"
     # 드라이버 오류(유니크 위반)의 DETAIL 에는 값이 들어가지만 바깥으로는 SQLSTATE 만 나온다.
     raw_conn.execute(
-        "INSERT INTO doc (project_id, kind, version, body, sha256) VALUES (%s, 'mapping', 1, %s::jsonb, %s)",
-        (p.id, canonical_json({"v": secret_value}), "c" * 64),
+        "INSERT INTO doc (project_id, kind, version, body, sha256) VALUES (%s, 'mapping', 1, %s, %s)",
+        (p.id, canonical_json({"v": secret_value}).encode(), "c" * 64),
     )
     with pytest.raises(StoreDatabaseError) as info:
         with store._tx() as cur:
             cur.execute(
-                "INSERT INTO doc (project_id, kind, version, body, sha256) VALUES (%s, 'mapping', 1, %s::jsonb, %s)",
-                (p.id, canonical_json({"v": secret_value}), "c" * 64),
+                "INSERT INTO doc (project_id, kind, version, body, sha256) VALUES (%s, 'mapping', 1, %s, %s)",
+                (p.id, canonical_json({"v": secret_value}).encode(), "c" * 64),
             )
     assert info.value.sqlstate == "23505"
     msg = str(info.value)
@@ -441,7 +455,7 @@ def test_connection_error_message_has_no_dsn(monkeypatch):
     # 닫힌 포트로의 연결 정보 (실제 서버·계정 아님)
     bad = psycopg.conninfo.make_conninfo(host="127.0.0.1", port=1, dbname="nodb", connect_timeout=1)
     with pytest.raises(StoreConnectionError) as info:
-        Store(bad, connect_timeout_s=1.0)
+        Store(bad, connect_timeout_s=1.0, keystore=MemoryKeyStore())
     assert bad not in str(info.value) and "nodb" not in str(info.value)
     monkeypatch.delenv("ANALYSIS03_DSN", raising=False)
     with pytest.raises(StoreConfigError, match="ANALYSIS03_DSN"):

@@ -7,13 +7,22 @@
 - JSON 열은 canonical_json(키 정렬)으로 넣는다. 해시가 안정적이다.
 - 바이트·JSON 크기 한도(기본 200 MB)를 넘으면 PayloadTooLarge.
 - 오류 메시지에는 DSN 이나 자료 값을 넣지 않는다. 드라이버 오류는 SQLSTATE 만 남긴다.
+- 저장 암호화 (T-32): 응답 자료가 들어갈 수 있는 열은 프로젝트 데이터 키로 AES-256-GCM 암호화한다
+  (``ENCRYPTED_COLUMNS``; store.crypto 의 봉투 형식, AAD = project_id|표|행 id|열). 키는 데이터베이스 밖의
+  키 저장소(store.keystore)에만 있다. 해시 열은 평문 정규 바이트의 해시이며 복호화 뒤에 검증한다.
+  키가 없거나 맞지 않으면 KeyUnavailable (프로젝트 id 만).
 """
 
 from __future__ import annotations
 
+import dataclasses
+import hmac
+import json
+import logging
 import os
 import re
 import secrets
+import threading
 import uuid
 import zlib
 from collections.abc import Iterator
@@ -21,14 +30,16 @@ from contextlib import contextmanager
 from typing import Any
 
 import psycopg
-from psycopg.rows import class_row, tuple_row
+from psycopg.rows import class_row
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 from store.canonical import canonical_json, sha256_hex
+from store.crypto import DataKey, aad, doc_row_id, new_key_bytes
 from store.errors import (
     IllegalTransition,
     ImmutableError,
     IntegrityError,
+    KeyUnavailable,
     NotFound,
     PayloadTooLarge,
     StoreConfigError,
@@ -49,6 +60,9 @@ from store.models import (
     Upload,
     UploadInfo,
 )
+from store.keystore import KeyStore
+
+log = logging.getLogger("store")
 
 DEFAULT_MAX_PAYLOAD_BYTES = 200 * 1024 * 1024
 DSN_ENV = "ANALYSIS03_DSN"
@@ -59,6 +73,17 @@ _JOB_KIND_RE = re.compile(r"^[a-z][a-z0-9_.]{0,62}$")
 _ACTION_RE = _JOB_KIND_RE
 _MAX_NAME_LEN = 1024
 
+# 암호화하는 열: 표 → [(열, 평문 형식)]. "bytes" = 바이트 그대로, "text" = UTF-8 문자열, "json" = 정규 JSON.
+# 스냅숏 payload 의 평문은 zlib 압축본이다 (압축 → 암호화). doc 의 행 id 는 "kind/version".
+ENCRYPTED_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
+    "upload": (("content", "bytes"), ("original_name", "text")),
+    "snapshot": (("payload", "bytes"),),
+    "change_log": (("entries", "json"),),
+    "doc": (("body", "json"),),
+    "analysis_run": (("result", "bytes"), ("request", "json"), ("error", "json")),
+    "job": (("result", "json"), ("error", "json")),
+}
+
 # ---------------------------------------------------------------------------
 # SQL (고정 문자열)
 # ---------------------------------------------------------------------------
@@ -66,8 +91,8 @@ _MAX_NAME_LEN = 1024
 _SET_SEARCH_PATH = "SELECT set_config('search_path', %s, false)"
 
 _PROJECT_INSERT = """
-INSERT INTO project (id, name, settings, project_seed)
-VALUES (%s, %s, %s::jsonb, %s)
+INSERT INTO project (id, name, settings, project_seed, key_id)
+VALUES (%s, %s, %s::jsonb, %s, %s)
 RETURNING id, name, settings, project_seed, created_at, updated_at
 """
 _PROJECT_GET = """
@@ -87,6 +112,12 @@ _PROJECT_LOCK = "SELECT id FROM project WHERE id = %s FOR UPDATE"
 _PROJECT_LOCK_SHARED = "SELECT id FROM project WHERE id = %s FOR NO KEY UPDATE"
 _PROJECT_EXISTS = "SELECT id FROM project WHERE id = %s"
 _PROJECT_DELETE = "DELETE FROM project WHERE id = %s"
+_PROJECT_KEY_ID = "SELECT key_id FROM project WHERE id = %s"
+_PROJECT_IDS = "SELECT id FROM project"
+_AUDIT_DELETED_PROJECT_IDS = """
+SELECT DISTINCT detail->>'project_id' FROM audit
+WHERE project_id IS NULL AND action IN ('project.delete', 'key.delete_failed') AND detail ? 'project_id'
+"""
 
 # delete_project 가 세는 표. project_id 열을 가진 표가 여기 없으면 삭제를 거부한다
 # (새 표를 추가하면 여기에도 추가해야 한다).
@@ -107,7 +138,7 @@ WHERE table_schema = current_schema() AND column_name = 'project_id'
 _UPLOAD_INSERT = """
 INSERT INTO upload (id, project_id, kind, original_name, sha256, size_bytes, content)
 VALUES (%s, %s, %s, %s, %s, %s, %s)
-RETURNING id, project_id, kind, original_name, sha256, size_bytes, created_at
+RETURNING created_at
 """
 _UPLOAD_GET = """
 SELECT id, project_id, kind, original_name, sha256, size_bytes, content, created_at
@@ -144,8 +175,8 @@ _SNAPSHOT_IN_PROJECT = "SELECT id FROM snapshot WHERE id = %s AND project_id = %
 
 _CHANGE_LOG_INSERT = """
 INSERT INTO change_log (id, project_id, from_snapshot, to_snapshot, entries)
-VALUES (%s, %s, %s, %s, %s::jsonb)
-RETURNING id, project_id, from_snapshot, to_snapshot, entries, created_at
+VALUES (%s, %s, %s, %s, %s)
+RETURNING created_at
 """
 _CHANGE_LOG_LIST = """
 SELECT id, project_id, from_snapshot, to_snapshot, entries, created_at
@@ -166,14 +197,14 @@ FROM doc WHERE project_id = %s AND kind = %s ORDER BY version
 """
 _DOC_INSERT = """
 INSERT INTO doc (project_id, kind, version, body, sha256)
-VALUES (%s, %s, %s, %s::jsonb, %s)
-RETURNING project_id, kind, version, body, sha256, created_at
+VALUES (%s, %s, %s, %s, %s)
+RETURNING created_at
 """
 
 _RUN_INSERT = """
 INSERT INTO analysis_run
     (id, project_id, sample_sha256, request, request_sha256, seed, engine_version)
-VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s)
+VALUES (%s, %s, %s, %s, %s, %s, %s)
 ON CONFLICT (project_id, sample_sha256, request_sha256, engine_version, seed_key) DO NOTHING
 RETURNING id
 """
@@ -188,13 +219,14 @@ SELECT id, project_id, sample_sha256, request, request_sha256, seed, engine_vers
 FROM analysis_run WHERE id = %s
 """
 _RUN_STATUS = "SELECT status FROM analysis_run WHERE id = %s"
+_RUN_PROJECT = "SELECT project_id FROM analysis_run WHERE id = %s"
 _RUN_FINISH = """
 UPDATE analysis_run SET status = 'done', result = %s, result_sha256 = %s, finished_at = now()
 WHERE id = %s AND status = 'pending'
 RETURNING id
 """
 _RUN_FAIL = """
-UPDATE analysis_run SET status = 'failed', error = %s::jsonb, finished_at = now()
+UPDATE analysis_run SET status = 'failed', error = %s, finished_at = now()
 WHERE id = %s AND status = 'pending'
 RETURNING id
 """
@@ -219,6 +251,8 @@ SELECT id, project_id, kind, payload, status, progress, total, attempts, max_att
 FROM job WHERE project_id = %s ORDER BY created_at, id
 """
 _JOB_STATUS = "SELECT status, locked_by, cancel_requested FROM job WHERE id = %s"
+_JOB_PROJECT = "SELECT project_id FROM job WHERE id = %s"
+_JOB_SET_ERROR = "UPDATE job SET error = %s WHERE id = %s AND status = 'failed'"
 # 가장 오래된 queued 작업 하나를 잠그고 running 으로 바꾼다 (다른 워커가 잠근 행은 건너뜀).
 _JOB_CLAIM = """
 UPDATE job
@@ -240,7 +274,7 @@ WHERE id = %s AND status = 'running' AND locked_by = %s
 RETURNING cancel_requested
 """
 _JOB_FINISH = """
-UPDATE job SET status = 'done', result = %s::jsonb, run_id = COALESCE(%s, run_id),
+UPDATE job SET status = 'done', result = %s, run_id = COALESCE(%s, run_id),
     finished_at = now()
 WHERE id = %s AND status = 'running' AND locked_by = %s
 RETURNING id, project_id, kind, payload, status, progress, total, attempts, max_attempts,
@@ -248,7 +282,7 @@ RETURNING id, project_id, kind, payload, status, progress, total, attempts, max_
           created_at, started_at, finished_at
 """
 _JOB_FAIL = """
-UPDATE job SET status = 'failed', error = %s::jsonb, finished_at = now()
+UPDATE job SET status = 'failed', error = %s, finished_at = now()
 WHERE id = %s AND status = 'running' AND locked_by = %s
 RETURNING id, project_id, kind, payload, status, progress, total, attempts, max_attempts,
           locked_by, locked_at, heartbeat_at, cancel_requested, error, result, run_id,
@@ -274,6 +308,7 @@ RETURNING id, project_id, kind, payload, status, progress, total, attempts, max_
 """
 # heartbeat 가 오래된 running 작업: 시도 횟수가 남으면 queued, 다 쓰면 failed,
 # 취소 요청이 있었으면 cancelled. SET 의 오른쪽은 모두 바꾸기 전 값을 본다.
+# failed 가 된 작업의 error (암호화) 는 같은 트랜잭션에서 행마다 따로 넣는다 (프로젝트마다 키가 다름).
 _JOB_REQUEUE_STALE = """
 UPDATE job
 SET status = CASE
@@ -284,9 +319,6 @@ SET status = CASE
     locked_by = CASE
         WHEN NOT cancel_requested AND attempts + 1 < max_attempts THEN NULL
         ELSE locked_by END,
-    error = CASE
-        WHEN NOT cancel_requested AND attempts + 1 >= max_attempts THEN %s::jsonb
-        ELSE error END,
     finished_at = CASE
         WHEN cancel_requested OR attempts + 1 >= max_attempts THEN now()
         ELSE NULL END
@@ -360,12 +392,17 @@ def _error_dict(error: Any) -> dict[str, Any]:
 
 
 class Store:
-    """PostgreSQL 저장소. 스레드 안전 (연결 풀을 공유한다)."""
+    """PostgreSQL 저장소. 스레드 안전 (연결 풀을 공유한다).
+
+    ``keystore`` (store.keystore.KeyStore) 는 꼭 줘야 한다. 프로젝트 데이터 키는 처음 쓸 때 키 저장소에서 읽어
+    ``project.key_id`` 와 대조한 뒤 이 객체의 메모리에 둔다 (프로세스가 끝나면 사라짐).
+    """
 
     def __init__(
         self,
         dsn: str,
         *,
+        keystore: KeyStore | None = None,
         schema: str | None = None,
         min_size: int = 1,
         max_size: int = 10,
@@ -374,12 +411,17 @@ class Store:
     ) -> None:
         if not isinstance(dsn, str) or not dsn.strip():
             raise StoreConfigError("DSN 이 비어 있음")
+        if not isinstance(keystore, KeyStore):
+            raise StoreConfigError("keystore (store.keystore.KeyStore) 가 필요함 — 키 저장소 없이는 열지 않음")
         if isinstance(max_payload_bytes, bool) or not isinstance(max_payload_bytes, int) or max_payload_bytes < 1:
             raise StoreConfigError("max_payload_bytes 는 1 이상의 정수여야 함")
         if schema is not None and not isinstance(schema, str):
             raise StoreConfigError("schema 는 문자열이어야 함")
         self.max_payload_bytes = max_payload_bytes
         self.schema = schema
+        self.keystore = keystore
+        self._keys: dict[uuid.UUID, DataKey] = {}
+        self._keys_lock = threading.Lock()
 
         def _configure(conn: psycopg.Connection) -> None:
             if schema is not None:
@@ -408,17 +450,27 @@ class Store:
             raise StoreConfigError(f"환경 변수 {env_var} 가 설정되지 않음")
         return cls(dsn, **kwargs)
 
-    def __repr__(self) -> str:  # DSN 을 드러내지 않는다
-        return f"<Store schema={self.schema!r}>"
+    def __repr__(self) -> str:  # DSN·키를 드러내지 않는다
+        return f"<Store schema={self.schema!r} keystore={self.keystore.kind}>"
 
     def close(self) -> None:
         self._pool.close()
+        self.forget_keys()
 
     def __enter__(self) -> Store:
         return self
 
     def __exit__(self, *exc: object) -> None:
         self.close()
+
+    def encryption_info(self) -> dict[str, Any]:
+        """암호화 상태 (경로·키 없음): {"enabled": True, "keystore": "windows" | "file" | "memory"}."""
+        return {"enabled": True, "keystore": self.keystore.kind}
+
+    def forget_keys(self) -> None:
+        """메모리에 둔 데이터 키를 버린다 (다음에 쓸 때 키 저장소에서 다시 읽음)."""
+        with self._keys_lock:
+            self._keys.clear()
 
     # -- 트랜잭션 --------------------------------------------------------------
 
@@ -459,6 +511,52 @@ class Store:
         self._check_size(len(data), what)
         return data
 
+    # -- 암호화 ----------------------------------------------------------------
+
+    def _key(self, cur: psycopg.Cursor, project_id: uuid.UUID) -> DataKey:
+        """프로젝트 데이터 키 (메모리 → 키 저장소). project.key_id 와 맞지 않으면 KeyUnavailable."""
+        with self._keys_lock:
+            key = self._keys.get(project_id)
+        if key is not None:
+            return key
+        with cur.connection.cursor() as c2:
+            c2.execute(_PROJECT_KEY_ID, (project_id,))
+            row = c2.fetchone()
+        if row is None:
+            raise NotFound(f"프로젝트 없음: {project_id}")
+        if row[0] is None:
+            # 0001 시절의 프로젝트 (store.encryption.encrypt_existing 를 아직 돌리지 않음)
+            raise KeyUnavailable(project_id)
+        key = DataKey(project_id, self.keystore.get(project_id))
+        if not hmac.compare_digest(key.key_id, bytes(row[0])):
+            raise KeyUnavailable(project_id)
+        with self._keys_lock:
+            self._keys[project_id] = key
+        return key
+
+    @staticmethod
+    def _seal(key: DataKey, table: str, row_id: Any, column: str, plaintext: bytes) -> bytes:
+        return key.seal(plaintext, aad(key.project_id, table, row_id, column))
+
+    @staticmethod
+    def _open(key: DataKey, table: str, row_id: Any, column: str, envelope: Any) -> bytes:
+        return key.open(bytes(envelope), aad(key.project_id, table, row_id, column), f"{table}.{column} {row_id}")
+
+    def _open_json(self, key: DataKey, table: str, row_id: Any, column: str, envelope: Any) -> Any:
+        if envelope is None:
+            return None
+        data = self._open(key, table, row_id, column, envelope)
+        try:
+            return json.loads(data.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise IntegrityError(f"{table}.{column} {row_id}: 복호화한 값이 JSON 이 아님 (손상)") from None
+
+    def _open_text(self, key: DataKey, table: str, row_id: Any, column: str, envelope: Any) -> str:
+        try:
+            return self._open(key, table, row_id, column, envelope).decode("utf-8")
+        except UnicodeDecodeError:
+            raise IntegrityError(f"{table}.{column} {row_id}: 복호화한 값이 UTF-8 이 아님 (손상)") from None
+
     @staticmethod
     def _audit(cur: psycopg.Cursor, project_id: uuid.UUID | None, action: str, detail: dict) -> None:
         cur.execute(_AUDIT_INSERT, (uuid.uuid4(), project_id, action, canonical_json(detail)))
@@ -480,6 +578,11 @@ class Store:
     def create_project(
         self, name: str, settings: dict[str, Any] | None = None, project_seed: int | None = None
     ) -> Project:
+        """프로젝트와 그 데이터 키(32 무작위 바이트)를 만든다.
+
+        키는 프로젝트 행을 넣은 트랜잭션 안에서 키 저장소에 쓴다: 키를 쓰지 못하면 행도 남지 않고, 커밋이
+        실패하면 쓴 키를 지운다.
+        """
         name = _check_text(name, "name")
         settings = {} if settings is None else settings
         if not isinstance(settings, dict):
@@ -491,11 +594,25 @@ class Store:
             raise InvalidArgument("project_seed 는 2**63 미만이어야 함")
         settings_json = self._json(settings, "settings")
         pid = uuid.uuid4()
-        with self._tx() as cur:
-            cur.row_factory = class_row(Project)
-            cur.execute(_PROJECT_INSERT, (pid, name, settings_json, project_seed))
-            project = cur.fetchone()
-            self._audit(cur, pid, "project.create", {})
+        key = DataKey(pid, new_key_bytes())
+        key_written = False
+        try:
+            with self._tx() as cur:
+                cur.row_factory = class_row(Project)
+                cur.execute(_PROJECT_INSERT, (pid, name, settings_json, project_seed, key.key_id))
+                project = cur.fetchone()
+                self._audit(cur, pid, "project.create", {})
+                self.keystore.create(pid, key.raw())
+                key_written = True
+        except BaseException:
+            if key_written:
+                try:
+                    self.keystore.delete(pid)
+                except Exception as exc:  # 고아 키: purge_orphan_keys(include_unrecorded=True) 로 지움
+                    log.warning("프로젝트 만들기 실패 뒤 키를 지우지 못함: %s", type(exc).__name__)
+            raise
+        with self._keys_lock:
+            self._keys[pid] = key
         return project
 
     def get_project(self, project_id: Any) -> Project:
@@ -535,7 +652,14 @@ class Store:
         return row
 
     def delete_project(self, project_id: Any) -> dict[str, int]:
-        """프로젝트와 딸린 행을 모두 지우고 표별 지운 행 수를 반환한다 (트랜잭션 하나)."""
+        """프로젝트와 딸린 행을 모두 지우고 (트랜잭션 하나) 이어서 데이터 키를 지운다 (crypto-shredding).
+
+        반환: 표별 지운 행 수 + ``key`` (지운 키 수 0/1) + ``key_delete_failed`` (0/1).
+        행을 먼저 지우고 커밋한 뒤 키를 지운다 (키를 먼저 지우면 행 삭제가 실패할 때 자료만 남고 읽을 수 없게
+        된다). 키를 지우지 못하면 감사 기록 ``key.delete_failed`` 를 남기고 ``key_delete_failed`` = 1 을 돌려준다
+        (``purge_orphan_keys()`` 가 다시 시도한다). 지운 뒤에는 이 프로젝트가 든 옛 데이터베이스 백업을 복원해도
+        (키 묶음 없이) 복호화할 수 없다.
+        """
         pid = _as_uuid(project_id, "project_id")
         with self._tx() as cur:
             self._require_project(cur, pid, _PROJECT_LOCK)
@@ -552,12 +676,65 @@ class Store:
             cur.execute(_PROJECT_DELETE, (pid,))
             counts["project"] = cur.rowcount
             self._audit(cur, None, "project.delete", {"project_id": str(pid), "counts": counts})
+        with self._keys_lock:
+            self._keys.pop(pid, None)
+        deleted, failed = self._delete_key(pid, "project.delete")
+        counts["key"] = 1 if deleted else 0
+        counts["key_delete_failed"] = 1 if failed else 0
         return counts
+
+    def _delete_key(self, pid: uuid.UUID, reason: str) -> tuple[bool, bool]:
+        """키 저장소에서 키를 지운다. 반환 (지웠는지, 실패했는지). 실패하면 감사 기록을 남긴다."""
+        try:
+            return bool(self.keystore.delete(pid)), False
+        except Exception as exc:
+            log.warning("프로젝트 %s 의 데이터 키를 지우지 못함: %s", pid, type(exc).__name__)
+            try:
+                with self._tx() as cur:
+                    self._audit(cur, None, "key.delete_failed",
+                                {"project_id": str(pid), "reason": reason, "error_type": type(exc).__name__})
+            except StoreError as exc2:
+                log.warning("key.delete_failed 감사 기록을 남기지 못함: %s", type(exc2).__name__)
+            return False, True
+
+    def purge_orphan_keys(self, *, include_unrecorded: bool = False) -> dict[str, list[str]]:
+        """프로젝트 행이 없는 키를 키 저장소에서 지운다 (유지보수).
+
+        기본은 이 데이터베이스의 감사 기록(``project.delete``, ``key.delete_failed``)에 지운 것으로 남은
+        프로젝트의 키만 지운다. ``include_unrecorded=True`` 면 키 저장소의 모든 키 중 이 데이터베이스에 프로젝트가
+        없는 키도 지운다 — 같은 키 저장소를 다른 데이터베이스(예: 복원 시험용)가 함께 쓰면 그쪽 키도 지우므로
+        주의. 반환: {"deleted": [...], "failed": [...]} (프로젝트 id).
+        """
+        with self._tx() as cur:
+            cur.execute(_PROJECT_IDS)
+            existing = {r[0] for r in cur.fetchall()}
+            cur.execute(_AUDIT_DELETED_PROJECT_IDS)
+            recorded = set()
+            for (text,) in cur.fetchall():
+                try:
+                    recorded.add(uuid.UUID(text))
+                except (TypeError, ValueError):
+                    continue
+        candidates = set(recorded)
+        if include_unrecorded:
+            candidates |= set(self.keystore.list_ids())
+        out: dict[str, list[str]] = {"deleted": [], "failed": []}
+        for pid in sorted(candidates - existing, key=str):
+            if not self.keystore.has(pid):
+                continue
+            deleted, failed = self._delete_key(pid, "purge_orphan_keys")
+            if failed:
+                out["failed"].append(str(pid))
+            elif deleted:
+                out["deleted"].append(str(pid))
+                with self._tx() as cur:
+                    self._audit(cur, None, "key.purge", {"project_id": str(pid)})
+        return out
 
     # -- 업로드 ----------------------------------------------------------------
 
     def add_upload(self, project_id: Any, kind: str, original_name: str, content: bytes) -> UploadInfo:
-        """원본 파일 바이트를 저장한다. original_name 은 저장만 하고 경로에 쓰지 않는다."""
+        """원본 파일 바이트를 저장한다 (내용·파일 이름 암호화). original_name 은 저장만 하고 경로에 쓰지 않는다."""
         pid = _as_uuid(project_id, "project_id")
         if kind not in UPLOAD_KINDS:
             raise InvalidArgument(f"kind 는 {UPLOAD_KINDS} 중 하나여야 함")
@@ -567,33 +744,44 @@ class Store:
         uid = uuid.uuid4()
         with self._tx() as cur:
             self._require_project(cur, pid)
-            cur.row_factory = class_row(UploadInfo)
-            cur.execute(_UPLOAD_INSERT, (uid, pid, kind, original_name, digest, len(data), data))
-            info = cur.fetchone()
+            key = self._key(cur, pid)
+            name_env = self._seal(key, "upload", uid, "original_name", original_name.encode("utf-8"))
+            content_env = self._seal(key, "upload", uid, "content", data)
+            cur.execute(_UPLOAD_INSERT, (uid, pid, kind, name_env, digest, len(data), content_env))
+            created_at = cur.fetchone()[0]
             self._audit(
                 cur, pid, "upload.add",
                 {"upload_id": str(uid), "kind": kind, "size_bytes": len(data), "sha256": digest},
             )
-        return info
+        return UploadInfo(uid, pid, kind, original_name, digest, len(data), created_at)
 
     def get_upload(self, upload_id: Any) -> Upload:
         uid = _as_uuid(upload_id, "upload_id")
         with self._tx() as cur:
             cur.execute(_UPLOAD_GET, (uid,))
             row = cur.fetchone()
-        if row is None:
-            raise NotFound(f"업로드 없음: {uid}")
-        content = bytes(row[6])
+            if row is None:
+                raise NotFound(f"업로드 없음: {uid}")
+            key = self._key(cur, row[1])
+            name = self._open_text(key, "upload", uid, "original_name", row[3])
+            content = self._open(key, "upload", uid, "content", row[6])
         if sha256_hex(content) != row[4] or len(content) != row[5]:
             raise IntegrityError(f"업로드 {uid} 의 내용이 기록된 해시와 다름 (손상)")
-        return Upload(row[0], row[1], row[2], row[3], row[4], row[5], content, row[7])
+        return Upload(row[0], row[1], row[2], name, row[4], row[5], content, row[7])
 
     def list_uploads(self, project_id: Any) -> list[UploadInfo]:
         pid = _as_uuid(project_id, "project_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(UploadInfo)
             cur.execute(_UPLOAD_LIST, (pid,))
-            return cur.fetchall()
+            rows = cur.fetchall()
+            if not rows:
+                return []
+            key = self._key(cur, pid)
+            return [
+                UploadInfo(r[0], r[1], r[2], self._open_text(key, "upload", r[0], "original_name", r[3]),
+                           r[4], r[5], r[6])
+                for r in rows
+            ]
 
     # -- 스냅숏 ----------------------------------------------------------------
 
@@ -607,7 +795,7 @@ class Store:
         n_cols: int,
         parent_id: Any = None,
     ) -> tuple[SnapshotInfo, bool]:
-        """정규 자료 바이트를 저장한다. 같은 프로젝트에 같은 해시가 있으면 기존 행을 반환한다.
+        """정규 자료 바이트를 저장한다 (압축 → 암호화). 같은 프로젝트에 같은 해시가 있으면 기존 행을 반환한다.
 
         반환: (스냅숏 정보, 새로 만들었는지).
         """
@@ -624,8 +812,10 @@ class Store:
             self._require_project(cur, pid)
             if parent is not None:
                 self._require_snapshot(cur, parent, pid)
+            key = self._key(cur, pid)
+            sealed = self._seal(key, "snapshot", sid, "payload", compressed)
             cur.row_factory = class_row(SnapshotInfo)
-            cur.execute(_SNAPSHOT_INSERT, (sid, pid, step, parent, digest, compressed, n_rows, n_cols))
+            cur.execute(_SNAPSHOT_INSERT, (sid, pid, step, parent, digest, sealed, n_rows, n_cols))
             info = cur.fetchone()
             created = info is not None
             if info is None:
@@ -638,11 +828,12 @@ class Store:
                 )
         return info, created
 
-    def _decode_snapshot(self, row: tuple) -> Snapshot:
+    def _decode_snapshot(self, cur: psycopg.Cursor, row: tuple) -> Snapshot:
         sid, sha = row[0], row[4]
+        compressed = self._open(self._key(cur, row[1]), "snapshot", sid, "payload", row[5])
         try:
             d = zlib.decompressobj()
-            data = d.decompress(bytes(row[5]), self.max_payload_bytes + 1)
+            data = d.decompress(compressed, self.max_payload_bytes + 1)
             if d.unconsumed_tail or len(data) > self.max_payload_bytes:
                 raise IntegrityError(f"스냅숏 {sid} 의 압축 해제 크기가 한도를 넘음 (손상 의심)")
             data += d.flush()
@@ -655,14 +846,14 @@ class Store:
         return Snapshot(row[0], row[1], row[2], row[3], sha, data, row[6], row[7], row[8])
 
     def get_snapshot(self, snapshot_id: Any) -> Snapshot:
-        """스냅숏을 읽고 압축을 풀어 sha256 을 검증한다. 손상되었으면 IntegrityError."""
+        """스냅숏을 읽고 복호화·압축 해제 뒤 sha256 을 검증한다. 손상되었으면 IntegrityError."""
         sid = _as_uuid(snapshot_id, "snapshot_id")
         with self._tx() as cur:
             cur.execute(_SNAPSHOT_GET, (sid,))
             row = cur.fetchone()
-        if row is None:
-            raise NotFound(f"스냅숏 없음: {sid}")
-        return self._decode_snapshot(row)
+            if row is None:
+                raise NotFound(f"스냅숏 없음: {sid}")
+            return self._decode_snapshot(cur, row)
 
     def get_snapshot_by_sha(self, project_id: Any, sha256: str) -> Snapshot:
         pid = _as_uuid(project_id, "project_id")
@@ -670,9 +861,9 @@ class Store:
         with self._tx() as cur:
             cur.execute(_SNAPSHOT_GET_BY_SHA, (pid, sha256))
             row = cur.fetchone()
-        if row is None:
-            raise NotFound("이 프로젝트에 해당 해시의 스냅숏 없음")
-        return self._decode_snapshot(row)
+            if row is None:
+                raise NotFound("이 프로젝트에 해당 해시의 스냅숏 없음")
+            return self._decode_snapshot(cur, row)
 
     def list_snapshots(self, project_id: Any) -> list[SnapshotInfo]:
         pid = _as_uuid(project_id, "project_id")
@@ -698,18 +889,31 @@ class Store:
             self._require_snapshot(cur, to_id, pid)
             if from_id is not None:
                 self._require_snapshot(cur, from_id, pid)
-            cur.row_factory = class_row(ChangeLog)
-            cur.execute(_CHANGE_LOG_INSERT, (cid, pid, from_id, to_id, entries_json))
-            return cur.fetchone()
+            key = self._key(cur, pid)
+            sealed = self._seal(key, "change_log", cid, "entries", entries_json.encode("utf-8"))
+            cur.execute(_CHANGE_LOG_INSERT, (cid, pid, from_id, to_id, sealed))
+            created_at = cur.fetchone()[0]
+        return ChangeLog(cid, pid, from_id, to_id, json.loads(entries_json), created_at)
 
     def list_change_logs(self, project_id: Any) -> list[ChangeLog]:
         pid = _as_uuid(project_id, "project_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(ChangeLog)
             cur.execute(_CHANGE_LOG_LIST, (pid,))
-            return cur.fetchall()
+            rows = cur.fetchall()
+            if not rows:
+                return []
+            key = self._key(cur, pid)
+            return [ChangeLog(r[0], r[1], r[2], r[3], self._open_json(key, "change_log", r[0], "entries", r[4]), r[5])
+                    for r in rows]
 
     # -- 문서 ------------------------------------------------------------------
+
+    def _decode_doc(self, cur: psycopg.Cursor, row: tuple | None) -> Doc | None:
+        if row is None:
+            return None
+        key = self._key(cur, row[0])
+        body = self._open_json(key, "doc", doc_row_id(row[1], row[2]), "body", row[3])
+        return Doc(row[0], row[1], row[2], body, row[4], row[5])
 
     def put_doc(self, project_id: Any, kind: str, body: Any) -> tuple[Doc, bool]:
         """새 버전(최대+1)을 추가한다. 최신 버전과 body 가 같으면 새 버전을 만들지 않는다.
@@ -724,14 +928,16 @@ class Store:
         digest = sha256_hex(body_json.encode("utf-8"))
         with self._tx() as cur:
             self._require_project(cur, pid, _PROJECT_LOCK_SHARED)
-            cur.row_factory = class_row(Doc)
             cur.execute(_DOC_LATEST, (pid, kind))
             latest = cur.fetchone()
-            if latest is not None and latest.sha256 == digest:
-                return latest, False
-            version = 1 if latest is None else latest.version + 1
-            cur.execute(_DOC_INSERT, (pid, kind, version, body_json, digest))
-            return cur.fetchone(), True
+            if latest is not None and latest[4] == digest:
+                return self._decode_doc(cur, latest), False
+            version = 1 if latest is None else latest[2] + 1
+            key = self._key(cur, pid)
+            sealed = self._seal(key, "doc", doc_row_id(kind, version), "body", body_json.encode("utf-8"))
+            cur.execute(_DOC_INSERT, (pid, kind, version, sealed, digest))
+            created_at = cur.fetchone()[0]
+        return Doc(pid, kind, version, json.loads(body_json), digest, created_at), True
 
     def get_doc(self, project_id: Any, kind: str, version: int | None = None) -> Doc:
         """문서 하나 (version 을 주지 않으면 최신)."""
@@ -739,13 +945,12 @@ class Store:
         if not isinstance(kind, str):
             raise InvalidArgument("kind 는 문자열이어야 함")
         with self._tx() as cur:
-            cur.row_factory = class_row(Doc)
             if version is None:
                 cur.execute(_DOC_LATEST, (pid, kind))
             else:
                 _check_int(version, "version", minimum=1)
                 cur.execute(_DOC_GET, (pid, kind, version))
-            row = cur.fetchone()
+            row = self._decode_doc(cur, cur.fetchone())
         if row is None:
             raise NotFound(f"문서 없음: {kind} (version {version})")
         return row
@@ -753,9 +958,8 @@ class Store:
     def list_doc_versions(self, project_id: Any, kind: str) -> list[Doc]:
         pid = _as_uuid(project_id, "project_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(Doc)
             cur.execute(_DOC_LIST, (pid, kind))
-            return cur.fetchall()
+            return [self._decode_doc(cur, r) for r in cur.fetchall()]
 
     # -- 분석 실행 -------------------------------------------------------------
 
@@ -769,7 +973,8 @@ class Store:
     ) -> tuple[AnalysisRun, bool]:
         """같은 (프로젝트, 표본 해시, 요청 해시, 엔진 버전, 시드)는 항상 같은 행이다.
 
-        반환: (실행, 새로 만들었는지). 동시에 불러도 행은 하나만 생긴다.
+        반환: (실행, 새로 만들었는지). 동시에 불러도 행은 하나만 생긴다. 요청은 암호화해 저장한다
+        (request_sha256 은 평문 정규 JSON 의 해시).
         """
         pid = _as_uuid(project_id, "project_id")
         _check_sha(sample_sha256, "sample_sha256")
@@ -782,7 +987,9 @@ class Store:
         rid = uuid.uuid4()
         with self._tx() as cur:
             self._require_project(cur, pid)
-            cur.execute(_RUN_INSERT, (rid, pid, sample_sha256, request_json, request_sha, seed, engine_version))
+            key = self._key(cur, pid)
+            sealed = self._seal(key, "analysis_run", rid, "request", request_json.encode("utf-8"))
+            cur.execute(_RUN_INSERT, (rid, pid, sample_sha256, sealed, request_sha, seed, engine_version))
             row = cur.fetchone()
             created = row is not None
             if row is None:
@@ -791,15 +998,19 @@ class Store:
                 if row is None:  # pragma: no cover - ON CONFLICT 뒤에는 항상 보인다
                     raise StoreError("분석 실행 행을 찾지 못함")
             cur.execute(_RUN_GET, (row[0],))
-            run = self._decode_run(cur.fetchone())
+            run = self._decode_run(cur, cur.fetchone())
         return run, created
 
-    @staticmethod
-    def _decode_run(row: tuple) -> AnalysisRun:
-        result = None if row[8] is None else bytes(row[8])
+    def _decode_run(self, cur: psycopg.Cursor, row: tuple) -> AnalysisRun:
+        rid = row[0]
+        key = self._key(cur, row[1])
+        request = self._open_json(key, "analysis_run", rid, "request", row[3])
+        result = None if row[8] is None else self._open(key, "analysis_run", rid, "result", row[8])
         if result is not None and sha256_hex(result) != row[9]:
-            raise IntegrityError(f"분석 실행 {row[0]} 의 결과가 기록된 해시와 다름 (손상)")
-        return AnalysisRun(*row[:8], result, *row[9:])
+            raise IntegrityError(f"분석 실행 {rid} 의 결과가 기록된 해시와 다름 (손상)")
+        error = self._open_json(key, "analysis_run", rid, "error", row[10])
+        return AnalysisRun(row[0], row[1], row[2], request, row[4], row[5], row[6], row[7], result, row[9], error,
+                           row[11], row[12])
 
     def get_run(self, run_id: Any) -> AnalysisRun:
         """분석 실행을 읽는다. 결과 바이트는 result_sha256 으로 검증한다 (손상 → IntegrityError)."""
@@ -807,9 +1018,9 @@ class Store:
         with self._tx() as cur:
             cur.execute(_RUN_GET, (rid,))
             row = cur.fetchone()
-        if row is None:
-            raise NotFound(f"분석 실행 없음: {rid}")
-        return self._decode_run(row)
+            if row is None:
+                raise NotFound(f"분석 실행 없음: {rid}")
+            return self._decode_run(cur, row)
 
     def _run_not_updated(self, cur: psycopg.Cursor, rid: uuid.UUID) -> None:
         cur.execute(_RUN_STATUS, (rid,))
@@ -818,31 +1029,60 @@ class Store:
             raise NotFound(f"분석 실행 없음: {rid}")
         raise ImmutableError(f"분석 실행 {rid} 은 이미 끝남 ({row[0]}); 바꿀 수 없음")
 
+    def _run_key(self, cur: psycopg.Cursor, rid: uuid.UUID) -> DataKey:
+        cur.execute(_RUN_PROJECT, (rid,))
+        row = cur.fetchone()
+        if row is None:
+            raise NotFound(f"분석 실행 없음: {rid}")
+        return self._key(cur, row[0])
+
     def finish_run(self, run_id: Any, result: bytes, expected_sha256: str | None = None) -> AnalysisRun:
-        """결과(정규 직렬화 바이트)를 기록하고 done 으로 바꾼다. 끝난 실행이면 ImmutableError."""
+        """결과(정규 직렬화 바이트)를 암호화해 기록하고 done 으로 바꾼다. 끝난 실행이면 ImmutableError."""
         rid = _as_uuid(run_id, "run_id")
         data = self._check_bytes(result, "result")
         digest = sha256_hex(data)
         if expected_sha256 is not None and expected_sha256 != digest:
             raise IntegrityError("결과 바이트의 해시가 expected_sha256 과 다름")
         with self._tx() as cur:
-            cur.execute(_RUN_FINISH, (data, digest, rid))
+            key = self._run_key(cur, rid)
+            cur.execute(_RUN_FINISH, (self._seal(key, "analysis_run", rid, "result", data), digest, rid))
             if cur.fetchone() is None:
                 self._run_not_updated(cur, rid)
             cur.execute(_RUN_GET, (rid,))
-            return self._decode_run(cur.fetchone())
+            return self._decode_run(cur, cur.fetchone())
 
     def fail_run(self, run_id: Any, error: dict[str, Any]) -> AnalysisRun:
         rid = _as_uuid(run_id, "run_id")
         error_json = self._json(_error_dict(error), "error")
         with self._tx() as cur:
-            cur.execute(_RUN_FAIL, (error_json, rid))
+            key = self._run_key(cur, rid)
+            cur.execute(_RUN_FAIL, (self._seal(key, "analysis_run", rid, "error", error_json.encode("utf-8")), rid))
             if cur.fetchone() is None:
                 self._run_not_updated(cur, rid)
             cur.execute(_RUN_GET, (rid,))
-            return self._decode_run(cur.fetchone())
+            return self._decode_run(cur, cur.fetchone())
 
     # -- 작업 큐 ---------------------------------------------------------------
+    # payload 는 평문 jsonb 다 (작업 지시: run_id 같은 id 만 넣는다; 자료 값·키를 넣지 말 것).
+    # result·error 는 암호화한다 (표의 행 이름 = 범주 값·값 레이블, 예외 메시지에 값이 들어갈 수 있음).
+
+    def _decode_job(self, cur: psycopg.Cursor, row: tuple | None) -> Job | None:
+        if row is None:
+            return None
+        values = list(row)
+        jid, pid = row[0], row[1]
+        if row[13] is not None or row[14] is not None:
+            key = self._key(cur, pid)
+            values[13] = self._open_json(key, "job", jid, "error", row[13])
+            values[14] = self._open_json(key, "job", jid, "result", row[14])
+        return Job(*values)
+
+    def _job_key(self, cur: psycopg.Cursor, jid: uuid.UUID) -> DataKey:
+        cur.execute(_JOB_PROJECT, (jid,))
+        row = cur.fetchone()
+        if row is None:
+            raise NotFound(f"작업 없음: {jid}")
+        return self._key(cur, row[0])
 
     def enqueue(
         self, project_id: Any, kind: str, payload: Any, max_attempts: int = 2, run_id: Any = None
@@ -856,16 +1096,14 @@ class Store:
         jid = uuid.uuid4()
         with self._tx() as cur:
             self._require_project(cur, pid)
-            cur.row_factory = class_row(Job)
             cur.execute(_JOB_INSERT, (jid, pid, kind, payload_json, max_attempts, rid))
-            return cur.fetchone()
+            return self._decode_job(cur, cur.fetchone())
 
     def get_job(self, job_id: Any) -> Job:
         jid = _as_uuid(job_id, "job_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(Job)
             cur.execute(_JOB_GET, (jid,))
-            row = cur.fetchone()
+            row = self._decode_job(cur, cur.fetchone())
         if row is None:
             raise NotFound(f"작업 없음: {jid}")
         return row
@@ -873,17 +1111,15 @@ class Store:
     def list_jobs(self, project_id: Any) -> list[Job]:
         pid = _as_uuid(project_id, "project_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(Job)
             cur.execute(_JOB_LIST, (pid,))
-            return cur.fetchall()
+            return [self._decode_job(cur, r) for r in cur.fetchall()]
 
     def claim(self, worker_id: str) -> Job | None:
         """가장 오래된 queued 작업 하나를 running 으로 바꿔 반환한다 (없으면 None)."""
         _check_text(worker_id, "worker_id", max_len=200)
         with self._tx() as cur:
-            cur.row_factory = class_row(Job)
             cur.execute(_JOB_CLAIM, (worker_id,))
-            return cur.fetchone()
+            return self._decode_job(cur, cur.fetchone())
 
     def heartbeat(self, job_id: Any, worker_id: str, progress: int, total: int | None = None) -> bool:
         """진행 상황을 기록한다. 소유권을 잃었거나 취소 요청이 있으면 False."""
@@ -909,63 +1145,76 @@ class Store:
         rid = _opt_uuid(run_id, "run_id")
         result_json = None if result is None else self._json(result, "result")
         with self._tx() as cur:
-            cur.row_factory = class_row(Job)
-            cur.execute(_JOB_FINISH, (result_json, rid, jid, worker_id))
+            sealed = None
+            if result_json is not None:
+                sealed = self._seal(self._job_key(cur, jid), "job", jid, "result", result_json.encode("utf-8"))
+            cur.execute(_JOB_FINISH, (sealed, rid, jid, worker_id))
             row = cur.fetchone()
             if row is None:
-                cur.row_factory = tuple_row
                 self._illegal(cur, jid, "finish", "running, 이 워커 소유")
-            return row
+            return self._decode_job(cur, row)
 
     def fail(self, job_id: Any, worker_id: str, error: dict[str, Any]) -> Job:
         jid = _as_uuid(job_id, "job_id")
         error_json = self._json(_error_dict(error), "error")
         with self._tx() as cur:
-            cur.row_factory = class_row(Job)
-            cur.execute(_JOB_FAIL, (error_json, jid, worker_id))
+            sealed = self._seal(self._job_key(cur, jid), "job", jid, "error", error_json.encode("utf-8"))
+            cur.execute(_JOB_FAIL, (sealed, jid, worker_id))
             row = cur.fetchone()
             if row is None:
-                cur.row_factory = tuple_row
                 self._illegal(cur, jid, "fail", "running, 이 워커 소유")
-            return row
+            return self._decode_job(cur, row)
 
     def request_cancel(self, job_id: Any) -> Job:
         """queued 이면 바로 cancelled, running 이면 cancel_requested 를 켠다. 끝난 작업이면 IllegalTransition."""
         jid = _as_uuid(job_id, "job_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(Job)
             cur.execute(_JOB_REQUEST_CANCEL, (jid,))
             row = cur.fetchone()
             if row is None:
-                cur.row_factory = tuple_row
                 self._illegal(cur, jid, "request_cancel", "queued 또는 running")
-            return row
+            return self._decode_job(cur, row)
 
     def ack_cancel(self, job_id: Any, worker_id: str) -> Job:
         """워커가 취소 요청을 받아 멈췄음을 기록한다 (running + 소유 + cancel_requested → cancelled)."""
         jid = _as_uuid(job_id, "job_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(Job)
             cur.execute(_JOB_ACK_CANCEL, (jid, worker_id))
             row = cur.fetchone()
             if row is None:
-                cur.row_factory = tuple_row
                 self._illegal(cur, jid, "ack_cancel", "running, 이 워커 소유, 취소 요청됨")
-            return row
+            return self._decode_job(cur, row)
 
     def requeue_stale(self, timeout_s: float) -> list[Job]:
         """heartbeat 가 timeout_s 초보다 오래된 running 작업을 되돌린다.
 
         attempts+1 < max_attempts → queued (attempts+1), 아니면 failed. 취소 요청이 있던
-        작업은 cancelled. 바뀐 작업 목록을 반환한다.
+        작업은 cancelled. 바뀐 작업 목록을 반환한다. failed 가 된 작업의 error 는 같은 트랜잭션에서
+        그 프로젝트의 키로 암호화해 넣는다 (키를 쓸 수 없는 프로젝트의 작업은 error 없이 failed).
         """
         if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or timeout_s < 0:
             raise InvalidArgument("timeout_s 는 0 이상의 수여야 함")
-        error_json = canonical_json({"type": "StaleHeartbeat", "message": "heartbeat 시간 초과, 시도 횟수 소진"})
+        error = {"type": "StaleHeartbeat", "message": "heartbeat 시간 초과, 시도 횟수 소진"}
+        error_bytes = canonical_json(error).encode("utf-8")
+        out: list[Job] = []
         with self._tx() as cur:
-            cur.row_factory = class_row(Job)
-            cur.execute(_JOB_REQUEUE_STALE, (error_json, float(timeout_s)))
-            return cur.fetchall()
+            cur.execute(_JOB_REQUEUE_STALE, (float(timeout_s),))
+            rows = cur.fetchall()
+            for row in rows:
+                jid, pid, status, cancel_requested = row[0], row[1], row[4], row[12]
+                exhausted = status == "failed" and not cancel_requested
+                try:
+                    if exhausted:
+                        key = self._key(cur, pid)
+                        cur.execute(_JOB_SET_ERROR, (self._seal(key, "job", jid, "error", error_bytes), jid))
+                        job = self._decode_job(cur, row[:13] + (None,) + row[14:])
+                        out.append(dataclasses.replace(job, error=dict(error)))
+                    else:
+                        out.append(self._decode_job(cur, row))
+                except KeyUnavailable:
+                    log.warning("requeue_stale: 프로젝트 %s 의 키를 쓸 수 없어 작업 %s 의 error 를 비워 둠", pid, jid)
+                    out.append(Job(*(row[:13] + (None, None) + row[15:])))
+        return out
 
     # -- 감사 기록 -------------------------------------------------------------
 

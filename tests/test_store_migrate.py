@@ -62,13 +62,14 @@ def test_crlf_checksum_equals_lf(tmp_path):
 
 def test_migrate_then_rerun_is_noop(pg_dsn, pg_schema):
     with psycopg.connect(pg_dsn) as conn:
-        assert migrate(conn, pg_schema) == [1]
+        assert migrate(conn, pg_schema) == [1, 2]  # 0002 = 저장 암호화 (T-32)
     assert _tables(pg_dsn, pg_schema) == EXPECTED_TABLES
     with psycopg.connect(pg_dsn) as conn:
         assert migrate(conn, pg_schema) == []
         conn.execute("SELECT set_config('search_path', %s, false)", (pg_schema,))
         rows = conn.execute("SELECT version, name, checksum FROM schema_migrations").fetchall()
-    assert rows == [(1, "0001_init.sql", load_migrations()[0].checksum)]
+    assert sorted(rows) == [(m.version, m.name, m.checksum) for m in load_migrations()]
+    assert [m.name for m in load_migrations()] == ["0001_init.sql", "0002_encryption.sql"]
 
 
 def test_checksum_mismatch_in_db_raises(pg_dsn, pg_schema):
@@ -96,17 +97,17 @@ def test_new_file_is_applied_in_order(pg_dsn, pg_schema, tmp_path):
     with psycopg.connect(pg_dsn) as conn:
         migrate(conn, pg_schema)
     d = _copy_migrations(tmp_path)
-    (d / "0002_extra.sql").write_text("CREATE TABLE extra_a (x integer);", encoding="utf-8")
-    (d / "0003_more.sql").write_text("ALTER TABLE extra_a ADD COLUMN y integer;", encoding="utf-8")
+    (d / "0098_extra.sql").write_text("CREATE TABLE extra_a (x integer);", encoding="utf-8")
+    (d / "0099_more.sql").write_text("ALTER TABLE extra_a ADD COLUMN y integer;", encoding="utf-8")
     with psycopg.connect(pg_dsn) as conn:
-        assert migrate(conn, pg_schema, migrations_dir=d) == [2, 3]
+        assert migrate(conn, pg_schema, migrations_dir=d) == [98, 99]
         assert migrate(conn, pg_schema, migrations_dir=d) == []
     assert "extra_a" in _tables(pg_dsn, pg_schema)
 
 
 def test_failed_migration_rolls_back_everything(pg_dsn, pg_schema, tmp_path):
     d = _copy_migrations(tmp_path)
-    (d / "0002_bad.sql").write_text("CREATE TABLE ok_t (x integer); SELECT * FROM no_such_table;", encoding="utf-8")
+    (d / "0098_bad.sql").write_text("CREATE TABLE ok_t (x integer); SELECT * FROM no_such_table;", encoding="utf-8")
     with psycopg.connect(pg_dsn) as conn:
         with pytest.raises(psycopg.Error):
             migrate(conn, pg_schema, migrations_dir=d)
@@ -157,7 +158,7 @@ def test_concurrent_migrate_is_serialized(pg_dsn, pg_schema):
     for t in threads:
         t.join(60)
     assert errors == []
-    assert sorted(results) == [[], [], [], [1]]
+    assert sorted(results) == [[], [], [], [1, 2]]
 
 
 def test_package_ships_migrations_dir():

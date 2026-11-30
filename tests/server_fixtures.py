@@ -6,6 +6,7 @@
   기본 머리글에 토큰과 ``Host: 127.0.0.1:8765`` 를 넣는다. 응답은 모두 ``api.responses`` 에 모아
   오류 본문 검사(경로·SQL·DSN 이 없음)에 쓴다.
 - ``fake_opener``: 구글 시트 내려받기 대신 부르는 가짜 opener (불린 URL 을 기록).
+- T-32: ``store`` 는 MemoryKeyStore 로 연다 (store_fixtures). ``api`` 는 끝날 때 모든 응답에 데이터 키가 없는지도 본다.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from store_fixtures import migrated_schema, pg_dsn, pg_schema, store  # noqa: F401
+from store_fixtures import all_keys, key_forms, migrated_schema, pg_dsn, pg_schema, store  # noqa: F401
 
 from server.app import create_app
 from server.settings import Settings
@@ -118,7 +119,10 @@ def api(store, fake_opener, pg_dsn, migrated_schema):  # noqa: F811
     client.store = store
     with client:
         yield client
-    assert_clean_responses(client.responses, (pg_dsn, migrated_schema, client.settings.token), dsn_secrets(pg_dsn))
+    # T-32: 데이터 키 (16진수·base64 모양) 도 어떤 응답에도 나오면 안 된다
+    key_texts = tuple(f for k in all_keys(store.keystore) for f in key_forms(k) if isinstance(f, str))
+    assert_clean_responses(client.responses, (pg_dsn, migrated_schema, client.settings.token, *key_texts),
+                           dsn_secrets(pg_dsn))
 
 
 def dsn_secrets(dsn: str) -> tuple[str, ...]:
