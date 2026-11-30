@@ -1,8 +1,8 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ApiError } from './api/client';
-import { getToken } from './api/token';
+import { getSessionPhase, subscribeSession } from './api/token';
 import { ToastProvider } from './components/Toast';
 import { ProjectListPage } from './pages/ProjectListPage';
 import { TokenPage } from './pages/TokenPage';
@@ -46,7 +46,8 @@ export interface AppProps {
 export function App({ initialPath, queryClient }: AppProps) {
   const [unauthorized, setUnauthorized] = useState(false);
   const [client] = useState(() => queryClient ?? makeQueryClient(() => setUnauthorized(true)));
-  if (getToken() === null) return <TokenPage kind="missing" />;
+  const phase = useSyncExternalStore(subscribeSession, getSessionPhase);
+  if (phase !== 'ready') return <TokenPage kind={phase} />;
   if (unauthorized) return <TokenPage kind="invalid" />;
   const routes = <AppRoutes />;
   return (

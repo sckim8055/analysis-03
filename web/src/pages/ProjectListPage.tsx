@@ -11,7 +11,6 @@ import { Field } from '../components/Field';
 import { useToast } from '../components/Toast';
 import { ko } from '../i18n/ko';
 import { formatCount } from '../lib/counts';
-import { forgetWorkspace } from '../lib/workspace';
 import { stepPath } from '../routes';
 
 const MAX_NAME = 200;
@@ -88,7 +87,6 @@ function DeleteDialog({ project, onClose }: { project: Project; onClose: () => v
     setBusy(true);
     try {
       const res = await api.deleteProject(project.id);
-      forgetWorkspace(project.id);
       setResult(res);
       await qc.invalidateQueries({ queryKey: qk.projects });
     } catch (err) {

@@ -14,6 +14,7 @@ import { formatCount } from '../../lib/counts';
 import { stepPath } from '../../routes';
 import { useWorkspace } from '../../state/WorkspaceContext';
 import { useChangeRunner } from './useChangeRunner';
+import { CategoryLimitBadges, CategoryLimitsNote } from './limits/CategoryLimits';
 
 function freqKey(v: Cell): string {
   return `${typeof v}:${String(v)}`;
@@ -26,6 +27,7 @@ function DemographicSelect({
   columns: string[];
   codebook: Record<string, ColumnMeta>;
 }) {
+  const { meta } = useWorkspace();
   const candidates = columns.filter((c) => codebook[c]?.role !== 'item');
   const [draft, setDraft] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(candidates.map((c) => [c, codebook[c]?.role === 'demographic'])),
@@ -47,6 +49,7 @@ function DemographicSelect({
   return (
     <form className="panel" onSubmit={submit} aria-labelledby="demo-select-title">
       <h2 id="demo-select-title">{ko.demographics.selectTitle}</h2>
+      <CategoryLimitsNote meta={meta} />
       <div className="check-grid">
         {candidates.map((c) => (
           <label key={c} className="check">
@@ -190,6 +193,7 @@ function TextCodingWithSuggestion({
 }
 
 function DemographicCard({ column, meta, variable, snapshotId, existingColumns }: CardProps) {
+  const { meta: limitsMeta } = useWorkspace();
   const categories = useMemo(() => byValueOrder(variable.categories), [variable]);
   const hasText = categories.some((c) => !c.numeric);
   const [labels, setLabels] = useState<Record<string, string>>(() => ({ ...meta.value_labels }));
@@ -251,6 +255,9 @@ function DemographicCard({ column, meta, variable, snapshotId, existingColumns }
       </h3>
       <p className="muted">
         {ko.demographics.basisN(formatCount(variable.n), formatCount(variable.missing))}
+        {' · '}
+        {ko.limits.categoryCount(formatCount(variable.categories.length))}{' '}
+        <CategoryLimitBadges meta={limitsMeta} n={variable.categories.length} />
       </p>
       {hasText ? (
         <TextCodingWithSuggestion column={column} categories={categories} snapshotId={snapshotId} />

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ChangeRequest } from '../../api/types';
+import { ko } from '../../i18n/ko';
 import { fx2, IDS2, PROJECT2 } from '../../test/fixtures-f2';
 import { f2Calls, useF2 } from '../../test/handlers-f2';
 import { renderApp } from '../../test/render';
@@ -15,6 +16,24 @@ const smallRows = (el: HTMLElement) =>
   [...el.querySelectorAll('tr.is-small')].map((tr) => tr.children[1]!.textContent!.split(' ')[0]);
 
 describe('3단계 인구통계·분석 표본', () => {
+  it('범주 수 한도(서버 /meta limits)를 고르는 곳에 보이고, 변수마다 서로 다른 값의 수 (서버 범주 목록 길이)', async () => {
+    useF2({ workspace: fx2.wsPutStep2 });
+    renderApp(`/projects/${PROJECT2.id}/demographics`);
+    const note = await screen.findByTestId('category-limits');
+    const l = fx2.meta.body.limits;
+    expect(l).toMatchObject({
+      frequency_categories: 200,
+      crosstab_categories: 50,
+      crosstab_cells: 2500,
+      anova_groups: 20,
+    });
+    expect(note.textContent).toBe(ko.limits.categories('200', '50', '2,500', '20', '200'));
+    const region = await card('region');
+    expect(region.textContent).toContain(ko.limits.categoryCount('4'));
+    // 합성 자료의 인구통계 변수는 모두 한도 안 (넘는 표시 없음)
+    expect(screen.queryByTestId('category-limit-badges')).toBeNull();
+  });
+
   it('인구통계 변수 선택: 바뀐 열만 set_role', async () => {
     useF2({ workspace: fx2.wsPutStep2 });
     renderApp(`/projects/${PROJECT2.id}/demographics`);

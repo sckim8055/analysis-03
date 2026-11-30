@@ -2,7 +2,8 @@
 // 합성 자료 golden/synthetic/s1/syn_a.sav 만 쓴다. 파일 이름은 f2_ 로 시작한다 (F1 고정 응답은 건드리지 않음).
 //
 // 사용: 서버(python -m server)와 워커(python -m server.worker)를 띄운 셸에서
-//   ANALYSIS03_TOKEN=<서버 토큰> node scripts/record-fixtures-f2.mjs
+//   ANALYSIS03_TOKEN=<개발 모드 서버의 고정 토큰> node scripts/record-fixtures-f2.mjs
+// (보통은 npm run fixtures:record 가 실행 코드를 바꿔 얻은 토큰을 이 프로세스 환경으로 넘겨 이 스크립트를 부른다.)
 // (npm run fixtures:record 는 F1 고정 응답을 기록한 뒤 이 스크립트도 실행한다.)
 // 주소는 ANALYSIS03_API (기본 http://127.0.0.1:8765). 토큰은 환경 변수로만 받고 파일에 쓰지 않는다.
 // 기록 후 응답 본문에 토큰이 들어 있지 않은지 검사하고, 만든 프로젝트는 지운다.

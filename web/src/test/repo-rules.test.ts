@@ -55,12 +55,49 @@ describe('API 계약', () => {
 });
 
 describe('고정 응답 위생', () => {
-  it('토큰·로컬 경로가 없다', () => {
+  it('토큰·실행 코드·로컬 경로가 없다', () => {
     const dir = new URL('src/test/fixtures/', WEB);
     for (const name of readdirSync(dir)) {
       const text = readFileSync(new URL(name, dir), 'utf8');
-      expect(text).not.toMatch(/Bearer|#token=|\/home\/|\/Users\/|[A-Z]:\\\\/);
+      expect(text).not.toMatch(/Bearer|#token=|#launch=|"token":|\/home\/|\/Users\/|[A-Z]:\\\\/);
       JSON.parse(text);
     }
+  });
+});
+
+describe('브라우저 저장소 (T-43 보안 검토)', () => {
+  /** src 아래 시험이 아닌 파일 (상대 경로) */
+  function sources(dir = new URL('src/', WEB), base = 'src/'): string[] {
+    const out: string[] = [];
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) {
+        if (e.name !== 'test' && e.name !== 'fixtures')
+          out.push(...sources(new URL(`${e.name}/`, dir), `${base}${e.name}/`));
+      } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) && e.name !== 'schema.d.ts') {
+        out.push(base + e.name);
+      }
+    }
+    return out;
+  }
+
+  it('sessionStorage 는 토큰(src/api/token.ts)만, localStorage 는 옛 항목 지우기(src/lib/workspace.ts)만 쓴다', () => {
+    const uses: Record<string, string[]> = {};
+    for (const f of sources()) {
+      const text = readFileSync(new URL(f, WEB), 'utf8');
+      for (const k of ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie']) {
+        if (text.includes(k)) (uses[k] ??= []).push(f);
+      }
+    }
+    expect(uses).toEqual({ sessionStorage: ['src/api/token.ts'], localStorage: ['src/lib/workspace.ts'] });
+  });
+});
+
+describe('한도 (T-43)', () => {
+  it('부트스트랩 최댓값은 API 계약(openapi.json PlanSettingsBody.boot.maximum)과 같다', async () => {
+    const { BOOT_MAX_CONTRACT } = await import('../lib/limits');
+    const spec = JSON.parse(readFileSync(new URL('../packages/server/openapi.json', WEB), 'utf8')) as {
+      components: { schemas: Record<string, { properties: Record<string, { maximum?: number }> }> };
+    };
+    expect(spec.components.schemas.PlanSettingsBody!.properties.boot!.maximum).toBe(BOOT_MAX_CONTRACT);
   });
 });

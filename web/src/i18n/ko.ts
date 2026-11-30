@@ -1,5 +1,6 @@
 // 화면 문자열 (한국어). 컴포넌트에는 문구를 직접 쓰지 않고 여기서 가져온다.
 // 수를 넣는 문구는 이미 만들어진 문자열(개수는 src/lib/counts.ts, 통계는 서버 문자열)만 받는다.
+import { formatCount } from '../lib/counts';
 
 export const ko = {
   app: {
@@ -34,20 +35,61 @@ export const ko = {
     select: '선택',
   },
   token: {
-    missingTitle: '접속 토큰이 없습니다',
-    missingBody:
-      '이 화면은 로컬 서버가 시작할 때 터미널에 한 번 출력하는 주소(#token=… 이 붙은 주소)로 열어야 합니다.',
-    missingStep1: '터미널에서 서버를 실행합니다: uv run python -m server',
-    missingStep2: '출력된 주소 전체를 복사해 브라우저 주소창에 붙여 넣습니다.',
-    missingStep3: '개발 서버(npm run dev)로 볼 때는 주소의 포트만 5173 으로 바꿉니다.',
-    invalidTitle: '토큰이 맞지 않습니다',
-    invalidBody: '서버가 토큰을 받아들이지 않았습니다. 서버를 다시 시작했다면 새로 출력된 주소로 여세요.',
+    pendingTitle: '접속하는 중',
+    pendingBody: '서버가 출력한 실행 코드를 이번 접속의 세션과 바꾸고 있습니다…',
+    pages: {
+      missing: {
+        title: '접속 정보가 없습니다',
+        body: '이 화면은 로컬 서버가 시작할 때 터미널에 한 번 출력하는 주소(#launch=… 가 붙은 주소)로 열어야 합니다. 새 탭에서는 그 주소를 다시 쓸 수 없습니다.',
+      },
+      launch_invalid: {
+        title: '이 접속 주소는 더 쓸 수 없습니다',
+        body: '실행 코드가 맞지 않거나, 이미 한 번 썼거나, 서버가 시작한 지 5분이 지났습니다. 서버를 다시 시작하고 새로 출력된 주소를 여세요.',
+      },
+      launch_failed: {
+        title: '서버에 연결할 수 없습니다',
+        body: '실행 코드를 바꾸지 못했습니다. 로컬 서버가 실행 중인지 확인한 뒤 다시 시도하세요.',
+      },
+      invalid: {
+        title: '접속이 끝났습니다',
+        body: '서버가 이 접속을 받아들이지 않았습니다 (서버를 다시 시작하면 이전 접속은 끝납니다). 서버를 다시 시작하고 새로 출력된 주소를 여세요.',
+      },
+    },
+    openSteps: [
+      '터미널에서 서버를 실행합니다: uv run python -m server',
+      '출력된 주소(http://127.0.0.1:…/#launch=…) 전체를 5분 안에 브라우저 주소창에 붙여 넣습니다. 주소는 한 번만 열 수 있습니다.',
+      '개발 서버(npm run dev)로 볼 때는 주소의 포트만 5173 으로 바꿉니다.',
+    ],
+    restartSteps: [
+      '터미널에서 실행 중인 서버를 멈춥니다 (Ctrl+C).',
+      '서버를 다시 실행합니다: uv run python -m server',
+      '새로 출력된 주소 전체를 5분 안에 브라우저 주소창에 붙여 넣습니다.',
+    ],
   },
   errorUi: {
     unknown: (code: string) => `알 수 없는 오류 (코드: ${code})`,
     serverSaid: '서버 메시지',
     codeLabel: '오류 코드',
     fileTooLarge: (limit: string) => `파일이 업로드 한도(${limit})를 넘습니다.`,
+    internal: (incident: string) =>
+      `내부 오류 (사고 번호 ${incident}) — 이 번호를 알려 주시면 서버 기록에서 찾을 수 있습니다.`,
+    tooManyCategories: (variable: string, distinct: string, max: string, analysis: string) =>
+      `변수 '${variable}' 의 서로 다른 값이 ${distinct}개라 ${analysis}에 쓸 수 있는 한도 ${max}개를 넘습니다. 범주를 합치거나 다른 변수를 고르세요.`,
+    tooManyCrosstabCells: (
+      row: string,
+      rowN: string,
+      col: string,
+      colN: string,
+      cells: string,
+      max: string,
+    ) =>
+      `교차표 '${row}'(값 ${rowN}개) × '${col}'(값 ${colN}개)의 칸이 ${cells}개라 한도 ${max}개를 넘습니다. 범주를 합치세요.`,
+    tooManyUploadCells: (rows: string, columns: string, cells: string, max: string) =>
+      `자료가 ${rows}행 × ${columns}열 = 셀 ${cells}개라 업로드 셀 예산 ${max}개를 넘습니다.`,
+    tooManyColumns: (columns: string, max: string) => `열이 ${columns}개라 한도 ${max}개를 넘습니다.`,
+    tooManyRows: (rows: string, max: string) => `행이 ${rows}개라 한도 ${max}개를 넘습니다.`,
+    tableTooLarge: (table: string, cells: string, max: string) =>
+      `표 '${table}' 의 칸이 ${cells}개라 표로 만들 수 있는 한도 ${max}개를 넘습니다.`,
   },
   errors: {
     network_error: '서버에 연결할 수 없습니다. 로컬 서버가 실행 중인지 확인하세요.',
@@ -59,16 +101,35 @@ export const ko = {
     payload_too_large: '파일 또는 요청이 크기 한도를 넘습니다.',
     unsupported_file_type: 'csv, xlsx, sav 파일만 올릴 수 있습니다.',
     missing_file: '파일이 없습니다.',
-    invalid_header: '변수명(첫 행)이 비었거나 겹칩니다. 원본 파일을 고친 뒤 다시 올리세요.',
+    invalid_header:
+      '변수명(첫 행)이 비었거나 겹치거나 제어 문자(탭·줄바꿈 등)를 포함합니다. 원본 파일을 고친 뒤 다시 올리세요.',
     empty_file: '머리글 행이 없는 빈 파일입니다.',
     too_many_rows: '행이 너무 많습니다.',
     too_many_columns: '열이 너무 많습니다.',
+    too_many_cells: '셀(행 × 열)이 너무 많습니다.',
     unsupported_encoding: '지원하지 않는 인코딩입니다.',
     decode_failed: '지정한 인코딩으로 읽을 수 없습니다.',
     encoding_undetected: '인코딩을 알아내지 못했습니다. 인코딩을 직접 고르세요.',
     not_xlsx: 'xlsx 파일이 아닙니다.',
     sheet_not_found: '워크시트를 찾을 수 없습니다.',
     sav_parse_error: 'sav 파일을 읽을 수 없습니다.',
+    sav_unbounded:
+      '행 수가 적히지 않은 압축(zsav) 파일이라 읽지 않습니다. SPSS 에서 비압축 또는 일반 압축 .sav 로 다시 저장하세요.',
+    sav_too_large: 'sav 파일의 자료 부분(압축을 푼 크기)이 한도를 넘습니다.',
+    xlsx_parse_error: 'xlsx 파일을 읽지 않았습니다 (DOCTYPE·엔티티 정의가 있거나 시트 형식이 올바르지 않음).',
+    xlsx_too_large_uncompressed: 'xlsx 파일의 압축을 푼 크기가 한도를 넘습니다.',
+    csv_parse_error: 'csv 파일을 읽을 수 없습니다.',
+    file_too_large: '파일이 크기 한도를 넘습니다.',
+    formula_without_value:
+      'xlsx 에 계산된 값이 저장되지 않은 수식 칸이 있습니다. 엑셀에서 열어 저장한 뒤 다시 올리세요.',
+    invalid_value_labels: 'sav 파일의 값 라벨을 읽을 수 없습니다.',
+    cancelled: '업로드 읽기가 취소되었습니다.',
+    upload_missing: '서버에 이 업로드의 읽기 기록이 없습니다. 파일을 다시 올리세요.',
+    invalid_launch_code:
+      '접속 주소의 실행 코드를 쓸 수 없습니다 (틀림·이미 씀·5분 지남). 서버를 다시 시작하고 새 주소를 여세요.',
+    too_many_categories: '범주(서로 다른 값)가 너무 많은 변수가 있어 분석할 수 없습니다.',
+    too_many_groups: '집단(서로 다른 값)이 너무 많은 변수가 있어 분석할 수 없습니다.',
+    table_too_large: '표가 너무 커서 만들 수 없습니다.',
     invalid_url: '구글 시트 링크가 올바르지 않습니다.',
     redirect_not_allowed: '허용하지 않는 주소로 넘어가려 했습니다.',
     http_error: '구글 시트를 내려받지 못했습니다.',
@@ -250,7 +311,24 @@ export const ko = {
     gsheetSection: '구글 시트 링크',
     gsheetLabel: '공유 링크 ("링크가 있는 사용자 보기")',
     gsheetSubmit: '가져오기',
-    limit: (limit: string) => `최대 ${limit}`,
+    limits: (bytes: string, rows: string, columns: string, cells: string) =>
+      `한도: 파일 ${bytes}, 행 ${rows}개, 열 ${columns}개, 셀(행 × 열) ${cells}개까지 (서버 설정).`,
+    ingestTitle: '파일을 읽는 중',
+    ingestStatus: (name: string, state: string) => `${name}: ${state}`,
+    ingestStates: {
+      queued: '읽기 차례를 기다리는 중',
+      running: '파일을 읽는 중',
+      done: '읽기 끝남',
+      failed: '읽기 실패',
+      cancelled: '취소됨',
+      missing: '읽기 기록 없음',
+    } as Record<string, string>,
+    ingestHint: '큰 파일은 서버의 작업 처리기(워커)가 따로 읽습니다. 이 화면을 떠나도 읽기는 계속됩니다.',
+    cancelIngest: '읽기 취소',
+    cancelling: '취소하는 중…',
+    cancelled: '업로드 읽기를 취소했습니다.',
+    gsheetName: '구글 시트',
+    controlNames: '제어 문자(탭·줄바꿈 등)가 든 변수명 위치',
     done: '업로드했습니다.',
     sameContent: '같은 내용의 자료가 이미 있어 기존 스냅숏을 씁니다.',
     blockingTitle: '업로드를 막는 문제',
@@ -732,8 +810,8 @@ export const ko = {
       string
     >,
     bootCustom: '부트스트랩 표본 수 (직접 입력)',
-    bootCustomHint: '1,000 이상의 정수',
-    bootInvalid: '1,000 이상의 정수를 입력하세요.',
+    bootCustomHint: (min: string, max: string) => `${min} 이상 ${max} 이하의 정수 (서버 한도)`,
+    bootInvalid: (min: string, max: string) => `${min} 이상 ${max} 이하의 정수를 입력하세요.`,
     bootOffBlocked: '조절된 매개 가설이 있어 부트스트랩을 끌 수 없습니다 (지수의 판정 수단이 부트스트랩뿐).',
     conf: '신뢰수준 (%)',
     group: '계획의 비교 집단',
@@ -1051,7 +1129,7 @@ export const ko = {
     fontSizeInvalid: '6 이상 30 이하의 수를 입력하세요.',
     psPlanTitle: '계획 기본값',
     bootDefault: '부트스트랩 표본 수 (0 = 끄기)',
-    bootDefaultInvalid: '0 또는 1,000 이상 100,000 이하의 정수를 입력하세요.',
+    bootDefaultInvalid: (min: string, max: string) => `0 또는 ${min} 이상 ${max} 이하의 정수를 입력하세요.`,
     confDefault: '신뢰수준 (%)',
     confInvalid: '0 보다 크고 100 보다 작은 수를 입력하세요.',
     psSave: '설정 저장',
@@ -1061,6 +1139,14 @@ export const ko = {
       '요인분석 추출 방식·최소 고유값·범위는 계획 설정(분석 실행 화면)과 측정 모형 문서(5단계)에 저장됩니다.',
   },
   // ---- 위 막대 비교 집단 선택기 (F4) ----------------------------------------
+  limits: {
+    categories: (freq: string, cross: string, cells: string, anova: string, group: string) =>
+      `범주 수 한도 (서버): 빈도표 변수 ${freq}개, 교차표 행·열 변수 ${cross}개·칸 ${cells}개, 분산분석 집단 ${anova}개, 탐색(BY) 집단 ${group}개까지.`,
+    overFrequency: (max: string) => `범주가 빈도표 한도 ${max}개를 넘음`,
+    overCrosstab: (max: string) => `교차표 한도 ${max}개를 넘음`,
+    overAnova: (max: string) => `분산분석 집단 한도 ${max}개를 넘음`,
+    categoryCount: (n: string) => `서로 다른 값 ${n}개`,
+  },
   groupSelect: {
     none: '없음 (전체)',
     needSample: '분석 표본을 확정하면 고를 수 있습니다',
@@ -1347,6 +1433,9 @@ export const ko = {
     expectedOptions: { none: '없음', plus: '정(+)', minus: '부(−)' },
     criterion: (id: string) => `${id} 매개 판정 기준`,
     criterionDefault: '계획 설정 따름',
+    criterionSaved: (id: string) => `${id} 판정 기준을 저장했습니다 (판정 문서; 실행은 그대로).`,
+    criteriaAfterSave: (ids: string) =>
+      `저장하지 않은 가설의 판정 기준은 가설을 저장할 때 함께 저장합니다: ${ids}`,
     methods: {
       bootstrap: '부트스트랩 신뢰구간',
       sobel: 'Sobel 검정',
@@ -1435,4 +1524,69 @@ export type Ko = typeof ko;
 /** 오류 코드 → 한국어 문구. 모르는 코드는 코드를 그대로 보여 준다. */
 export function errorText(code: string): string {
   return ko.errors[code] ?? ko.errorUi.unknown(code);
+}
+
+type Detail = Record<string, unknown>;
+const str = (d: Detail, k: string): string | null => (typeof d[k] === 'string' ? (d[k] as string) : null);
+const int = (d: Detail, k: string): string | null =>
+  typeof d[k] === 'number' && Number.isInteger(d[k]) ? formatCount(d[k] as number) : null;
+
+/**
+ * 오류 코드 + 서버 detail → 한국어 문구 (T-43). 한도 오류는 변수 이름과 서로 다른 값의 수를, 500 은 사고 번호를
+ * 넣는다. detail 에 필요한 값이 없으면 코드의 일반 문구.
+ */
+export function errorMessage(code: string, detail: unknown): string {
+  const d: Detail =
+    typeof detail === 'object' && detail !== null && !Array.isArray(detail) ? (detail as Detail) : {};
+  const e = ko.errorUi;
+  if (code === 'internal_error') {
+    const id = str(d, 'incident_id');
+    if (id !== null) return e.internal(id);
+  } else if (code === 'too_many_categories' || code === 'too_many_groups') {
+    const v = str(d, 'variable');
+    const n = int(d, 'distinct');
+    const max = int(d, 'max');
+    if (v !== null && n !== null && max !== null)
+      return e.tooManyCategories(v, n, max, str(d, 'analysis') ?? '분석');
+  } else if (code === 'too_many_cells') {
+    const row = str(d, 'row_variable');
+    const col = str(d, 'col_variable');
+    const [rn, cn, cells, max] = [
+      int(d, 'row_distinct'),
+      int(d, 'col_distinct'),
+      int(d, 'cells'),
+      int(d, 'max'),
+    ];
+    if (row !== null && col !== null && rn !== null && cn !== null && cells !== null && max !== null) {
+      return e.tooManyCrosstabCells(row, rn, col, cn, cells, max);
+    }
+    const [rows, columns, maxCells] = [int(d, 'rows'), int(d, 'columns'), int(d, 'max_cells')];
+    if (rows !== null && columns !== null && cells !== null && maxCells !== null) {
+      return e.tooManyUploadCells(rows, columns, cells, maxCells);
+    }
+  } else if (code === 'too_many_columns') {
+    const [n, max] = [int(d, 'columns'), int(d, 'max_columns')];
+    if (n !== null && max !== null) return e.tooManyColumns(n, max);
+  } else if (code === 'too_many_rows') {
+    const [n, max] = [int(d, 'rows'), int(d, 'max_rows')];
+    if (n !== null && max !== null) return e.tooManyRows(n, max);
+  } else if (code === 'table_too_large') {
+    const [t, cells, max] = [str(d, 'table_id'), int(d, 'cells'), int(d, 'max')];
+    if (t !== null && cells !== null && max !== null) return e.tableTooLarge(t, cells, max);
+  }
+  return errorText(code);
+}
+
+/**
+ * 끝나지 못한 작업의 job.error (서버 server.worker.error_formatter) → 한국어 문구. 사고 번호가 있으면 그 번호를,
+ * 코드가 있으면 코드 문구를, 아니면 서버 메시지를 쓴다.
+ */
+export function jobErrorMessage(error: unknown): string {
+  const d: Detail =
+    typeof error === 'object' && error !== null && !Array.isArray(error) ? (error as Detail) : {};
+  const incident = str(d, 'incident_id');
+  if (incident !== null) return ko.errorUi.internal(incident);
+  const code = str(d, 'code');
+  if (code !== null) return errorMessage(code, d.detail);
+  return str(d, 'message') ?? ko.errorUi.unknown('job_failed');
 }

@@ -21,14 +21,24 @@ interface Opts {
   plan?: Recorded<unknown>;
   model?: Recorded<unknown>;
   put?: Recorded<unknown>;
+  /** GET docs/verdicts (기본: 없음 404) */
+  verdicts?: Recorded<unknown>;
+  /** POST hypotheses/{id}/criterion 의 응답 (기본: 기록한 저장 응답) */
+  criterion?: Recorded<unknown>;
 }
 
 function handlers(opts: Opts = {}) {
   const puts: HypothesesDocBody[] = [];
   const plans: { settings: PlanSettingsBody }[] = [];
+  const criteria: { id: string; body: unknown }[] = [];
   let posts = 0;
   const lists = opts.lists ?? [fx67.hypothesesM7Merged];
   server.use(
+    http.get(`${API}/projects/:pid/docs/verdicts`, () => r(opts.verdicts ?? fx67.docVerdictsMissing)),
+    http.post(`${API}/projects/:pid/hypotheses/:hid/criterion`, async ({ params, request }) => {
+      criteria.push({ id: String(params.hid), body: await request.json() });
+      return r(opts.criterion ?? fx67.criterionPut);
+    }),
     http.get(`${API}/projects/:pid/docs/model`, () => r(opts.model ?? fx67.docModel)),
     http.get(`${API}/projects/:pid/docs/hypotheses`, () =>
       opts.stored === null
@@ -50,7 +60,7 @@ function handlers(opts: Opts = {}) {
       return r(fx67.planSubFactor);
     }),
   );
-  return { puts, plans };
+  return { puts, plans, criteria };
 }
 
 async function open() {
@@ -100,8 +110,11 @@ describe('7단계 가설 확정', () => {
     expect(screen.getByText('저장하지 않은 가설 변경이 있습니다.')).toBeTruthy();
   });
 
-  it('문장 인라인 편집·방향·판정 기준 → 저장; 서버가 문장을 다시 만들면 한 번 더 저장', async () => {
-    const { puts } = handlers({ stored: null, lists: [fx67.hypothesesM7, fx67.hypothesesM7Merged] });
+  it('문장 인라인 편집·방향·판정 기준 → 저장; 서버가 문장을 다시 만들면 한 번 더 저장; 판정 기준은 저장 뒤 verdicts 로', async () => {
+    const { puts, criteria } = handlers({
+      stored: null,
+      lists: [fx67.hypothesesM7, fx67.hypothesesM7Merged],
+    });
     await open();
     expect(screen.getByText('저장된 가설 문서가 없어 새로 만든 목록입니다.')).toBeTruthy();
     fireEvent.change(text('H3'), { target: { value: '몰입은 성과를 높일 것이다.' } });
@@ -111,6 +124,11 @@ describe('7단계 가설 확정', () => {
     ).toBeTruthy();
     fireEvent.change(select('H4 매개 판정 기준'), { target: { value: 'baron_kenny' } });
     fireEvent.change(select('H6 다범주 W 지수 판정'), { target: { value: 'all' } });
+    // 저장하지 않은 가설의 기준은 가설을 저장할 때 보낸다 (아직 보내지 않음)
+    expect(screen.getByTestId('criteria-after-save').textContent).toBe(
+      ko.hypotheses.criteriaAfterSave('H4, H6'),
+    );
+    expect(criteria).toHaveLength(0);
     // 빈 문장은 저장할 수 없다
     fireEvent.change(text('H2'), { target: { value: '  ' } });
     expect(screen.getByText('문장을 비울 수 없습니다.')).toBeTruthy();
@@ -124,14 +142,18 @@ describe('7단계 가설 확정', () => {
     expect(h('H3')).toMatchObject({ text: '몰입은 성과를 높일 것이다.', text_edited: true });
     expect(h('H1')).toMatchObject({ expected: '+', text_edited: false });
     expect(h('H2')).toMatchObject({ text: '신뢰성은 몰입을 높일 것이다.', text_edited: true });
-    expect(first.criteria).toEqual({
-      H4: { method: 'baron_kenny', multi_index_rule: 'any' },
-      H6: { method: null, multi_index_rule: 'all' },
-    });
+    // 가설 문서에는 판정 기준을 쓰지 않는다 (verdicts 문서)
+    expect(first.criteria).toEqual({});
     expect(first.overrides).toEqual({});
-    // 두 번째 저장 = 서버가 병합해 다시 만든 목록 (같은 판정 기준)
+    // 두 번째 저장 = 서버가 병합해 다시 만든 목록
     expect(puts[1]!.hypotheses).toEqual(fx67.hypothesesM7Merged.body.hypotheses);
-    expect(puts[1]!.criteria).toEqual(first.criteria);
+    expect(puts[1]!.criteria).toEqual({});
+    // 가설을 저장한 뒤 가설마다 POST hypotheses/{id}/criterion
+    await waitFor(() => expect(criteria).toHaveLength(2));
+    expect(criteria).toEqual([
+      { id: 'H4', body: { method: 'baron_kenny', multi_index_rule: 'any' } },
+      { id: 'H6', body: { method: null, multi_index_rule: 'all' } },
+    ]);
   });
 
   it('순서 바꾸기(키보드 ↑ 단추)·번호 잠그기 → 문서의 order·numbers 로 저장, 번호는 서버가 다시 매김 (id 는 번호로 안 보임)', async () => {
@@ -166,6 +188,64 @@ describe('7단계 가설 확정', () => {
       ),
     );
     expect(within(screen.getByTestId('hyp-row-H3')).getAllByRole('button')[0]!.textContent).toBe('H9');
+  });
+
+  it('판정 기준의 시작값: verdicts 문서가 예전 가설 문서의 criteria 보다 앞선다', async () => {
+    handlers({ verdicts: fx67.docVerdicts });
+    await open();
+    // 가설 문서(예전 방식)는 H4 = sobel, verdicts 문서는 H4 = bootstrap
+    expect(storedDoc.body.criteria.H4!.method).toBe('sobel');
+    expect(
+      (fx67.docVerdicts.body.body as { criteria: Record<string, { method: string }> }).criteria.H4!.method,
+    ).toBe('bootstrap');
+    expect(select('H4 매개 판정 기준').value).toBe('bootstrap');
+  });
+
+  it('저장된 가설의 판정 기준은 고르는 즉시 POST hypotheses/{id}/criterion (가설 문서는 저장하지 않음)', async () => {
+    const merged = fx67.hypothesesM7Merged.body;
+    const stored = { ...storedDoc, body: { ...storedDoc.body, hypotheses: merged.hypotheses } };
+    const { puts, criteria } = handlers({
+      stored,
+      verdicts: fx67.docVerdicts,
+      criterion: fx67.criterionRestore,
+    });
+    await open();
+    const sel = select('H4 매개 판정 기준');
+    sel.focus();
+    expect(document.activeElement).toBe(sel);
+    fireEvent.change(sel, { target: { value: 'sobel' } });
+    await screen.findByText(ko.hypotheses.criterionSaved('H4'));
+    expect(criteria).toEqual([{ id: 'H4', body: { method: 'sobel', multi_index_rule: 'any' } }]);
+    expect(puts).toHaveLength(0);
+    expect(screen.queryByTestId('criteria-after-save')).toBeNull();
+  });
+
+  it('서버가 판정 기준을 거부하면(422 invalid_criterion) 오류를 보이고 고르기 전 값으로 되돌린다', async () => {
+    const merged = fx67.hypothesesM7Merged.body;
+    const stored = { ...storedDoc, body: { ...storedDoc.body, hypotheses: merged.hypotheses } };
+    handlers({ stored, criterion: fx67.criterionInvalid });
+    await open();
+    fireEvent.change(select('H4 매개 판정 기준'), { target: { value: 'baron_kenny' } });
+    expect(await screen.findByText('판정 기준 설정이 올바르지 않습니다.')).toBeTruthy();
+    await waitFor(() => expect(select('H4 매개 판정 기준').value).toBe('sobel'));
+  });
+
+  it('Y 둘(다중 Y; 매핑의 둘째 종속변수 yv2): 나눈 그래프(Y 마다)의 가설, 서버 표시 번호', async () => {
+    handlers({ model: fx67.putModelTwoY, lists: [fx67.hypothesesTwoY] });
+    const panel = await open();
+    const items = fx67.hypothesesTwoY.body.hypotheses.items;
+    const ys = new Set(items.map((i) => i.expansion?.y));
+    expect(ys).toEqual(new Set(['yv', 'yv2']));
+    for (const it of items) {
+      const row = within(panel).getByTestId(`hyp-row-${it.id}`);
+      expect(within(row).getAllByRole('button')[0]!.textContent).toBe(it.display_number);
+      expect(
+        within(row).getByText(
+          ko.hypotheses.expansionOf('신뢰성', it.expansion!.y === 'yv' ? '성과' : '충성'),
+        ),
+      ).toBeTruthy();
+    }
+    expect(screen.queryByText(ko.hypotheses.notMatched)).toBeNull();
   });
 
   it('X 둘(다중 X): 나눈 그래프마다 가설, 번호는 한 줄로 (서버 표시 번호, 나눈 그래프 표시)', async () => {

@@ -100,6 +100,32 @@ describe('모형 판정 패널 (기록한 판정 응답)', () => {
     expect(within(p).queryByText('가설별로 나눠 분석')).toBeNull();
   });
 
+  it('Y 둘(매핑의 둘째 종속변수 yv2): Y 마다 나눈 그래프가 모두 모형 4 → 지원 (서버 supported)', () => {
+    const g = build([
+      node('xab'),
+      node('med1'),
+      node('yv'),
+      node('yv2'),
+      path('xab', 'med1'),
+      path('med1', 'yv'),
+      path('xab', 'yv'),
+      path('med1', 'yv2'),
+      path('xab', 'yv2'),
+    ]).graph;
+    const p = panel(g, fx67.matchTwoY.body);
+    expect(within(p).getByText('종속변수(Y)가 여럿입니다: 성과, 충성')).toBeTruthy();
+    const ex = within(p).getByRole('region', { name: '다중 X·Y 분리 미리보기' });
+    const items = within(ex)
+      .getAllByRole('listitem')
+      .filter((li) => li.parentElement?.tagName === 'OL');
+    expect(items).toHaveLength(2);
+    for (const it of items) expect(within(it).getByText('PROCESS 모형 4')).toBeTruthy();
+    expect(fx67.matchTwoY.body.expanded.map((e) => e.y)).toEqual(['yv', 'yv2']);
+    expect(fx67.matchTwoY.body.supported).toBe(true);
+    expect(within(p).getByText(ko.model.match.multiSupported)).toBeTruthy();
+    expect(within(p).queryByText('가설별로 나눠 분석')).toBeNull();
+  });
+
   it('회귀: 매개·조절 없이 X → Y', () => {
     const p = panel(build([node('xab'), node('yv'), path('xab', 'yv')]).graph, fx67.matchRegression.body);
     expect(within(p).getByText('위계적 회귀 (매개·조절 없음)')).toBeTruthy();

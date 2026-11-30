@@ -2,6 +2,9 @@
 import type { DocPutResult, StoredDoc } from '../api/types-analysis';
 import type { HypothesesResponse, MatchResponse, TemplateCatalog } from '../api/types-model';
 import type { CategoryList, Workspace } from '../api/types-workspace';
+import type { components } from '../api/schema';
+
+type VerdictsDocPutResult = components['schemas']['VerdictsDocPutResult'];
 import categoriesSample from './fixtures/step67_categories_sample.json';
 import docHypotheses from './fixtures/step67_doc_hypotheses.json';
 import docHypothesesMissing from './fixtures/step67_doc_hypotheses_missing.json';
@@ -41,6 +44,15 @@ import putModelM6 from './fixtures/step67_put_model_m6.json';
 import putModelM7 from './fixtures/step67_put_model_m7.json';
 import templates from './fixtures/step67_templates.json';
 import workspace from './fixtures/step67_workspace.json';
+import criterionInvalid from './fixtures/step67_criterion_invalid.json';
+import criterionPut from './fixtures/step67_criterion_put.json';
+import criterionRestore from './fixtures/step67_criterion_restore.json';
+import docVerdicts from './fixtures/step67_doc_verdicts.json';
+import docVerdictsMissing from './fixtures/step67_doc_verdicts_missing.json';
+import docMappingTwoY from './fixtures/step67_doc_mapping_two_y.json';
+import hypothesesTwoY from './fixtures/step67_hypotheses_two_y.json';
+import matchTwoY from './fixtures/step67_match_two_y.json';
+import putModelTwoY from './fixtures/step67_put_model_two_y.json';
 import type { Recorded } from './fixtures';
 
 type ErrorBody = { error: { code: string; message: string; detail: unknown } };
@@ -87,4 +99,15 @@ export const fx67 = {
   putModelM7: r<DocPutResult>(putModelM7),
   templates: r<TemplateCatalog>(templates),
   workspace: r<Workspace>(workspace),
+  // 가설별 판정 기준 (verdicts 문서; T-41 POST hypotheses/{id}/criterion)
+  criterionPut: r<VerdictsDocPutResult>(criterionPut),
+  criterionInvalid: r<ErrorBody>(criterionInvalid),
+  criterionRestore: r<VerdictsDocPutResult>(criterionRestore),
+  docVerdicts: r<StoredDoc>(docVerdicts),
+  docVerdictsMissing: r<ErrorBody>(docVerdictsMissing),
+  // Y 둘 (매핑에 둘째 종속변수 yv2)
+  docMappingTwoY: r<DocPutResult>(docMappingTwoY),
+  matchTwoY: r<MatchResponse>(matchTwoY),
+  putModelTwoY: r<DocPutResult>(putModelTwoY),
+  hypothesesTwoY: r<HypothesesResponse>(hypothesesTwoY),
 };

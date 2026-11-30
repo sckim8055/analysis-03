@@ -2,19 +2,27 @@
 // (합성 자료 golden/synthetic/s1/syn_a.sav 만 사용): F1(1~3단계) → 같은 프로젝트의 6·7단계(step67_*) →
 // F4(8·9단계, f4_*) → F2(작업 상태·4·5단계, f2_*). 분석을 끝까지 돌리므로 워커도 띄워야 한다.
 //
-// 사용: 서버(python -m server)와 워커(python -m server.worker)를 띄운 셸에서
-//   ANALYSIS03_TOKEN=<서버 토큰> npm run fixtures:record
-// 주소는 ANALYSIS03_API (기본 http://127.0.0.1:8765). 토큰은 환경 변수로만 받고 파일에 쓰지 않는다.
-// 기록 후 응답 본문에 토큰이 들어 있지 않은지 검사한다.
+// 사용: 서버(python -m server, 개발 모드 아님)와 워커(python -m server.worker)를 띄운 셸에서
+//   ANALYSIS03_LAUNCH_URL='<서버가 출력한 주소 전체>' npm run fixtures:record
+// (T-43: 일회용 실행 코드를 브라우저와 같이 POST /session 으로 바꾼다 — 서버를 시작한 지 5분 안에, 한 번만.
+//  개발 모드 서버라면 ANALYSIS03_TOKEN=<고정 토큰> 도 된다.) 주소는 ANALYSIS03_API (기본 http://127.0.0.1:8765).
+// 코드·토큰은 환경 변수와 메모리에만 두고 파일에 쓰지 않는다. 기록 후 응답 본문에 토큰·코드가 없는지 검사한다.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { recordModelFixtures } from './record-fixtures-model.mjs';
+import { recordUploadFixtures } from './record-fixtures-upload.mjs';
+import { obtainToken } from './session.mjs';
 
 const BASE = (process.env.ANALYSIS03_API || 'http://127.0.0.1:8765') + '/api/v1';
-const TOKEN = process.env.ANALYSIS03_TOKEN || '';
-if (!TOKEN) {
-  console.error('ANALYSIS03_TOKEN 환경 변수가 필요함');
+let TOKEN = '';
+let CODE = null;
+try {
+  ({ token: TOKEN, code: CODE } = await obtainToken(BASE));
+} catch (err) {
+  console.error(String(err.message));
   process.exit(2);
 }
+// 뒤에서 부르는 F4·F2 기록 스크립트도 같은 토큰을 쓴다 (이 프로세스의 환경에만; 파일에 쓰지 않음).
+process.env.ANALYSIS03_TOKEN = TOKEN;
 const SAV = new URL('../../golden/synthetic/s1/syn_a.sav', import.meta.url);
 const OUT = new URL('../src/test/fixtures/', import.meta.url);
 
@@ -41,6 +49,7 @@ async function call(method, path, body, { auth = true } = {}) {
 async function save(name, rec) {
   const text = JSON.stringify(rec, null, 2) + '\n';
   if (text.includes(TOKEN)) throw new Error(`토큰이 고정 응답에 들어감: ${name}`);
+  if (CODE && text.includes(CODE)) throw new Error(`실행 코드가 고정 응답에 들어감: ${name}`);
   await writeFile(new URL(`${name}.json`, OUT), text, 'utf8');
   written.push(name);
 }
@@ -54,6 +63,15 @@ await mkdir(OUT, { recursive: true });
 
 await save('health', await call('GET', '/health', undefined, { auth: false }));
 await save('error_unauthorized', await call('GET', '/projects', undefined, { auth: false }));
+// 시작 흐름 (T-43): 이미 쓴 코드·틀린 코드는 401 invalid_launch_code. 성공 응답(토큰)은 기록하지 않는다
+// (시험은 생성 타입 SessionToken 꼴의 시험용 토큰을 쓴다).
+if (CODE) {
+  await save('session_reused', await call('POST', '/session', { code: CODE }, { auth: false }));
+}
+await save(
+  'session_invalid',
+  await call('POST', '/session', { code: 'not-a-launch-code-0000000000000000' }, { auth: false }),
+);
 
 const project = must(await call('POST', '/projects', { name: '합성 예제 (syn_a)' }), 201, 'create');
 await save('project_create', { status: 201, body: project });
@@ -165,11 +183,29 @@ await save('confirm_ok', await call('POST', `/projects/${pid}/snapshots/${s4}/co
 await save('snapshots_list', await call('GET', `/projects/${pid}/snapshots`));
 await save('doc_versions_mapping', await call('GET', `/projects/${pid}/docs/mapping/versions`));
 await save('doc_mapping_missing', await call('GET', `/projects/${pid}/docs/mapping`));
+// 범주 수 한도 (T-43): 서로 다른 값이 320개인 id 열 → 빈도분석·교차분석 too_many_categories, 분산분석 too_many_groups
+// (계획 실행 POST /plan/run 도 같은 검사 runner.limits.check_request 로 같은 본문을 준다)
+for (const [name, request] of [
+  ['frequencies', { type: 'frequencies', variables: ['id'] }],
+  ['crosstabs', { type: 'crosstabs', rows: ['id'], columns: ['gender'] }],
+  ['oneway', { type: 'oneway', variables: ['y1'], factor: 'id' }],
+]) {
+  await save(
+    `limit_${name}`,
+    await call('POST', `/projects/${pid}/analyses`, {
+      sample_snapshot_id: s4,
+      analysis: { id: `limit-${name}`, request },
+    }),
+  );
+}
 await recordModelFixtures({ call, save, must, pid, sampleSnapshotId: s4 }); // 6·7단계
 await save('project_rename', await call('PATCH', `/projects/${pid}`, { name: '합성 예제 (이름 변경)' }));
 await save('project_delete', await call('DELETE', `/projects/${pid}`));
 
 console.log(`기록: ${written.length}개 (${written.join(', ')})`);
+
+// 비동기 업로드 (T-43: 202 → 상태 확인, 취소, 읽기 오류; 파일 이름 upload_*)
+await recordUploadFixtures({ call, save, must });
 
 // 8·9단계 고정 응답 (F4; 별도 프로젝트를 만들고 끝나면 지움)
 await import('./record-fixtures-f4.mjs');

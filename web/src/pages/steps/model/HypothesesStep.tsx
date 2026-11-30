@@ -1,5 +1,8 @@
 // 7단계 가설 확정: 저장한 연구모형(읽기 전용 캔버스) + 가설 패널 + 분석 계획 미리보기.
 // 목록 = POST /model/hypotheses (서버가 저장된 가설 문서와 병합). 저장 = PUT /docs/hypotheses.
+// 가설별 판정 기준은 가설 문서가 아니라 verdicts 문서에 둔다: POST /hypotheses/{id}/criterion (저장된 가설은 고르는
+// 즉시, 아직 저장하지 않은 가설은 가설을 저장한 뒤). 예전 가설 문서의 criteria 는 읽어서 시작값으로 쓰고, 저장할 때
+// verdicts 로 옮긴다 (가설 문서에는 더 쓰지 않음).
 // 기대 방향만 바꾼 항목의 기본 문장은 서버가 병합할 때 다시 만든다: 저장한 뒤 목록을 다시 받아
 // 문장이 바뀌었으면 그 목록을 한 번 더 저장한다 (문서에 방향과 맞지 않는 문장이 남지 않게).
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +12,14 @@ import { Button } from '../../../components/Button';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { useWorkspace } from '../../../state/WorkspaceContext';
-import { modelKeys, useAfterDocSaved, useHypotheses, useHypothesesDoc, useModelDoc } from './api';
+import {
+  modelKeys,
+  useAfterDocSaved,
+  useHypotheses,
+  useHypothesesDoc,
+  useModelDoc,
+  useVerdictsDoc,
+} from './api';
 import { ApiErrorView } from './ApiErrorView';
 import { describeError, edgeLabels, hypothesisElements } from './describe';
 import { FlowCanvas } from './FlowCanvas';
@@ -18,7 +28,7 @@ import { HypothesisPanel } from './HypothesisPanel';
 import {
   applyEdits,
   criteriaFromDoc,
-  criteriaToDoc,
+  criteriaToSend,
   docBody,
   emptyTexts,
   moveTo,
@@ -30,7 +40,8 @@ import {
   type Edits,
 } from './hypothesisEdits';
 import { PlanPreview } from './PlanPreview';
-import type { Graph, HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
+import { qk } from '../../../api/hooks';
+import type { Criterion, Graph, HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
 import { stableJson } from './util';
 import './model.css';
 
@@ -39,16 +50,17 @@ export function HypothesesStep() {
   const pid = project.id;
   const modelDoc = useModelDoc(pid);
   const hypDoc = useHypothesesDoc(pid);
+  const verdicts = useVerdictsDoc(pid);
   const graph = useMemo(() => (modelDoc.data ? normalizeGraph(modelDoc.data.body) : null), [modelDoc.data]);
   const graphJson = useMemo(() => (graph ? JSON.stringify(graph) : ''), [graph]);
   const hyps = useHypotheses(pid, graph, graphJson);
 
   let body = null;
-  if (modelDoc.isLoading || hypDoc.isLoading || (graph !== null && hyps.isLoading)) {
+  if (modelDoc.isLoading || hypDoc.isLoading || verdicts.isLoading || (graph !== null && hyps.isLoading)) {
     body = <p className="muted">{ko.common.loading}</p>;
   } else if (modelDoc.data === null) {
     body = <p className="notice notice-warn">{ko.hypotheses.needModel}</p>;
-  } else if (graph && hyps.data && hypDoc.data !== undefined) {
+  } else if (graph && hyps.data && hypDoc.data !== undefined && verdicts.data !== undefined) {
     body =
       hyps.data.hypotheses.status === 'ok' ? (
         <HypothesesEditor
@@ -58,6 +70,7 @@ export function HypothesesStep() {
           graphJson={graphJson}
           response={hyps.data}
           stored={hypDoc.data}
+          verdicts={verdicts.data?.body.criteria ?? {}}
         />
       ) : (
         <div className="notice notice-warn">
@@ -76,7 +89,7 @@ export function HypothesesStep() {
     <section className="step mv-step">
       <h1>{ko.hypotheses.title}</h1>
       <p className="muted">{ko.hypotheses.intro}</p>
-      <ApiErrorView error={modelDoc.error ?? hypDoc.error ?? hyps.error} />
+      <ApiErrorView error={modelDoc.error ?? hypDoc.error ?? verdicts.error ?? hyps.error} />
       {body}
     </section>
   );
@@ -88,16 +101,27 @@ interface EditorProps {
   graphJson: string;
   response: HypothesesResponse;
   stored: { version: number; body: HypothesesDocBody } | null;
+  /** verdicts 문서의 가설 id 별 판정 기준 (저장된 것) */
+  verdicts: Record<string, Criterion>;
 }
 
-function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorProps) {
+function HypothesesEditor({ pid, graph, graphJson, response, stored, verdicts }: EditorProps) {
   const qc = useQueryClient();
   const afterSaved = useAfterDocSaved(pid);
   const toast = useToast();
   const base = response.hypotheses;
   const [edits, setEdits] = useState<Edits>({});
-  const storedCriteria = useMemo(() => criteriaFromDoc(base, stored?.body.criteria), [base, stored]);
+  // 시작값: verdicts 문서가 앞서고, 없으면 예전 가설 문서의 criteria (서버의 판정과 같은 순서)
+  const storedCriteria = useMemo(
+    () => criteriaFromDoc(base, { ...(stored?.body.criteria ?? {}), ...verdicts }),
+    [base, stored, verdicts],
+  );
   const [criteria, setCriteria] = useState<CriteriaByKey>(storedCriteria);
+  const [sentCriteria, setSentCriteria] = useState<Record<string, Criterion>>(verdicts);
+  const savedIds = useMemo(
+    () => new Set(stored ? [...walk(stored.body.hypotheses.items)].map((x) => x.id) : []),
+    [stored],
+  );
   const [focus, setFocus] = useState<{ kind: 'hyp' | 'el'; id: string } | null>(null);
 
   // 표시 순서(부모 id)와 잠근 번호: 서버가 병합한 값에서 시작한다 (번호 자체는 서버가 매김)
@@ -106,17 +130,15 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
   const [numbers, setNumbers] = useState<Numbers>(() => ({ ...(response.numbers ?? {}) }));
 
   const list = useMemo(() => applyEdits(base, edits), [base, edits]);
-  const criteriaDoc = useMemo(() => criteriaToDoc(list, criteria), [list, criteria]);
   const body = useMemo(
-    () => docBody(list, criteriaDoc, stored?.body.overrides ?? {}, order, numbers),
-    [list, criteriaDoc, stored, order, numbers],
+    () => docBody(list, stored?.body.overrides ?? {}, order, numbers),
+    [list, stored, order, numbers],
   );
   const numbersStale =
     order.join('|') !== serverOrder.join('|') || stableJson(numbers) !== stableJson(response.numbers ?? {});
   const differsFromStored =
     stored === null ||
     stableJson(withoutNumbers(stored.body.hypotheses)) !== stableJson(withoutNumbers(list)) ||
-    stableJson(stored.body.criteria ?? {}) !== stableJson(criteriaDoc) ||
     stableJson(stored.body.order ?? null) !== stableJson(body.order ?? null) ||
     stableJson(stored.body.numbers ?? {}) !== stableJson(body.numbers ?? {});
   const empty = emptyTexts(list);
@@ -137,31 +159,43 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
     return { highlight: hl, focusedHyps: fh };
   }, [focus, list.items, graph]);
 
+  /** verdicts 문서에 판정 기준을 보낸다 (가설 문서가 저장된 뒤에만; 바뀐 것만). 보낸 뒤의 verdicts 기준. */
+  async function sendCriteria(target: HypothesesResponse['hypotheses'], already: Record<string, Criterion>) {
+    let sent = already;
+    for (const [id, c] of Object.entries(criteriaToSend(target, criteria, already))) {
+      const res = await api.setHypothesisCriterion(pid, id, c);
+      sent = res.body.criteria as unknown as Record<string, Criterion>;
+    }
+    return sent;
+  }
+
   const save = useMutation({
     mutationFn: async () => {
       const first = await api.putDoc<HypothesesDocBody>(pid, 'hypotheses', body);
       // 저장한 문서와 다시 병합한 목록: 방향에 맞춘 기본 문장이 바뀌었으면 그 목록을 한 번 더 저장
       const again = await api.modelHypotheses(pid, graph);
+      let res = first;
+      let regenerated = false;
       if (
         again.hypotheses.status === 'ok' &&
         stableJson(withoutNumbers(again.hypotheses)) !== stableJson(withoutNumbers(list))
       ) {
-        const second = await api.putDoc<HypothesesDocBody>(
+        res = await api.putDoc<HypothesesDocBody>(
           pid,
           'hypotheses',
-          docBody(
-            again.hypotheses,
-            criteriaToDoc(again.hypotheses, criteria),
-            stored?.body.overrides ?? {},
-            order,
-            numbers,
-          ),
+          docBody(again.hypotheses, stored?.body.overrides ?? {}, order, numbers),
         );
-        return { res: second, regenerated: true, again };
+        regenerated = true;
       }
-      return { res: first, regenerated: false, again };
+      const sent = await sendCriteria(
+        again.hypotheses.status === 'ok' ? again.hypotheses : list,
+        sentCriteria,
+      );
+      return { res, regenerated, again, sent };
     },
-    onSuccess: ({ res, regenerated, again }) => {
+    onSuccess: ({ res, regenerated, again, sent }) => {
+      setSentCriteria(sent);
+      void qc.invalidateQueries({ queryKey: qk.doc(pid, 'verdicts', 'latest') });
       toast.show(
         regenerated
           ? ko.hypotheses.savedRegenerated(String(res.version))
@@ -172,6 +206,50 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
       afterSaved('hypotheses', res);
     },
   });
+
+  // 저장된 가설의 판정 기준은 고르는 즉시 verdicts 문서에 저장한다 (가설 문서 버전은 그대로 → 실행이 낡지 않음)
+  const criterion = useMutation({
+    mutationFn: async ({ id, c }: { id: string; key: string; c: Criterion; prev: Criterion | undefined }) =>
+      api.setHypothesisCriterion(pid, id, c),
+    onSuccess: (res, { id }) => {
+      setSentCriteria(res.body.criteria as unknown as Record<string, Criterion>);
+      qc.setQueryData(qk.doc(pid, 'verdicts', 'latest'), res);
+      void qc.invalidateQueries({ queryKey: qk.planStatus(pid) });
+      toast.show(ko.hypotheses.criterionSaved(numberOf(id)), 'ok');
+    },
+    onError: (_e, { key, prev }) =>
+      setCriteria((c) =>
+        prev === undefined
+          ? Object.fromEntries(Object.entries(c).filter(([k]) => k !== key))
+          : { ...c, [key]: prev },
+      ),
+  });
+
+  function numberOf(id: string): string {
+    return [...walk(list.items)].find((x) => x.id === id)?.display_number ?? id;
+  }
+
+  function changeCriterion(key: string, patch: Partial<Criterion>) {
+    const prev = criteria[key];
+    const next: Criterion = {
+      method: prev?.method ?? null,
+      multi_index_rule: prev?.multi_index_rule ?? 'any',
+      ...patch,
+    };
+    setCriteria((c) => ({ ...c, [key]: next }));
+    const it = [...walk(list.items)].find((x) => x.key === key);
+    if (it && savedIds.has(it.id)) {
+      const c: Criterion = {
+        method: it.kind === 'mediation' ? next.method : null,
+        multi_index_rule: next.multi_index_rule,
+      };
+      criterion.mutate({ id: it.id, key, c, prev });
+    }
+  }
+
+  const unsavedCriteria = Object.keys(criteriaToSend(list, criteria, sentCriteria)).filter(
+    (id) => !savedIds.has(id),
+  );
 
   return (
     <div className="mv-editor">
@@ -192,6 +270,12 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
         </Button>
       </div>
       {save.error ? <ApiErrorView error={save.error} /> : null}
+      {criterion.error ? <ApiErrorView error={criterion.error} /> : null}
+      {unsavedCriteria.length > 0 ? (
+        <p className="mv-small muted" data-testid="criteria-after-save">
+          {ko.hypotheses.criteriaAfterSave(unsavedCriteria.map(numberOf).join(', '))}
+        </p>
+      ) : null}
       <div className="mv-hyp-layout">
         <div className="mv-center">
           <p className="mv-small muted">{ko.hypotheses.highlightHint}</p>
@@ -224,16 +308,7 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
           focused={focusedHyps}
           onFocus={(id) => setFocus((f) => (f?.kind === 'hyp' && f.id === id ? null : { kind: 'hyp', id }))}
           onEdit={(key, patch) => setEdits((e) => ({ ...e, [key]: { ...e[key], ...patch } }))}
-          onCriterion={(key, patch) =>
-            setCriteria((c) => ({
-              ...c,
-              [key]: {
-                method: c[key]?.method ?? null,
-                multi_index_rule: c[key]?.multi_index_rule ?? 'any',
-                ...patch,
-              },
-            }))
-          }
+          onCriterion={changeCriterion}
         />
       </div>
       <PlanPreview pid={pid} canMake={!differsFromStored && !save.isPending} />

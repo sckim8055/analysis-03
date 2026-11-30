@@ -8,6 +8,8 @@ import {
 } from '../../../api/types-analysis';
 import { ko } from '../../../i18n/ko';
 import { displayCell } from '../../../lib/cells';
+import { useWorkspace } from '../../../state/WorkspaceContext';
+import { CategoryLimitsNote } from '../limits/CategoryLimits';
 import type { Draft } from './model';
 
 export function ColumnVariables({
@@ -23,10 +25,12 @@ export function ColumnVariables({
   saved: readonly MappingColumnDoc[];
   onSet: (name: string, type: MappingColumnType | null) => void;
 }) {
+  const { meta } = useWorkspace();
   return (
     <section className="panel" aria-labelledby="colvars-title">
       <h2 id="colvars-title">{ko.mapping.colVarsTitle}</h2>
       <p className="muted">{ko.mapping.colVarsHint}</p>
+      <CategoryLimitsNote meta={meta} />
       {columns.length === 0 ? <p className="muted">{ko.mapping.colVarsNone}</p> : null}
       {columns.length > 0 ? (
         <table className="simple-table compact">

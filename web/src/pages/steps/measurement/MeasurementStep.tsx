@@ -23,7 +23,7 @@ import { ErrorNotice } from '../../../components/ErrorNotice';
 import { Field } from '../../../components/Field';
 import { ProgressBar } from '../../../components/ProgressBar';
 import { useToast } from '../../../components/Toast';
-import { errorText, ko } from '../../../i18n/ko';
+import { errorText, jobErrorMessage, ko } from '../../../i18n/ko';
 import { formatCount, percent } from '../../../lib/counts';
 import { useWorkspace } from '../../../state/WorkspaceContext';
 import {
@@ -246,7 +246,7 @@ function RunStatusLine({ st, label }: { st: RunState | undefined; label: string 
       <div>
         <p className="notice notice-danger" role="alert">
           {ko.measurement.runFailed(label)}
-          {st.status === 'failed' && st.error ? <code> {JSON.stringify(st.error)}</code> : null}
+          {st.status === 'failed' && st.error ? <span> {jobErrorMessage(st.error)}</span> : null}
         </p>
         <ErrorNotice error={st.error instanceof ApiError ? st.error : null} />
       </div>

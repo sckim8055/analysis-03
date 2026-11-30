@@ -1,0 +1,16 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_header",
+      "message": "열 이름이 비었거나 겹치거나 제어 문자(탭·줄바꿈 등)를 포함함 (자동으로 바꾸지 않음)",
+      "detail": {
+        "control_characters": [
+          "1"
+        ],
+        "duplicates": {},
+        "empty": []
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+/* 1단계: 업로드 읽기 상태 (T-43 비동기 업로드). 진행률은 서버가 주지 않으므로 끝을 모르는 막대로만 보인다. */
+.ingest {
+  border-left: 4px solid var(--color-primary);
+}
+.progress-indeterminate {
+  position: relative;
+  height: 0.5rem;
+  margin: var(--space-2) 0;
+  background: var(--color-surface-alt);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-indeterminate::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: var(--color-primary);
+  border-radius: 999px;
+  animation: ingest-slide 1.4s ease-in-out infinite;
+}
+@keyframes ingest-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-indeterminate::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+}
+.limit-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

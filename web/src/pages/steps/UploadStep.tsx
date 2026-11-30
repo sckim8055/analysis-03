@@ -1,8 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { ApiError, api, extensionOf, UPLOAD_EXTENSIONS } from '../../api/client';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ApiError, api, extensionOf, UPLOAD_EXTENSIONS, type UploadOutcome } from '../../api/client';
 import { useEdgeRows, useUploadDetail, useUploads } from '../../api/hooks';
-import type { ChangeOperation, Codebook, Role, RowsPage, SuggestedRole } from '../../api/types';
-import type { UploadListItem } from '../../api/types-workspace';
+import type { ChangeOperation, Codebook, Role, RowsPage, SuggestedRole, UploadResult } from '../../api/types';
+import type { Meta, UploadAccepted, UploadListItem, UploadStatus } from '../../api/types-workspace';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { ErrorNotice } from '../../components/ErrorNotice';
@@ -14,6 +14,8 @@ import { displayCell, parseStrictNumber } from '../../lib/cells';
 import { formatBytes, formatCount } from '../../lib/counts';
 import { saveDownload } from '../../lib/download';
 import { useWorkspace } from '../../state/WorkspaceContext';
+import { waitForIngest } from './upload/ingest';
+import './upload/upload.css';
 
 const ENCODINGS = ['utf-8', 'utf-8-sig', 'cp949', 'euc_kr'];
 const ROLES: Role[] = ['item', 'demographic', 'other'];
@@ -21,18 +23,25 @@ const ROLES: Role[] = ['item', 'demographic', 'other'];
 interface HeaderProblems {
   empty: string[];
   duplicates: Record<string, string[]>;
+  /** 제어 문자(탭·줄바꿈 등)가 든 열 이름의 위치 (T-43) */
+  control: string[];
+}
+
+function strings(v: unknown): string[] {
+  return Array.isArray(v) ? v.map(String) : [];
 }
 
 function headerProblems(err: unknown): HeaderProblems | null {
   if (!(err instanceof ApiError) || err.code !== 'invalid_header') return null;
-  const d = (err.detail ?? {}) as Partial<HeaderProblems>;
-  return {
-    empty: Array.isArray(d.empty) ? d.empty.map(String) : [],
-    duplicates: typeof d.duplicates === 'object' && d.duplicates !== null ? d.duplicates : {},
-  };
+  const d = (err.detail ?? {}) as { empty?: unknown; duplicates?: unknown; control_characters?: unknown };
+  const dups: Record<string, string[]> = {};
+  if (typeof d.duplicates === 'object' && d.duplicates !== null) {
+    for (const [k, v] of Object.entries(d.duplicates)) dups[k] = strings(v);
+  }
+  return { empty: strings(d.empty), duplicates: dups, control: strings(d.control_characters) };
 }
 
-function BlockingIssues({ problems }: { problems: HeaderProblems }) {
+function BlockingIssues({ problems, error }: { problems: HeaderProblems; error: ApiError }) {
   const dups = Object.entries(problems.duplicates);
   return (
     <section className="notice notice-danger" role="alert" aria-labelledby="blocking-title">
@@ -54,7 +63,60 @@ function BlockingIssues({ problems }: { problems: HeaderProblems }) {
           </ul>
         </div>
       ) : null}
+      {problems.control.length > 0 ? (
+        <p data-testid="control-characters">
+          {ko.upload.controlNames}: {problems.control.join(', ')}
+        </p>
+      ) : null}
       <p>{ko.upload.blockingHint}</p>
+      <div className="notice-meta">
+        <span>
+          {ko.errorUi.codeLabel}: <code>{error.code}</code>
+        </span>
+        {error.serverMessage ? (
+          <span>
+            {ko.errorUi.serverSaid}: {error.serverMessage}
+          </span>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** 업로드 한도 안내 (GET /meta: 파일 크기, 행, 열, 셀 예산 = 행 × 열). */
+function UploadLimits({ meta }: { meta: Meta }) {
+  return (
+    <p className="muted" data-testid="upload-limit">
+      {ko.upload.limits(
+        formatBytes(meta.max_upload_bytes),
+        formatCount(meta.max_rows),
+        formatCount(meta.max_columns),
+        formatCount(meta.max_cells),
+      )}
+    </p>
+  );
+}
+
+interface Pending {
+  uploadId: string;
+  jobId: string;
+  name: string;
+  status: UploadStatus;
+  cancelling: boolean;
+}
+
+function IngestProgress({ pending, onCancel }: { pending: Pending; onCancel: () => void }) {
+  return (
+    <section className="panel ingest" aria-labelledby="ingest-title" aria-busy="true">
+      <h2 id="ingest-title">{ko.upload.ingestTitle}</h2>
+      <p role="status" data-testid="ingest-status">
+        {ko.upload.ingestStatus(pending.name, ko.upload.ingestStates[pending.status] ?? pending.status)}
+      </p>
+      <div className="progress-indeterminate" aria-hidden="true" />
+      <p className="muted">{ko.upload.ingestHint}</p>
+      <Button onClick={onCancel} disabled={pending.cancelling} busy={pending.cancelling}>
+        {pending.cancelling ? ko.upload.cancelling : ko.upload.cancelIngest}
+      </Button>
     </section>
   );
 }
@@ -68,28 +130,93 @@ function UploadForm({ onDone }: { onDone: () => void }) {
   const [encoding, setEncoding] = useState('');
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const abort = useRef<AbortController | null>(null);
   const kind = file ? extensionOf(file.name) : '';
 
-  async function run(task: () => Promise<Parameters<typeof adoptUpload>[0]>) {
+  useEffect(() => () => abort.current?.abort(), []);
+
+  // 화면을 떠났다 돌아왔을 때: 아직 읽는 중인 업로드(서버 목록의 queued·running)가 있으면 그 상태를 다시 따라간다.
+  const uploads = useUploads(project.id);
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || busy || !uploads.data) return;
+    resumed.current = true;
+    const active = uploads.data.uploads
+      .filter((u) => (u.status === 'queued' || u.status === 'running') && u.job_id)
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+    if (active) {
+      const body: UploadAccepted = {
+        upload: active,
+        job_id: active.job_id!,
+        status: active.status,
+        status_url: '',
+      };
+      void run(active.original_name, () => Promise.resolve({ kind: 'accepted', body }));
+    }
+    // run 은 이 렌더의 함수 (resumed 로 한 번만 부름)
+  }, [uploads.data, busy]);
+
+  function finish(res: UploadResult) {
+    adoptUpload(res);
+    toast.show(res.snapshot_created ? ko.upload.done : ko.upload.sameContent, 'ok');
+    onDone();
+  }
+
+  async function run(name: string, task: () => Promise<UploadOutcome>) {
     setBusy(true);
     setError(null);
+    const ctl = new AbortController();
+    abort.current = ctl;
     try {
-      const res = await task();
-      adoptUpload(res);
-      toast.show(res.snapshot_created ? ko.upload.done : ko.upload.sameContent, 'ok');
-      onDone();
+      const out = await task();
+      if (out.kind === 'done') {
+        finish(out.body);
+        return;
+      }
+      const a = out.body;
+      setPending({
+        uploadId: a.upload.id,
+        jobId: a.job_id,
+        name,
+        status: a.status as UploadStatus,
+        cancelling: false,
+      });
+      const res = await waitForIngest(project.id, a.upload.id, {
+        signal: ctl.signal,
+        onStatus: (status) => setPending((p) => (p ? { ...p, status } : p)),
+      });
+      finish(res);
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return; // 화면을 떠남
       setError(err);
+      if (err instanceof ApiError && err.code === 'cancelled') toast.show(ko.upload.cancelled, 'info');
     } finally {
-      setBusy(false);
+      if (abort.current === ctl) abort.current = null;
+      if (!ctl.signal.aborted) {
+        setPending(null);
+        setBusy(false);
+      }
+    }
+  }
+
+  async function cancel() {
+    if (!pending) return;
+    setPending({ ...pending, cancelling: true });
+    try {
+      await api.cancelJob(project.id, pending.jobId);
+      // 상태 확인은 계속된다: 서버가 cancelled 로 바꾸면 기다림이 끝남 (이미 끝났으면 그 결과)
+    } catch (err) {
+      setPending((p) => (p ? { ...p, cancelling: false } : p));
+      toast.show(err instanceof ApiError ? err.userMessage : ko.errorUi.unknown('client_error'), 'danger');
     }
   }
 
   function submitFile(e: FormEvent) {
     e.preventDefault();
     if (!file) return;
-    void run(() =>
+    void run(file.name, () =>
       api.uploadFile(project.id, file, {
         sheet: kind === 'xlsx' ? sheet.trim() : undefined,
         encoding: kind === 'csv' ? encoding : undefined,
@@ -101,7 +228,7 @@ function UploadForm({ onDone }: { onDone: () => void }) {
   function submitLink(e: FormEvent) {
     e.preventDefault();
     if (!link.trim()) return;
-    void run(() => api.uploadGoogleSheet(project.id, link.trim()));
+    void run(ko.upload.gsheetName, () => api.uploadGoogleSheet(project.id, link.trim()));
   }
 
   const problems = headerProblems(error);
@@ -121,11 +248,7 @@ function UploadForm({ onDone }: { onDone: () => void }) {
             toast.show(msg, 'danger');
           }}
         />
-        {maxBytes !== undefined ? (
-          <p className="muted" data-testid="upload-limit">
-            {ko.upload.limit(formatBytes(maxBytes))}
-          </p>
-        ) : null}
+        {meta !== undefined ? <UploadLimits meta={meta} /> : null}
         {kind === 'xlsx' ? (
           <Field label={ko.upload.sheet}>
             {(c) => <input {...c} value={sheet} onChange={(e) => setSheet(e.target.value)} />}
@@ -145,7 +268,12 @@ function UploadForm({ onDone }: { onDone: () => void }) {
             )}
           </Field>
         ) : null}
-        <Button type="submit" variant="primary" disabled={!file || maxBytes === undefined} busy={busy}>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!file || maxBytes === undefined || busy}
+          busy={busy && pending === null}
+        >
           {busy ? ko.upload.uploading : ko.upload.submit}
         </Button>
       </form>
@@ -162,11 +290,16 @@ function UploadForm({ onDone }: { onDone: () => void }) {
             />
           )}
         </Field>
-        <Button type="submit" disabled={!link.trim()} busy={busy}>
+        <Button type="submit" disabled={!link.trim() || busy} busy={busy && pending === null}>
           {ko.upload.gsheetSubmit}
         </Button>
       </form>
-      {problems ? <BlockingIssues problems={problems} /> : <ErrorNotice error={error} />}
+      {pending ? <IngestProgress pending={pending} onCancel={() => void cancel()} /> : null}
+      {problems && error instanceof ApiError ? (
+        <BlockingIssues problems={problems} error={error} />
+      ) : (
+        <ErrorNotice error={error} />
+      )}
     </div>
   );
 }
@@ -432,7 +565,10 @@ export function UploadStep() {
   const upload = uploads.data?.uploads.find((u) => u.id === ws.uploadId);
   const detail = useUploadDetail(project.id, ws.uploadId);
   const suggested =
-    detail.data && head && detail.data.snapshot.id === head.base_snapshot_id
+    detail.data?.snapshot &&
+    detail.data.structure &&
+    head &&
+    detail.data.snapshot.id === head.base_snapshot_id
       ? detail.data.structure.suggested_roles
       : undefined;
   const rolesReady = ws.uploadId === undefined || detail.data !== undefined || detail.error !== null;

@@ -1,6 +1,6 @@
 // 작업 상태는 서버가 가진다 (GET/PUT P/workspace). 여기에는 서버 응답에서 화면 상태를 끌어내는
 // 순수 함수만 둔다 — 브라우저 저장소(localStorage)에 작업 상태를 두지 않는다.
-// (F1 의 localStorage 작업 상태는 없앴다. 남아 있을 수 있는 옛 항목은 forgetWorkspace 로 지운다.)
+// (F1 의 localStorage 작업 상태는 없앴다. 남아 있을 수 있는 옛 항목은 앱 시작 때 purgeLegacyStorage 로 지운다.)
 import type { ConfirmedSampleInfo, Workspace } from '../api/types-workspace';
 
 /** 화면이 읽는 작업 상태 요약 (useWorkspace().ws). 모두 서버 작업 상태에서 끌어낸다. */
@@ -50,11 +50,22 @@ export function sampleIsCurrent(ws: Workspace | undefined): boolean {
 
 const LEGACY_PREFIX = 'analysis03.ws.';
 
-/** F1 이 localStorage 에 남겼을 수 있는 옛 작업 상태 항목을 지운다 (프로젝트 삭제·열기 때). */
-export function forgetWorkspace(projectId: string, storage?: Storage): void {
+/**
+ * 예전 판(F1)이 localStorage 에 남겼을 수 있는 작업 상태 항목 `analysis03.ws.*` 를 모두 지운다 (앱 시작 때 한 번).
+ * 그 항목에는 서버 응답에서 온 값(점검한 칸 값 등)이 들어 있었다. 지금 화면은 localStorage 를 쓰지 않는다.
+ * 지운 항목 수를 돌려준다.
+ */
+export function purgeLegacyStorage(storage?: Pick<Storage, 'key' | 'length' | 'removeItem'>): number {
   try {
-    (storage ?? window.localStorage).removeItem(LEGACY_PREFIX + projectId);
+    const s = storage ?? window.localStorage;
+    const keys: string[] = [];
+    for (let i = 0; i < s.length; i += 1) {
+      const k = s.key(i);
+      if (k !== null && k.startsWith(LEGACY_PREFIX)) keys.push(k);
+    }
+    for (const k of keys) s.removeItem(k);
+    return keys.length;
   } catch {
-    // 무시
+    return 0; // 저장소를 쓸 수 없으면 지울 것도 없다
   }
 }

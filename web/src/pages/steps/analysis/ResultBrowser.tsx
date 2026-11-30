@@ -10,7 +10,6 @@ import { analysisVariables, buildMenu, FAMILIES } from './logic';
 import { F4Error, VerificationLegend } from './parts';
 import { RunPage, type GroupNaming } from './RunPage';
 import type { AnalysisGroup } from '../../../api/types-results';
-import type { CategoryVariable } from '../../../api/types-workspace';
 
 /** 집단 이름(값 라벨이 있으면 라벨)·크기 (서버가 계획에 적은 집단 크기). */
 export function useGroupNaming(pid: string): GroupNaming {
@@ -18,7 +17,7 @@ export function useGroupNaming(pid: string): GroupNaming {
   const { ws } = useWorkspace();
   const cats = useCategories(pid, ws.sample?.snapshotId);
   return useMemo(() => {
-    const vars = (cats.data?.variables ?? []) as unknown as CategoryVariable[];
+    const vars = cats.data?.variables ?? [];
     const sizes = (plan.data?.body.settings.comparison_sizes ?? null) as Record<string, number> | null;
     return {
       label: (g: AnalysisGroup) => {

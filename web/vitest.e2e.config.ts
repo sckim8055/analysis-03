@@ -1,6 +1,7 @@
 // `npm run e2e:local`: 실제 로컬 서버(127.0.0.1)와 워커에 붙어 1 → 9단계를 한 흐름으로 화면에서 진행하는 연기 시험
 // (CI 에서 돌리지 않음).
-// 필요: 서버 실행 중, 셸에 ANALYSIS03_TOKEN (서버와 같은 토큰). 주소는 ANALYSIS03_API (기본 http://127.0.0.1:8765).
+// 필요: 서버(개발 모드 아님)와 워커 실행 중, 셸에 ANALYSIS03_LAUNCH_URL (서버가 출력한 #launch= 주소; 한 번만 씀 —
+// 돌릴 때마다 서버를 다시 시작). 개발 모드 서버라면 ANALYSIS03_TOKEN. 주소는 ANALYSIS03_API (기본 http://127.0.0.1:8765).
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 

@@ -2,8 +2,8 @@
   "status": 200,
   "body": {
     "version": 6,
-    "current_snapshot_id": "9d6b5f6a-5053-4235-b716-043f1fcf5b34",
-    "upload_id": "51d7db26-8bf9-46f4-9ff0-74c597177765",
+    "current_snapshot_id": "46bfaa26-2819-4b3c-9b1f-a195af1a6055",
+    "upload_id": "0736fb8a-749c-4a69-ad9b-7b5992250a57",
     "confirmed_sample": null,
     "steps": [
       {
@@ -81,14 +81,14 @@
     ],
     "marks": {
       "1": {
-        "at": "2026-11-30T02:29:42Z",
+        "at": "2026-11-30T04:38:00Z",
         "done": true,
-        "snapshot_id": "d06e0bef-c12a-487f-97b5-449150d552ef"
+        "snapshot_id": "3ac3a200-938f-4e0c-a8fc-dead0e3e5568"
       },
       "2": {
-        "at": "2026-11-30T02:29:42Z",
+        "at": "2026-11-30T04:38:01Z",
         "done": true,
-        "snapshot_id": "9d6b5f6a-5053-4235-b716-043f1fcf5b34"
+        "snapshot_id": "46bfaa26-2819-4b3c-9b1f-a195af1a6055"
       }
     },
     "docs": {

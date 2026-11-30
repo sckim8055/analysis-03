@@ -1,0 +1,219 @@
+{
+  "status": 200,
+  "body": {
+    "match": {
+      "status": "error",
+      "model": null,
+      "n_mediators": null,
+      "assignment": null,
+      "arguments": null,
+      "predictors": [],
+      "candidates": [],
+      "matches": [],
+      "errors": [
+        {
+          "code": "multiple_y",
+          "detail": {
+            "nodes": [
+              "yv",
+              "yv2"
+            ]
+          }
+        }
+      ],
+      "decisions": [],
+      "options": {
+        "cov_scope": "all"
+      }
+    },
+    "expanded": [
+      {
+        "x": "xab",
+        "y": "yv",
+        "graph": {
+          "nodes": [
+            {
+              "id": "xab",
+              "role": "X",
+              "variable": "xab",
+              "label": "신뢰성"
+            },
+            {
+              "id": "med1",
+              "role": "M",
+              "variable": "med1",
+              "label": "몰입"
+            },
+            {
+              "id": "yv",
+              "role": "Y",
+              "variable": "yv",
+              "label": "성과"
+            }
+          ],
+          "paths": [
+            {
+              "source": "med1",
+              "target": "yv"
+            },
+            {
+              "source": "xab",
+              "target": "med1"
+            },
+            {
+              "source": "xab",
+              "target": "yv"
+            }
+          ],
+          "moderations": [],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": [
+            {
+              "type": "multi_y",
+              "focal": "yv",
+              "others": [
+                "yv2"
+              ],
+              "others_as": "dropped"
+            }
+          ]
+        },
+        "match": {
+          "status": "matched",
+          "model": 4,
+          "n_mediators": 1,
+          "assignment": {
+            "X": "xab",
+            "Y": "yv",
+            "M1": "med1"
+          },
+          "arguments": {
+            "model": 4,
+            "y": "yv",
+            "x": "xab",
+            "m": [
+              "med1"
+            ],
+            "w": null,
+            "z": null,
+            "cov": []
+          },
+          "predictors": [],
+          "candidates": [],
+          "matches": [],
+          "errors": [],
+          "decisions": [
+            {
+              "type": "multi_y",
+              "focal": "yv",
+              "others": [
+                "yv2"
+              ],
+              "others_as": "dropped"
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          }
+        },
+        "supported": true
+      },
+      {
+        "x": "xab",
+        "y": "yv2",
+        "graph": {
+          "nodes": [
+            {
+              "id": "xab",
+              "role": "X",
+              "variable": "xab",
+              "label": "신뢰성"
+            },
+            {
+              "id": "med1",
+              "role": "M",
+              "variable": "med1",
+              "label": "몰입"
+            },
+            {
+              "id": "yv2",
+              "role": "Y",
+              "variable": "yv2",
+              "label": "충성"
+            }
+          ],
+          "paths": [
+            {
+              "source": "med1",
+              "target": "yv2"
+            },
+            {
+              "source": "xab",
+              "target": "med1"
+            },
+            {
+              "source": "xab",
+              "target": "yv2"
+            }
+          ],
+          "moderations": [],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": [
+            {
+              "type": "multi_y",
+              "focal": "yv2",
+              "others": [
+                "yv"
+              ],
+              "others_as": "dropped"
+            }
+          ]
+        },
+        "match": {
+          "status": "matched",
+          "model": 4,
+          "n_mediators": 1,
+          "assignment": {
+            "X": "xab",
+            "Y": "yv2",
+            "M1": "med1"
+          },
+          "arguments": {
+            "model": 4,
+            "y": "yv2",
+            "x": "xab",
+            "m": [
+              "med1"
+            ],
+            "w": null,
+            "z": null,
+            "cov": []
+          },
+          "predictors": [],
+          "candidates": [],
+          "matches": [],
+          "errors": [],
+          "decisions": [
+            {
+              "type": "multi_y",
+              "focal": "yv2",
+              "others": [
+                "yv"
+              ],
+              "others_as": "dropped"
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          }
+        },
+        "supported": true
+      }
+    ],
+    "supported": true
+  }
+}

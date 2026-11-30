@@ -2,7 +2,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ko } from '../../../i18n/ko';
 import { f4body, setF4 } from '../../../test/f4-handlers';
-import { capture, renderStep, resetF4State, stopCapture } from './f4-test-utils';
+import { PROJECT4 } from '../../../test/f4-handlers';
+import { fx6 } from '../../../test/fixtures-f6';
+import { capture, renderStep, resetF4State, stopCapture, useOnce } from './f4-test-utils';
 import type { GroupTables, PlanStatus, RunTables, SpssLayoutResponse } from '../../../api/types-results';
 import type { Workspace } from '../../../api/types-workspace';
 
@@ -49,12 +51,21 @@ describe('8단계 분석 실행', () => {
     expect(settings).not.toHaveProperty('comparison_sizes');
   });
 
-  it('직접 입력한 부트스트랩 수는 1,000 이상의 정수만', async () => {
+  it('직접 입력한 부트스트랩 수는 1,000 이상, 서버 한도(100,000) 이하의 정수만', async () => {
     renderStep('analysis');
     await screen.findByTestId('status-A001');
     fireEvent.click(screen.getByRole('radio', { name: ko.analysis.bootOptions.custom }));
-    fireEvent.change(screen.getByLabelText(ko.analysis.bootCustom), { target: { value: '500' } });
-    expect(screen.getByText(ko.analysis.bootInvalid)).toBeTruthy();
+    const input = screen.getByLabelText(ko.analysis.bootCustom);
+    await waitFor(() => expect(input.getAttribute('max')).toBe('100000'));
+    expect(input.getAttribute('min')).toBe('1000');
+    const msg = ko.analysis.bootInvalid('1,000', '100,000');
+    fireEvent.change(input, { target: { value: '500' } });
+    expect(screen.getByText(msg)).toBeTruthy();
+    fireEvent.change(input, { target: { value: '100001' } });
+    expect(screen.getByText(msg)).toBeTruthy();
+    fireEvent.change(input, { target: { value: '100000' } });
+    expect(screen.queryByText(msg)).toBeNull();
+    expect(screen.getByText(ko.analysis.bootCustomHint('1,000', '100,000'))).toBeTruthy();
   });
 
   it('모두 실행: 서버의 확정 표본 스냅숏으로 제출', async () => {
@@ -67,6 +78,22 @@ describe('8단계 분석 실행', () => {
     await waitFor(() => expect(post.body).not.toBeNull());
     const sample = f4body<Workspace>('workspace_done').confirmed_sample!.snapshot_id;
     expect(post.body).toEqual({ sample_snapshot_id: sample, which: 'all' });
+  });
+
+  it('범주 수 한도(T-43): 실행을 서버가 거부하면 변수 이름과 서로 다른 값의 수를 한국어로', async () => {
+    // 계획 실행과 분석 제출은 같은 검사(runner.limits.check_request)로 같은 본문을 준다 — 합성 자료의 id 열(319개)
+    useOnce('post', `/projects/${PROJECT4.id}/plan/run`, 422, fx6.limitFrequencies.body);
+    renderStep('analysis');
+    await screen.findByTestId('status-A001');
+    fireEvent.click(screen.getByRole('button', { name: ko.analysis.runAll }));
+    const msg = "변수 'id' 의 서로 다른 값이 319개라 빈도분석에 쓸 수 있는 한도 200개를 넘습니다";
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('alert')
+          .some((a) => a.textContent!.includes(msg) && a.textContent!.includes('too_many_categories')),
+      ).toBe(true),
+    );
   });
 
   it('실행 중: 진행률, 취소, 취소된 분석 다시 실행', async () => {
@@ -441,7 +468,7 @@ describe('8단계 프로젝트 설정·위 막대 비교 집단', () => {
     fireEvent.change(screen.getByLabelText(ko.analysis.alpha), { target: { value: '1.5' } });
     expect(screen.getByText(ko.analysis.alphaInvalid)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(ko.analysis.bootDefault), { target: { value: '10' } });
-    expect(screen.getByText(ko.analysis.bootDefaultInvalid)).toBeTruthy();
+    expect(screen.getByText(ko.analysis.bootDefaultInvalid('1,000', '100,000'))).toBeTruthy();
     expect(screen.getByRole('button', { name: ko.analysis.psSave })).toHaveProperty('disabled', true);
   });
 

@@ -3,7 +3,6 @@
 // planner.evaluate)에서 옮겨 적어 좁힌다. 통계 수는 언제나 서버 문자열(text)로만 다룬다.
 import type { components } from './schema';
 import type { Paragraph, Verdict } from './types-analysis';
-import type { HypothesisKind } from './types-model';
 
 // 결과 표·문단·판정 타입은 5단계와 함께 쓰므로 types-analysis 에 있다 (8·9단계 화면은 여기서 함께 가져감).
 export type {
@@ -37,53 +36,23 @@ export type OverrideRequest = S['OverrideRequest'];
 export type ReportRequest = S['ReportRequest'];
 export type ReportSection = NonNullable<ReportRequest['sections']>[number];
 
-export interface AnalysisGroup {
-  variable: string;
-  value: number;
-}
+export type AnalysisGroup = Known<S['PlanGroup']>;
 
-/** 계획의 분석 하나 (planner.Plan.analyses) */
-export interface PlanAnalysis {
-  id: string;
-  base?: string | null;
-  section: 'standard' | 'hypotheses' | string;
-  purpose: string;
-  group: AnalysisGroup | null;
+/** 계획의 분석 하나 (planner.Plan.analyses). 생성 타입이 `{[key]: unknown}` 으로만 적은 request 만 좁힌다. */
+export type PlanAnalysis = Omit<Known<S['PlanAnalysis']>, 'request'> & {
   request: Record<string, unknown> & { type: string; model?: number };
-  request_hash: string;
-  separately_estimated?: boolean;
-  used_by?: string[];
-}
+};
 
-export interface PlanIssue {
-  code: string;
-  level: 'error' | 'warning' | 'info';
-  detail: Record<string, unknown>;
-}
+export type PlanIssue = Known<S['PlanIssue']>;
 
 /** 가설 ↔ 분석 연결 (planner.Plan.links) */
-export interface PlanLink {
-  hypothesis: string;
-  parent: string | null;
-  kind: HypothesisKind;
-  analysis: string | null;
-  criterion: string | null;
-  multi_index_rule: string;
-  separately_estimated: boolean;
-  method: string | null;
-  model: number | null;
-  decision: Record<string, unknown> | null;
-}
+export type PlanLink = Known<S['PlanLink']>;
 
-export interface PlanBody {
-  format: string;
-  hash: string;
-  settings: Record<string, unknown>;
+export type PlanBody = Omit<Known<S['PlanBody']>, 'analyses' | 'links' | 'issues'> & {
   analyses: PlanAnalysis[];
   links: PlanLink[];
   issues: PlanIssue[];
-  sources: Record<string, unknown>;
-}
+};
 
 export type PlanDoc = Omit<Known<S['Doc']>, 'body'> & { body: PlanBody };
 
@@ -132,44 +101,25 @@ export type SpssLayout = Omit<Known<S['SpssLayout']>, 'correspondence' | 'rows'>
 
 export type SpssLayoutResponse = Omit<Known<S['SpssLayoutResponse']>, 'layouts'> & { layouts: SpssLayout[] };
 
-export interface HypothesisResultChild {
-  id: string;
-  /** 서버 표시 번호 (T-41) */
-  display_number?: string | null;
-  text: string | null;
-  method: string | null;
+/** 하위가설 판정 (생성 타입 HypothesisChildVerdict; `{[key]: unknown}` 으로만 적힌 verdict 만 좁힘) */
+export type HypothesisResultChild = Omit<Known<S['HypothesisChildVerdict']>, 'verdict'> & {
   verdict: Verdict;
-  run_id: string | null;
-  analysis_id: string | null;
-  separately_estimated: boolean;
-  criterion: string | null;
-}
+};
 
-export interface HypothesisResult {
-  id: string;
-  /** 서버 표시 번호 (T-41) */
-  display_number?: string | null;
-  kind: string;
-  text: string | null;
-  method: string | null;
-  multi_index_rule: string;
+/** 가설 판정 (생성 타입 HypothesisVerdict; verdict·문단과 그 안쪽만 좁힘) */
+export type HypothesisResult = Omit<
+  Known<S['HypothesisVerdict']>,
+  'verdict' | 'paragraph' | 'children' | 'groups'
+> & {
   verdict: Verdict;
-  run_id: string | null;
-  analysis_id: string | null;
-  separately_estimated: boolean;
-  criterion: string | null;
-  decision: Record<string, unknown> | null;
-  children: HypothesisResultChild[];
   paragraph: Paragraph;
-  groups: {
-    value: number;
+  children: HypothesisResultChild[];
+  groups: (Omit<Known<S['HypothesisGroupVerdict']>, 'verdict' | 'paragraph' | 'children'> & {
     verdict: Verdict;
-    run_id: string | null;
-    analysis_id: string | null;
-    children: HypothesisResultChild[];
     paragraph: Paragraph;
-  }[];
-}
+    children: HypothesisResultChild[];
+  })[];
+};
 
 export type Evaluation = Omit<Known<S['Evaluation']>, 'results'> & { results: HypothesisResult[] };
 

@@ -1,0 +1,34 @@
+{
+  "status": 200,
+  "body": {
+    "upload": {
+      "id": "2797e67f-e25a-4774-bd9b-f247581a6aac",
+      "kind": "csv",
+      "original_name": "cells.csv",
+      "sha256": "8ee24219b5b0c0d0fde1afa1b769c490911c80b56b8d485b556b36e06aa497ff",
+      "size_bytes": 10006893,
+      "created_at": "2026-11-30T04:37:45.921856Z",
+      "encoding": null,
+      "sheet": null,
+      "snapshot_id": null,
+      "status": "failed",
+      "job_id": "66602b46-5581-45ae-9dbb-b31ad1c40451"
+    },
+    "status": "failed",
+    "job_id": "66602b46-5581-45ae-9dbb-b31ad1c40451",
+    "error": {
+      "code": "too_many_cells",
+      "message": "셀이 너무 많음 (행 × 열이 셀 예산을 넘음)",
+      "detail": {
+        "cells": 5001000,
+        "columns": 1000,
+        "max_cells": 5000000,
+        "rows": 5001
+      }
+    },
+    "snapshot": null,
+    "snapshot_created": null,
+    "encoding": null,
+    "structure": null
+  }
+}

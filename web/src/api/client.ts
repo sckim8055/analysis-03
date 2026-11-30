@@ -3,7 +3,7 @@
 // - 한국어 문구는 코드로 고른다 (모르는 코드는 코드를 그대로 보여 줌).
 // - 토큰은 Authorization 머리글로만 보내고, 오류 객체·메시지에 넣지 않는다.
 // - 업로드는 크기 한도를 먼저 확인하고 File 을 그대로 본문(FormData)으로 흘려보낸다.
-import { errorText, ko } from '../i18n/ko';
+import { errorMessage, ko } from '../i18n/ko';
 import { formatBytes, MAX_UPLOAD_BYTES } from '../lib/counts';
 import { getToken } from './token';
 import type { components } from './schema';
@@ -57,6 +57,7 @@ import type {
   CodeSuggestion,
   Meta,
   ProfilePage,
+  UploadAccepted,
   UploadDetail,
   UploadList,
   Workspace,
@@ -75,7 +76,7 @@ export class ApiError extends Error {
   readonly detail: unknown;
 
   constructor(status: number, code: string, serverMessage = '', detail: unknown = {}) {
-    super(errorText(code));
+    super(errorMessage(code, detail));
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
@@ -124,11 +125,13 @@ interface RequestOptions {
   form?: FormData;
   query?: Record<string, string | number>;
   signal?: AbortSignal;
+  /** 토큰을 붙이지 않는다 (POST /session: 실행 코드 교환) */
+  anonymous?: boolean;
 }
 
 export async function send(method: string, path: string, opts: RequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  const token = getToken();
+  const token = opts.anonymous === true ? null : getToken();
   if (token !== null) headers.Authorization = `Bearer ${token}`;
   let body: BodyInit | undefined;
   if (opts.form !== undefined) {
@@ -227,12 +230,39 @@ export interface UploadOptions {
   signal?: AbortSignal;
   /** 서버 한도 (GET /meta 의 max_upload_bytes) */
   maxBytes?: number;
+  /**
+   * 읽기가 끝나기를 서버가 기다릴 시간 (초, 쿼리 wait). 주지 않으면 서버가 정한다 (작은 파일은 기다리고 큰 파일은
+   * 곧바로 202).
+   */
+  wait?: number;
+}
+
+/** POST P/uploads 의 결과: 기다림 시간 안에 읽기가 끝났으면 done(201), 아니면 accepted(202, 상태를 GET 으로 확인). */
+export type UploadOutcome = { kind: 'done'; body: UploadResult } | { kind: 'accepted'; body: UploadAccepted };
+
+async function uploadRequest(path: string, opts: RequestOptions): Promise<UploadOutcome> {
+  const res = await send('POST', path, opts);
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    throw new ApiError(res.status, 'invalid_response');
+  }
+  return res.status === 202
+    ? { kind: 'accepted', body: body as UploadAccepted }
+    : { kind: 'done', body: body as UploadResult };
 }
 
 const p = encodeURIComponent;
 
 export const api = {
   health: () => requestJson<{ status: string; version: string }>('GET', '/health'),
+  /** 일회용 실행 코드 → 세션 토큰 (토큰 없이; 본문에만 코드를 담음 — 쿼리 문자열에 넣지 않음) */
+  createSession: (code: string) =>
+    requestJson<components['schemas']['SessionToken']>('POST', '/session', {
+      json: { code } satisfies components['schemas']['SessionRequest'],
+      anonymous: true,
+    }),
 
   listProjects: () => requestJson<ProjectList>('GET', '/projects'),
   createProject: (name: string) => requestJson<Project>('POST', '/projects', { json: { name } }),
@@ -241,21 +271,23 @@ export const api = {
     requestJson<Project>('PATCH', `/projects/${p(id)}`, { json: { name } }),
   deleteProject: (id: string) => requestJson<DeleteResult>('DELETE', `/projects/${p(id)}`),
 
-  uploadFile: async (projectId: string, file: File, opts: UploadOptions = {}): Promise<UploadResult> => {
+  uploadFile: async (projectId: string, file: File, opts: UploadOptions = {}): Promise<UploadOutcome> => {
     const problem = checkUploadFile(file, opts.maxBytes);
     if (problem !== null) throw problem;
     const form = new FormData();
     form.append('file', file, file.name);
     if (opts.sheet) form.append('sheet', opts.sheet);
     if (opts.encoding) form.append('encoding', opts.encoding);
-    return requestJson<UploadResult>('POST', `/projects/${p(projectId)}/uploads`, {
+    return uploadRequest(`/projects/${p(projectId)}/uploads`, {
       form,
       signal: opts.signal,
+      query: opts.wait === undefined ? undefined : { wait: opts.wait },
     });
   },
-  uploadGoogleSheet: (projectId: string, url: string) =>
-    requestJson<UploadResult>('POST', `/projects/${p(projectId)}/uploads`, {
+  uploadGoogleSheet: (projectId: string, url: string, wait?: number) =>
+    uploadRequest(`/projects/${p(projectId)}/uploads`, {
       json: { google_sheet_url: url },
+      query: wait === undefined ? undefined : { wait },
     }),
 
   listSnapshots: (projectId: string) =>
@@ -285,8 +317,8 @@ export const api = {
   putWorkspace: (projectId: string, body: WorkspacePut) =>
     requestJson<Workspace>('PUT', `/projects/${p(projectId)}/workspace`, { json: body }),
   listUploads: (projectId: string) => requestJson<UploadList>('GET', `/projects/${p(projectId)}/uploads`),
-  getUpload: (projectId: string, uploadId: string) =>
-    requestJson<UploadDetail>('GET', `/projects/${p(projectId)}/uploads/${p(uploadId)}`),
+  getUpload: (projectId: string, uploadId: string, signal?: AbortSignal) =>
+    requestJson<UploadDetail>('GET', `/projects/${p(projectId)}/uploads/${p(uploadId)}`, { signal }),
   getProfile: (projectId: string, snapshotId: string, column: string) =>
     requestJson<ProfilePage>('GET', `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/profile`, {
       query: { column },
@@ -347,11 +379,11 @@ export const api = {
   // ---- 6·7단계: 템플릿, 모형 판정, 가설 목록 ----
   templates: () => requestJson<TemplateCatalog>('GET', '/templates'),
   matchModel: (projectId: string, graph: Graph) => {
-    const body: MatchRequest = { graph: graph as unknown as MatchRequest['graph'], others_as_cov: true };
+    const body: MatchRequest = { graph, others_as_cov: true };
     return requestJson<MatchResponse>('POST', `/projects/${p(projectId)}/model/match`, { json: body });
   },
   modelHypotheses: (projectId: string, graph: Graph) => {
-    const body: HypothesesRequest = { graph: graph as unknown as HypothesesRequest['graph'] };
+    const body: HypothesesRequest = { graph };
     return requestJson<HypothesesResponse>('POST', `/projects/${p(projectId)}/model/hypotheses`, {
       json: body,
     });
@@ -387,6 +419,17 @@ export const api = {
     ),
   evaluateHypotheses: (projectId: string) =>
     requestJson<Evaluation>('POST', `/projects/${p(projectId)}/hypotheses/evaluate`, { json: {} }),
+  /** 가설 하나의 판정 기준 (verdicts 문서; 실행을 낡게 하지 않음 — 요청을 바꾸는 기준은 계획 상태에 나타남) */
+  setHypothesisCriterion: (
+    projectId: string,
+    hypothesisId: string,
+    criterion: components['schemas']['CriterionRequest'],
+  ) =>
+    requestJson<components['schemas']['VerdictsDocPutResult']>(
+      'POST',
+      `/projects/${p(projectId)}/hypotheses/${p(hypothesisId)}/criterion`,
+      { json: criterion },
+    ),
   overrideHypothesis: (projectId: string, hypothesisId: string, status: string, reason: string) =>
     requestJson<DocPutResult>('POST', `/projects/${p(projectId)}/hypotheses/${p(hypothesisId)}/override`, {
       json: { status, reason },

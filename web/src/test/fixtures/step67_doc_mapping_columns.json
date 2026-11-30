@@ -3,8 +3,8 @@
   "body": {
     "kind": "mapping",
     "version": 2,
-    "sha256": "ac18315d56ab441065e107702725686b1b3433dd53e635a90db7be8d1f973411",
-    "created_at": "2026-11-30T02:25:45.693266Z",
+    "sha256": "56835c424943e544e58582db14db36ac2037ed2726735e2c3dec239cbbc75d2f",
+    "created_at": "2026-11-30T04:37:43.510161Z",
     "body": {
       "columns": [
         {
@@ -23,7 +23,7 @@
           "type": "W"
         }
       ],
-      "sample_snapshot_id": "376cf007-36f0-4cd3-961a-b93d7898f0c7",
+      "sample_snapshot_id": "6fa8f20a-3446-47b5-9ecc-28a23b08dada",
       "variables": [
         {
           "label": "신뢰성",

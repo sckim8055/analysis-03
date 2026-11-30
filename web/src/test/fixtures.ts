@@ -3,7 +3,6 @@ import type {
   ChangesResult,
   ConfirmResult,
   DeleteResult,
-  DocVersions,
   Project,
   ProjectList,
   RowsPage,
@@ -11,6 +10,7 @@ import type {
   SnapshotList,
   UploadResult,
 } from '../api/types';
+import type { components } from '../api/schema';
 import changesCleansing from './fixtures/changes_cleansing.json';
 import changesFixed from './fixtures/changes_fixed.json';
 import changesMerged from './fixtures/changes_merged.json';
@@ -70,7 +70,7 @@ export const fx = {
   changesMerged: r<ChangesResult>(changesMerged),
   confirmRefused: r<ConfirmResult>(confirmRefused),
   confirmOk: r<ConfirmResult>(confirmOk),
-  docVersionsMapping: r<DocVersions>(docVersionsMapping),
+  docVersionsMapping: r<components['schemas']['DocVersions']>(docVersionsMapping),
   docMappingMissing: r<ErrorBody>(docMappingMissing),
 };
 

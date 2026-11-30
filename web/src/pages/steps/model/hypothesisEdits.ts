@@ -1,5 +1,5 @@
 // 가설 목록 편집 (화면 상태). 서버가 만든 목록(POST /model/hypotheses, 저장 문서와 병합됨) 위에
-// 사용자가 고친 문장·기대 방향·판정 기준을 구조 식별자(key)로 얹는다. 구조를 바꿔 목록을 다시 받아도
+// 사용자가 고친 문장·기대 방향·판정 기준을 구조 식별자(key)로 얹는다 (판정 기준은 verdicts 문서로 보냄). 구조를 바꿔 목록을 다시 받아도
 // 같은 key 의 편집은 남는다. 기본 문장은 서버가 만든다 (화면에서 문장을 짓지 않음).
 import type {
   Criterion,
@@ -51,15 +51,29 @@ export function criteriaFromDoc(
   return out;
 }
 
-/** key 별 판정 기준 → 문서의 id 별 (기본값만 있는 항목은 뺀다). */
-export function criteriaToDoc(list: HypothesisList, byKey: CriteriaByKey): Record<string, Criterion> {
+const DEFAULT_CRITERION: Criterion = { method: null, multi_index_rule: 'any' };
+
+/**
+ * verdicts 문서에 보낼 판정 기준 (id 별): 화면에서 정한 기준(key 별)이 이미 저장된 기준(id 별, 없으면 기본값)과
+ * 다른 것만. 매개 가설이 아니면 method 는 null.
+ */
+export function criteriaToSend(
+  list: HypothesisList,
+  byKey: CriteriaByKey,
+  saved: Record<string, Criterion>,
+): Record<string, Criterion> {
   const out: Record<string, Criterion> = {};
   for (const it of walk(list.items)) {
     const c = byKey[it.key];
     if (!c) continue;
-    const method = it.kind === 'mediation' ? c.method : null;
-    if (method === null && c.multi_index_rule === 'any') continue;
-    out[it.id] = { method, multi_index_rule: c.multi_index_rule };
+    const want: Criterion = {
+      method: it.kind === 'mediation' ? c.method : null,
+      multi_index_rule: c.multi_index_rule,
+    };
+    const have = saved[it.id] ?? DEFAULT_CRITERION;
+    if ((have.method ?? null) === want.method && (have.multi_index_rule ?? 'any') === want.multi_index_rule)
+      continue;
+    out[it.id] = want;
   }
   return out;
 }
@@ -96,16 +110,15 @@ export function moveTo(order: readonly string[], id: string, to: number): string
 
 /**
  * 가설 문서 본문. order 는 기본 순서와 다를 때만 보낸다 (같으면 서버가 "순서를 바꾸지 않음"으로 보고
- * 새 항목을 자기 종류 묶음 끝에 붙임). numbers 는 잠근 번호만.
+ * 새 항목을 자기 종류 묶음 끝에 붙임). numbers 는 잠근 번호만. 판정 기준은 넣지 않는다 (verdicts 문서).
  */
 export function docBody(
   list: HypothesisList,
-  criteria: Record<string, Criterion>,
   overrides: HypothesesDocBody['overrides'] = {},
   order: readonly string[] | null = null,
   numbers: Numbers = {},
 ): HypothesesDocBody {
-  const out: HypothesesDocBody = { hypotheses: list, criteria, overrides };
+  const out: HypothesesDocBody = { hypotheses: list, criteria: {}, overrides };
   const ord = order === null ? null : resolveOrder(list, order);
   if (ord !== null && ord.join('\u0000') !== defaultOrder(list).join('\u0000')) out.order = ord;
   const locked = Object.fromEntries(Object.entries(numbers).filter(([, n]) => n.locked));

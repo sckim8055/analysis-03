@@ -1,0 +1,10 @@
+{
+  "status": 401,
+  "body": {
+    "error": {
+      "code": "invalid_launch_code",
+      "message": "실행 코드가 맞지 않거나 이미 썼거나 만료됨 — 서버를 다시 시작해 새 주소로 여세요",
+      "detail": {}
+    }
+  }
+}

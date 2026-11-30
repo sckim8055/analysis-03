@@ -2,7 +2,7 @@
 // 단계 상태와 "재실행 필요" 사유). 브라우저에는 작업 상태를 저장하지 않는다.
 // 다른 단계 화면은 useWorkspace() 로만 읽는다 (아래 WorkspaceApi 의 이름은 F1 과 같게 유지).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { api } from '../api/client';
 import { qk, useMeta, useSnapshot, useSnapshots } from '../api/hooks';
 import type {
@@ -16,7 +16,7 @@ import type {
 } from '../api/types';
 import type { Meta, Workspace } from '../api/types-workspace';
 import { computeSteps, type StepState } from '../lib/steps';
-import { forgetWorkspace, workspaceState, type WorkspaceState } from '../lib/workspace';
+import { workspaceState, type WorkspaceState } from '../lib/workspace';
 
 export interface WorkspaceApi {
   project: Project;
@@ -63,10 +63,6 @@ export function WorkspaceProvider({ project, children }: { project: Project; chi
   const headId = ws.headSnapshotId;
   const headQ = useSnapshot(pid, headId);
   const steps = useMemo(() => computeSteps(workspace), [workspace]);
-
-  useEffect(() => {
-    forgetWorkspace(pid); // F1 이 남긴 옛 localStorage 항목 정리
-  }, [pid]);
 
   const setWorkspace = useCallback((next: Workspace) => qc.setQueryData(qk.workspace(pid), next), [qc, pid]);
 

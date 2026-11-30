@@ -10,7 +10,6 @@ import { api } from '../../../api/client';
 import { useCategories, useInvalidatePlan, usePlan } from '../../../api/hooks';
 import { requestSettings } from './logic';
 import { f4ErrorText } from './parts';
-import type { CategoryVariable } from '../../../api/types-workspace';
 
 export function ComparisonGroupSelect() {
   const { project, steps, ws } = useWorkspace();
@@ -22,7 +21,7 @@ export function ComparisonGroupSelect() {
   const toast = useToast();
   const invalidate = useInvalidatePlan(pid);
   const current = (plan.data?.body.settings.comparison_group as string | null | undefined) ?? '';
-  const vars = (cats.data?.variables ?? []) as unknown as CategoryVariable[];
+  const vars = cats.data?.variables ?? [];
   const small = (plan.data?.body.issues ?? []).filter(
     (i) => i.code === 'group_small' || i.code === 'group_too_small',
   );

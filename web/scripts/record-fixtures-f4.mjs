@@ -2,7 +2,8 @@
 // 합성 자료 golden/synthetic/s1/syn_a.sav 만 쓴다. 분석은 서버와 함께 띄운 작업자(python -m server.worker)가 실행한다.
 //
 // 사용: 서버·작업자를 띄운 셸에서
-//   ANALYSIS03_TOKEN=<서버 토큰> node scripts/record-fixtures-f4.mjs
+//   ANALYSIS03_TOKEN=<개발 모드 서버의 고정 토큰> node scripts/record-fixtures-f4.mjs
+// (보통은 npm run fixtures:record 가 실행 코드를 바꿔 얻은 토큰을 이 프로세스 환경으로 넘겨 이 스크립트를 부른다.)
 // (npm run fixtures:record 도 끝에서 이 스크립트를 부른다.)
 // 주소는 ANALYSIS03_API (기본 http://127.0.0.1:8765). 토큰은 환경 변수로만 받고 파일에 쓰지 않는다.
 // 기록한 응답에 토큰이 들어 있지 않은지 검사한다. 만든 프로젝트는 끝나면 지운다.

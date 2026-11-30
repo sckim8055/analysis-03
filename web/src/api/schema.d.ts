@@ -800,7 +800,10 @@ export interface paths {
         /** List Uploads */
         get: operations["list_uploads_api_v1_projects__project_id__uploads_get"];
         put?: never;
-        /** Upload */
+        /**
+         * Upload
+         * @description 업로드 (T-43: 읽기는 워커의 작업 ``ingest``). 모듈 문서의 "업로드 흐름" 참고.
+         */
         post: operations["upload_api_v1_projects__project_id__uploads_post"];
         delete?: never;
         options?: never;
@@ -817,7 +820,8 @@ export interface paths {
         };
         /**
          * Get Upload
-         * @description 업로드 정보와 업로드 때의 구조 (원자료 스냅숏에서 dataprep 으로 다시 계산; 파생 자료는 저장하지 않음).
+         * @description 업로드 정보와 읽기 상태 (T-43). 읽기가 끝났으면 업로드 때의 구조 (원자료 스냅숏에서 dataprep 으로 다시 계산;
+         *     파생 자료는 저장하지 않음) — 예전 POST 201 본문과 같은 필드. 실패했으면 error {code, message, detail}.
          */
         get: operations["get_upload_api_v1_projects__project_id__uploads__upload_id__get"];
         put?: never;
@@ -843,6 +847,26 @@ export interface paths {
          */
         put: operations["put_workspace_api_v1_projects__project_id__workspace_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Session
+         * @description T-43: 일회용 실행 코드 → 세션 토큰 (토큰 없이 부름; server.session). 코드는 한 번만, 5분 안에만 쓸 수 있다.
+         */
+        post: operations["session_api_v1_session_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1905,6 +1929,12 @@ export interface components {
             engine_version: string;
             /** Google Sheet */
             google_sheet: boolean;
+            /** Limits */
+            limits: {
+                [key: string]: number;
+            };
+            /** Max Cells */
+            max_cells: number;
             /** Max Columns */
             max_columns: number;
             /** Max File Bytes */
@@ -2534,6 +2564,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * SessionRequest
+         * @description T-43: 일회용 실행 코드 (접속 주소의 ``#launch=``).
+         */
+        SessionRequest: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * SessionToken
+         * @description T-43: POST /session 의 응답 (이 토큰을 Authorization: Bearer 로 쓴다).
+         */
+        SessionToken: {
+            /** Token */
+            token: string;
+            /** Token Type */
+            token_type: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** SnapshotDetail */
         SnapshotDetail: {
             /** Base Hash */
@@ -2812,46 +2862,63 @@ export interface components {
             /** Loading */
             loading?: number | null;
         };
-        /** UploadDetail */
-        UploadDetail: {
-            snapshot: components["schemas"]["SnapshotInfo"];
-            structure: components["schemas"]["Structure"];
-            upload: components["schemas"]["UploadInfo"];
-        } & {
-            [key: string]: unknown;
-        };
-        /** UploadInfo */
-        UploadInfo: {
+        /**
+         * UploadAccepted
+         * @description T-43: POST uploads 의 202 — 읽기 작업이 아직 끝나지 않음 (GET status_url 로 상태 확인).
+         */
+        UploadAccepted: {
             /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Id
+             * Job Id
              * Format: uuid
              */
-            id: string;
-            /** Kind */
-            kind: string;
-            /** Original Name */
-            original_name: string;
-            /** Sha256 */
-            sha256: string;
-            /** Size Bytes */
-            size_bytes: number;
+            job_id: string;
+            /** Status */
+            status: string;
+            /** Status Url */
+            status_url: string;
+            upload: components["schemas"]["UploadListItem"];
         } & {
             [key: string]: unknown;
         };
-        /** UploadIngest */
+        /**
+         * UploadDetail
+         * @description T-43: 읽기 상태. done 이면 snapshot·structure 가 있고, failed 이면 error.
+         */
+        UploadDetail: {
+            /** Encoding */
+            encoding: string | null;
+            error: components["schemas"]["ErrorBody"] | null;
+            /** Job Id */
+            job_id: string | null;
+            snapshot: components["schemas"]["SnapshotInfo"] | null;
+            /** Snapshot Created */
+            snapshot_created: boolean | null;
+            /** Status */
+            status: string;
+            structure: components["schemas"]["Structure"] | null;
+            upload: components["schemas"]["UploadListItem"];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * UploadIngest
+         * @description POST uploads 의 201 (읽기가 기다림 시간 안에 끝남) 과 같은 필드.
+         */
         UploadIngest: {
             /** Encoding */
             encoding: string | null;
+            /** Job Id */
+            job_id?: string | null;
             snapshot: components["schemas"]["SnapshotInfo"];
             /** Snapshot Created */
-            snapshot_created: boolean;
+            snapshot_created: boolean | null;
+            /**
+             * Status
+             * @default done
+             */
+            status: string;
             structure: components["schemas"]["Structure"];
-            upload: components["schemas"]["UploadInfo"];
+            upload: components["schemas"]["UploadListItem"];
         } & {
             [key: string]: unknown;
         };
@@ -2876,6 +2943,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Job Id */
+            job_id?: string | null;
             /** Kind */
             kind: string;
             /** Original Name */
@@ -2888,6 +2957,11 @@ export interface components {
             size_bytes: number;
             /** Snapshot Id */
             snapshot_id: string | null;
+            /**
+             * Status
+             * @default done
+             */
+            status: string;
         } & {
             [key: string]: unknown;
         };
@@ -4583,7 +4657,9 @@ export interface operations {
     };
     upload_api_v1_projects__project_id__uploads_post: {
         parameters: {
-            query?: never;
+            query?: {
+                wait?: number | null;
+            };
             header?: never;
             path: {
                 project_id: string;
@@ -4612,6 +4688,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadIngest"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadAccepted"];
                 };
             };
             /** @description 오류 (한 가지 형식) */
@@ -4710,6 +4795,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            /** @description 오류 (한 가지 형식) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    session_api_v1_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionToken"];
                 };
             };
             /** @description 오류 (한 가지 형식) */

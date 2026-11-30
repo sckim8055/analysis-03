@@ -15,7 +15,7 @@ import {
 import { formatBytes, formatCount, percent } from './counts';
 import { planWithout } from './history';
 import { computeSteps } from './steps';
-import { forgetWorkspace, sampleIsCurrent, workspaceState } from './workspace';
+import { purgeLegacyStorage, sampleIsCurrent, workspaceState } from './workspace';
 
 describe('counts', () => {
   it('개수·크기·진행률', () => {
@@ -79,10 +79,15 @@ describe('workspace: 서버 작업 상태에서 끌어냄', () => {
     expect(sampleIsCurrent(undefined)).toBe(false);
   });
 
-  it('F1 이 남긴 옛 localStorage 항목을 지운다', () => {
-    window.localStorage.setItem('analysis03.ws.p', '{}');
-    forgetWorkspace('p');
+  it('시작 때 F1 이 남긴 옛 localStorage 항목(analysis03.ws.*)을 모두 지우고 다른 항목은 둔다', () => {
+    window.localStorage.setItem('analysis03.ws.p', '{"issues":[1]}');
+    window.localStorage.setItem('analysis03.ws.q', '{}');
+    window.localStorage.setItem('other.app', 'x');
+    expect(purgeLegacyStorage()).toBe(2);
     expect(window.localStorage.getItem('analysis03.ws.p')).toBeNull();
+    expect(window.localStorage.getItem('analysis03.ws.q')).toBeNull();
+    expect(window.localStorage.getItem('other.app')).toBe('x');
+    expect(purgeLegacyStorage()).toBe(0);
   });
 });
 

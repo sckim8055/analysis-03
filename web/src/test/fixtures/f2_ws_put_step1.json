@@ -2,8 +2,8 @@
   "status": 200,
   "body": {
     "version": 3,
-    "current_snapshot_id": "d06e0bef-c12a-487f-97b5-449150d552ef",
-    "upload_id": "51d7db26-8bf9-46f4-9ff0-74c597177765",
+    "current_snapshot_id": "3ac3a200-938f-4e0c-a8fc-dead0e3e5568",
+    "upload_id": "0736fb8a-749c-4a69-ad9b-7b5992250a57",
     "confirmed_sample": null,
     "steps": [
       {
@@ -81,9 +81,9 @@
     ],
     "marks": {
       "1": {
-        "at": "2026-11-30T02:29:42Z",
+        "at": "2026-11-30T04:38:00Z",
         "done": true,
-        "snapshot_id": "d06e0bef-c12a-487f-97b5-449150d552ef"
+        "snapshot_id": "3ac3a200-938f-4e0c-a8fc-dead0e3e5568"
       }
     },
     "docs": {

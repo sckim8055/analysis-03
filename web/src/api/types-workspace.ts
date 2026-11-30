@@ -3,7 +3,7 @@
 // `additionalProperties: true` 객체로만 적은 안쪽 필드는 서버 응답 함수(server.app)에 맞춰 좁히고,
 // 좁힌 타입이 생성된 타입에 들어맞는지 맨 아래 Conforms 검사로 컴파일 때 확인한다.
 import type { components } from './schema';
-import type { Cell, SnapshotInfo, Structure, UploadInfo } from './types';
+import type { Cell, Structure } from './types';
 
 type S = components['schemas'];
 /** 생성 타입에서 `[key: string]: unknown` (additionalProperties) 를 걷어낸 알려진 필드만. */
@@ -72,11 +72,16 @@ export type UploadListItem = S['UploadListItem'];
 export interface UploadList {
   uploads: UploadListItem[];
 }
-export type UploadDetail = S['UploadDetail'] & {
-  upload: UploadInfo;
-  snapshot: SnapshotInfo;
-  structure: Structure;
-};
+/** 업로드 읽기 상태 (T-43: 워커의 작업 ingest). missing = 읽기 작업도 예전 기록도 없음. */
+export type UploadStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'missing';
+/** POST P/uploads 의 202 (읽기가 아직 끝나지 않음; status_url 을 GET 으로 확인) */
+export type UploadAccepted = S['UploadAccepted'];
+type Fields<T> = { [K in keyof T as string extends K ? never : K]: T[K] };
+/**
+ * GET P/uploads/{id}: 읽기 상태. done 이면 snapshot·structure 가 있고, failed·cancelled 이면 error.
+ * 생성 타입이 `{[key]: unknown}` 으로만 적은 structure 만 좁힌다.
+ */
+export type UploadDetail = Omit<Fields<S['UploadDetail']>, 'structure'> & { structure: Structure | null };
 
 export interface FrequencyRow {
   value: Cell;

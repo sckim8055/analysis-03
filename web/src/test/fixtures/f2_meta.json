@@ -7,7 +7,7 @@
     "max_json_bytes": 2097152,
     "max_file_bytes": 52428800,
     "max_rows": 200000,
-    "max_columns": 2000,
+    "max_columns": 1000,
     "upload_kinds": [
       "csv",
       "sav",
@@ -88,6 +88,15 @@
     "encryption": {
       "enabled": true,
       "keystore": "file"
+    },
+    "max_cells": 5000000,
+    "limits": {
+      "crosstab_categories": 50,
+      "crosstab_cells": 2500,
+      "frequency_categories": 200,
+      "group_categories": 200,
+      "anova_groups": 20,
+      "render_cells": 20000
     }
   }
 }

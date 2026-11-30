@@ -1,0 +1,12 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "xlsx_parse_error",
+      "message": "xlsx 의 XML 에 DOCTYPE(엔티티 정의)이 있음 — 읽지 않음",
+      "detail": {
+        "member": "[Content_Types].xml"
+      }
+    }
+  }
+}

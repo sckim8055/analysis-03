@@ -12,6 +12,8 @@ import { Field } from '../../../components/Field';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { displayCell, parseStrictNumber } from '../../../lib/cells';
+import { formatCount } from '../../../lib/counts';
+import { BOOT_MIN, bootMax } from '../../../lib/limits';
 import { useSettingsDoc } from './hooks';
 import { F4Error } from './parts';
 
@@ -109,8 +111,8 @@ export function checkForm(f: FormState, meta: Meta | undefined): Checked {
   const boot = num(
     'boot',
     f.boot,
-    (v) => Number.isInteger(v) && (v === 0 || (v >= 1000 && v <= 100000)),
-    ko.analysis.bootDefaultInvalid,
+    (v) => Number.isInteger(v) && (v === 0 || (v >= BOOT_MIN && v <= bootMax(meta))),
+    ko.analysis.bootDefaultInvalid(formatCount(BOOT_MIN), formatCount(bootMax(meta))),
   );
   const conf = num('conf', f.conf, (v) => v > 0 && v < 100, ko.analysis.confInvalid);
   if (Object.values(errors).some(Boolean)) return { body: null, errors };

@@ -1,7 +1,11 @@
-// API 응답 모양 (packages/server/src/server/app.py 의 응답 함수에서 옮겨 적음).
-// openapi.json 은 응답을 `additionalProperties: true` 객체로만 적으므로 응답 타입은 여기서 정한다.
-// 요청 본문 타입은 생성된 schema.d.ts 에서 가져온다.
+// 1~3단계 API 응답 모양. 바탕은 생성된 schema.d.ts 이고 (T-41·T-43 부터 대부분의 응답 모양이 적혀 있음),
+// 생성 타입이 `{[key]: unknown}` 으로만 적은 안쪽(코드북, 점검 결과, 행, 변경 기록 등)만 서버 응답 함수
+// (server.app, dataprep)에 맞춰 여기서 좁힌다.
 import type { components } from './schema';
+
+type KnownFields<T> = {
+  [K in keyof T as string extends K ? never : number extends K ? never : K]: T[K];
+};
 
 export type ChangeOperation = components['schemas']['ChangeOperation'];
 export type ChangeRequest = components['schemas']['ChangeRequest'];
@@ -13,41 +17,11 @@ export type Cell = number | string | null;
 
 export type Role = 'item' | 'demographic' | 'other';
 
-export interface Project {
-  id: string;
-  name: string;
-  project_seed: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ProjectList {
-  projects: Project[];
-}
-
-export interface DeleteResult {
-  /** 표 이름 → 지운 행 수 */
-  deleted: Record<string, number>;
-}
-
-export interface SnapshotInfo {
-  id: string;
-  step: number;
-  parent_id: string | null;
-  sha256: string;
-  n_rows: number;
-  n_cols: number;
-  created_at: string;
-}
-
-export interface UploadInfo {
-  id: string;
-  kind: 'csv' | 'xlsx' | 'sav' | 'gsheet';
-  original_name: string;
-  sha256: string;
-  size_bytes: number;
-  created_at: string;
-}
+export type Project = KnownFields<components['schemas']['Project']>;
+export type ProjectList = KnownFields<components['schemas']['ProjectList']>;
+/** deleted: 표 이름 → 지운 행 수 */
+export type DeleteResult = KnownFields<components['schemas']['ProjectDeleted']>;
+export type SnapshotInfo = KnownFields<components['schemas']['SnapshotInfo']>;
 
 export interface SuggestedRole {
   role: Role;
@@ -100,13 +74,13 @@ export interface Structure {
   codebook: Codebook;
 }
 
-export interface UploadResult {
-  upload: UploadInfo;
-  snapshot: SnapshotInfo;
-  snapshot_created: boolean;
-  encoding: string | null;
+/**
+ * 읽기가 끝난 업로드 (POST P/uploads 의 201 본문, 생성 타입 UploadIngest). 생성 타입이 `{[key]: unknown}` 으로만
+ * 적은 structure 만 좁힌다.
+ */
+export type UploadResult = Omit<KnownFields<components['schemas']['UploadIngest']>, 'structure'> & {
   structure: Structure;
-}
+};
 
 export interface ChangeEntry {
   seq: number;
@@ -131,9 +105,7 @@ export interface SnapshotDetail {
   small_group_threshold: number;
 }
 
-export interface SnapshotList {
-  snapshots: SnapshotInfo[];
-}
+export type SnapshotList = KnownFields<components['schemas']['SnapshotList']>;
 
 export interface RowRecord {
   row_id: number;
@@ -150,15 +122,14 @@ export interface RowsPage {
   rows: RowRecord[];
 }
 
-export interface ChangesResult {
-  snapshot_id: string;
-  snapshot: SnapshotInfo;
-  snapshot_created: boolean;
-  change_log_id: string;
-  n_operations: number;
+/** 생성 타입 ChangesResult (issues·small_groups 만 좁힘) */
+export type ChangesResult = Omit<
+  KnownFields<components['schemas']['ChangesResult']>,
+  'issues' | 'small_groups'
+> & {
   issues: Issues;
   small_groups: SmallGroups;
-}
+};
 
 export interface Refusal {
   problem: 'missing' | 'non_numeric' | 'out_of_range' | 'item_without_scale' | 'empty_sample' | string;
@@ -180,20 +151,3 @@ export type ConfirmResult =
 
 export type DocKind =
   'mapping' | 'model' | 'hypotheses' | 'settings' | 'measurement' | 'verdicts' | 'measurement_draft';
-
-export interface DocVersions {
-  kind: DocKind;
-  versions: { version: number; sha256: string; created_at: string }[];
-}
-
-export interface DocRecord {
-  kind: DocKind;
-  version: number;
-  sha256: string;
-  created_at: string;
-  body: unknown;
-}
-
-export interface ApiErrorBody {
-  error: { code: string; message: string; detail: unknown };
-}

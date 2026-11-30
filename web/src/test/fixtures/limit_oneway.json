@@ -1,0 +1,16 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "too_many_groups",
+      "message": "분석 입력 오류",
+      "detail": {
+        "variable": "id",
+        "distinct": 319,
+        "max": 20,
+        "analysis": "일원분산분석",
+        "message": "변수 'id' 의 서로 다른 값이 319개라 일원분산분석에 쓸 수 있는 한도 20개를 넘음 (범주를 합치거나 다른 변수를 고르세요)"
+      }
+    }
+  }
+}

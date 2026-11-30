@@ -2,15 +2,15 @@
   "status": 200,
   "body": {
     "snapshot": {
-      "id": "fa22d907-2f1e-4726-8bcf-9fa141e425ba",
+      "id": "aa6f9fda-3d6c-4177-9e88-3b8d852d4f03",
       "step": 4,
-      "parent_id": "9d6b5f6a-5053-4235-b716-043f1fcf5b34",
+      "parent_id": "46bfaa26-2819-4b3c-9b1f-a195af1a6055",
       "sha256": "61f08b57861f646bf91cb3c38a36abddf23c4abaae87a018c94f942bf1c1c2f0",
       "n_rows": 320,
       "n_cols": 33,
-      "created_at": "2026-11-30T02:29:42.873371Z"
+      "created_at": "2026-11-30T04:38:01.106406Z"
     },
-    "base_snapshot_id": "c08420f9-354d-46fb-adba-61acb02fed5a",
+    "base_snapshot_id": "5bd9e73d-2913-4ea3-93f7-8b09a8967020",
     "hash": "61f08b57861f646bf91cb3c38a36abddf23c4abaae87a018c94f942bf1c1c2f0",
     "base_hash": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
     "columns": [

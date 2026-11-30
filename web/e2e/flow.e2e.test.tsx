@@ -2,19 +2,40 @@
 // 합성 자료만 쓴다 (저장소의 golden/synthetic/s1/syn_a.sav). 만든 프로젝트는 끝나면 지운다.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { api } from '../src/api/client';
 import { ko } from '../src/i18n/ko';
 
 const SAV = resolve(process.cwd(), '../golden/synthetic/s1/syn_a.sav'); // npm 스크립트는 web/ 에서 실행
 const NAME = `e2e 합성 ${new Date().toISOString()}`;
-let projectId: string | null = null;
+const NAME_ASYNC = `e2e 합성 큰 파일 ${new Date().toISOString()}`;
+const projectIds: string[] = [];
+
+afterEach(cleanup);
 
 afterAll(async () => {
-  if (projectId) await api.deleteProject(projectId);
+  for (const id of projectIds) await api.deleteProject(id);
 });
+
+/** 합성 CSV (값은 행·열 번호로 만든 1~5): 5 MB 를 넘어 서버가 기다리지 않고 202 로 답하는 크기. */
+function bigSyntheticCsv(columns: number, rows: number): string {
+  const header = Array.from({ length: columns }, (_, j) => `q${j + 1}`).join(',');
+  const lines = [header];
+  for (let i = 0; i < rows; i += 1) {
+    lines.push(Array.from({ length: columns }, (_, j) => String(((i + j) % 5) + 1)).join(','));
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+async function openNewProject(name: string): Promise<void> {
+  fireEvent.change(await screen.findByLabelText('새 프로젝트 이름'), { target: { value: name } });
+  fireEvent.click(screen.getByRole('button', { name: '프로젝트 만들기' }));
+  const link = await screen.findByRole('link', { name }, { timeout: 20000 });
+  projectIds.push(link.getAttribute('href')!.split('/')[2]!);
+  fireEvent.click(link);
+}
 
 const LONG = { timeout: 90000 };
 const MID = { timeout: 30000 };
@@ -48,11 +69,7 @@ describe('로컬 서버 연기 시험: 1 → 9단계 한 흐름', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
     render(<App initialPath="/" />);
-    fireEvent.change(await screen.findByLabelText('새 프로젝트 이름'), { target: { value: NAME } });
-    fireEvent.click(screen.getByRole('button', { name: '프로젝트 만들기' }));
-    const link = await screen.findByRole('link', { name: NAME }, { timeout: 20000 });
-    projectId = link.getAttribute('href')!.split('/')[2]!;
-    fireEvent.click(link);
+    await openNewProject(NAME);
 
     // 1단계: 업로드 → 역할 저장
     await screen.findByRole('heading', { name: '1단계 · 업로드' });
@@ -174,5 +191,23 @@ describe('로컬 서버 연기 시험: 1 → 9단계 한 흐름', () => {
     expect(docx.size).toBeGreaterThan(1000);
     // docx = zip (PK 머리)
     expect([...new Uint8Array(await docx.slice(0, 2).arrayBuffer())]).toEqual([0x50, 0x4b]);
+  });
+
+  it('큰 파일 업로드 (202 → 파일을 읽는 중 → 상태 확인 → 자료 구조)', async () => {
+    render(<App initialPath="/" />);
+    await openNewProject(NAME_ASYNC);
+    await screen.findByRole('heading', { name: '1단계 · 업로드' });
+    const csv = bigSyntheticCsv(20, 150000);
+    expect(csv.length).toBeGreaterThan(5 * 1024 * 1024);
+    const file = new File([csv], 'big_synthetic.csv');
+    fireEvent.change(screen.getByTestId('filedrop-input'), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole('button', { name: '올리기' }));
+    // 서버가 202 로 답하면 읽기 상태를 보인다 (queued / running)
+    const status = await screen.findByTestId('ingest-status', undefined, MID);
+    expect(status.textContent).toMatch(/^big_synthetic\.csv: /);
+    expect(screen.getByRole('button', { name: ko.upload.cancelIngest })).toBeTruthy();
+    await screen.findByRole('heading', { name: '자료 구조' }, LONG);
+    expect(screen.getByTestId('structure-n').textContent).toBe('150,000');
+    expect(screen.queryByTestId('ingest-status')).toBeNull();
   });
 });

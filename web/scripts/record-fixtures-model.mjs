@@ -68,6 +68,7 @@ const V = {
   yv: ['Y', '성과'],
   ctl: ['COV', '경력'],
   gender: ['W', '성별'],
+  yv2: ['Y', '충성'],
 };
 
 /** 화면과 같은 꼴의 그래프 (노드 id = 변수 이름). */
@@ -123,7 +124,28 @@ export const GRAPHS = {
   regression: graph(['xab', 'yv'], [['xab', 'yv']]),
   // 열 변수(인구통계 gender)를 W 로 쓰는 모형 7 (T-41 mapping.columns)
   m7Column: graph(['xab', 'med1', 'gender', 'yv'], MED, [['gender', 'xab', 'med1']]),
+  // Y 둘 (X → M → Y 를 Y 마다 나눔; 둘째 Y 는 매핑의 yv2)
+  twoY: graph(['xab', 'med1', 'yv', 'yv2'], [...MED, ['med1', 'yv2'], ['xab', 'yv2']]),
 };
+
+/** 둘째 종속변수를 넣은 매핑: 통제변수(ctl, 문항 y4·y5)를 종속변수 yv2(충성)로 바꾼다. */
+function twoYMapping(sampleSnapshotId) {
+  const base = mappingBody(sampleSnapshotId);
+  return {
+    ...base,
+    variables: base.variables.map((v) =>
+      v.name === 'ctl'
+        ? {
+            ...v,
+            name: 'yv2',
+            label: '충성',
+            type: 'dependent',
+            sub_factors: [{ ...v.sub_factors[0], name: 'yv2' }],
+          }
+        : v,
+    ),
+  };
+}
 
 export async function recordModelFixtures({ call, save: saveAs, must, pid, sampleSnapshotId }) {
   // 다른 단계의 고정 응답과 이름이 겹치지 않게 접두어를 붙인다.
@@ -198,6 +220,31 @@ export async function recordModelFixtures({ call, save: saveAs, must, pid, sampl
     }),
   );
   await save('doc_hypotheses', await call('GET', `/projects/${pid}/docs/hypotheses`));
+  // 가설별 판정 기준은 verdicts 문서 (T-41: POST hypotheses/{id}/criterion; 가설 문서 버전을 올리지 않음)
+  await save('doc_verdicts_missing', await call('GET', `/projects/${pid}/docs/verdicts`));
+  await save(
+    'criterion_put',
+    await call('POST', `/projects/${pid}/hypotheses/${mediation.id}/criterion`, {
+      method: 'bootstrap',
+      multi_index_rule: 'any',
+    }),
+  );
+  await save(
+    'criterion_invalid',
+    await call('POST', `/projects/${pid}/hypotheses/${direct.id}/criterion`, {
+      method: 'sobel',
+      multi_index_rule: 'any',
+    }),
+  );
+  await save('doc_verdicts', await call('GET', `/projects/${pid}/docs/verdicts`));
+  // 뒤 기록(계획 등)이 예전과 같은 기준(가설 문서의 sobel)을 쓰도록 되돌린다
+  await save(
+    'criterion_restore',
+    await call('POST', `/projects/${pid}/hypotheses/${mediation.id}/criterion`, {
+      method: 'sobel',
+      multi_index_rule: 'any',
+    }),
+  );
   await save(
     'hypotheses_m7_merged',
     await call('POST', `/projects/${pid}/model/hypotheses`, { graph: GRAPHS.m7 }),
@@ -254,5 +301,16 @@ export async function recordModelFixtures({ call, save: saveAs, must, pid, sampl
   await save(
     'categories_sample',
     await call('GET', `/projects/${pid}/snapshots/${sampleSnapshotId}/categories`),
+  );
+  // Y 둘: 매핑에 둘째 종속변수(yv2)를 넣고, X → M → (Y, Y2) 모형을 판정·저장·가설 목록으로
+  await save(
+    'doc_mapping_two_y',
+    await call('PUT', `/projects/${pid}/docs/mapping`, { body: twoYMapping(sampleSnapshotId) }),
+  );
+  await save('match_two_y', await call('POST', `/projects/${pid}/model/match`, { graph: GRAPHS.twoY }));
+  await save('put_model_two_y', await call('PUT', `/projects/${pid}/docs/model`, { body: GRAPHS.twoY }));
+  await save(
+    'hypotheses_two_y',
+    await call('POST', `/projects/${pid}/model/hypotheses`, { graph: GRAPHS.twoY }),
   );
 }

@@ -2,7 +2,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import type { ChangeRequest } from '../../api/types';
+import { ko } from '../../i18n/ko';
 import { fx2, IDS2, PROJECT2 } from '../../test/fixtures-f2';
+import { fx6 } from '../../test/fixtures-f6';
 import { f2Calls, useF2 } from '../../test/handlers-f2';
 import { renderApp } from '../../test/render';
 import { API, reply, server } from '../../test/server';
@@ -17,7 +19,10 @@ describe('1단계 업로드', () => {
     expect(await screen.findByRole('heading', { name: '1단계 · 업로드' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '파일 고르기' })).toBeTruthy();
     expect(screen.getByLabelText('공유 링크 ("링크가 있는 사용자 보기")')).toBeTruthy();
-    expect((await screen.findByTestId('upload-limit')).textContent).toBe('최대 50 MB');
+    // 한도 (서버 GET /meta: 파일 크기·행·열·셀 예산)
+    expect((await screen.findByTestId('upload-limit')).textContent).toBe(
+      ko.upload.limits('50 MB', '200,000', '1,000', '5,000,000'),
+    );
     const nav = screen.getByRole('navigation', { name: '단계' });
     expect(within(nav).getAllByRole('link')).toHaveLength(1);
     expect(within(nav).getAllByText('잠김')).toHaveLength(8);
@@ -133,5 +138,147 @@ describe('1단계 업로드', () => {
     expect(
       screen.getByText('서버에 이 스냅숏의 업로드 기록이 없어 원본 파일 정보를 보여 줄 수 없습니다.'),
     ).toBeTruthy();
+  });
+
+  describe('비동기 업로드 (T-43: 202 → 상태 확인)', () => {
+    const LONG = { timeout: 8000 };
+
+    async function chooseAndSubmit(name = 'syn_a.sav') {
+      renderApp(`/projects/${PROJECT2.id}/upload`);
+      await screen.findByTestId('upload-limit');
+      fireEvent.change(screen.getByTestId('filedrop-input'), { target: { files: [new File(['x'], name)] } });
+      fireEvent.click(screen.getByRole('button', { name: '올리기' }));
+    }
+
+    it('202 이면 "파일을 읽는 중"과 서버 상태를 보이고, 끝나면(done) 자료 구조', async () => {
+      useF2({ workspace: fx2.wsEmpty });
+      const id = fx6.uploadAccepted.body.upload.id;
+      let polls = 0;
+      server.use(
+        http.post(`${P}/uploads`, () => reply(fx6.uploadAccepted)),
+        http.get(`${P}/uploads/:uid`, ({ params }) => {
+          if (params.uid !== id) return undefined; // 다른 업로드는 F2 세트로
+          polls += 1;
+          if (polls === 1) return reply(fx6.uploadStatusPending);
+          useF2({ workspace: fx2.wsUploaded }); // 서버가 읽기를 끝내고 새 원자료를 지금 스냅숏으로 삼음
+          return reply(fx6.uploadStatusDone);
+        }),
+      );
+      await chooseAndSubmit();
+      const region = await screen.findByRole('region', { name: ko.upload.ingestTitle });
+      expect(within(region).getByTestId('ingest-status').textContent).toBe(
+        ko.upload.ingestStatus('syn_a.sav', ko.upload.ingestStates.queued!),
+      );
+      expect(within(region).getByRole('button', { name: ko.upload.cancelIngest })).toBeTruthy();
+      expect(await screen.findByText('업로드했습니다.', undefined, LONG)).toBeTruthy();
+      expect(polls).toBe(2);
+      await screen.findByRole('heading', { name: '자료 구조' });
+      expect(screen.getByTestId('structure-n').textContent).toBe('320');
+      expect(screen.queryByRole('region', { name: ko.upload.ingestTitle })).toBeNull();
+    });
+
+    it('화면을 떠났다 돌아오면 서버 목록의 읽는 중(queued) 업로드를 다시 따라간다', async () => {
+      useF2({ workspace: fx2.wsEmpty });
+      const item = fx6.uploadAccepted.body.upload;
+      expect(item.status).toBe('queued');
+      server.use(
+        http.get(`${P}/uploads`, () => HttpResponse.json({ uploads: [item] })),
+        http.get(`${P}/uploads/:uid`, ({ params }) => {
+          if (params.uid !== item.id) return undefined;
+          useF2({ workspace: fx2.wsUploaded });
+          return reply(fx6.uploadStatusDone);
+        }),
+      );
+      renderApp(`/projects/${PROJECT2.id}/upload`);
+      expect((await screen.findByTestId('ingest-status')).textContent).toBe(
+        ko.upload.ingestStatus(item.original_name, ko.upload.ingestStates.queued!),
+      );
+      expect(await screen.findByText('업로드했습니다.', undefined, LONG)).toBeTruthy();
+    });
+
+    it('취소: POST jobs/{id}/cancel → 서버가 cancelled 로 바꾸면 취소 알림', async () => {
+      useF2({ workspace: fx2.wsEmpty });
+      const { upload, job_id } = fx6.uploadCancelAccepted.body;
+      let cancelled = false;
+      let cancelPath = '';
+      server.use(
+        http.post(`${P}/uploads`, () => reply(fx6.uploadCancelAccepted)),
+        http.post(`${P}/jobs/:jid/cancel`, ({ params }) => {
+          cancelPath = String(params.jid);
+          cancelled = true;
+          return reply(fx6.uploadCancelJob);
+        }),
+        http.get(`${P}/uploads/:uid`, ({ params }) =>
+          params.uid !== upload.id
+            ? undefined
+            : cancelled
+              ? reply(fx6.uploadStatusCancelled)
+              : reply(fx6.uploadStatusPending),
+        ),
+      );
+      await chooseAndSubmit();
+      const cancel = await screen.findByRole('button', { name: ko.upload.cancelIngest });
+      cancel.focus();
+      expect(document.activeElement).toBe(cancel);
+      fireEvent.click(cancel);
+      expect(await screen.findByText(ko.upload.cancelled, undefined, LONG)).toBeTruthy();
+      expect(cancelPath).toBe(job_id);
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain(ko.errors.cancelled);
+      expect(alert.textContent).toContain('cancelled');
+      expect(screen.queryByRole('region', { name: ko.upload.ingestTitle })).toBeNull();
+    });
+
+    it('읽기 실패(failed): 서버 오류 코드와 detail 의 행·열·셀 수로 한국어 문구 (셀 예산)', async () => {
+      useF2({ workspace: fx2.wsEmpty });
+      const id = fx6.uploadCellsAccepted.body.upload.id;
+      server.use(
+        http.post(`${P}/uploads`, () => reply(fx6.uploadCellsAccepted)),
+        http.get(`${P}/uploads/:uid`, ({ params }) =>
+          params.uid === id ? reply(fx6.uploadStatusFailed) : undefined,
+        ),
+      );
+      await chooseAndSubmit('cells.csv');
+      const alert = await screen.findByRole('alert', undefined, LONG);
+      expect(alert.textContent).toContain(
+        ko.errorUi.tooManyUploadCells('5,001', '1,000', '5,001,000', '5,000,000'),
+      );
+      expect(alert.textContent).toContain('too_many_cells');
+      expect(alert.textContent).toContain(fx6.uploadStatusFailed.body.error!.message);
+    });
+  });
+
+  describe('읽기 오류 (서버 422; T-43 의 새 코드)', () => {
+    it.each([
+      ['DOCTYPE 이 든 xlsx', 'doctype.xlsx', fx6.uploadDoctype, ko.errors.xlsx_parse_error!],
+      ['열 1,001개', 'wide.csv', fx6.uploadTooManyColumns, ko.errorUi.tooManyColumns('1,001', '1,000')],
+    ])('%s', async (_t, name, rec, text) => {
+      useF2({ workspace: fx2.wsEmpty });
+      server.use(http.post(`${P}/uploads`, () => reply(rec)));
+      renderApp(`/projects/${PROJECT2.id}/upload`);
+      await screen.findByTestId('upload-limit');
+      fireEvent.change(screen.getByTestId('filedrop-input'), { target: { files: [new File(['x'], name)] } });
+      fireEvent.click(screen.getByRole('button', { name: '올리기' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain(text);
+      expect(alert.textContent).toContain(rec.body.error.code);
+      expect(alert.textContent).toContain(rec.body.error.message);
+    });
+
+    it('제어 문자가 든 변수명: 위치(control_characters)와 서버 메시지', async () => {
+      useF2({ workspace: fx2.wsEmpty });
+      server.use(http.post(`${P}/uploads`, () => reply(fx6.uploadHeaderControl)));
+      renderApp(`/projects/${PROJECT2.id}/upload`);
+      await screen.findByTestId('upload-limit');
+      fireEvent.change(screen.getByTestId('filedrop-input'), {
+        target: { files: [new File(['x'], 'ctl.csv')] },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '올리기' }));
+      const box = await screen.findByRole('alert');
+      expect(within(box).getByText('업로드를 막는 문제')).toBeTruthy();
+      expect(within(box).getByTestId('control-characters').textContent).toBe(`${ko.upload.controlNames}: 1`);
+      expect(box.textContent).toContain(fx6.uploadHeaderControl.body.error.message);
+      expect(box.textContent).toContain('invalid_header');
+    });
   });
 });

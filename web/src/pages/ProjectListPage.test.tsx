@@ -2,23 +2,80 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
+import { startSession } from '../api/session';
 import { setTokenForTests } from '../api/token';
+import { ko } from '../i18n/ko';
+import { fx6 } from '../test/fixtures-f6';
+import { TEST_TOKEN } from '../test/setup';
 import { fx, PROJECT } from '../test/fixtures';
 import { API, reply, server } from '../test/server';
 import { renderApp } from '../test/render';
 
-describe('토큰 화면', () => {
-  it('토큰이 없으면 서버가 출력한 주소로 열라고 안내한다', () => {
-    setTokenForTests(null);
-    render(<App initialPath="/" />);
-    expect(screen.getByRole('heading', { name: '접속 토큰이 없습니다' })).toBeTruthy();
-    expect(screen.getByText(/uv run python -m server/)).toBeTruthy();
+describe('시작 흐름 화면 (T-43)', () => {
+  const env = (hash: string) => ({
+    location: { hash, pathname: '/', search: '' },
+    history: { replaceState: () => undefined, state: null },
+    storage: window.sessionStorage,
   });
 
-  it('서버가 토큰을 거부하면(401) 토큰 오류 화면', async () => {
+  it('토큰도 실행 코드도 없으면 서버가 출력한 #launch= 주소로 열라고 안내한다', () => {
+    setTokenForTests(null);
+    render(<App initialPath="/" />);
+    expect(screen.getByRole('heading', { name: ko.token.pages.missing.title })).toBeTruthy();
+    expect(screen.getByText(/uv run python -m server/)).toBeTruthy();
+    expect(screen.getAllByText(/#launch=/).length).toBeGreaterThan(0);
+  });
+
+  it('실행 코드를 바꾸는 동안 기다림 화면, 바꾸면 프로젝트 목록', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    server.use(
+      http.post(`${API}/session`, async () => {
+        await gate;
+        return HttpResponse.json({ token: TEST_TOKEN, token_type: 'Bearer' });
+      }),
+    );
+    const started = startSession(env('#launch=launch-code-0123456789abcdef'));
+    render(<App initialPath="/" />);
+    expect(screen.getByRole('heading', { name: ko.token.pendingTitle })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe(ko.token.pendingBody);
+    release();
+    await started;
+    expect(await screen.findByRole('link', { name: fx.projectsList.body.projects[0]!.name })).toBeTruthy();
+  });
+
+  it('서버가 실행 코드를 거절하면(401 invalid_launch_code) 서버를 다시 시작하라는 화면', async () => {
+    server.use(http.post(`${API}/session`, () => reply(fx6.sessionReused)));
+    await startSession(env('#launch=launch-code-0123456789abcdef'));
+    render(<App initialPath="/" />);
+    expect(screen.getByRole('heading', { name: ko.token.pages.launch_invalid.title })).toBeTruthy();
+    for (const step of ko.token.restartSteps) expect(screen.getByText(step)).toBeTruthy();
+  });
+
+  it('서버에 닿지 못하면 다시 시도 단추 (키보드로 닿음)', async () => {
+    let calls = 0;
+    server.use(
+      http.post(`${API}/session`, () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.error()
+          : HttpResponse.json({ token: TEST_TOKEN, token_type: 'Bearer' });
+      }),
+    );
+    await startSession(env('#launch=launch-code-0123456789abcdef'));
+    render(<App initialPath="/" />);
+    expect(screen.getByRole('heading', { name: ko.token.pages.launch_failed.title })).toBeTruthy();
+    const retry = screen.getByRole('button', { name: ko.common.retry });
+    retry.focus();
+    expect(document.activeElement).toBe(retry);
+    fireEvent.click(retry);
+    expect(await screen.findByRole('link', { name: fx.projectsList.body.projects[0]!.name })).toBeTruthy();
+  });
+
+  it('서버가 토큰을 거부하면(401; 서버를 다시 시작함) 접속이 끝났다는 화면', async () => {
     server.use(http.get(`${API}/projects`, () => reply(fx.errorUnauthorized)));
     render(<App initialPath="/" />);
-    expect(await screen.findByRole('heading', { name: '토큰이 맞지 않습니다' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: ko.token.pages.invalid.title })).toBeTruthy();
   });
 });
 

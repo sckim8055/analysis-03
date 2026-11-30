@@ -6,7 +6,7 @@ import { api } from '../../../api/client';
 import { qk, useDoc } from '../../../api/hooks';
 import type { DocKind } from '../../../api/types';
 import type { DocPutResult } from '../../../api/types-analysis';
-import type { Graph, HypothesesDocBody, MappingDocBody } from '../../../api/types-model';
+import type { Graph, HypothesesDocBody, MappingDocBody, VerdictsDocBody } from '../../../api/types-model';
 import { useWorkspace } from '../../../state/WorkspaceContext';
 
 export const modelKeys = {
@@ -21,6 +21,8 @@ export function useTemplates() {
 export const useMappingDoc = (pid: string) => useDoc<MappingDocBody>(pid, 'mapping');
 export const useModelDoc = (pid: string) => useDoc<Graph>(pid, 'model');
 export const useHypothesesDoc = (pid: string) => useDoc<HypothesesDocBody>(pid, 'hypotheses');
+/** 수동 판정·가설별 판정 기준 문서 (T-41 verdicts; 없으면 null) */
+export const useVerdictsDoc = (pid: string) => useDoc<VerdictsDocBody>(pid, 'verdicts');
 
 /**
  * 문서를 저장한 뒤: 캐시에 저장된 문서를 넣고, 버전 목록·작업 상태(단계 상태)·계획 상태를 다시 읽는다.

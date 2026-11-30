@@ -31,6 +31,7 @@ export const LABELS: Record<string, [Role, string]> = {
   wv: ['W', '지지'],
   yv: ['Y', '성과'],
   ctl: ['COV', '경력'],
+  yv2: ['Y', '충성'],
 };
 
 export function node(v: string): Action {

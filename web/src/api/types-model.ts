@@ -1,15 +1,13 @@
-// 6·7단계(연구모형·가설) 자료형.
-// 바깥 응답 모양은 생성 타입(schema.d.ts)을 쓰고, 생성 타입이 `{[key]: unknown}` 으로만 적은 안쪽
-// (그래프·대응 결과·가설 목록·계획 본문)은 서버 패키지(modelspec, planner)의 to_dict 를 옮겨 적는다.
+// 6·7단계(연구모형·가설) 자료형. 바탕은 생성 타입(schema.d.ts; T-41 부터 그래프·대응 결과·가설 목록의 모양이
+// 적혀 있음)이고, 생성 타입이 그냥 string 으로 적은 값 가운데 화면이 값마다 갈라 그리는 것(노드 역할, 대응 상태,
+// 가설 종류·기대 방향)만 서버 패키지(modelspec)의 값 목록으로 좁힌다. `{[key]: unknown}` (추가 필드 허용)은 뗀다.
 import type { components } from './schema';
 import type { MappingColumnType, MappingDoc, MappingVariableDoc } from './types-analysis';
 
 type S = components['schemas'];
+/** 생성 타입에서 `[key: string]: unknown` (추가 필드 허용) 을 떼어 이름 있는 필드만 남긴다 (한 겹). */
+type K<T> = { [P in keyof T as string extends P ? never : number extends P ? never : P]: T[P] };
 
-export type MatchResponseRaw = S['MatchResponse'];
-export type HypothesesResponseRaw = S['HypothesesResponse'];
-export type TemplateCatalogRaw = S['TemplateCatalog'];
-export type TemplateCardRaw = S['TemplateCard'];
 export type MatchRequest = S['MatchRequest'];
 export type HypothesesRequest = S['HypothesesRequest'];
 
@@ -17,140 +15,53 @@ export type HypothesesRequest = S['HypothesesRequest'];
 export type Role = 'X' | 'M' | 'W' | 'Z' | 'Y' | 'COV';
 export const ROLES: readonly Role[] = ['X', 'M', 'W', 'Z', 'Y', 'COV'];
 
-export interface GraphNode {
-  id: string;
-  role: Role;
-  variable: string | null;
-  label: string | null;
-}
-
-export interface PathEdge {
-  source: string;
-  target: string;
-}
-
-export interface ModerationEdge {
-  moderator: string;
-  source: string;
-  target: string;
-  co_moderator: string | null;
-}
-
-export interface Graph {
+export type GraphNode = Omit<K<S['GraphNode']>, 'role' | 'label'> & { role: Role; label: string | null };
+export type PathEdge = K<S['GraphPath']>;
+export type ModerationEdge = Omit<K<S['GraphModeration']>, 'co_moderator'> & { co_moderator: string | null };
+export type Graph = Omit<K<S['Graph']>, 'nodes' | 'paths' | 'moderations' | 'options'> & {
   nodes: GraphNode[];
   paths: PathEdge[];
   moderations: ModerationEdge[];
-  options: { cov_scope: 'all' };
-  decisions: Record<string, unknown>[];
-}
+  options: K<S['GraphOptions']>;
+};
 
 // ---- 대응 결과 (modelspec.matching.MatchResult.to_dict) ----
-export interface GraphError {
-  code: string;
-  detail: Record<string, unknown>;
-}
-
-export interface EdgeDiff {
-  kind: 'path' | 'moderation';
-  source: string;
-  target: string;
-  moderators?: string[];
-  /** 서버가 만든 사용자 용어 문장 (예: "신뢰성 → 성과") */
-  text: string;
-}
-
-export interface Candidate {
-  model: number;
-  n_mediators: number;
-  distance: number;
-  assignment: Record<string, string | null>;
-  missing_nodes: string[];
-  extra_nodes: string[];
-  missing: EdgeDiff[];
-  extra: EdgeDiff[];
-}
-
-export interface MatchArguments {
-  model: number;
-  y: string | null;
-  x: string | null;
-  m: (string | null)[];
-  w: string | null;
-  z: string | null;
-  cov: string[];
-}
-
-export interface MatchResult {
-  status: 'matched' | 'ambiguous' | 'no_match' | 'regression' | 'error';
-  model: number | null;
-  n_mediators: number | null;
-  assignment: Record<string, string> | null;
-  arguments: MatchArguments | null;
-  predictors: string[];
-  candidates: Candidate[];
-  matches: { model: number; n_mediators: number; assignment: Record<string, string> }[];
-  errors: GraphError[];
-  decisions: Record<string, unknown>[];
-}
-
-export interface ExpandedMatch {
+export type GraphError = K<S['GraphError']>;
+export type EdgeDiff = K<S['EdgeDescription']>;
+export type Candidate = K<S['MatchCandidate']>;
+export type MatchStatus = 'matched' | 'ambiguous' | 'no_match' | 'regression' | 'error';
+export type MatchResult = Omit<K<S['MatchResult']>, 'status'> & { status: MatchStatus };
+export type ExpandedMatch = Omit<K<S['ExpandedGraph']>, 'graph' | 'match'> & {
   graph: Graph;
   match: MatchResult;
-}
-
-export interface MatchResponse {
+};
+export type MatchResponse = Omit<K<S['MatchResponse']>, 'match' | 'expanded'> & {
   match: MatchResult;
   expanded: ExpandedMatch[];
-  /** 다중 X·Y: 나눈 그래프가 모두 지원 모형·회귀인지 (T-41) */
-  supported?: boolean;
-}
+};
 
 // ---- 가설 (modelspec.hypotheses) ----
 export type HypothesisKind = 'direct' | 'mediation' | 'moderation' | 'moderated_mediation';
 export type Expected = '+' | '−' | null;
 
-export interface HypothesisItem {
-  id: string;
-  key: string;
+export type HypothesisItem = Omit<K<S['HypothesisItem']>, 'kind' | 'expected' | 'children'> & {
   kind: HypothesisKind;
-  nodes: string[];
-  roles: string[];
-  variables: string[];
-  labels: string[];
   expected: Expected;
-  text: string;
-  text_edited: boolean;
-  analysis: Record<string, unknown>;
   children: HypothesisItem[];
-  /** 서버 표시 번호 (H1, H1-1 …; T-41). id 는 내부 키라 번호로 보이지 않는다 */
-  display_number?: string | null;
-  /** X·Y 가 여럿일 때 이 가설이 속한 나눈 그래프 (노드 id; T-41) */
-  expansion?: { x: string | null; y: string | null } | null;
-}
+};
 
-export interface HypothesisList {
+export type HypothesisList = Omit<K<S['HypothesisList']>, 'status' | 'items'> & {
   status: 'ok' | 'error';
-  model: number | null;
   items: HypothesisItem[];
-  errors: GraphError[];
-  decisions: Record<string, unknown>[];
-}
+};
 
 /** 잠근 표시 번호 (T-41 가설 문서 numbers) */
-export interface NumberSpec {
-  number: string;
-  locked: boolean;
-}
+export type NumberSpec = K<S['NumberSpec']>;
 
-export interface HypothesesResponse {
+export type HypothesesResponse = Omit<K<S['HypothesesResponse']>, 'hypotheses' | 'match'> & {
   hypotheses: HypothesisList;
-  merged_with_version: number | null;
   match: MatchResult;
-  /** 사용자가 바꾼 순서 (부모 id 목록; 바꾸지 않았으면 null = 기본 순서) */
-  order?: string[] | null;
-  numbers?: Record<string, NumberSpec>;
-  display_numbers?: Record<string, string>;
-}
+};
 
 export type MediationMethod = 'bootstrap' | 'sobel' | 'baron_kenny';
 export type MultiIndexRule = 'any' | 'all' | 'manual';
@@ -160,7 +71,13 @@ export interface Criterion {
   multi_index_rule: MultiIndexRule;
 }
 
-/** 가설 문서 본문 (server.schemas.HypothesesDoc) */
+/** 판정 문서 본문 (server.schemas.VerdictsDoc): 가설 id 별 수동 판정·판정 기준 (가설 문서와 따로 저장) */
+export interface VerdictsDocBody {
+  overrides: Record<string, { status: string; reason: string }>;
+  criteria: Record<string, Criterion>;
+}
+
+/** 가설 문서 본문 (server.schemas.HypothesesDoc; criteria 는 예전 방식 — 이제 verdicts 문서에 둔다) */
 export interface HypothesesDocBody {
   hypotheses: HypothesisList;
   criteria: Record<string, Criterion>;
@@ -170,24 +87,20 @@ export interface HypothesesDocBody {
 }
 
 // ---- 템플릿 (planner.templates) ----
-export interface TemplateCard {
-  id: string;
+/** 템플릿 카드. 빈 캔버스 카드(blank)는 번호·묶음이 없어 number·group 이 null 이다. */
+export type TemplateCard = Omit<K<S['TemplateCard']>, 'graph' | 'number' | 'group' | 'verification'> & {
+  graph: Graph;
   number: number | null;
   group: string | null;
-  title: string;
-  default_options_text?: string;
-  shape?: Record<string, unknown>;
-  graph: Graph;
-  verified: boolean;
+  /** planner.templates 의 검증 표시 (생성 타입은 `{[key]: unknown}`) */
   verification: { status: string; reason?: string };
-  hypothesis_kinds?: Record<string, number>;
-}
+};
 
-export interface TemplateCatalog {
+export type TemplateCatalog = Omit<K<S['TemplateCatalog']>, 'templates' | 'blank' | 'groups'> & {
   groups: { id: string; title: string }[];
   templates: TemplateCard[];
   blank: TemplateCard;
-}
+};
 
 // ---- 매핑 문서 (server.schemas.MappingDoc): 4단계와 같은 타입 ----
 export { VARIABLE_TYPES } from './types-analysis';

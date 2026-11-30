@@ -9,8 +9,9 @@ import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { displayCell, parseStrictNumber } from '../../../lib/cells';
 import { formatCount, percent } from '../../../lib/counts';
+import { BOOT_MIN, bootMax } from '../../../lib/limits';
 import { api } from '../../../api/client';
-import { useCategories, useInvalidatePlan, usePlan } from '../../../api/hooks';
+import { useCategories, useInvalidatePlan, useMeta, usePlan } from '../../../api/hooks';
 import { useWorkspace } from '../../../state/WorkspaceContext';
 import { usePlanStatus } from './hooks';
 import { analysisVariables, hasActiveJobs, needsRerun, requestSettings } from './logic';
@@ -111,10 +112,14 @@ function SettingsForm({
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((x) => ({ ...x, [k]: v }));
   const noOff = bootRequired(plan);
 
+  const meta = useMeta();
+  const maxBoot = bootMax(meta.data);
+  const bootRange = [formatCount(BOOT_MIN), formatCount(maxBoot)] as const;
   const customBoot = parseStrictNumber(f.bootCustom);
   const bootError =
-    f.bootChoice === 'custom' && (customBoot === null || !Number.isInteger(customBoot) || customBoot < 1000)
-      ? ko.analysis.bootInvalid
+    f.bootChoice === 'custom' &&
+    (customBoot === null || !Number.isInteger(customBoot) || customBoot < BOOT_MIN || customBoot > maxBoot)
+      ? ko.analysis.bootInvalid(...bootRange)
       : undefined;
   const mineigen = parseStrictNumber(f.efa_mineigen);
   const mineigenError = mineigen === null || mineigen < 0 ? ko.analysis.efaMineigenInvalid : undefined;
@@ -197,10 +202,18 @@ function SettingsForm({
         ))}
         {noOff ? <div className="field-hint">{ko.analysis.bootOffBlocked}</div> : null}
         {f.bootChoice === 'custom' ? (
-          <Field label={ko.analysis.bootCustom} hint={ko.analysis.bootCustomHint} error={bootError}>
+          <Field
+            label={ko.analysis.bootCustom}
+            hint={ko.analysis.bootCustomHint(...bootRange)}
+            error={bootError}
+          >
             {(c) => (
               <input
                 {...c}
+                type="number"
+                min={BOOT_MIN}
+                max={maxBoot}
+                step={1}
                 inputMode="numeric"
                 value={f.bootCustom}
                 onChange={(e) => set('bootCustom', e.target.value)}
@@ -341,7 +354,7 @@ export function RunControl({ pid }: { pid: string }) {
   const body = plan.data?.body;
   const st = status.data ?? undefined;
   const outdated = st?.plan_outdated ?? [];
-  const demographics = (cats.data?.variables ?? []) as unknown as CategoryVariable[];
+  const demographics = cats.data?.variables ?? [];
 
   const run = useMutation({
     mutationFn: async ({ which, replan, ids }: { which: Which; replan: boolean; ids?: string[] }) => {
