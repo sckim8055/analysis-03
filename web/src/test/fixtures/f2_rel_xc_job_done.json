@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "body": {
+    "id": "beba7171-f40b-4d19-9122-047f37142654",
+    "kind": "analysis",
+    "status": "done",
+    "progress": 0,
+    "total": null,
+    "attempts": 0,
+    "max_attempts": 2,
+    "cancel_requested": false,
+    "run_id": "9c03ae29-cb0e-4519-b171-9cdef200ef6f",
+    "error": null,
+    "created_at": "2026-11-30T02:29:47.768075Z",
+    "started_at": "2026-11-30T02:29:48.218820Z",
+    "finished_at": "2026-11-30T02:29:48.257514Z"
+  }
+}

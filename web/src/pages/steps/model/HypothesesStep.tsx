@@ -4,16 +4,16 @@
 // 문장이 바뀌었으면 그 목록을 한 번 더 저장한다 (문서에 방향과 맞지 않는 문장이 남지 않게).
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { qk } from '../../../api/hooks';
+import { api } from '../../../api/client';
 import { Button } from '../../../components/Button';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { useWorkspace } from '../../../state/WorkspaceContext';
-import { modelApi, modelKeys, useHypotheses, useHypothesesDoc, useModelDoc, useWorkspaceView } from './api';
+import { modelKeys, useAfterDocSaved, useHypotheses, useHypothesesDoc, useModelDoc } from './api';
 import { ApiErrorView } from './ApiErrorView';
 import { describeError, edgeLabels, hypothesisElements } from './describe';
 import { FlowCanvas } from './FlowCanvas';
-import { autoLayout, normalizeGraph } from './graphState';
+import { autoLayout, nodeName, normalizeGraph } from './graphState';
 import { HypothesisPanel } from './HypothesisPanel';
 import {
   applyEdits,
@@ -21,13 +21,16 @@ import {
   criteriaToDoc,
   docBody,
   emptyTexts,
+  moveTo,
+  resolveOrder,
   walk,
+  type Numbers,
+  withoutNumbers,
   type CriteriaByKey,
   type Edits,
 } from './hypothesisEdits';
-import { staleText } from './ModelStep';
 import { PlanPreview } from './PlanPreview';
-import type { Graph, HypothesesDocBody, HypothesesResponse } from './types';
+import type { Graph, HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
 import { stableJson } from './util';
 import './model.css';
 
@@ -36,11 +39,9 @@ export function HypothesesStep() {
   const pid = project.id;
   const modelDoc = useModelDoc(pid);
   const hypDoc = useHypothesesDoc(pid);
-  const ws = useWorkspaceView(pid);
   const graph = useMemo(() => (modelDoc.data ? normalizeGraph(modelDoc.data.body) : null), [modelDoc.data]);
   const graphJson = useMemo(() => (graph ? JSON.stringify(graph) : ''), [graph]);
   const hyps = useHypotheses(pid, graph, graphJson);
-  const stale = staleText(ws.data, 7);
 
   let body = null;
   if (modelDoc.isLoading || hypDoc.isLoading || (graph !== null && hyps.isLoading)) {
@@ -75,7 +76,6 @@ export function HypothesesStep() {
     <section className="step mv-step">
       <h1>{ko.hypotheses.title}</h1>
       <p className="muted">{ko.hypotheses.intro}</p>
-      {stale ? <p className="mv-stale">{stale}</p> : null}
       <ApiErrorView error={modelDoc.error ?? hypDoc.error ?? hyps.error} />
       {body}
     </section>
@@ -92,6 +92,7 @@ interface EditorProps {
 
 function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorProps) {
   const qc = useQueryClient();
+  const afterSaved = useAfterDocSaved(pid);
   const toast = useToast();
   const base = response.hypotheses;
   const [edits, setEdits] = useState<Edits>({});
@@ -99,16 +100,25 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
   const [criteria, setCriteria] = useState<CriteriaByKey>(storedCriteria);
   const [focus, setFocus] = useState<{ kind: 'hyp' | 'el'; id: string } | null>(null);
 
+  // 표시 순서(부모 id)와 잠근 번호: 서버가 병합한 값에서 시작한다 (번호 자체는 서버가 매김)
+  const serverOrder = useMemo(() => resolveOrder(base, response.order), [base, response.order]);
+  const [order, setOrder] = useState<string[]>(serverOrder);
+  const [numbers, setNumbers] = useState<Numbers>(() => ({ ...(response.numbers ?? {}) }));
+
   const list = useMemo(() => applyEdits(base, edits), [base, edits]);
   const criteriaDoc = useMemo(() => criteriaToDoc(list, criteria), [list, criteria]);
   const body = useMemo(
-    () => docBody(list, criteriaDoc, stored?.body.overrides ?? {}),
-    [list, criteriaDoc, stored],
+    () => docBody(list, criteriaDoc, stored?.body.overrides ?? {}, order, numbers),
+    [list, criteriaDoc, stored, order, numbers],
   );
+  const numbersStale =
+    order.join('|') !== serverOrder.join('|') || stableJson(numbers) !== stableJson(response.numbers ?? {});
   const differsFromStored =
     stored === null ||
-    stableJson(stored.body.hypotheses) !== stableJson(list) ||
-    stableJson(stored.body.criteria ?? {}) !== stableJson(criteriaDoc);
+    stableJson(withoutNumbers(stored.body.hypotheses)) !== stableJson(withoutNumbers(list)) ||
+    stableJson(stored.body.criteria ?? {}) !== stableJson(criteriaDoc) ||
+    stableJson(stored.body.order ?? null) !== stableJson(body.order ?? null) ||
+    stableJson(stored.body.numbers ?? {}) !== stableJson(body.numbers ?? {});
   const empty = emptyTexts(list);
 
   const state = useMemo(() => ({ graph, positions: autoLayout(graph) }), [graph]);
@@ -129,14 +139,23 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
 
   const save = useMutation({
     mutationFn: async () => {
-      const first = await modelApi.putDoc(pid, 'hypotheses', body);
+      const first = await api.putDoc<HypothesesDocBody>(pid, 'hypotheses', body);
       // 저장한 문서와 다시 병합한 목록: 방향에 맞춘 기본 문장이 바뀌었으면 그 목록을 한 번 더 저장
-      const again = await modelApi.hypotheses(pid, graph);
-      if (again.hypotheses.status === 'ok' && stableJson(again.hypotheses) !== stableJson(list)) {
-        const second = await modelApi.putDoc(
+      const again = await api.modelHypotheses(pid, graph);
+      if (
+        again.hypotheses.status === 'ok' &&
+        stableJson(withoutNumbers(again.hypotheses)) !== stableJson(withoutNumbers(list))
+      ) {
+        const second = await api.putDoc<HypothesesDocBody>(
           pid,
           'hypotheses',
-          docBody(again.hypotheses, criteriaToDoc(again.hypotheses, criteria), stored?.body.overrides ?? {}),
+          docBody(
+            again.hypotheses,
+            criteriaToDoc(again.hypotheses, criteria),
+            stored?.body.overrides ?? {},
+            order,
+            numbers,
+          ),
         );
         return { res: second, regenerated: true, again };
       }
@@ -150,13 +169,7 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
         'ok',
       );
       qc.setQueryData(modelKeys.hypotheses(pid, graphJson), again);
-      qc.setQueryData(modelKeys.doc(pid, 'hypotheses'), {
-        version: res.version,
-        created_at: res.created_at,
-        body: res.body,
-      });
-      void qc.invalidateQueries({ queryKey: modelKeys.workspace(pid) });
-      void qc.invalidateQueries({ queryKey: qk.docs(pid) });
+      afterSaved('hypotheses', res);
     },
   });
 
@@ -194,6 +207,18 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
         </div>
         <HypothesisPanel
           list={list}
+          nameOf={(id) => nodeName(graph, id)}
+          order={order}
+          numbers={numbers}
+          numbersStale={numbersStale}
+          onMove={(id, to) => setOrder((o) => moveTo(o, id, to))}
+          onNumber={(id, spec) =>
+            setNumbers((n) =>
+              spec === null
+                ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== id))
+                : { ...n, [id]: spec },
+            )
+          }
           edits={edits}
           criteria={criteria}
           focused={focusedHyps}

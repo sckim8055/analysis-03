@@ -1,11 +1,10 @@
-// 8·9단계 msw 처리기: 실제 로컬 서버에서 합성 자료로 기록한 응답 (scripts/record-fixtures-f4.mjs, f4_*.json).
-// 기록한 프로젝트 id 와 F1 고정 응답의 프로젝트 id 가 달라 경로의 프로젝트 id 는 보지 않는다.
+// F4 기록 세트(8·9단계)의 경로 표: 실제 로컬 서버에서 합성 자료로 기록한 응답 (scripts/record-fixtures-f4.mjs,
+// f4_*.json). F4 프로젝트(f4_project.json) 요청만 여기로 온다 (처리기는 src/test/routes.ts 가 한 벌로 만든다).
 // 시험마다 setF4(...) 로 계획 상태 등 "지금 서버 상태" 를 고른다.
-import { http, HttpResponse, type JsonBodyType } from 'msw';
+import { HttpResponse, type JsonBodyType } from 'msw';
+import type { Project } from '../api/types';
 import type { Recorded } from './fixtures';
-
-// src/test/server.ts 의 API 와 같은 주소 (server.ts 가 이 파일을 가져오므로 순환을 피해 따로 적음)
-const API = 'http://localhost:3000/api/v1';
+import { notRecorded, route, type RecordedSet } from './routes';
 
 const files = import.meta.glob<Recorded<JsonBodyType>>('./fixtures/f4_*.json', {
   eager: true,
@@ -35,7 +34,7 @@ function reply(rec: Recorded<JsonBodyType>) {
 function byRunId(prefix: string): Map<string, Recorded<JsonBodyType>> {
   const out = new Map<string, Recorded<JsonBodyType>>();
   for (const [name, rec] of Object.entries(f4fx)) {
-    if (!name.startsWith(prefix) || rec.status !== 200) continue;
+    if (!name.startsWith(prefix) || name.endsWith('_compare') || rec.status !== 200) continue;
     const body = rec.body as { run_id?: string; run?: { id: string } };
     const rid = body.run_id ?? body.run?.id;
     if (rid) out.set(rid, rec);
@@ -86,44 +85,85 @@ function download(name: string) {
   return new HttpResponse(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), { status: 200, headers });
 }
 
-export const f4Handlers = [
-  http.get(`${API}/meta`, () => reply(f4('meta'))),
-  http.get(`${API}/projects/:pid/workspace`, () => reply(f4(state.workspace))),
-  http.put(`${API}/projects/:pid/workspace`, () => reply(f4(state.workspace))),
-  http.get(`${API}/projects/:pid/snapshots/:sid/categories`, () => reply(f4('categories'))),
-  http.get(`${API}/projects/:pid/plan`, () => reply(f4(state.plan))),
-  http.post(`${API}/projects/:pid/plan`, () => reply(f4('plan_made'))),
-  http.post(`${API}/projects/:pid/plan/run`, () => reply(f4('plan_run'))),
-  http.get(`${API}/projects/:pid/plan/status`, () => reply(f4(state.status))),
-  http.post(`${API}/projects/:pid/jobs/:jid/cancel`, () => reply(f4('job_cancel'))),
-  http.get(`${API}/projects/:pid/runs/:rid/tables`, ({ params }) => {
+/** F4 가 기록한 프로젝트 */
+export const PROJECT4 = f4body<Project>('project');
+
+const P = '/projects/:pid';
+/** F4 의 확정 표본 스냅숏 (= 지금 스냅숏) */
+const SAMPLE_ID = f4body<{ snapshot: { id: string } }>('snapshot_sample').snapshot.id;
+
+const f4Routes = [
+  route.get(P, () => reply(f4('project'))),
+  route.get(`${P}/workspace`, () => reply(f4(state.workspace))),
+  route.put(`${P}/workspace`, () => reply(f4(state.workspace))),
+  route.get(`${P}/snapshots/:sid/categories`, () => reply(f4('categories'))),
+  route.get(`${P}/snapshots`, () => reply(f4('snapshots'))),
+  route.get(`${P}/snapshots/:sid`, ({ params }) =>
+    params.sid === SAMPLE_ID
+      ? reply(f4('snapshot_sample'))
+      : notRecorded('F4', `snapshot ${String(params.sid)}`),
+  ),
+  route.get(`${P}/plan`, () => reply(f4(state.plan))),
+  route.post(`${P}/plan`, () => reply(f4('plan_made'))),
+  route.post(`${P}/plan/run`, () => reply(f4('plan_run'))),
+  route.get(`${P}/plan/status`, () => reply(f4(state.status))),
+  route.post(`${P}/jobs/:jid/cancel`, () => reply(f4('job_cancel'))),
+  route.get(`${P}/plan/analyses/:aid/tables`, ({ params }) => {
+    const rec = f4fx[`group_tables_${String(params.aid)}`];
+    return rec ? reply(rec) : notRecorded('F4', `group tables ${String(params.aid)}`);
+  }),
+  route.get(`${P}/plan/runs`, ({ request }) => {
+    const id = new URL(request.url).searchParams.get('analysis_id') ?? '';
+    const rec = f4fx[`plan_runs_${id}`];
+    return rec ? reply(rec) : notRecorded('F4', `plan/runs ${id}`);
+  }),
+  route.get(`${P}/runs/:rid/spss-layout.xlsx`, () => download('export_spss_xlsx')),
+  route.get(`${P}/runs/:rid/tables`, ({ params, request }) => {
+    const to = new URL(request.url).searchParams.get('compare_to');
+    if (to !== null) {
+      const cmp = f4('tables_A001_v2_compare');
+      return (cmp.body as { run_id: string }).run_id === String(params.rid)
+        ? reply(cmp)
+        : notRecorded('F4', `tables compare_to ${to}`);
+    }
     const rec = TABLES.get(String(params.rid));
     return rec
       ? reply(rec)
       : HttpResponse.json({ error: { code: 'not_found', message: '', detail: {} } }, { status: 404 });
   }),
-  http.get(`${API}/projects/:pid/runs/:rid/spss-layout`, ({ params }) => {
+  route.get(`${P}/runs/:rid/spss-layout`, ({ params }) => {
     const rec = SPSS.get(String(params.rid));
     return rec ? reply(rec) : reply(f4('spss_missing'));
   }),
-  http.get(`${API}/projects/:pid/runs/:rid`, ({ params }) => {
+  route.get(`${P}/runs/:rid`, ({ params }) => {
     const rec = RUNS.get(String(params.rid));
     return rec
       ? reply(rec)
       : HttpResponse.json({ error: { code: 'not_found', message: '', detail: {} } }, { status: 404 });
   }),
-  http.post(`${API}/projects/:pid/hypotheses/evaluate`, () => reply(f4(state.evaluate))),
-  http.post(`${API}/projects/:pid/hypotheses/:hid/override`, async ({ request }) => {
+  route.post(`${P}/hypotheses/evaluate`, () => reply(f4(state.evaluate))),
+  route.post(`${P}/hypotheses/:hid/override`, async ({ request }) => {
     const body = (await request.json()) as { reason?: string };
     return reply(f4((body.reason ?? '').trim() === '' ? 'override_reason_required' : 'override_ok'));
   }),
-  http.get(`${API}/projects/:pid/docs/settings`, () => reply(f4(state.settings))),
-  http.put(`${API}/projects/:pid/docs/settings`, () => reply(f4('settings_put'))),
-  http.post(`${API}/projects/:pid/exports/report.docx`, () => download(state.report)),
-  http.post(`${API}/projects/:pid/exports/report.xlsx`, () => download('export_report_xlsx')),
-  http.post(`${API}/projects/:pid/exports/tables.docx`, () => download('export_tables_docx')),
-  http.post(`${API}/projects/:pid/exports/tables.xlsx`, () => download('export_tables_xlsx')),
-  http.post(`${API}/projects/:pid/exports/repro.zip`, () => download('export_repro')),
-  http.get(`${API}/projects/:pid/snapshots/:sid/export.xlsx`, () => download('export_step_data')),
-  http.post(`${API}/projects/:pid/exports/plan-repro.zip`, () => download('export_plan_repro')),
+  route.get(`${P}/docs/:kind`, ({ params }) =>
+    params.kind === 'settings'
+      ? reply(f4(state.settings))
+      : notRecorded('F4', `GET docs/${String(params.kind)}`),
+  ),
+  route.put(`${P}/docs/:kind`, ({ params }) =>
+    params.kind === 'settings'
+      ? reply(f4('settings_put'))
+      : notRecorded('F4', `PUT docs/${String(params.kind)}`),
+  ),
+  route.post(`${P}/exports/report.docx`, () => download(state.report)),
+  route.post(`${P}/exports/report.xlsx`, () => download('export_report_xlsx')),
+  route.post(`${P}/exports/tables.docx`, () => download('export_tables_docx')),
+  route.post(`${P}/exports/tables.xlsx`, () => download('export_tables_xlsx')),
+  route.post(`${P}/exports/repro.zip`, () => download('export_repro')),
+  route.get(`${P}/snapshots/:sid/export.xlsx`, () => download('export_step_data')),
+  route.post(`${P}/exports/plan-repro.zip`, () => download('export_plan_repro')),
 ];
+
+/** F4 기록 세트 (F4 프로젝트 하나) */
+export const f4Set: RecordedSet = { name: 'F4', projects: [PROJECT4.id], routes: f4Routes };

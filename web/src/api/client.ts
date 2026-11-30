@@ -6,14 +6,13 @@
 import { errorText, ko } from '../i18n/ko';
 import { formatBytes, MAX_UPLOAD_BYTES } from '../lib/counts';
 import { getToken } from './token';
+import type { components } from './schema';
 import type {
   ChangeOperation,
   ChangesResult,
   ConfirmResult,
   DeleteResult,
   DocKind,
-  DocRecord,
-  DocVersions,
   Project,
   ProjectList,
   RowsPage,
@@ -21,6 +20,48 @@ import type {
   SnapshotList,
   UploadResult,
 } from './types';
+import type {
+  AnalysisRequest,
+  DocPutResult,
+  DocVersionInfo,
+  EfaSuggestion,
+  Job,
+  RunTables,
+  StoredDoc,
+  SubmitResult,
+  Thresholds,
+} from './types-analysis';
+import type {
+  Graph,
+  HypothesesRequest,
+  HypothesesResponse,
+  MatchRequest,
+  MatchResponse,
+  TemplateCatalog,
+} from './types-model';
+import type {
+  Evaluation,
+  PlanDoc,
+  GroupTables,
+  PlanRunHistory,
+  PlanRunRequest,
+  PlanRunResult,
+  PlanSettingsBody,
+  PlanStatus,
+  ReportRequest,
+  RunDetail,
+  SpssLayoutResponse,
+} from './types-results';
+import type {
+  CategoryList,
+  CodeSuggestion,
+  Meta,
+  ProfilePage,
+  UploadDetail,
+  UploadList,
+  Workspace,
+  WorkspacePut,
+} from './types-workspace';
 
 export const API_PREFIX = '/api/v1';
 export const UPLOAD_EXTENSIONS = ['csv', 'xlsx', 'sav'] as const;
@@ -145,6 +186,20 @@ async function requestDownload(path: string, fallback: string): Promise<Download
   return { blob: await res.blob(), filename: filenameFrom(res, fallback) };
 }
 
+export interface ExportResult extends Download {
+  /** 머리글 X-Report-Missing: 보고서·재현 패키지에서 빠진(끝나지 않았거나 낡은) 분석 수 (서버 문자열) */
+  missing: string | null;
+}
+
+async function postDownload(path: string, json: unknown, fallback: string): Promise<ExportResult> {
+  const res = await send('POST', path, json === undefined ? {} : { json });
+  return {
+    blob: await res.blob(),
+    filename: filenameFrom(res, fallback),
+    missing: res.headers.get('X-Report-Missing'),
+  };
+}
+
 export function extensionOf(name: string): string {
   const i = name.lastIndexOf('.');
   return i < 0 ? '' : name.slice(i + 1).toLowerCase();
@@ -170,6 +225,8 @@ export interface UploadOptions {
   sheet?: string;
   encoding?: string;
   signal?: AbortSignal;
+  /** 서버 한도 (GET /meta 의 max_upload_bytes) */
+  maxBytes?: number;
 }
 
 const p = encodeURIComponent;
@@ -185,7 +242,7 @@ export const api = {
   deleteProject: (id: string) => requestJson<DeleteResult>('DELETE', `/projects/${p(id)}`),
 
   uploadFile: async (projectId: string, file: File, opts: UploadOptions = {}): Promise<UploadResult> => {
-    const problem = checkUploadFile(file);
+    const problem = checkUploadFile(file, opts.maxBytes);
     if (problem !== null) throw problem;
     const form = new FormData();
     form.append('file', file, file.name);
@@ -222,10 +279,130 @@ export const api = {
       'analysis03-snapshot.xlsx',
     ),
 
-  docVersions: (projectId: string, kind: DocKind) =>
-    requestJson<DocVersions>('GET', `/projects/${p(projectId)}/docs/${p(kind)}/versions`),
-  getDoc: (projectId: string, kind: DocKind) =>
-    requestJson<DocRecord>('GET', `/projects/${p(projectId)}/docs/${p(kind)}`),
+  // ---- F2: 작업 상태, 메타, 업로드 목록, 프로파일·범주·코드 제안, 문서 저장, 분석 실행 ----
+  meta: () => requestJson<Meta>('GET', '/meta'),
+  getWorkspace: (projectId: string) => requestJson<Workspace>('GET', `/projects/${p(projectId)}/workspace`),
+  putWorkspace: (projectId: string, body: WorkspacePut) =>
+    requestJson<Workspace>('PUT', `/projects/${p(projectId)}/workspace`, { json: body }),
+  listUploads: (projectId: string) => requestJson<UploadList>('GET', `/projects/${p(projectId)}/uploads`),
+  getUpload: (projectId: string, uploadId: string) =>
+    requestJson<UploadDetail>('GET', `/projects/${p(projectId)}/uploads/${p(uploadId)}`),
+  getProfile: (projectId: string, snapshotId: string, column: string) =>
+    requestJson<ProfilePage>('GET', `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/profile`, {
+      query: { column },
+    }),
+  /** threshold 를 주지 않으면 서버 기본값 (프로젝트 설정의 소수 집단 기준) */
+  getCategories: (projectId: string, snapshotId: string, threshold?: number) =>
+    requestJson<CategoryList>('GET', `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/categories`, {
+      query: threshold === undefined ? {} : { threshold },
+    }),
+  getCodeSuggestion: (projectId: string, snapshotId: string, column: string) =>
+    requestJson<CodeSuggestion>(
+      'GET',
+      `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/code-suggestion`,
+      { query: { column } },
+    ),
+  getDocBody: <B>(projectId: string, kind: DocKind, version?: number) =>
+    requestJson<StoredDoc<B>>('GET', `/projects/${p(projectId)}/docs/${p(kind)}`, {
+      query: version === undefined ? {} : { version },
+    }),
+  docVersionList: (projectId: string, kind: DocKind) =>
+    requestJson<{ kind: string; versions: DocVersionInfo[] }>(
+      'GET',
+      `/projects/${p(projectId)}/docs/${p(kind)}/versions`,
+    ),
+  putDoc: <B>(projectId: string, kind: DocKind, body: unknown) =>
+    requestJson<DocPutResult<B>>('PUT', `/projects/${p(projectId)}/docs/${p(kind)}`, { json: { body } }),
+  submitAnalysis: (projectId: string, sampleSnapshotId: string, id: string, request: AnalysisRequest) =>
+    requestJson<SubmitResult>('POST', `/projects/${p(projectId)}/analyses`, {
+      json: { sample_snapshot_id: sampleSnapshotId, analysis: { id, request } },
+    }),
+  getJob: (projectId: string, jobId: string, signal?: AbortSignal) =>
+    requestJson<Job>('GET', `/projects/${p(projectId)}/jobs/${p(jobId)}`, { signal }),
+  cancelJob: (projectId: string, jobId: string) =>
+    requestJson<Job>('POST', `/projects/${p(projectId)}/jobs/${p(jobId)}/cancel`),
+  getRunTables: (projectId: string, runId: string) =>
+    requestJson<RunTables>('GET', `/projects/${p(projectId)}/runs/${p(runId)}/tables`),
+  efaSuggest: (projectId: string, runId: string, thresholds?: Partial<Thresholds>) =>
+    requestJson<EfaSuggestion>('POST', `/projects/${p(projectId)}/efa/suggest`, {
+      json: thresholds === undefined ? { run_id: runId } : { run_id: runId, thresholds },
+    }),
+
+  /** 저장된 매핑표 (서버가 만든 xlsx; version 이 없으면 최신) */
+  exportMapping: (projectId: string, version?: number) =>
+    requestDownload(
+      `/projects/${p(projectId)}/docs/mapping/export.xlsx${version === undefined ? '' : `?version=${version}`}`,
+      'analysis03-mapping.xlsx',
+    ),
+  /** 문항 이름 규칙으로 만든 매핑 제안 (서버; 화면은 확인 뒤 적용) */
+  suggestMapping: (projectId: string, items: string[]) =>
+    requestJson<components['schemas']['MappingSuggestion']>(
+      'POST',
+      `/projects/${p(projectId)}/mapping/suggest`,
+      {
+        json: { items },
+      },
+    ),
+
+  // ---- 6·7단계: 템플릿, 모형 판정, 가설 목록 ----
+  templates: () => requestJson<TemplateCatalog>('GET', '/templates'),
+  matchModel: (projectId: string, graph: Graph) => {
+    const body: MatchRequest = { graph: graph as unknown as MatchRequest['graph'], others_as_cov: true };
+    return requestJson<MatchResponse>('POST', `/projects/${p(projectId)}/model/match`, { json: body });
+  },
+  modelHypotheses: (projectId: string, graph: Graph) => {
+    const body: HypothesesRequest = { graph: graph as unknown as HypothesesRequest['graph'] };
+    return requestJson<HypothesesResponse>('POST', `/projects/${p(projectId)}/model/hypotheses`, {
+      json: body,
+    });
+  },
+
+  // ---- 7·8·9단계: 분석 계획, 실행, 결과, 판정, 내보내기 ----
+  getPlan: (projectId: string) => requestJson<PlanDoc>('GET', `/projects/${p(projectId)}/plan`),
+  makePlan: (projectId: string, settings: Partial<PlanSettingsBody>) =>
+    requestJson<DocPutResult & PlanDoc>('POST', `/projects/${p(projectId)}/plan`, { json: { settings } }),
+  runPlan: (projectId: string, body: PlanRunRequest) =>
+    requestJson<PlanRunResult>('POST', `/projects/${p(projectId)}/plan/run`, { json: body }),
+  planStatus: (projectId: string) => requestJson<PlanStatus>('GET', `/projects/${p(projectId)}/plan/status`),
+  getRun: (projectId: string, runId: string) =>
+    requestJson<RunDetail>('GET', `/projects/${p(projectId)}/runs/${p(runId)}`),
+  getRunTablesCompared: (projectId: string, runId: string, compareTo: string) =>
+    requestJson<RunTables>('GET', `/projects/${p(projectId)}/runs/${p(runId)}/tables`, {
+      query: { compare_to: compareTo },
+    }),
+  groupTables: (projectId: string, analysisId: string, layout: 'side_by_side' | 'stacked') =>
+    requestJson<GroupTables>('GET', `/projects/${p(projectId)}/plan/analyses/${p(analysisId)}/tables`, {
+      query: { layout },
+    }),
+  planRuns: (projectId: string, analysisId: string) =>
+    requestJson<PlanRunHistory>('GET', `/projects/${p(projectId)}/plan/runs`, {
+      query: { analysis_id: analysisId },
+    }),
+  getSpssLayout: (projectId: string, runId: string) =>
+    requestJson<SpssLayoutResponse>('GET', `/projects/${p(projectId)}/runs/${p(runId)}/spss-layout`),
+  exportSpssLayout: (projectId: string, runId: string) =>
+    requestDownload(
+      `/projects/${p(projectId)}/runs/${p(runId)}/spss-layout.xlsx`,
+      'analysis03-spss-layout.xlsx',
+    ),
+  evaluateHypotheses: (projectId: string) =>
+    requestJson<Evaluation>('POST', `/projects/${p(projectId)}/hypotheses/evaluate`, { json: {} }),
+  overrideHypothesis: (projectId: string, hypothesisId: string, status: string, reason: string) =>
+    requestJson<DocPutResult>('POST', `/projects/${p(projectId)}/hypotheses/${p(hypothesisId)}/override`, {
+      json: { status, reason },
+    }),
+  exportReport: (projectId: string, format: 'docx' | 'xlsx', body: ReportRequest) =>
+    postDownload(`/projects/${p(projectId)}/exports/report.${format}`, body, `analysis03-report.${format}`),
+  exportTables: (projectId: string, format: 'docx' | 'xlsx', runIds: string[]) =>
+    postDownload(
+      `/projects/${p(projectId)}/exports/tables.${format}`,
+      { run_ids: runIds },
+      `analysis03-tables.${format}`,
+    ),
+  exportRepro: (projectId: string, runIds: string[]) =>
+    postDownload(`/projects/${p(projectId)}/exports/repro.zip`, { run_ids: runIds }, 'analysis03-repro.zip'),
+  exportPlanRepro: (projectId: string) =>
+    postDownload(`/projects/${p(projectId)}/exports/plan-repro.zip`, undefined, 'analysis03-plan-repro.zip'),
 };
 
 export type Api = typeof api;

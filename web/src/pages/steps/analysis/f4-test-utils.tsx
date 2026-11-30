@@ -1,32 +1,19 @@
 // 8·9단계 화면 시험 도우미 (시험에서만 씀).
 import { http, HttpResponse } from 'msw';
-import { fx, PROJECT } from '../../../test/fixtures';
-import { resetF4 } from '../../../test/f4-handlers';
-import { renderApp, seedWorkspace } from '../../../test/render';
+import { PROJECT4, resetF4 } from '../../../test/f4-handlers';
+import { renderApp } from '../../../test/render';
 import { server } from '../../../test/server';
-import { resetRunHistory } from './hooks';
 
 const API = 'http://localhost:3000/api/v1';
 
 /** 시험마다 처음 상태로 (beforeEach 에서 부름) */
 export function resetF4State(): void {
   resetF4();
-  resetRunHistory();
 }
 
-/** 분석 표본을 확정한 작업 공간으로 8·9단계를 연다 (4~9단계 잠금 해제). */
+/** F4 프로젝트(서버 기록: 분석 표본 확정, 4~9단계 열림)로 8·9단계를 연다. 작업 상태는 setF4({workspace}) 로 고른다. */
 export function renderStep(path: string) {
-  const ok = fx.confirmOk.body as Extract<typeof fx.confirmOk.body, { confirmed: true }>;
-  seedWorkspace(PROJECT.id, {
-    headSnapshotId: ok.snapshot_id,
-    sample: {
-      snapshotId: ok.snapshot_id,
-      n: ok.n,
-      sampleHash: ok.sample_hash,
-      snapshotHash: ok.snapshot_hash,
-    },
-  });
-  return renderApp(`/projects/${PROJECT.id}/${path}`);
+  return renderApp(`/projects/${PROJECT4.id}/${path}`);
 }
 
 export interface Captured {

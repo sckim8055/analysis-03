@@ -1,7 +1,7 @@
 // 시험 전용 도우미 (시험 파일에서만 가져온다): jsdom 에 없는 브라우저 API 를 @xyflow/react 가 쓸 수 있게
 // 최소한으로 채우고, 모형 상태를 만드는 동작 묶음을 제공한다.
 import { apply, initialHistory, type Action, type ModelState } from './graphState';
-import type { Graph, Role } from './types';
+import type { Graph, Role } from '../../../api/types-model';
 
 export function installFlowStubs(): void {
   const g = globalThis as Record<string, unknown>;

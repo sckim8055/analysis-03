@@ -10,7 +10,7 @@ import {
   thumbnailGraph,
   type Fill,
 } from './templates';
-import type { MappedVariable, TemplateCard } from './types';
+import type { MappedVariable, TemplateCard } from '../../../api/types-model';
 
 const catalog = fx67.templates.body;
 

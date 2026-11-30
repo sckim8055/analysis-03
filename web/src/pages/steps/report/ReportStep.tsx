@@ -1,9 +1,10 @@
 // 9단계 보고서·내보내기 (plan 7.3): 내보내기 전 안내(서버 계획 상태의 빠진·낡은 실행), 전체 보고서
 // docx/xlsx(부분 고르기), 고른 실행의 표 docx/xlsx, 재현 패키지, 단계별 데이터 엑셀. 파일은 blob 으로 받고
 // 서버가 준 파일 이름으로 저장한다.
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { api, type Download } from '../../../api/client';
+import { api, type Download, type ExportResult } from '../../../api/client';
+import { useMeta, usePlan } from '../../../api/hooks';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { useToast } from '../../../components/Toast';
@@ -12,12 +13,11 @@ import { displayCell, parseStrictNumber } from '../../../lib/cells';
 import { formatCount } from '../../../lib/counts';
 import { saveDownload } from '../../../lib/download';
 import { useWorkspace } from '../../../state/WorkspaceContext';
-import { f4api, type ExportResult } from '../analysis/api';
 import { ServerStepState } from '../analysis/AnalysisStep';
-import { f4k, useMeta, usePlanDoc, usePlanStatus, useServerWorkspace } from '../analysis/hooks';
+import { usePlanStatus } from '../analysis/hooks';
 import { analysisVariables } from '../analysis/logic';
 import { F4Error } from '../analysis/parts';
-import type { ReportSection } from '../analysis/types';
+import type { ReportSection } from '../../../api/types-results';
 import '../analysis/analysis.css';
 
 const DEFAULT_SECTIONS: ReportSection[] = ['sample', 'measurement', 'descriptives', 'hypotheses', 'summary'];
@@ -35,13 +35,11 @@ function useDownload(onDone?: (r: Download & Partial<ExportResult>) => void) {
 }
 
 export function ReportStep() {
-  const { project } = useWorkspace();
+  const { project, ws, steps, markStep } = useWorkspace();
   const pid = project.id;
-  const qc = useQueryClient();
   const toast = useToast();
   const meta = useMeta();
-  const ws = useServerWorkspace(pid);
-  const plan = usePlanDoc(pid);
+  const plan = usePlan(pid);
   const status = usePlanStatus(pid, plan.data !== null && plan.data !== undefined);
   const st = status.data ?? undefined;
   const analyses = plan.data?.body.analyses ?? [];
@@ -66,10 +64,9 @@ export function ReportStep() {
   const report = useDownload((r) => setReportMissing(r.missing ?? null));
   const other = useDownload();
   const mark = useMutation({
-    mutationFn: (done: boolean) => f4api.markStep(pid, '9', done),
-    onSuccess: async (_w, done) => {
+    mutationFn: (done: boolean) => markStep(9, done),
+    onSuccess: (_w, done) => {
       toast.show(done ? ko.report.marked : ko.report.unmarked, 'ok');
-      await qc.invalidateQueries({ queryKey: f4k.workspace(pid) });
     },
   });
 
@@ -78,15 +75,15 @@ export function ReportStep() {
     chapter: chapterNum,
   });
   const canReport = sections.size > 0 && chapterError === undefined && plan.data !== null;
-  const sampleId = ws.data?.confirmed_sample?.snapshot_id;
-  const marked = ws.data?.steps.find((s) => s.step === 9)?.marked_done ?? false;
+  const sampleId = ws.sample?.snapshotId;
+  const marked = steps[8]?.markedDone ?? false;
   const outdated = st?.plan_outdated ?? [];
   const busy = report.isPending || other.isPending;
 
   return (
     <section className="step report-step">
       <h1>{ko.report.title}</h1>
-      <ServerStepState pid={pid} step={9} />
+      <ServerStepState step={9} />
 
       <section aria-labelledby="rep-notice" className="report-block">
         <h2 id="rep-notice">{ko.report.noticeTitle}</h2>
@@ -161,13 +158,13 @@ export function ReportStep() {
           <Button
             variant="primary"
             disabled={!canReport || busy}
-            onClick={() => report.mutate(() => f4api.exportReport(pid, 'docx', reportBody()))}
+            onClick={() => report.mutate(() => api.exportReport(pid, 'docx', reportBody()))}
           >
             {ko.report.reportDocx}
           </Button>
           <Button
             disabled={!canReport || busy}
-            onClick={() => report.mutate(() => f4api.exportReport(pid, 'xlsx', reportBody()))}
+            onClick={() => report.mutate(() => api.exportReport(pid, 'xlsx', reportBody()))}
           >
             {ko.report.reportXlsx}
           </Button>
@@ -222,13 +219,13 @@ export function ReportStep() {
         <div className="button-row">
           <Button
             disabled={runIds.length === 0 || busy}
-            onClick={() => other.mutate(() => f4api.exportTables(pid, 'docx', runIds))}
+            onClick={() => other.mutate(() => api.exportTables(pid, 'docx', runIds))}
           >
             {ko.report.tablesDocx}
           </Button>
           <Button
             disabled={runIds.length === 0 || busy}
-            onClick={() => other.mutate(() => f4api.exportTables(pid, 'xlsx', runIds))}
+            onClick={() => other.mutate(() => api.exportTables(pid, 'xlsx', runIds))}
           >
             {ko.report.tablesXlsx}
           </Button>
@@ -241,13 +238,13 @@ export function ReportStep() {
         <div className="button-row">
           <Button
             disabled={runIds.length === 0 || busy}
-            onClick={() => other.mutate(() => f4api.exportRepro(pid, runIds))}
+            onClick={() => other.mutate(() => api.exportRepro(pid, runIds))}
           >
             {ko.report.reproSelected}
           </Button>
           <Button
             disabled={plan.data === null || busy}
-            onClick={() => other.mutate(() => f4api.exportPlanRepro(pid))}
+            onClick={() => other.mutate(() => api.exportPlanRepro(pid))}
           >
             {ko.report.reproPlan}
           </Button>

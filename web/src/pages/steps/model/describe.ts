@@ -2,7 +2,8 @@
 // (판정은 서버가 하고, 여기서는 서버 결과의 코드·노드 id 를 사람이 읽는 말로 옮길 뿐이다).
 import { ko } from '../../../i18n/ko';
 import { moderationId, nodeName, pathId } from './graphState';
-import type { EdgeDiff, Graph, GraphError, HypothesisItem, PlanIssue } from './types';
+import type { EdgeDiff, Graph, GraphError, HypothesisItem } from '../../../api/types-model';
+import type { PlanIssue } from '../../../api/types-results';
 
 function str(x: unknown): string | null {
   return typeof x === 'string' ? x : null;

@@ -1,8 +1,10 @@
-// 프로젝트 작업 공간 상태: 지금 스냅숏(head), 단계 상태, 변경 저장 도우미.
-import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+// 프로젝트 작업 공간 상태. 모두 서버에서 온다 (GET/PUT P/workspace — 지금 스냅숏, 확정한 표본,
+// 단계 상태와 "재실행 필요" 사유). 브라우저에는 작업 상태를 저장하지 않는다.
+// 다른 단계 화면은 useWorkspace() 로만 읽는다 (아래 WorkspaceApi 의 이름은 F1 과 같게 유지).
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { api } from '../api/client';
-import { qk, useDocsState, useSnapshot, useSnapshots } from '../api/hooks';
+import { qk, useMeta, useSnapshot, useSnapshots } from '../api/hooks';
 import type {
   ChangeOperation,
   ChangesResult,
@@ -12,178 +14,134 @@ import type {
   SnapshotInfo,
   UploadResult,
 } from '../api/types';
+import type { Meta, Workspace } from '../api/types-workspace';
 import { computeSteps, type StepState } from '../lib/steps';
-import { loadWorkspace, markFor, saveWorkspace, type WorkspaceState } from '../lib/workspace';
+import { forgetWorkspace, workspaceState, type WorkspaceState } from '../lib/workspace';
 
 export interface WorkspaceApi {
   project: Project;
+  /** 서버 작업 상태의 요약 (지금 스냅숏, 업로드, 확정한 표본) */
   ws: WorkspaceState;
+  /** 서버 작업 상태 원본 (GET P/workspace) */
+  workspace: Workspace | undefined;
+  workspaceError: unknown;
   headId: string | undefined;
   head: SnapshotDetail | undefined;
   headLoading: boolean;
   snapshots: SnapshotInfo[];
   steps: StepState[];
-  /** head 에 작업을 덧붙여 새 스냅숏을 만들고 head 로 삼는다. */
+  /** 서버 한도·기준값 (GET /meta) */
+  meta: Meta | undefined;
+  /** 지금 스냅숏에 작업을 덧붙여 새 스냅숏을 만든다 (서버가 지금 스냅숏으로 삼음). */
   applyChanges: (ops: ChangeOperation[]) => Promise<ChangesResult>;
-  /** 원자료 스냅숏에 작업 목록을 처음부터 다시 적용한다 (되돌리기). 빈 목록이면 원자료가 head. */
+  /** 원자료 스냅숏에 작업 목록을 처음부터 다시 적용한다 (되돌리기). 빈 목록이면 원자료가 지금 스냅숏. */
   replayFromBase: (ops: ChangeOperation[]) => Promise<void>;
-  /** 업로드 결과를 받아 새 원자료를 head 로 삼는다. */
+  /** 업로드가 끝났음을 알린다 (서버가 새 원자료를 지금 스냅숏으로 삼았으므로 다시 읽음). */
   adoptUpload: (result: UploadResult) => void;
-  /** 단계 완료 표시 (snapshotId 를 주면 그 스냅숏 기준, 없으면 지금 head 기준). */
-  markStep: (step: 1 | 2, snapshotId?: string) => Promise<void>;
+  /** 단계 완료 표시 (서버 PUT P/workspace steps; 지금 스냅숏 기준으로 서버가 기록). */
+  markStep: (step: number, done?: boolean) => Promise<void>;
   confirmSample: () => Promise<ConfirmResult>;
+  /** 작업 상태를 서버에서 다시 읽는다 (문서 저장 뒤 등). */
+  refreshWorkspace: () => Promise<void>;
 }
 
 const Ctx = createContext<WorkspaceApi | null>(null);
 
-function latestSnapshot(list: SnapshotInfo[]): SnapshotInfo | undefined {
-  return list.reduce<SnapshotInfo | undefined>(
-    (a, s) => (a === undefined || s.created_at > a.created_at ? s : a),
-    undefined,
-  );
+export function useWorkspaceQuery(pid: string) {
+  return useQuery({ queryKey: qk.workspace(pid), queryFn: () => api.getWorkspace(pid) });
 }
 
 export function WorkspaceProvider({ project, children }: { project: Project; children: ReactNode }) {
   const pid = project.id;
   const qc = useQueryClient();
-  const [ws, setWs] = useState<WorkspaceState>(() => loadWorkspace(pid));
+  const wsQ = useWorkspaceQuery(pid);
+  const meta = useMeta();
   const snapshotsQ = useSnapshots(pid);
   const snapshots = useMemo(() => snapshotsQ.data?.snapshots ?? [], [snapshotsQ.data]);
-
-  const headId = useMemo(() => {
-    if (
-      ws.headSnapshotId &&
-      (snapshotsQ.data === undefined || snapshots.some((s) => s.id === ws.headSnapshotId))
-    ) {
-      return ws.headSnapshotId;
-    }
-    return latestSnapshot(snapshots)?.id;
-  }, [ws.headSnapshotId, snapshots, snapshotsQ.data]);
-
+  const workspace = wsQ.data;
+  const ws = useMemo(() => workspaceState(workspace), [workspace]);
+  const headId = ws.headSnapshotId;
   const headQ = useSnapshot(pid, headId);
-  const head = headQ.data;
-  const sampleReady = ws.sample !== undefined && head !== undefined && ws.sample.snapshotHash === head.hash;
-  const docsQ = useDocsState(pid, sampleReady);
-  const steps = useMemo(() => computeSteps(head, ws, docsQ.data), [head, ws, docsQ.data]);
+  const steps = useMemo(() => computeSteps(workspace), [workspace]);
 
-  const update = useCallback(
-    (fn: (prev: WorkspaceState) => WorkspaceState) => {
-      setWs((prev) => {
-        const next = fn(prev);
-        saveWorkspace(pid, next);
-        return next;
-      });
-    },
-    [pid],
-  );
+  useEffect(() => {
+    forgetWorkspace(pid); // F1 이 남긴 옛 localStorage 항목 정리
+  }, [pid]);
 
-  const refreshSnapshots = useCallback(
-    () => qc.invalidateQueries({ queryKey: qk.snapshots(pid) }),
-    [qc, pid],
-  );
+  const setWorkspace = useCallback((next: Workspace) => qc.setQueryData(qk.workspace(pid), next), [qc, pid]);
+
+  const refreshWorkspace = useCallback(async () => {
+    await qc.invalidateQueries({ queryKey: qk.workspace(pid) });
+  }, [qc, pid]);
+
+  const afterSnapshotChange = useCallback(async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: qk.workspace(pid) }),
+      qc.invalidateQueries({ queryKey: qk.snapshots(pid) }),
+    ]);
+  }, [qc, pid]);
 
   const applyChanges = useCallback(
     async (ops: ChangeOperation[]) => {
-      if (headId === undefined) throw new Error('head 스냅숏이 없음');
+      if (headId === undefined) throw new Error('지금 스냅숏이 없음');
       const res = await api.postChanges(pid, headId, ops);
-      update((prev) => ({
-        ...prev,
-        headSnapshotId: res.snapshot_id,
-        checks: { snapshotId: res.snapshot_id, issues: res.issues, small_groups: res.small_groups },
-      }));
-      await refreshSnapshots();
+      await afterSnapshotChange();
       return res;
     },
-    [headId, pid, update, refreshSnapshots],
+    [headId, pid, afterSnapshotChange],
   );
 
   const replayFromBase = useCallback(
     async (ops: ChangeOperation[]) => {
-      if (head === undefined) throw new Error('head 스냅숏이 없음');
+      const head = headQ.data;
+      if (head === undefined) throw new Error('지금 스냅숏이 없음');
       const base = head.base_snapshot_id;
       if (ops.length === 0) {
-        update((prev) => ({ ...prev, headSnapshotId: base, checks: undefined }));
+        setWorkspace(await api.putWorkspace(pid, { current_snapshot_id: base }));
         return;
       }
-      const res = await api.postChanges(pid, base, ops);
-      update((prev) => ({
-        ...prev,
-        headSnapshotId: res.snapshot_id,
-        checks: { snapshotId: res.snapshot_id, issues: res.issues, small_groups: res.small_groups },
-      }));
-      await refreshSnapshots();
+      await api.postChanges(pid, base, ops);
+      await afterSnapshotChange();
     },
-    [head, pid, update, refreshSnapshots],
+    [headQ.data, pid, setWorkspace, afterSnapshotChange],
   );
 
-  const adoptUpload = useCallback(
-    (r: UploadResult) => {
-      update((prev) => ({
-        ...prev,
-        headSnapshotId: r.snapshot.id,
-        upload: { ...r.upload, encoding: r.encoding, baseSnapshotId: r.snapshot.id },
-        suggestedRoles: r.structure.suggested_roles,
-        checks: {
-          snapshotId: r.snapshot.id,
-          issues: r.structure.issues,
-          small_groups: r.structure.small_groups,
-        },
-      }));
-      void refreshSnapshots();
-    },
-    [update, refreshSnapshots],
-  );
+  const adoptUpload = useCallback(() => {
+    void afterSnapshotChange();
+    void qc.invalidateQueries({ queryKey: qk.uploads(pid) });
+  }, [afterSnapshotChange, qc, pid]);
 
   const markStep = useCallback(
-    async (step: 1 | 2, snapshotId?: string) => {
-      const detail =
-        snapshotId === undefined
-          ? head
-          : await qc.fetchQuery({
-              queryKey: qk.snapshot(pid, snapshotId),
-              queryFn: () => api.getSnapshot(pid, snapshotId),
-              staleTime: Infinity,
-            });
-      if (detail === undefined) return;
-      update((prev) => ({
-        ...prev,
-        marks: { ...prev.marks, [step]: markFor(detail.base_snapshot_id, detail.changes) },
-      }));
+    async (step: number, done = true) => {
+      setWorkspace(await api.putWorkspace(pid, { steps: { [String(step)]: { done } } }));
     },
-    [head, pid, qc, update],
+    [pid, setWorkspace],
   );
 
   const confirmSample = useCallback(async () => {
-    if (headId === undefined) throw new Error('head 스냅숏이 없음');
+    if (headId === undefined) throw new Error('지금 스냅숏이 없음');
     const res = await api.confirmSample(pid, headId);
-    if (res.confirmed) {
-      update((prev) => ({
-        ...prev,
-        sample: {
-          snapshotId: res.snapshot_id,
-          n: res.n,
-          sampleHash: res.sample_hash,
-          snapshotHash: res.snapshot_hash,
-        },
-      }));
-      void qc.invalidateQueries({ queryKey: qk.docs(pid) });
-    }
+    await refreshWorkspace();
     return res;
-  }, [headId, pid, update, qc]);
+  }, [headId, pid, refreshWorkspace]);
 
   const value: WorkspaceApi = {
     project,
     ws,
+    workspace,
+    workspaceError: wsQ.error,
     headId,
-    head,
-    headLoading: snapshotsQ.isLoading || (headId !== undefined && headQ.isLoading),
+    head: headQ.data,
+    headLoading: wsQ.isLoading || (headId !== undefined && headQ.isLoading),
     snapshots,
     steps,
+    meta: meta.data,
     applyChanges,
     replayFromBase,
     adoptUpload,
     markStep,
     confirmSample,
+    refreshWorkspace,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

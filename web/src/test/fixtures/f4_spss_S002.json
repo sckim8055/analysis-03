@@ -1,7 +1,7 @@
 {
   "status": 200,
   "body": {
-    "run_id": "58f09c11-97dd-498b-9a45-353d8bc185c2",
+    "run_id": "252a18da-3d63-4e1e-96bf-b47bbcc7e39e",
     "analysis_type": "reliability",
     "layouts": [
       {
@@ -33,19 +33,27 @@
             "cells": [
               {
                 "address": "item_total/xa1/scale_mean_if_deleted",
-                "value": 12.153125
+                "value": 12.153125,
+                "text": "12.153",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa1/scale_variance_if_deleted",
-                "value": 11.866761363636362
+                "value": 11.866761363636362,
+                "text": "11.867",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa1/corrected_item_total_r",
-                "value": 0.677813599051331
+                "value": 0.677813599051331,
+                "text": ".678",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa1/alpha_if_deleted",
-                "value": 0.8423514416452924
+                "value": 0.8423514416452924,
+                "text": ".842",
+                "decimals": 3
               }
             ]
           },
@@ -56,19 +64,27 @@
             "cells": [
               {
                 "address": "item_total/xa2/scale_mean_if_deleted",
-                "value": 12.090625
+                "value": 12.090625,
+                "text": "12.091",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa2/scale_variance_if_deleted",
-                "value": 11.549755094043888
+                "value": 11.549755094043888,
+                "text": "11.550",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa2/corrected_item_total_r",
-                "value": 0.7145498120574307
+                "value": 0.7145498120574307,
+                "text": ".715",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa2/alpha_if_deleted",
-                "value": 0.8275579538235402
+                "value": 0.8275579538235402,
+                "text": ".828",
+                "decimals": 3
               }
             ]
           },
@@ -79,19 +95,27 @@
             "cells": [
               {
                 "address": "item_total/xa3/scale_mean_if_deleted",
-                "value": 12.125
+                "value": 12.125,
+                "text": "12.125",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa3/scale_variance_if_deleted",
-                "value": 11.677115987460816
+                "value": 11.677115987460816,
+                "text": "11.677",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa3/corrected_item_total_r",
-                "value": 0.7031054890032294
+                "value": 0.7031054890032294,
+                "text": ".703",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa3/alpha_if_deleted",
-                "value": 0.8321979865771811
+                "value": 0.8321979865771811,
+                "text": ".832",
+                "decimals": 3
               }
             ]
           },
@@ -102,19 +126,27 @@
             "cells": [
               {
                 "address": "item_total/xa4/scale_mean_if_deleted",
-                "value": 11.996875
+                "value": 11.996875,
+                "text": "11.997",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa4/scale_variance_if_deleted",
-                "value": 11.313469827586207
+                "value": 11.313469827586207,
+                "text": "11.313",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa4/corrected_item_total_r",
-                "value": 0.7616362286358686
+                "value": 0.7616362286358686,
+                "text": ".762",
+                "decimals": 3
               },
               {
                 "address": "item_total/xa4/alpha_if_deleted",
-                "value": 0.8082405169719078
+                "value": 0.8082405169719078,
+                "text": ".808",
+                "decimals": 3
               }
             ]
           }
@@ -318,6 +350,12 @@
             "layout_column": 3,
             "layout_cell": "E6"
           }
+        ],
+        "column_decimals": [
+          3,
+          3,
+          3,
+          3
         ]
       }
     ]

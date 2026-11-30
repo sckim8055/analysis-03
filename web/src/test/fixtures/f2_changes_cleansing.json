@@ -1,0 +1,69 @@
+{
+  "status": 201,
+  "body": {
+    "snapshot_id": "664c227c-b4d3-47fb-97ad-90793b9b3931",
+    "snapshot": {
+      "id": "664c227c-b4d3-47fb-97ad-90793b9b3931",
+      "step": 2,
+      "parent_id": "d06e0bef-c12a-487f-97b5-449150d552ef",
+      "sha256": "2af0f331490256ae58bad04cf9d378d5ae9553d73d0e9fab86522ad005d208dc",
+      "n_rows": 320,
+      "n_cols": 32,
+      "created_at": "2026-11-30T02:29:42.659045Z"
+    },
+    "snapshot_created": true,
+    "change_log_id": "afcd32cf-c537-437f-b6d7-017d85e6fdc3",
+    "n_operations": 59,
+    "issues": {
+      "out_of_range": [
+        {
+          "row_id": 3,
+          "column": "xa1",
+          "value": 9,
+          "scale_min": 1,
+          "scale_max": 7
+        }
+      ],
+      "non_numeric": [],
+      "missing": [
+        {
+          "row_id": 5,
+          "column": "gender"
+        }
+      ],
+      "straight_lining": [],
+      "duplicates": [],
+      "reverse_candidates": [
+        {
+          "item": "xa3",
+          "r": -0.5908960789765644,
+          "n": 320,
+          "already_reverse": false,
+          "r_text": "-.591"
+        },
+        {
+          "item": "m4",
+          "r": -0.5689330599381944,
+          "n": 320,
+          "already_reverse": false,
+          "r_text": "-.569"
+        }
+      ],
+      "notes": []
+    },
+    "small_groups": {
+      "region": [
+        {
+          "value": 3,
+          "count": 20,
+          "label": null
+        },
+        {
+          "value": 4,
+          "count": 12,
+          "label": null
+        }
+      ]
+    }
+  }
+}

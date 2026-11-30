@@ -2,8 +2,9 @@
   "status": 200,
   "body": {
     "hypotheses_version": 1,
+    "verdicts_version": null,
     "plan_version": 1,
-    "plan_hash": "sha256:3975df64fa3d77d503217e6644a3909821d136612addd6f689304f0410467ec5",
+    "plan_hash": "sha256:7ada4c721590423d9760883b724f46485b1f9b94376a26e307177d1c3e1cb30e",
     "results": [
       {
         "id": "H1",
@@ -38,7 +39,7 @@
           "decision": "기각",
           "type": "leaf"
         },
-        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -108,7 +109,8 @@
             }
           ]
         },
-        "groups": []
+        "groups": [],
+        "display_number": "H1"
       },
       {
         "id": "H2",
@@ -141,7 +143,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -209,7 +211,8 @@
             }
           ]
         },
-        "groups": []
+        "groups": [],
+        "display_number": "H2"
       },
       {
         "id": "H3",
@@ -242,7 +245,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -310,7 +313,8 @@
             }
           ]
         },
-        "groups": []
+        "groups": [],
+        "display_number": "H3"
       },
       {
         "id": "H4",
@@ -349,16 +353,16 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "8dd94386-60f5-41b3-af3c-0e7d375ef706",
+        "run_id": "ee448eea-528c-4176-90e9-42443dd7f2ae",
         "analysis_id": "A002",
         "separately_estimated": true,
         "criterion": "bootstrap",
         "locator": {
           "args": {
+            "method": "bootstrap",
             "row": [
               "ind1"
-            ],
-            "method": "bootstrap"
+            ]
           },
           "cells": [
             {
@@ -386,10 +390,10 @@
           "reader": "process_indirect"
         },
         "decision": {
-          "reason": "unconditional_indirect_effect",
-          "drawn_path": "ind1",
           "drawn_model": 58,
-          "estimated_model": 4
+          "drawn_path": "ind1",
+          "estimated_model": 4,
+          "reason": "unconditional_indirect_effect"
         },
         "children": [],
         "paragraph": {
@@ -448,7 +452,8 @@
             }
           ]
         },
-        "groups": []
+        "groups": [],
+        "display_number": "H4"
       },
       {
         "id": "H5",
@@ -481,7 +486,7 @@
           "decision": "기각",
           "type": "leaf"
         },
-        "run_id": "206ca59e-f16e-4870-b168-bc742cf7359e",
+        "run_id": "64ea9160-2e22-4921-8ed0-62ab21d38f62",
         "analysis_id": "A003",
         "separately_estimated": true,
         "criterion": null,
@@ -523,10 +528,10 @@
           "reader": "process_interaction"
         },
         "decision": {
-          "reason": "moderation_of_single_path",
-          "drawn_term": "X*W",
           "drawn_model": 58,
-          "estimated_model": 1
+          "drawn_term": "X*W",
+          "estimated_model": 1,
+          "reason": "moderation_of_single_path"
         },
         "children": [],
         "paragraph": {
@@ -568,7 +573,8 @@
             }
           ]
         },
-        "groups": []
+        "groups": [],
+        "display_number": "H5"
       },
       {
         "id": "H6",
@@ -601,7 +607,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "72cb9c67-a86d-4a0b-8a27-65c5ff14776f",
+        "run_id": "ce99f612-edde-4bc9-95de-e1dcbc022b75",
         "analysis_id": "A004",
         "separately_estimated": true,
         "criterion": null,
@@ -643,10 +649,10 @@
           "reader": "process_interaction"
         },
         "decision": {
-          "reason": "moderation_of_single_path",
-          "drawn_term": "M1*W",
           "drawn_model": 58,
-          "estimated_model": 1
+          "drawn_term": "M1*W",
+          "estimated_model": 1,
+          "reason": "moderation_of_single_path"
         },
         "children": [],
         "paragraph": {
@@ -688,7 +694,8 @@
             }
           ]
         },
-        "groups": []
+        "groups": [],
+        "display_number": "H6"
       },
       {
         "id": "H7",
@@ -718,7 +725,7 @@
           "decision": "보류",
           "type": "leaf"
         },
-        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -794,7 +801,8 @@
             }
           ]
         },
-        "groups": []
+        "groups": [],
+        "display_number": "H7"
       }
     ]
   }

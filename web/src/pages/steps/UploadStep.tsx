@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { ApiError, api, extensionOf, UPLOAD_EXTENSIONS } from '../../api/client';
-import { useEdgeRows } from '../../api/hooks';
+import { useEdgeRows, useUploadDetail, useUploads } from '../../api/hooks';
 import type { ChangeOperation, Codebook, Role, RowsPage, SuggestedRole } from '../../api/types';
+import type { UploadListItem } from '../../api/types-workspace';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { ErrorNotice } from '../../components/ErrorNotice';
@@ -10,7 +11,7 @@ import { FileDrop } from '../../components/FileDrop';
 import { useToast } from '../../components/Toast';
 import { ko } from '../../i18n/ko';
 import { displayCell, parseStrictNumber } from '../../lib/cells';
-import { formatBytes, formatCount, MAX_UPLOAD_BYTES } from '../../lib/counts';
+import { formatBytes, formatCount } from '../../lib/counts';
 import { saveDownload } from '../../lib/download';
 import { useWorkspace } from '../../state/WorkspaceContext';
 
@@ -59,7 +60,8 @@ function BlockingIssues({ problems }: { problems: HeaderProblems }) {
 }
 
 function UploadForm({ onDone }: { onDone: () => void }) {
-  const { project, adoptUpload } = useWorkspace();
+  const { project, adoptUpload, meta } = useWorkspace();
+  const maxBytes = meta?.max_upload_bytes;
   const toast = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [sheet, setSheet] = useState('');
@@ -91,6 +93,7 @@ function UploadForm({ onDone }: { onDone: () => void }) {
       api.uploadFile(project.id, file, {
         sheet: kind === 'xlsx' ? sheet.trim() : undefined,
         encoding: kind === 'csv' ? encoding : undefined,
+        maxBytes,
       }),
     );
   }
@@ -118,7 +121,11 @@ function UploadForm({ onDone }: { onDone: () => void }) {
             toast.show(msg, 'danger');
           }}
         />
-        <p className="muted">{ko.upload.limit(formatBytes(MAX_UPLOAD_BYTES))}</p>
+        {maxBytes !== undefined ? (
+          <p className="muted" data-testid="upload-limit">
+            {ko.upload.limit(formatBytes(maxBytes))}
+          </p>
+        ) : null}
         {kind === 'xlsx' ? (
           <Field label={ko.upload.sheet}>
             {(c) => <input {...c} value={sheet} onChange={(e) => setSheet(e.target.value)} />}
@@ -138,7 +145,7 @@ function UploadForm({ onDone }: { onDone: () => void }) {
             )}
           </Field>
         ) : null}
-        <Button type="submit" variant="primary" disabled={!file} busy={busy}>
+        <Button type="submit" variant="primary" disabled={!file || maxBytes === undefined} busy={busy}>
           {busy ? ko.upload.uploading : ko.upload.submit}
         </Button>
       </form>
@@ -229,12 +236,11 @@ function initialDrafts(
   return out;
 }
 
-function RoleTable() {
-  const { head, ws, applyChanges, markStep } = useWorkspace();
+function RoleTable({ suggested }: { suggested: Record<string, SuggestedRole> | undefined }) {
+  const { head, applyChanges, markStep } = useWorkspace();
   const toast = useToast();
   const columns = useMemo(() => head?.columns ?? [], [head]);
   const codebook = useMemo(() => head?.codebook ?? {}, [head]);
-  const suggested = ws.upload?.baseSnapshotId === head?.base_snapshot_id ? ws.suggestedRoles : undefined;
   const [drafts, setDrafts] = useState<Record<string, RoleDraft>>(() =>
     initialDrafts(columns, codebook, suggested),
   );
@@ -275,8 +281,8 @@ function RoleTable() {
         await markStep(1);
         toast.show(ko.upload.rolesUnchanged, 'info');
       } else {
-        const res = await applyChanges(ops);
-        await markStep(1, res.snapshot_id);
+        await applyChanges(ops);
+        await markStep(1);
         toast.show(ko.upload.rolesSaved, 'ok');
       }
     } catch (err) {
@@ -366,13 +372,12 @@ function RoleTable() {
   );
 }
 
-function Structure() {
-  const { project, head, ws, headId } = useWorkspace();
+function Structure({ upload }: { upload: UploadListItem | undefined }) {
+  const { project, head, headId } = useWorkspace();
   const toast = useToast();
   const edges = useEdgeRows(project.id, headId, 5, head?.snapshot.n_rows);
   const [error, setError] = useState<unknown>(null);
   if (!head) return null;
-  const upload = ws.upload?.baseSnapshotId === head.base_snapshot_id ? ws.upload : undefined;
 
   async function download() {
     setError(null);
@@ -403,8 +408,6 @@ function Structure() {
             <dd>
               <code className="hash">{upload.sha256}</code>
             </dd>
-            <dt>{ko.upload.detectedEncoding}</dt>
-            <dd>{upload.encoding ?? ko.common.none}</dd>
           </>
         ) : null}
         <dt>{ko.upload.snapshotHash}</dt>
@@ -422,8 +425,17 @@ function Structure() {
 }
 
 export function UploadStep() {
-  const { head } = useWorkspace();
+  const { project, head, ws } = useWorkspace();
   const [replacing, setReplacing] = useState(false);
+  const uploads = useUploads(project.id);
+  // 지금 스냅숏의 업로드 (서버 upload_id) 와 업로드 때의 역할 제안 (GET P/uploads/{id})
+  const upload = uploads.data?.uploads.find((u) => u.id === ws.uploadId);
+  const detail = useUploadDetail(project.id, ws.uploadId);
+  const suggested =
+    detail.data && head && detail.data.snapshot.id === head.base_snapshot_id
+      ? detail.data.structure.suggested_roles
+      : undefined;
+  const rolesReady = ws.uploadId === undefined || detail.data !== undefined || detail.error !== null;
   return (
     <section className="step">
       <h1>{ko.upload.title}</h1>
@@ -437,8 +449,13 @@ export function UploadStep() {
       )}
       {head !== undefined ? (
         <>
-          <Structure />
-          <RoleTable key={head.snapshot.id} />
+          <Structure upload={upload} />
+          <ErrorNotice error={uploads.error ?? detail.error} />
+          {rolesReady ? (
+            <RoleTable key={`${head.snapshot.id}-${suggested ? 's' : 'n'}`} suggested={suggested} />
+          ) : (
+            <p className="muted">{ko.common.loading}</p>
+          )}
         </>
       ) : null}
     </section>

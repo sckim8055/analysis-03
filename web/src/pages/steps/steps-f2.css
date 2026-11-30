@@ -1,0 +1,288 @@
+/* 4·5단계 화면 (변수 매핑 보드, 요인분석·신뢰도). 색·간격은 tokens.css 변수만 쓴다. */
+.step-wide {
+  max-width: none;
+}
+
+.notice-info {
+  background: var(--color-info-bg);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.step-stale {
+  margin-bottom: var(--space-3);
+}
+
+/* ---- 매핑 보드 ---- */
+.board-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.mapping-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.board-extra {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.board-col,
+.pool {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.board-col-compact {
+  font-size: var(--font-size-sm);
+}
+
+.board-col-title {
+  font-size: var(--font-size-md);
+  margin: 0;
+}
+
+.var-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.var-card-header,
+.var-card-tools,
+.sub-box-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sub-box {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  min-height: 3rem;
+}
+
+.sub-box.is-over,
+.pool.is-over {
+  outline: 2px solid var(--color-primary);
+  background: var(--color-info-bg);
+}
+
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.item-chip-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.item-chip {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: var(--space-1) var(--space-2);
+  cursor: grab;
+  touch-action: none;
+}
+
+.item-chip:focus-visible {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.item-chip.is-selected {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.item-chip.is-dragging {
+  opacity: 0.7;
+  position: relative;
+  z-index: 10;
+}
+
+.item-chip.is-invalid {
+  border-color: var(--color-danger);
+}
+
+.reverse-check {
+  font-size: var(--font-size-sm);
+}
+
+.drop-hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.inline-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.move-menu {
+  position: relative;
+}
+
+.move-menu-list {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  min-width: 14rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+}
+
+.move-menu-list button {
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.move-menu-list button:focus-visible,
+.move-menu-list button:hover {
+  background: var(--color-info-bg);
+  outline: none;
+}
+
+.suggest-item.is-placed {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+/* ---- 요인분석·신뢰도 ---- */
+.settings-panel fieldset {
+  min-width: 0;
+  margin: 0 0 var(--space-3);
+}
+
+.number-slider {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) 4.5rem;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-2) 0;
+}
+
+.number-slider .field-error {
+  grid-column: 1 / -1;
+}
+
+.result-table {
+  margin: var(--space-4) 0;
+}
+
+.result-table figcaption {
+  margin-bottom: var(--space-2);
+}
+
+.thesis-table {
+  border-top: 2px solid var(--color-text);
+  border-bottom: 2px solid var(--color-text);
+}
+
+.thesis-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.thesis-table tr.is-flagged th {
+  color: var(--color-danger);
+}
+
+.thesis-table .is-evidence {
+  background: var(--color-warn-bg);
+  outline: 2px solid var(--color-warn);
+  outline-offset: -2px;
+}
+
+.thesis-table .is-hidden-cell {
+  color: transparent;
+}
+
+.thesis-table tr.is-total th,
+.thesis-table tr.is-total td {
+  font-weight: 600;
+}
+
+.cell-mark {
+  color: var(--color-warn);
+  margin-left: var(--space-1);
+}
+
+.table-notes {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+.result-paragraph {
+  line-height: 1.7;
+}
+
+.warning-list {
+  color: var(--color-warn);
+}
+
+.run-status {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.number-slider .num-input {
+  width: 100%;
+  box-sizing: border-box;
+}

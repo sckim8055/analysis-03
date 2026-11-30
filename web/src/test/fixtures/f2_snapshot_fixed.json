@@ -1,0 +1,1006 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot": {
+      "id": "9d6b5f6a-5053-4235-b716-043f1fcf5b34",
+      "step": 3,
+      "parent_id": "664c227c-b4d3-47fb-97ad-90793b9b3931",
+      "sha256": "32ba80747b9f72765a2bddd9e56ca58d0951485ae646827dddc42b805906b97c",
+      "n_rows": 320,
+      "n_cols": 32,
+      "created_at": "2026-11-30T02:29:42.785792Z"
+    },
+    "base_snapshot_id": "c08420f9-354d-46fb-adba-61acb02fed5a",
+    "hash": "32ba80747b9f72765a2bddd9e56ca58d0951485ae646827dddc42b805906b97c",
+    "base_hash": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
+    "columns": [
+      "id",
+      "xa1",
+      "xa2",
+      "xa3",
+      "xa4",
+      "xb1",
+      "xb2",
+      "xb3",
+      "xb4",
+      "xc1",
+      "xc2",
+      "xc3",
+      "m1",
+      "m2",
+      "m3",
+      "m4",
+      "m5",
+      "w1",
+      "w2",
+      "w3",
+      "w4",
+      "y1",
+      "y2",
+      "y3",
+      "y4",
+      "y5",
+      "gender",
+      "agegrp",
+      "region",
+      "nrm1",
+      "nrm2",
+      "nrm3"
+    ],
+    "codebook": {
+      "id": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "xa1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xa2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xa3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": true
+      },
+      "xa4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xb1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xb2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xb3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xb4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xc1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xc2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "xc3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "m5": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "w1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "w2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "w3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "w4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y1": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y2": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y3": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y4": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "y5": {
+        "label": null,
+        "value_labels": {},
+        "role": "item",
+        "scale_min": 1,
+        "scale_max": 7,
+        "reverse": false
+      },
+      "gender": {
+        "label": null,
+        "value_labels": {},
+        "role": "demographic",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "agegrp": {
+        "label": null,
+        "value_labels": {},
+        "role": "demographic",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "region": {
+        "label": null,
+        "value_labels": {},
+        "role": "demographic",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm1": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm2": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      },
+      "nrm3": {
+        "label": null,
+        "value_labels": {},
+        "role": "other",
+        "scale_min": null,
+        "scale_max": null,
+        "reverse": false
+      }
+    },
+    "excluded": [
+      {
+        "row_id": 3,
+        "reason": "척도 밖 응답"
+      }
+    ],
+    "changes": [
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "id",
+          "role": "other"
+        },
+        "reason": "",
+        "seq": 1
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xa1",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 2
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xa1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 3
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xa2",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 4
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xa2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 5
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xa3",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 6
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xa3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 7
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xa4",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 8
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xa4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 9
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xb1",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 10
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xb1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 11
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xb2",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 12
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xb2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 13
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xb3",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 14
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xb3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 15
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xb4",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 16
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xb4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 17
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xc1",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 18
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xc1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 19
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xc2",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 20
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xc2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 21
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "xc3",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 22
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "xc3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 23
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "m1",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 24
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "m1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 25
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "m2",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 26
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "m2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 27
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "m3",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 28
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "m3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 29
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "m4",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 30
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "m4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 31
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "m5",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 32
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "m5",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 33
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "w1",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 34
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "w1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 35
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "w2",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 36
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "w2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 37
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "w3",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 38
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "w3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 39
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "w4",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 40
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "w4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 41
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "y1",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 42
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "y1",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 43
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "y2",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 44
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "y2",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 45
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "y3",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 46
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "y3",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 47
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "y4",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 48
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "y4",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 49
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "y5",
+          "role": "item"
+        },
+        "reason": "",
+        "seq": 50
+      },
+      {
+        "op": "set_scale",
+        "operator": "",
+        "params": {
+          "column": "y5",
+          "scale_max": 7,
+          "scale_min": 1
+        },
+        "reason": "",
+        "seq": 51
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "gender",
+          "role": "demographic"
+        },
+        "reason": "",
+        "seq": 52
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "agegrp",
+          "role": "demographic"
+        },
+        "reason": "",
+        "seq": 53
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "region",
+          "role": "demographic"
+        },
+        "reason": "",
+        "seq": 54
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "nrm1",
+          "role": "other"
+        },
+        "reason": "",
+        "seq": 55
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "nrm2",
+          "role": "other"
+        },
+        "reason": "",
+        "seq": 56
+      },
+      {
+        "op": "set_role",
+        "operator": "",
+        "params": {
+          "column": "nrm3",
+          "role": "other"
+        },
+        "reason": "",
+        "seq": 57
+      },
+      {
+        "op": "set_value",
+        "operator": "",
+        "params": {
+          "column": "xa1",
+          "new": 9,
+          "old": 5,
+          "row_id": 3
+        },
+        "reason": "",
+        "seq": 58
+      },
+      {
+        "op": "set_value",
+        "operator": "",
+        "params": {
+          "column": "gender",
+          "new": null,
+          "old": 2,
+          "row_id": 5
+        },
+        "reason": "",
+        "seq": 59
+      },
+      {
+        "op": "exclude_row",
+        "operator": "",
+        "params": {
+          "row_id": 3
+        },
+        "reason": "척도 밖 응답",
+        "seq": 60
+      },
+      {
+        "op": "set_value",
+        "operator": "",
+        "params": {
+          "column": "gender",
+          "new": 2,
+          "old": null,
+          "row_id": 5
+        },
+        "reason": "",
+        "seq": 61
+      },
+      {
+        "op": "set_reverse",
+        "operator": "",
+        "params": {
+          "column": "xa3",
+          "reverse": true
+        },
+        "reason": "",
+        "seq": 62
+      }
+    ],
+    "issues": {
+      "out_of_range": [],
+      "non_numeric": [],
+      "missing": [],
+      "straight_lining": [],
+      "duplicates": [],
+      "reverse_candidates": [
+        {
+          "item": "xa3",
+          "r": -0.58990004530769,
+          "n": 319,
+          "already_reverse": true,
+          "r_text": "-.590"
+        },
+        {
+          "item": "m4",
+          "r": -0.5679202597744968,
+          "n": 319,
+          "already_reverse": false,
+          "r_text": "-.568"
+        }
+      ],
+      "notes": []
+    },
+    "small_groups": {
+      "region": [
+        {
+          "value": 3,
+          "count": 20,
+          "label": null
+        },
+        {
+          "value": 4,
+          "count": 12,
+          "label": null
+        }
+      ]
+    },
+    "small_group_threshold": 30
+  }
+}

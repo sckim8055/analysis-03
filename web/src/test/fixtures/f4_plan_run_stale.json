@@ -3,10 +3,10 @@
   "body": {
     "error": {
       "code": "plan_stale",
-      "message": "계획을 만든 뒤 문서가 바뀜: 계획을 다시 만드세요",
+      "message": "계획을 만든 뒤 분석 요청이 바뀜: 계획을 다시 만드세요",
       "detail": {
         "changed": [
-          "hypotheses"
+          "mapping"
         ]
       }
     }

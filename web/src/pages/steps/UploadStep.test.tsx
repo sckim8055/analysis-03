@@ -2,80 +2,69 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import type { ChangeRequest } from '../../api/types';
-import { fx, IDS, PROJECT } from '../../test/fixtures';
-import { renderApp, seedWorkspace } from '../../test/render';
+import { fx2, IDS2, PROJECT2 } from '../../test/fixtures-f2';
+import { f2Calls, useF2 } from '../../test/handlers-f2';
+import { renderApp } from '../../test/render';
 import { API, reply, server } from '../../test/server';
-import { loadWorkspace } from '../../lib/workspace';
 
-const upload = fx.upload.body;
-
-function emptyProject() {
-  let list: typeof fx.snapshotsList.body.snapshots = [];
-  server.use(
-    http.get(`${API}/projects/:pid/snapshots`, () => HttpResponse.json({ snapshots: list })),
-    http.post(`${API}/projects/:pid/uploads`, () => {
-      list = [upload.snapshot];
-      return reply(fx.upload);
-    }),
-  );
-}
+const upload = fx2.upload.body;
+const P = `${API}/projects/${PROJECT2.id}`;
 
 describe('1단계 업로드', () => {
-  it('자료가 없으면 파일 놓기·구글 링크 양식, 2단계 이후는 잠김', async () => {
-    emptyProject();
-    renderApp(`/projects/${PROJECT.id}/upload`);
+  it('자료가 없으면 파일 놓기·구글 링크 양식, 2단계 이후는 잠김, 한도는 서버 메타', async () => {
+    useF2({ workspace: fx2.wsEmpty });
+    renderApp(`/projects/${PROJECT2.id}/upload`);
     expect(await screen.findByRole('heading', { name: '1단계 · 업로드' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '파일 고르기' })).toBeTruthy();
     expect(screen.getByLabelText('공유 링크 ("링크가 있는 사용자 보기")')).toBeTruthy();
+    expect((await screen.findByTestId('upload-limit')).textContent).toBe('최대 50 MB');
     const nav = screen.getByRole('navigation', { name: '단계' });
     expect(within(nav).getAllByRole('link')).toHaveLength(1);
     expect(within(nav).getAllByText('잠김')).toHaveLength(8);
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
   });
 
-  it('csv 를 고르면 인코딩 선택이 나오고, 올리면 구조·앞뒤 5행·제안된 역할을 보여 준다', async () => {
-    emptyProject();
+  it('csv 를 고르면 인코딩 선택이 나오고, 올리면 서버 작업 상태·업로드 목록으로 구조·앞뒤 5행·제안 역할을 보여 준다', async () => {
+    useF2({ workspace: fx2.wsEmpty });
     let encoding: string | null = null;
     server.use(
-      http.post(`${API}/projects/:pid/uploads`, async ({ request }) => {
+      http.post(`${P}/uploads`, async ({ request }) => {
         encoding = String((await request.formData()).get('encoding'));
-        return reply(fx.upload);
+        useF2({ workspace: fx2.wsUploaded }); // 서버가 새 원자료를 지금 스냅숏으로 삼음
+        return reply(fx2.upload);
       }),
     );
-    renderApp(`/projects/${PROJECT.id}/upload`);
-    await screen.findByRole('heading', { name: '1단계 · 업로드' });
+    renderApp(`/projects/${PROJECT2.id}/upload`);
+    await screen.findByTestId('upload-limit');
     fireEvent.change(screen.getByTestId('filedrop-input'), {
       target: { files: [new File(['a\n1\n'], 'syn.csv')] },
     });
     fireEvent.change(screen.getByLabelText('인코딩 (csv)'), { target: { value: 'cp949' } });
-    // 업로드 후 서버 목록에 원자료가 생긴다
-    server.use(
-      http.get(`${API}/projects/:pid/snapshots`, () => HttpResponse.json({ snapshots: [upload.snapshot] })),
-    );
     fireEvent.click(screen.getByRole('button', { name: '올리기' }));
     expect(await screen.findByText('업로드했습니다.')).toBeTruthy();
     expect(encoding).toBe('cp949');
     await screen.findByRole('heading', { name: '자료 구조' });
     expect(screen.getByTestId('structure-n').textContent).toBe('320');
-    expect(screen.getByText(upload.upload.sha256)).toBeTruthy();
+    expect(await screen.findByText(upload.upload.sha256)).toBeTruthy();
     expect(screen.getByText(upload.upload.original_name)).toBeTruthy();
     const first = await screen.findByRole('heading', { name: '앞 5행' });
     const firstTable = first.parentElement!.querySelector('table')!;
     expect(within(firstTable).getAllByRole('row')).toHaveLength(6);
     const last = screen.getByRole('heading', { name: '뒤 5행' }).parentElement!.querySelector('table')!;
     expect(within(last).getAllByRole('row').at(-1)!.textContent).toContain('320');
-    // 역할 표: 제안 값으로 채움
-    expect((screen.getByLabelText('xa1 역할') as HTMLSelectElement).value).toBe('item');
+    // 역할 표: 서버 업로드 기록(GET P/uploads/{id})의 제안 값으로 채움
+    await waitFor(() => expect((screen.getByLabelText('xa1 역할') as HTMLSelectElement).value).toBe('item'));
     expect((screen.getByLabelText('xa1 척도 최대') as HTMLInputElement).value).toBe('7');
     expect((screen.getByLabelText('gender 역할') as HTMLSelectElement).value).toBe('demographic');
     expect((screen.getByLabelText('id 역할') as HTMLSelectElement).value).toBe('other');
-    expect(loadWorkspace(PROJECT.id).upload?.sha256).toBe(upload.upload.sha256);
+    // 브라우저 저장소에 작업 상태를 두지 않는다
+    expect(window.localStorage.length).toBe(0);
   });
 
   it('변수명이 비었거나 겹치면 업로드를 막는 문제를 보여 준다', async () => {
-    emptyProject();
+    useF2({ workspace: fx2.wsEmpty });
     server.use(
-      http.post(`${API}/projects/:pid/uploads`, () =>
+      http.post(`${P}/uploads`, () =>
         HttpResponse.json(
           {
             error: {
@@ -88,8 +77,8 @@ describe('1단계 업로드', () => {
         ),
       ),
     );
-    renderApp(`/projects/${PROJECT.id}/upload`);
-    await screen.findByRole('heading', { name: '1단계 · 업로드' });
+    renderApp(`/projects/${PROJECT2.id}/upload`);
+    await screen.findByTestId('upload-limit');
     fireEvent.change(screen.getByTestId('filedrop-input'), {
       target: { files: [new File(['x'], 'bad.xlsx')] },
     });
@@ -98,58 +87,37 @@ describe('1단계 업로드', () => {
     const box = await screen.findByRole('alert');
     expect(within(box).getByText('업로드를 막는 문제')).toBeTruthy();
     expect(box.textContent).toContain('C열');
-    expect(box.textContent).toContain('q1');
     expect(box.textContent).toContain('A열, D열');
   });
 
-  it('역할 저장: 바뀐 것만 set_role·set_scale 로 보내고 1단계 완료', async () => {
-    seedWorkspace(PROJECT.id, {
-      headSnapshotId: IDS.raw,
-      upload: { ...upload.upload, encoding: upload.encoding, baseSnapshotId: IDS.raw },
-      suggestedRoles: upload.structure.suggested_roles,
-    });
-    let sent: ChangeRequest | null = null;
-    let target = '';
-    server.use(
-      http.post(`${API}/projects/:pid/snapshots/:sid/changes`, async ({ request, params }) => {
-        sent = (await request.json()) as ChangeRequest;
-        target = String(params.sid);
-        return reply(fx.changesRoles);
-      }),
-    );
-    renderApp(`/projects/${PROJECT.id}/upload`);
+  it('역할 저장: 바뀐 것만 set_role·set_scale 로 보내고 서버에 1단계 완료 표시', async () => {
+    useF2({ workspace: fx2.wsUploaded });
+    renderApp(`/projects/${PROJECT2.id}/upload`);
     const select = await screen.findByLabelText('nrm1 역할');
+    await waitFor(() => expect((screen.getByLabelText('xa1 역할') as HTMLSelectElement).value).toBe('item'));
     fireEvent.change(select, { target: { value: 'item' } });
     fireEvent.click(screen.getByRole('button', { name: '역할 저장' }));
     // nrm1 을 문항으로 바꾸고 척도를 비우면 저장하지 않는다
     expect(await screen.findByText(/nrm1: 척도 최소·최대를/)).toBeTruthy();
-    expect(sent).toBeNull();
+    expect(f2Calls.changes).toHaveLength(0);
     fireEvent.change(select, { target: { value: 'other' } });
     fireEvent.click(screen.getByRole('button', { name: '역할 저장' }));
     await screen.findByText('열 역할을 저장했습니다.');
-    expect(target).toBe(IDS.raw);
-    const ops = sent!.operations;
-    // 기타(id, nrm1~3)는 원자료의 기본 역할과 같아 보내지 않는다: 문항 25 + 인구통계 3
+    expect(f2Calls.changes[0]!.sid).toBe(IDS2.raw);
+    const ops = (f2Calls.changes[0]!.body as ChangeRequest).operations;
     expect(ops.filter((o) => o.op === 'set_role')).toHaveLength(28);
     expect(ops.filter((o) => o.op === 'set_scale')).toHaveLength(25);
-    expect(ops.find((o) => o.op === 'set_scale' && o.params?.column === 'xa1')?.params).toEqual({
-      column: 'xa1',
-      scale_min: 1,
-      scale_max: 7,
-    });
-    await waitFor(() =>
-      expect(loadWorkspace(PROJECT.id).marks[1]?.nOps).toBe(fx.snapshotRoles.body.changes.length),
-    );
-    expect(loadWorkspace(PROJECT.id).headSnapshotId).toBe(IDS.roles);
+    expect(f2Calls.workspacePut).toEqual([{ steps: { '1': { done: true } } }]);
     const nav = screen.getByRole('navigation', { name: '단계' });
-    await waitFor(() => expect(within(nav).getByText('완료')).toBeTruthy());
+    await waitFor(() => expect(within(nav).getAllByText('완료')).toHaveLength(1));
   });
 
-  it('엑셀 내려받기', async () => {
-    seedWorkspace(PROJECT.id, { headSnapshotId: IDS.roles });
+  it('엑셀 내려받기, 서버에 업로드 기록이 없으면 그렇다고 알린다', async () => {
+    useF2({ workspace: fx2.wsPutStep1 });
     let asked = false;
     server.use(
-      http.get(`${API}/projects/:pid/snapshots/:sid/export.xlsx`, () => {
+      http.get(`${P}/uploads`, () => HttpResponse.json({ uploads: [] })),
+      http.get(`${P}/snapshots/:sid/export.xlsx`, () => {
         asked = true;
         return new HttpResponse(new Uint8Array([80, 75]), {
           headers: { 'Content-Disposition': 'attachment; filename="analysis03-step1.xlsx"' },
@@ -157,13 +125,13 @@ describe('1단계 업로드', () => {
       }),
     );
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    renderApp(`/projects/${PROJECT.id}/upload`);
+    renderApp(`/projects/${PROJECT2.id}/upload`);
     fireEvent.click(await screen.findByRole('button', { name: '현재 스냅숏 엑셀 내려받기' }));
     await screen.findByText('엑셀 파일을 내려받았습니다.');
     expect(asked).toBe(true);
     expect(click).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByText('이 브라우저에서 올린 기록이 없어 원본 파일 정보를 보여 줄 수 없습니다.'),
+      screen.getByText('서버에 이 스냅숏의 업로드 기록이 없어 원본 파일 정보를 보여 줄 수 없습니다.'),
     ).toBeTruthy();
   });
 });

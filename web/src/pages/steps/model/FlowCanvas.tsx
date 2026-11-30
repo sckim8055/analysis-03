@@ -39,7 +39,7 @@ import {
   type ModelState,
   type Pos,
 } from './graphState';
-import type { Role } from './types';
+import type { Role } from '../../../api/types-model';
 
 export const VARIABLE_MIME = 'application/x-analysis03-variable';
 

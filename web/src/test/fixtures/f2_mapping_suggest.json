@@ -1,0 +1,139 @@
+{
+  "status": 200,
+  "body": {
+    "format": "planner.mapping_suggestion.v1",
+    "variables": [
+      {
+        "name": "xa",
+        "items": [
+          "xa1",
+          "xa2",
+          "xa3",
+          "xa4"
+        ],
+        "sub_factors": [
+          {
+            "name": "xa",
+            "items": [
+              "xa1",
+              "xa2",
+              "xa3",
+              "xa4"
+            ],
+            "basis": "single_run"
+          }
+        ]
+      },
+      {
+        "name": "xb",
+        "items": [
+          "xb1",
+          "xb2",
+          "xb3",
+          "xb4"
+        ],
+        "sub_factors": [
+          {
+            "name": "xb",
+            "items": [
+              "xb1",
+              "xb2",
+              "xb3",
+              "xb4"
+            ],
+            "basis": "single_run"
+          }
+        ]
+      },
+      {
+        "name": "xc",
+        "items": [
+          "xc1",
+          "xc2",
+          "xc3"
+        ],
+        "sub_factors": [
+          {
+            "name": "xc",
+            "items": [
+              "xc1",
+              "xc2",
+              "xc3"
+            ],
+            "basis": "single_run"
+          }
+        ]
+      },
+      {
+        "name": "m",
+        "items": [
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5"
+        ],
+        "sub_factors": [
+          {
+            "name": "m",
+            "items": [
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "basis": "single_run"
+          }
+        ]
+      },
+      {
+        "name": "w",
+        "items": [
+          "w1",
+          "w2",
+          "w3",
+          "w4"
+        ],
+        "sub_factors": [
+          {
+            "name": "w",
+            "items": [
+              "w1",
+              "w2",
+              "w3",
+              "w4"
+            ],
+            "basis": "single_run"
+          }
+        ]
+      },
+      {
+        "name": "y",
+        "items": [
+          "y1",
+          "y2",
+          "y3",
+          "y4",
+          "y5"
+        ],
+        "sub_factors": [
+          {
+            "name": "y",
+            "items": [
+              "y1",
+              "y2",
+              "y3",
+              "y4",
+              "y5"
+            ],
+            "basis": "single_run"
+          }
+        ]
+      }
+    ],
+    "unmatched": [],
+    "duplicates": [],
+    "applied": false
+  }
+}

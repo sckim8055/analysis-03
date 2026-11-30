@@ -2,13 +2,13 @@
   "status": 200,
   "body": {
     "version": 3,
-    "current_snapshot_id": "52b05af6-2a88-48fa-b54e-fe70ad0bcb71",
-    "upload_id": "c2923c56-d868-430d-b8cc-1fbd313d7365",
+    "current_snapshot_id": "653c0086-c8a5-4f12-997c-5caaf89222b9",
+    "upload_id": "bbe05f2e-1be2-4479-8912-4f5ac9cea3de",
     "confirmed_sample": {
+      "confirmed_at": "2026-11-30T02:25:45Z",
       "n": 320,
       "sample_hash": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
-      "snapshot_id": "52b05af6-2a88-48fa-b54e-fe70ad0bcb71",
-      "confirmed_at": "2026-11-30T00:41:09Z"
+      "snapshot_id": "653c0086-c8a5-4f12-997c-5caaf89222b9"
     },
     "steps": [
       {
@@ -72,8 +72,9 @@
         "name": "분석 실행·결과표",
         "state": "stale",
         "reasons": [
-          "plan_outdated:hypotheses",
-          "plan_outdated"
+          "plan_outdated:mapping",
+          "mapping_changed",
+          "request_changed"
         ],
         "marked_done": false,
         "label": "재실행 필요"
@@ -90,16 +91,16 @@
     "marks": {},
     "docs": {
       "mapping": {
-        "version": 1,
-        "sha256": "c566ae84b426383bb936d198ee01a98e5d40db2e6dadcab808d1ddc88f397e4f"
+        "version": 2,
+        "sha256": "9eef3825b515804c1d6640502f755c63ce9c92d70306158a9406c3b2dd9ff32e"
       },
       "model": {
         "version": 1,
         "sha256": "ba9888d8db8c32466227e061f94c44e1925f0a3debada57d219e7286e828ce50"
       },
       "hypotheses": {
-        "version": 3,
-        "sha256": "c300b72567793075ddd4d1aa509618c9e18240d94c94263fc8b77fdd6948df22"
+        "version": 1,
+        "sha256": "527ebe65b16ee34a1a7b58a1503a0a3e8c9b70e4935d22b29153f8080bd83f13"
       },
       "measurement": null
     },

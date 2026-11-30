@@ -2,9 +2,12 @@
   "status": 200,
   "body": {
     "plan_version": 5,
-    "plan_hash": "sha256:e59143b4bf6cef51a3c97376829c09a0fca2b8e5a3d3c0ba3fa6527fead66baf",
+    "plan_hash": "sha256:216f3f8514ae4a1e6d7d8008b53d9d03935eb2bf8e2d9c64e7435a32f73f3968",
     "plan_outdated": [
-      "hypotheses"
+      "mapping"
+    ],
+    "docs_changed": [
+      "mapping"
     ],
     "analyses": [
       {
@@ -13,16 +16,16 @@
         "purpose": "hypothesis",
         "group": null,
         "status": "done",
-        "run_id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+        "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
         "job": {
-          "id": "d0bfb745-8b5d-45d3-a143-0547f8e2605b",
+          "id": "d78d1ff5-2144-4907-9d89-5971c0d4f949",
           "status": "done",
           "progress": 1000,
           "total": 1000
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -37,9 +40,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A001-g2",
@@ -53,9 +54,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A001-g3",
@@ -69,9 +68,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A001-g4",
@@ -85,9 +82,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A002",
@@ -95,16 +90,16 @@
         "purpose": "hypothesis",
         "group": null,
         "status": "done",
-        "run_id": "8dd94386-60f5-41b3-af3c-0e7d375ef706",
+        "run_id": "ee448eea-528c-4176-90e9-42443dd7f2ae",
         "job": {
-          "id": "c6f9a40a-4fe3-4ba0-87b1-61cd181fffaf",
+          "id": "0ae3495c-2962-44ee-9cc1-e4625732388f",
           "status": "done",
           "progress": 1000,
           "total": 1000
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -119,9 +114,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A002-g2",
@@ -135,9 +128,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A002-g3",
@@ -151,9 +142,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A002-g4",
@@ -167,9 +156,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A003",
@@ -177,16 +164,16 @@
         "purpose": "hypothesis",
         "group": null,
         "status": "done",
-        "run_id": "206ca59e-f16e-4870-b168-bc742cf7359e",
+        "run_id": "64ea9160-2e22-4921-8ed0-62ab21d38f62",
         "job": {
-          "id": "432c64da-8364-4f0f-ae4f-0d29819149b8",
+          "id": "1bb3f5c3-d56e-4f6e-a792-b4bc8ef95acd",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -201,9 +188,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A003-g2",
@@ -217,9 +202,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A003-g3",
@@ -233,9 +216,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A003-g4",
@@ -249,9 +230,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A004",
@@ -259,16 +238,16 @@
         "purpose": "hypothesis",
         "group": null,
         "status": "done",
-        "run_id": "72cb9c67-a86d-4a0b-8a27-65c5ff14776f",
+        "run_id": "ce99f612-edde-4bc9-95de-e1dcbc022b75",
         "job": {
-          "id": "07d3f5bc-fdb3-4a5a-a137-977cac7ea22c",
+          "id": "1ed1bd42-c1ce-41c3-a77b-7bc1d77983cd",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -283,9 +262,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A004-g2",
@@ -299,9 +276,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A004-g3",
@@ -315,9 +290,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "A004-g4",
@@ -331,9 +304,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S001",
@@ -341,16 +312,16 @@
         "purpose": "frequencies",
         "group": null,
         "status": "done",
-        "run_id": "acd718b2-ef8a-47be-a833-0787090d2506",
+        "run_id": "9917c3d4-b489-4e02-a9b1-9b590108ab8a",
         "job": {
-          "id": "554bea4f-e1fb-489a-a0a8-b7f251c090e3",
+          "id": "39e74e00-d6bf-44dc-862a-7416cf088d5c",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -365,9 +336,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S001-g2",
@@ -381,9 +350,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S001-g3",
@@ -397,9 +364,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S001-g4",
@@ -413,9 +378,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S002",
@@ -423,16 +386,16 @@
         "purpose": "reliability",
         "group": null,
         "status": "done",
-        "run_id": "58f09c11-97dd-498b-9a45-353d8bc185c2",
+        "run_id": "252a18da-3d63-4e1e-96bf-b47bbcc7e39e",
         "job": {
-          "id": "0df6965c-29fa-451e-9c3b-f34ad5612129",
+          "id": "e50b7590-2b6a-4e5a-b92a-464b914b0f88",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -447,9 +410,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S002-g2",
@@ -463,9 +424,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S002-g3",
@@ -479,9 +438,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S002-g4",
@@ -495,9 +452,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S003",
@@ -505,16 +460,16 @@
         "purpose": "reliability",
         "group": null,
         "status": "done",
-        "run_id": "461aa814-7897-4748-9e79-735282ccd7fc",
+        "run_id": "39b66283-1a37-46bf-b4e3-d281a176b817",
         "job": {
-          "id": "0d808995-4937-4b71-9817-7742ad8fa92f",
+          "id": "4ff2452c-8051-44f5-b95a-f5ab99730d4f",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -529,9 +484,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S003-g2",
@@ -545,9 +498,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S003-g3",
@@ -561,9 +512,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S003-g4",
@@ -577,9 +526,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S004",
@@ -587,16 +534,16 @@
         "purpose": "reliability",
         "group": null,
         "status": "done",
-        "run_id": "40400ada-e7f0-412d-9fe9-97fa0d803089",
+        "run_id": "de6a071e-6f56-43ec-bbc6-b850eda334f1",
         "job": {
-          "id": "e8af88c3-f42e-4e0e-8bf0-e29b58811992",
+          "id": "0d198ed5-3838-405d-b1ba-2374f5ed3087",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -611,9 +558,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S004-g2",
@@ -627,9 +572,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S004-g3",
@@ -643,9 +586,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S004-g4",
@@ -659,9 +600,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S005",
@@ -669,16 +608,16 @@
         "purpose": "reliability",
         "group": null,
         "status": "done",
-        "run_id": "de00af65-170f-4ce0-94d8-ae684d8558a2",
+        "run_id": "d5b27ce8-847e-462f-a796-d649f0d53afc",
         "job": {
-          "id": "e3262566-6e8e-4c71-a46f-7fd53a639287",
+          "id": "81792be2-32ab-4225-b11d-aedf99156012",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -693,9 +632,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S005-g2",
@@ -709,9 +646,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S005-g3",
@@ -725,9 +660,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S005-g4",
@@ -741,9 +674,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S006",
@@ -751,16 +682,16 @@
         "purpose": "reliability",
         "group": null,
         "status": "done",
-        "run_id": "5a7588ff-14e9-48e3-9064-24b414328af2",
+        "run_id": "55fe1cf9-54e7-490b-b1a8-76a496ed3b14",
         "job": {
-          "id": "54cccd3f-7f95-4990-86b5-858deba2065a",
+          "id": "18aec69b-40b4-4156-a90e-083b2940fc3d",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -775,9 +706,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S006-g2",
@@ -791,9 +720,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S006-g3",
@@ -807,9 +734,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S006-g4",
@@ -823,9 +748,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S007",
@@ -833,16 +756,17 @@
         "purpose": "reliability",
         "group": null,
         "status": "done",
-        "run_id": "963216af-9114-4e13-9355-3e80745eca5a",
+        "run_id": "ef8ac175-d7f9-4a7d-9e72-8c171c5424f1",
         "job": {
-          "id": "fe1e8eee-f6d9-4145-8b1e-60c65969f5a5",
+          "id": "dcf00147-8222-49fb-8f02-b07a2bdfb27c",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "request_changed",
+          "mapping_changed"
         ]
       },
       {
@@ -858,7 +782,7 @@
         "job": null,
         "stale": false,
         "stale_reasons": [
-          "plan_outdated"
+          "request_changed"
         ]
       },
       {
@@ -874,7 +798,7 @@
         "job": null,
         "stale": false,
         "stale_reasons": [
-          "plan_outdated"
+          "request_changed"
         ]
       },
       {
@@ -890,7 +814,7 @@
         "job": null,
         "stale": false,
         "stale_reasons": [
-          "plan_outdated"
+          "request_changed"
         ]
       },
       {
@@ -906,7 +830,7 @@
         "job": null,
         "stale": false,
         "stale_reasons": [
-          "plan_outdated"
+          "request_changed"
         ]
       },
       {
@@ -915,16 +839,16 @@
         "purpose": "factor",
         "group": null,
         "status": "done",
-        "run_id": "5fe52a59-60ad-48ab-b04f-d7edbfdc2702",
+        "run_id": "dafc675d-bc74-47dc-b52a-90d292a50ac9",
         "job": {
-          "id": "55c883ed-23b6-4435-9c4e-75c309aab447",
+          "id": "08ea5032-93e7-4282-9c43-1970659988e7",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -933,16 +857,16 @@
         "purpose": "factor",
         "group": null,
         "status": "done",
-        "run_id": "7c3def58-c301-4659-8f28-9f256a291c5b",
+        "run_id": "d286ab0a-f79d-400a-8237-3b6ac6cc14d7",
         "job": {
-          "id": "82202d58-dd24-4972-a2a0-7ba22e1c4c30",
+          "id": "50913f4d-b1ec-49f7-a840-8e8ee1bd5692",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -951,16 +875,16 @@
         "purpose": "factor",
         "group": null,
         "status": "done",
-        "run_id": "c66a421f-52d0-4dda-862c-568384998854",
+        "run_id": "5551ffb7-d610-49b4-b4b9-3e34a5e99f8d",
         "job": {
-          "id": "e1051a15-c1e3-463f-baac-14a082c43a3b",
+          "id": "85296510-37fc-437e-b9fa-cb6f9f91592f",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -969,16 +893,17 @@
         "purpose": "factor",
         "group": null,
         "status": "done",
-        "run_id": "b1afd192-61f4-4985-b937-1e26fc21f73a",
+        "run_id": "c7ccba04-c635-400d-937f-66cba8662e1e",
         "job": {
-          "id": "3ba24f16-4dcd-4103-9bd6-709d2667c2b8",
+          "id": "5333018b-e1c8-4398-b11d-4a7d7eb92b54",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "request_changed",
+          "mapping_changed"
         ]
       },
       {
@@ -987,16 +912,16 @@
         "purpose": "factor",
         "group": null,
         "status": "done",
-        "run_id": "2005e1fe-c136-40e3-9746-611b6018f1c6",
+        "run_id": "f88aafde-9bab-43b3-ba61-de195426e18b",
         "job": {
-          "id": "2ec3fd69-35d6-4b21-8719-1048ab718b6a",
+          "id": "93b161d6-ec1c-41c9-bfa6-1dd6fcab98d7",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -1005,16 +930,17 @@
         "purpose": "harman",
         "group": null,
         "status": "done",
-        "run_id": "9ce07750-5efe-481b-a040-3116c85ab972",
+        "run_id": "8967a626-7bd4-4b8d-abf3-adbdfe0129a5",
         "job": {
-          "id": "2757bc80-c3a1-4c19-aff3-2bc25b392589",
+          "id": "cd9a1e8c-9456-4685-b284-15d640ac5bd8",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "request_changed",
+          "mapping_changed"
         ]
       },
       {
@@ -1023,16 +949,16 @@
         "purpose": "descriptives",
         "group": null,
         "status": "done",
-        "run_id": "487dca4a-50c9-4b90-b851-c436885dc6cd",
+        "run_id": "de8b877f-f8ad-47db-8caf-9944cadd227b",
         "job": {
-          "id": "3a1dc79c-a5c8-47ec-a2dd-3ace71756d2a",
+          "id": "3cb78085-f6df-40c6-b70e-409c94390703",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -1047,9 +973,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S014-g2",
@@ -1063,9 +987,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S014-g3",
@@ -1079,9 +1001,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S014-g4",
@@ -1095,9 +1015,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S015",
@@ -1105,16 +1023,16 @@
         "purpose": "examine",
         "group": null,
         "status": "done",
-        "run_id": "fb2a419e-afb7-4f13-aee1-e9f9dd92a3b4",
+        "run_id": "76970f66-58c3-4158-95ef-d246d3069f83",
         "job": {
-          "id": "29b4ce49-233d-4715-bc0a-7548abaf60cf",
+          "id": "0e600eca-d997-45ac-90c4-7bed3739cf4d",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -1129,9 +1047,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S015-g2",
@@ -1145,9 +1061,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S015-g3",
@@ -1161,9 +1075,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S015-g4",
@@ -1177,9 +1089,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S016",
@@ -1187,16 +1097,16 @@
         "purpose": "correlations",
         "group": null,
         "status": "done",
-        "run_id": "0123dc0e-0c30-4718-a8b5-a8f316ac06ee",
+        "run_id": "467eadee-5621-4ce3-b613-02f9a8831fd8",
         "job": {
-          "id": "ab61f1c2-840a-4cc3-9b5c-07685752c9e1",
+          "id": "1dea1b77-7437-4ea3-a97a-d3d47f4eb172",
           "status": "done",
           "progress": 0,
           "total": null
         },
         "stale": true,
         "stale_reasons": [
-          "plan_outdated"
+          "mapping_changed"
         ]
       },
       {
@@ -1211,9 +1121,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S016-g2",
@@ -1227,9 +1135,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S016-g3",
@@ -1243,9 +1149,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       },
       {
         "id": "S016-g4",
@@ -1259,9 +1163,7 @@
         "run_id": null,
         "job": null,
         "stale": false,
-        "stale_reasons": [
-          "plan_outdated"
-        ]
+        "stale_reasons": []
       }
     ]
   }

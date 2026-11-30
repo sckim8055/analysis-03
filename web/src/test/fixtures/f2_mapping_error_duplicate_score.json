@@ -1,0 +1,14 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "duplicate_score_name",
+      "message": "점수(변수·하위요인) 이름이 겹침",
+      "detail": {
+        "names": [
+          "xa"
+        ]
+      }
+    }
+  }
+}

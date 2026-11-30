@@ -1,0 +1,1082 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "9701ba59-3dc8-4743-aaf0-91d4ad4c78f8",
+    "analysis_type": "factor",
+    "result_status": "ok",
+    "compare_to": null,
+    "tables": [
+      {
+        "title": "KMO 와 Bartlett 의 검정",
+        "columns": [
+          "",
+          "KMO",
+          "χ²",
+          "자유도",
+          "p"
+        ],
+        "rows": [
+          [
+            {
+              "text": "표본 적합도 (KMO)",
+              "source": null
+            },
+            {
+              "text": "0.841",
+              "source": "kmo_bartlett/kmo/kmo"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "Bartlett 의 구형성 검정",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "1397.144",
+              "source": "kmo_bartlett/bartlett/chi_square"
+            },
+            {
+              "text": "45",
+              "source": "kmo_bartlett/bartlett/df"
+            },
+            {
+              "text": ".000",
+              "source": "kmo_bartlett/bartlett/p"
+            }
+          ]
+        ],
+        "notes": [
+          ".000은 p < .001을 뜻함"
+        ],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A1·A2·A3 (MINEIGEN(1), 요인 6·3·3개) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "공통성",
+        "columns": [
+          "문항",
+          "초기",
+          "추출"
+        ],
+        "rows": [
+          [
+            {
+              "text": "xa1",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xa1/initial"
+            },
+            {
+              "text": "0.669",
+              "source": "communalities/xa1/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xa2",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xa2/initial"
+            },
+            {
+              "text": "0.734",
+              "source": "communalities/xa2/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xa3",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xa3/initial"
+            },
+            {
+              "text": "0.701",
+              "source": "communalities/xa3/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xa4",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xa4/initial"
+            },
+            {
+              "text": "0.763",
+              "source": "communalities/xa4/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xb1",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xb1/initial"
+            },
+            {
+              "text": "0.698",
+              "source": "communalities/xb1/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xb2",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xb2/initial"
+            },
+            {
+              "text": "0.681",
+              "source": "communalities/xb2/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xb3",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xb3/initial"
+            },
+            {
+              "text": "0.716",
+              "source": "communalities/xb3/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xb4",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xb4/initial"
+            },
+            {
+              "text": "0.728",
+              "source": "communalities/xb4/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xc1",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xc1/initial"
+            },
+            {
+              "text": "0.825",
+              "source": "communalities/xc1/extraction"
+            }
+          ],
+          [
+            {
+              "text": "xc2",
+              "source": null
+            },
+            {
+              "text": "1.000",
+              "source": "communalities/xc2/initial"
+            },
+            {
+              "text": "0.780",
+              "source": "communalities/xc2/extraction"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A1·A2·A3 (MINEIGEN(1), 요인 6·3·3개) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "설명된 총분산",
+        "columns": [
+          "성분",
+          "초기 고유값 합계",
+          "초기 분산 %",
+          "초기 누적 %",
+          "추출 제곱합 합계",
+          "추출 분산 %",
+          "추출 누적 %",
+          "회전 제곱합 합계",
+          "회전 분산 %",
+          "회전 누적 %"
+        ],
+        "rows": [
+          [
+            {
+              "text": "1",
+              "source": null
+            },
+            {
+              "text": "4.138",
+              "source": "total_variance/1/initial_total"
+            },
+            {
+              "text": "41.38",
+              "source": "total_variance/1/initial_percent"
+            },
+            {
+              "text": "41.38",
+              "source": "total_variance/1/initial_cumulative_percent"
+            },
+            {
+              "text": "4.138",
+              "source": "total_variance/1/extraction_total"
+            },
+            {
+              "text": "41.38",
+              "source": "total_variance/1/extraction_percent"
+            },
+            {
+              "text": "41.38",
+              "source": "total_variance/1/extraction_cumulative_percent"
+            },
+            {
+              "text": "2.854",
+              "source": "total_variance/1/rotation_total"
+            },
+            {
+              "text": "28.54",
+              "source": "total_variance/1/rotation_percent"
+            },
+            {
+              "text": "28.54",
+              "source": "total_variance/1/rotation_cumulative_percent"
+            }
+          ],
+          [
+            {
+              "text": "2",
+              "source": null
+            },
+            {
+              "text": "1.932",
+              "source": "total_variance/2/initial_total"
+            },
+            {
+              "text": "19.32",
+              "source": "total_variance/2/initial_percent"
+            },
+            {
+              "text": "60.70",
+              "source": "total_variance/2/initial_cumulative_percent"
+            },
+            {
+              "text": "1.932",
+              "source": "total_variance/2/extraction_total"
+            },
+            {
+              "text": "19.32",
+              "source": "total_variance/2/extraction_percent"
+            },
+            {
+              "text": "60.70",
+              "source": "total_variance/2/extraction_cumulative_percent"
+            },
+            {
+              "text": "2.838",
+              "source": "total_variance/2/rotation_total"
+            },
+            {
+              "text": "28.38",
+              "source": "total_variance/2/rotation_percent"
+            },
+            {
+              "text": "56.92",
+              "source": "total_variance/2/rotation_cumulative_percent"
+            }
+          ],
+          [
+            {
+              "text": "3",
+              "source": null
+            },
+            {
+              "text": "1.225",
+              "source": "total_variance/3/initial_total"
+            },
+            {
+              "text": "12.25",
+              "source": "total_variance/3/initial_percent"
+            },
+            {
+              "text": "72.95",
+              "source": "total_variance/3/initial_cumulative_percent"
+            },
+            {
+              "text": "1.225",
+              "source": "total_variance/3/extraction_total"
+            },
+            {
+              "text": "12.25",
+              "source": "total_variance/3/extraction_percent"
+            },
+            {
+              "text": "72.95",
+              "source": "total_variance/3/extraction_cumulative_percent"
+            },
+            {
+              "text": "1.602",
+              "source": "total_variance/3/rotation_total"
+            },
+            {
+              "text": "16.02",
+              "source": "total_variance/3/rotation_percent"
+            },
+            {
+              "text": "72.95",
+              "source": "total_variance/3/rotation_cumulative_percent"
+            }
+          ],
+          [
+            {
+              "text": "4",
+              "source": null
+            },
+            {
+              "text": "0.474",
+              "source": "total_variance/4/initial_total"
+            },
+            {
+              "text": "4.74",
+              "source": "total_variance/4/initial_percent"
+            },
+            {
+              "text": "77.69",
+              "source": "total_variance/4/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "5",
+              "source": null
+            },
+            {
+              "text": "0.436",
+              "source": "total_variance/5/initial_total"
+            },
+            {
+              "text": "4.36",
+              "source": "total_variance/5/initial_percent"
+            },
+            {
+              "text": "82.05",
+              "source": "total_variance/5/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "6",
+              "source": null
+            },
+            {
+              "text": "0.421",
+              "source": "total_variance/6/initial_total"
+            },
+            {
+              "text": "4.21",
+              "source": "total_variance/6/initial_percent"
+            },
+            {
+              "text": "86.26",
+              "source": "total_variance/6/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "7",
+              "source": null
+            },
+            {
+              "text": "0.394",
+              "source": "total_variance/7/initial_total"
+            },
+            {
+              "text": "3.94",
+              "source": "total_variance/7/initial_percent"
+            },
+            {
+              "text": "90.20",
+              "source": "total_variance/7/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "8",
+              "source": null
+            },
+            {
+              "text": "0.349",
+              "source": "total_variance/8/initial_total"
+            },
+            {
+              "text": "3.49",
+              "source": "total_variance/8/initial_percent"
+            },
+            {
+              "text": "93.68",
+              "source": "total_variance/8/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "9",
+              "source": null
+            },
+            {
+              "text": "0.327",
+              "source": "total_variance/9/initial_total"
+            },
+            {
+              "text": "3.27",
+              "source": "total_variance/9/initial_percent"
+            },
+            {
+              "text": "96.96",
+              "source": "total_variance/9/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ],
+          [
+            {
+              "text": "10",
+              "source": null
+            },
+            {
+              "text": "0.304",
+              "source": "total_variance/10/initial_total"
+            },
+            {
+              "text": "3.04",
+              "source": "total_variance/10/initial_percent"
+            },
+            {
+              "text": "100.00",
+              "source": "total_variance/10/initial_cumulative_percent"
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            },
+            {
+              "text": "",
+              "source": null
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A1·A2·A3 (MINEIGEN(1), 요인 6·3·3개) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "회전된 성분 행렬",
+        "columns": [
+          "문항",
+          "성분 1",
+          "성분 2",
+          "성분 3"
+        ],
+        "rows": [
+          [
+            {
+              "text": "xa2",
+              "source": null
+            },
+            {
+              "text": "0.853",
+              "source": "rotated_component_matrix/xa2/1"
+            },
+            {
+              "text": "0.053",
+              "source": "rotated_component_matrix/xa2/2"
+            },
+            {
+              "text": "0.061",
+              "source": "rotated_component_matrix/xa2/3"
+            }
+          ],
+          [
+            {
+              "text": "xa4",
+              "source": null
+            },
+            {
+              "text": "0.848",
+              "source": "rotated_component_matrix/xa4/1"
+            },
+            {
+              "text": "0.156",
+              "source": "rotated_component_matrix/xa4/2"
+            },
+            {
+              "text": "0.140",
+              "source": "rotated_component_matrix/xa4/3"
+            }
+          ],
+          [
+            {
+              "text": "xa3",
+              "source": null
+            },
+            {
+              "text": "0.806",
+              "source": "rotated_component_matrix/xa3/1"
+            },
+            {
+              "text": "0.193",
+              "source": "rotated_component_matrix/xa3/2"
+            },
+            {
+              "text": "0.116",
+              "source": "rotated_component_matrix/xa3/3"
+            }
+          ],
+          [
+            {
+              "text": "xa1",
+              "source": null
+            },
+            {
+              "text": "0.795",
+              "source": "rotated_component_matrix/xa1/1"
+            },
+            {
+              "text": "0.128",
+              "source": "rotated_component_matrix/xa1/2"
+            },
+            {
+              "text": "0.141",
+              "source": "rotated_component_matrix/xa1/3"
+            }
+          ],
+          [
+            {
+              "text": "xb4",
+              "source": null
+            },
+            {
+              "text": "0.133",
+              "source": "rotated_component_matrix/xb4/1"
+            },
+            {
+              "text": "0.843",
+              "source": "rotated_component_matrix/xb4/2"
+            },
+            {
+              "text": "0.025",
+              "source": "rotated_component_matrix/xb4/3"
+            }
+          ],
+          [
+            {
+              "text": "xb3",
+              "source": null
+            },
+            {
+              "text": "0.142",
+              "source": "rotated_component_matrix/xb3/1"
+            },
+            {
+              "text": "0.827",
+              "source": "rotated_component_matrix/xb3/2"
+            },
+            {
+              "text": "0.113",
+              "source": "rotated_component_matrix/xb3/3"
+            }
+          ],
+          [
+            {
+              "text": "xb1",
+              "source": null
+            },
+            {
+              "text": "0.119",
+              "source": "rotated_component_matrix/xb1/1"
+            },
+            {
+              "text": "0.818",
+              "source": "rotated_component_matrix/xb1/2"
+            },
+            {
+              "text": "0.122",
+              "source": "rotated_component_matrix/xb1/3"
+            }
+          ],
+          [
+            {
+              "text": "xb2",
+              "source": null
+            },
+            {
+              "text": "0.120",
+              "source": "rotated_component_matrix/xb2/1"
+            },
+            {
+              "text": "0.798",
+              "source": "rotated_component_matrix/xb2/2"
+            },
+            {
+              "text": "0.172",
+              "source": "rotated_component_matrix/xb2/3"
+            }
+          ],
+          [
+            {
+              "text": "xc1",
+              "source": null
+            },
+            {
+              "text": "0.110",
+              "source": "rotated_component_matrix/xc1/1"
+            },
+            {
+              "text": "0.081",
+              "source": "rotated_component_matrix/xc1/2"
+            },
+            {
+              "text": "0.898",
+              "source": "rotated_component_matrix/xc1/3"
+            }
+          ],
+          [
+            {
+              "text": "xc2",
+              "source": null
+            },
+            {
+              "text": "0.215",
+              "source": "rotated_component_matrix/xc2/1"
+            },
+            {
+              "text": "0.227",
+              "source": "rotated_component_matrix/xc2/2"
+            },
+            {
+              "text": "0.826",
+              "source": "rotated_component_matrix/xc2/3"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 FACTOR A1·A2·A3 (MINEIGEN(1), 요인 6·3·3개) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "측정도구의 타당성을 확인하기 위해 주성분 분석과 베리맥스 회전을 이용한 탐색적 요인분석을 실시하였다. 표본 적합성을 나타내는 KMO 값은 .841이었고, Bartlett의 구형성 검정 결과는 통계적으로 유의하였다(χ²(45) = 1397.144, p < .001). 고유값이 1보다 큰 요인을 기준으로 3개의 요인이 추출되었으며, 추출된 요인의 누적 설명 분산은 72.95%였다. 모든 문항은 하나의 요인에만 요인 적재량 .40 이상으로 적재되었다.",
+        "italic": [
+          [
+            119,
+            121
+          ],
+          [
+            138,
+            139
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "kmo_bartlett/kmo/kmo",
+            "span": [
+              77,
+              81
+            ],
+            "fmt": "bstat:3",
+            "value": 0.8412799272268484,
+            "source": null
+          },
+          {
+            "address": "kmo_bartlett/bartlett/df",
+            "span": [
+              122,
+              124
+            ],
+            "fmt": "df:3",
+            "value": 45,
+            "source": null
+          },
+          {
+            "address": "kmo_bartlett/bartlett/chi_square",
+            "span": [
+              128,
+              136
+            ],
+            "fmt": "stat:3",
+            "value": 1397.144425931128,
+            "source": null
+          },
+          {
+            "address": "kmo_bartlett/bartlett/p",
+            "span": [
+              138,
+              146
+            ],
+            "fmt": "ptext:C",
+            "value": 2.5174098171138704e-263,
+            "source": null
+          },
+          {
+            "address": "options/min_eigenvalue",
+            "span": [
+              154,
+              155
+            ],
+            "fmt": "stat:0",
+            "value": 1,
+            "source": null
+          },
+          {
+            "address": "total_variance/*/extraction_total",
+            "span": [
+              169,
+              170
+            ],
+            "fmt": "count",
+            "value": 3,
+            "source": null
+          },
+          {
+            "address": "total_variance/3/extraction_cumulative_percent",
+            "span": [
+              203,
+              208
+            ],
+            "fmt": "pct:2",
+            "value": 72.94606982991851,
+            "source": null
+          },
+          {
+            "address": "settings/loading_threshold",
+            "span": [
+              236,
+              239
+            ],
+            "fmt": "bstat:2",
+            "value": 0.4,
+            "source": null
+          }
+        ],
+        "statements": [
+          {
+            "verdict": {
+              "claim_id": "bartlett",
+              "kind": "direct",
+              "status": "supported",
+              "auto_status": "supported",
+              "significant": true,
+              "reason": null,
+              "evidence": [
+                "kmo_bartlett/bartlett/chi_square",
+                "kmo_bartlett/bartlett/p"
+              ],
+              "expected": null,
+              "sign": "+",
+              "chosen": null,
+              "missing": [],
+              "override_reason": null,
+              "criterion": null,
+              "conf": null,
+              "significant_rows": [],
+              "nonsignificant_rows": [],
+              "notes": [],
+              "decided_by": "rule",
+              "decision": "채택",
+              "type": "leaf"
+            },
+            "span": [
+              57,
+              148
+            ],
+            "role": "effect"
+          }
+        ]
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 FACTOR A1·A2·A3 (MINEIGEN(1), 요인 6·3·3개) (주성분, 베리맥스, ITERATE(25); SPSS 22 셀 단위, tests/test_factor.py)",
+      "golden": [
+        "S1 FACTOR A1",
+        "S1 FACTOR A2",
+        "S1 FACTOR A3"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "kmo_bartlett",
+        "spss_table": "KMO 및 Bartlett의 검정",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "communalities",
+        "spss_table": "공통성",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "total_variance",
+        "spss_table": "설명된 총 분산",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "component_matrix",
+        "spss_table": "성분 행렬",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "rotated_component_matrix",
+        "spss_table": "회전 성분 행렬",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "transformation_matrix",
+        "spss_table": "성분 변환 행렬",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "rotation",
+        "spss_table": null,
+        "verification": {
+          "reason": "SPSS 각주 '…반복계산에서 회전이 수렴되었습니다' 본문이 기대 JSON 에 없어 대조하지 않음",
+          "status": "unverified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "sort_order",
+        "spss_table": null,
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": false,
+    "output_blocks": []
+  }
+}

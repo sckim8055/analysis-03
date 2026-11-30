@@ -1,16 +1,18 @@
 // 분석 계획 미리보기: 분석 단위·하위요인 투입 방식(계획 설정) → POST /plan → 가설별 계획 표.
 // POST /plan 은 저장된 연구모형·가설 문서로 계획을 만들어 계획 문서(버전)로 저장한다.
 // 나머지 계획 설정은 저장된 계획의 값을 그대로 보낸다 (서버가 채운 키는 뺌).
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
-import { modelApi, modelKeys, PLAN_SETTING_KEYS, usePlanDoc } from './api';
+import { api } from '../../../api/client';
+import { useInvalidatePlan, usePlan } from '../../../api/hooks';
+import { requestSettings } from '../analysis/logic';
 import { ApiErrorView } from './ApiErrorView';
 import { describeIssue } from './describe';
-import type { PlanBody, PlanIssue, PlanLink, PlanSettingsBody } from './types';
+import type { PlanBody, PlanIssue, PlanLink } from '../../../api/types-results';
 
 type Unit = 'variable' | 'sub_factor';
 type Entry = 'simultaneous' | 'single';
@@ -87,9 +89,9 @@ export function PlanTable({ plan }: { plan: PlanBody }) {
 }
 
 export function PlanPreview({ pid, canMake }: { pid: string; canMake: boolean }) {
-  const qc = useQueryClient();
   const toast = useToast();
-  const stored = usePlanDoc(pid);
+  const afterPlan = useInvalidatePlan(pid);
+  const stored = usePlan(pid);
   const storedSettings = stored.data?.body.settings ?? {};
   const [unit, setUnit] = useState<Unit | null>(null);
   const [entry, setEntry] = useState<Entry | null>(null);
@@ -98,23 +100,16 @@ export function PlanPreview({ pid, canMake }: { pid: string; canMake: boolean })
 
   const make = useMutation({
     mutationFn: () => {
-      const base: Record<string, unknown> = {};
-      for (const k of PLAN_SETTING_KEYS) if (k in storedSettings) base[k] = storedSettings[k];
-      const settings = { ...base, unit: curUnit, sub_factor_entry: curEntry } as PlanSettingsBody;
-      return modelApi.makePlan(pid, settings);
+      const settings = { ...requestSettings(storedSettings), unit: curUnit, sub_factor_entry: curEntry };
+      return api.makePlan(pid, settings);
     },
     onSuccess: (res) => {
       toast.show(ko.hypotheses.planMade(String(res.version)), 'ok');
-      qc.setQueryData(modelKeys.doc(pid, 'plan'), {
-        version: res.version,
-        created_at: res.created_at,
-        body: res.body,
-      });
-      void qc.invalidateQueries({ queryKey: modelKeys.workspace(pid) });
+      void afterPlan(res);
     },
   });
 
-  const plan = stored.data?.body as PlanBody | undefined;
+  const plan: PlanBody | undefined = stored.data?.body;
   return (
     <section className="mv-plan panel" aria-labelledby="mv-plan-title">
       <h2 id="mv-plan-title">{ko.hypotheses.planTitle}</h2>

@@ -1,26 +1,16 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { fx, IDS, PROJECT, type Recorded } from '../../../test/fixtures';
+import { PROJECT, type Recorded } from '../../../test/fixtures';
+import { ko } from '../../../i18n/ko';
 import { fx67 } from '../../../test/fixtures-model';
-import { renderApp, seedWorkspace } from '../../../test/render';
+import { renderApp } from '../../../test/render';
 import { API, reply, server } from '../../../test/server';
 import { installFlowStubs } from './testSupport';
-import type { HypothesesDocBody, HypothesesResponse, PlanSettingsBody } from './types';
+import type { HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
+import type { PlanSettingsBody } from '../../../api/types-results';
 
 beforeAll(installFlowStubs);
-
-function seedSample() {
-  seedWorkspace(PROJECT.id, {
-    headSnapshotId: IDS.merged,
-    sample: {
-      snapshotId: IDS.merged,
-      n: 319,
-      sampleHash: 'synthetic',
-      snapshotHash: fx.snapshotMerged.body.hash,
-    },
-  });
-}
 
 const r = <T,>(x: Recorded<T>) => reply(x as Recorded<JsonBodyType>);
 const storedDoc = fx67.docHypotheses.body as { version: number; body: HypothesesDocBody };
@@ -30,6 +20,7 @@ interface Opts {
   lists?: Recorded<HypothesesResponse>[];
   plan?: Recorded<unknown>;
   model?: Recorded<unknown>;
+  put?: Recorded<unknown>;
 }
 
 function handlers(opts: Opts = {}) {
@@ -38,7 +29,6 @@ function handlers(opts: Opts = {}) {
   let posts = 0;
   const lists = opts.lists ?? [fx67.hypothesesM7Merged];
   server.use(
-    http.get(`${API}/projects/:pid/workspace`, () => r(fx67.workspace)),
     http.get(`${API}/projects/:pid/docs/model`, () => r(opts.model ?? fx67.docModel)),
     http.get(`${API}/projects/:pid/docs/hypotheses`, () =>
       opts.stored === null
@@ -52,7 +42,7 @@ function handlers(opts: Opts = {}) {
     }),
     http.put(`${API}/projects/:pid/docs/hypotheses`, async ({ request }) => {
       puts.push(((await request.json()) as { body: HypothesesDocBody }).body);
-      return r(fx67.putHypotheses);
+      return r(opts.put ?? fx67.putHypotheses);
     }),
     http.get(`${API}/projects/:pid/plan`, () => r(opts.plan ?? fx67.planMissing)),
     http.post(`${API}/projects/:pid/plan`, async ({ request }) => {
@@ -74,7 +64,6 @@ const select = (label: string) => screen.getByRole('combobox', { name: label }) 
 
 describe('7단계 가설 확정', () => {
   it('서버가 저장 문서와 병합한 목록: 고친 문장·방향·판정 기준 유지, 고정 순서, 하위가설', async () => {
-    seedSample();
     handlers();
     const panel = await open();
     expect(screen.getByText('저장된 가설 문서 1번째 버전과 합쳤습니다.')).toBeTruthy();
@@ -105,14 +94,13 @@ describe('7단계 가설 확정', () => {
     expect(within(text('H2').closest('li')!).getByText('직접 고친 문장')).toBeTruthy();
     expect(select('H4 매개 판정 기준').value).toBe('sobel');
     expect(select('H6 다범주 W 지수 판정').value).toBe('any');
-    // 순서·번호는 바꿀 수 없음을 알린다 (문서에 순서 칸이 없음)
-    expect(within(panel).getByText(/순서는 바꿀 수 없습니다/)).toBeTruthy();
+    // 번호는 서버 표시 번호 (순서 바꾸기·번호 잠그기 안내)
+    expect(within(panel).getByText(ko.hypotheses.orderHint)).toBeTruthy();
     // 저장 문서(방향만 바꾸고 기본 문장)와 병합 결과(방향에 맞춘 문장)가 달라 저장이 필요
     expect(screen.getByText('저장하지 않은 가설 변경이 있습니다.')).toBeTruthy();
   });
 
   it('문장 인라인 편집·방향·판정 기준 → 저장; 서버가 문장을 다시 만들면 한 번 더 저장', async () => {
-    seedSample();
     const { puts } = handlers({ stored: null, lists: [fx67.hypothesesM7, fx67.hypothesesM7Merged] });
     await open();
     expect(screen.getByText('저장된 가설 문서가 없어 새로 만든 목록입니다.')).toBeTruthy();
@@ -146,8 +134,52 @@ describe('7단계 가설 확정', () => {
     expect(puts[1]!.criteria).toEqual(first.criteria);
   });
 
+  it('순서 바꾸기(키보드 ↑ 단추)·번호 잠그기 → 문서의 order·numbers 로 저장, 번호는 서버가 다시 매김 (id 는 번호로 안 보임)', async () => {
+    const { puts } = handlers({
+      lists: [fx67.hypothesesM7Merged, fx67.hypothesesM7Reordered],
+      put: fx67.putHypothesesReordered,
+    });
+    const panel = await open();
+    const rows = () =>
+      within(panel)
+        .getAllByTestId(/^hyp-row-/)
+        .map((li) => li.dataset.testid);
+    expect(rows().slice(0, 3)).toEqual(['hyp-row-H1', 'hyp-row-H2', 'hyp-row-H3']);
+    fireEvent.click(within(panel).getByRole('button', { name: ko.hypotheses.moveUp('H2') }));
+    expect(rows().slice(0, 3)).toEqual(['hyp-row-H2', 'hyp-row-H1', 'hyp-row-H3']);
+    expect(within(panel).getByText(ko.hypotheses.numbersStale)).toBeTruthy();
+    fireEvent.click(within(panel).getByLabelText(ko.hypotheses.lockNumber('H3')));
+    fireEvent.change(within(panel).getByLabelText(ko.hypotheses.lockedNumber('H3')), {
+      target: { value: 'H9' },
+    });
+    // 끌기 손잡이도 키보드로 닿는다 (단추)
+    expect(within(panel).getByRole('button', { name: ko.hypotheses.dragHandle('H1') })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '가설 저장' }));
+    await waitFor(() => expect(puts.length).toBeGreaterThan(0));
+    const reordered = fx67.hypothesesM7Reordered.body;
+    expect(puts[0]!.order).toEqual(reordered.order);
+    expect(puts[0]!.numbers).toEqual(reordered.numbers);
+    // 저장 뒤 서버가 매긴 번호: id H2 → H1, id H3 → 잠근 H9
+    await waitFor(() =>
+      expect(within(screen.getByTestId('hyp-row-H2')).getAllByRole('button')[0]!.textContent).toBe(
+        reordered.display_numbers!.H2,
+      ),
+    );
+    expect(within(screen.getByTestId('hyp-row-H3')).getAllByRole('button')[0]!.textContent).toBe('H9');
+  });
+
+  it('X 둘(다중 X): 나눈 그래프마다 가설, 번호는 한 줄로 (서버 표시 번호, 나눈 그래프 표시)', async () => {
+    handlers({ model: fx67.putModelMultiX, lists: [fx67.hypothesesMultiX] });
+    const panel = await open();
+    const items = fx67.hypothesesMultiX.body.hypotheses.items;
+    const xc = items.find((i) => i.expansion?.x === 'xc')!;
+    const row = within(panel).getByTestId(`hyp-row-${xc.id}`);
+    expect(within(row).getAllByRole('button')[0]!.textContent).toBe(xc.display_number);
+    expect(within(row).getByText(ko.hypotheses.expansionOf('전문성', '성과'))).toBeTruthy();
+    expect(screen.queryByText(ko.hypotheses.notMatched)).toBeNull();
+  });
+
   it('저장된 판정 덮어쓰기(overrides)는 그대로 보낸다; 서버 거부 오류를 보인다', async () => {
-    seedSample();
     const stored = {
       ...storedDoc,
       body: { ...storedDoc.body, overrides: { H1: { status: 'accepted', reason: '합성 예시' } } },
@@ -166,7 +198,6 @@ describe('7단계 가설 확정', () => {
   });
 
   it('가설을 누르면 강조 (양방향 연동의 패널 쪽)', async () => {
-    seedSample();
     handlers();
     const panel = await open();
     const b = within(panel).getByRole('button', { name: 'H4 강조' });
@@ -178,7 +209,6 @@ describe('7단계 가설 확정', () => {
   });
 
   it('계획 미리보기: 분석 단위·투입 방식 → POST /plan (나머지 설정은 저장된 계획 값) → 가설별 계획 표', async () => {
-    seedSample();
     // 저장 문서 = 지금 병합 목록 (저장할 것이 없는 상태)
     const merged = fx67.hypothesesM7Merged.body;
     const stored = { ...storedDoc, body: { ...storedDoc.body, hypotheses: merged.hypotheses } };
@@ -211,7 +241,6 @@ describe('7단계 가설 확정', () => {
   });
 
   it('저장할 가설이 있으면 계획을 만들 수 없다', async () => {
-    seedSample();
     handlers({ stored: null, lists: [fx67.hypothesesM7] });
     await open();
     const plan = screen.getByRole('region', { name: '분석 계획 미리보기' });
@@ -222,14 +251,12 @@ describe('7단계 가설 확정', () => {
   });
 
   it('연구모형 문서가 없거나 판정되지 않으면 안내', async () => {
-    seedSample();
     handlers({ model: fx67.docModelMissing });
     renderApp(`/projects/${PROJECT.id}/hypotheses`);
     expect(await screen.findByText(/저장한 연구모형이 없습니다/)).toBeTruthy();
   });
 
   it('대응 없는 구조는 가설을 만들지 않는다', async () => {
-    seedSample();
     handlers({ lists: [fx67.hypothesesNoMatch] });
     renderApp(`/projects/${PROJECT.id}/hypotheses`);
     expect(await screen.findByText(/가설을 만들 수 없습니다/)).toBeTruthy();

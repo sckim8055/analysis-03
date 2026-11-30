@@ -1,0 +1,92 @@
+{
+  "status": 200,
+  "body": {
+    "version": 1,
+    "current_snapshot_id": "c08420f9-354d-46fb-adba-61acb02fed5a",
+    "upload_id": "51d7db26-8bf9-46f4-9ff0-74c597177765",
+    "confirmed_sample": null,
+    "steps": [
+      {
+        "step": 1,
+        "name": "업로드",
+        "state": "done",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 2,
+        "name": "클린징",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 3,
+        "name": "인구통계 처리·분석 표본 확정",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 4,
+        "name": "변수 매핑",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 5,
+        "name": "요인분석·신뢰도 (측정 모형 확정)",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 6,
+        "name": "연구모형 빌더",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 7,
+        "name": "가설 확정",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 8,
+        "name": "분석 실행·결과표",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 9,
+        "name": "보고서·내보내기",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      }
+    ],
+    "marks": {},
+    "docs": {
+      "mapping": null,
+      "model": null,
+      "hypotheses": null,
+      "measurement": null
+    },
+    "measurement_effective": false,
+    "plan_version": null
+  }
+}

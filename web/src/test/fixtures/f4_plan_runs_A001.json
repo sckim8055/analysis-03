@@ -1,0 +1,115 @@
+{
+  "status": 200,
+  "body": {
+    "analysis_id": "A001",
+    "current_request": {
+      "boot": 10000,
+      "center": 2,
+      "conf": 90,
+      "contrast": 0,
+      "cov": [
+        "xb"
+      ],
+      "jn": false,
+      "m": [
+        "med"
+      ],
+      "mcw": 0,
+      "model": 58,
+      "moments": true,
+      "normal": false,
+      "seed": 343194537,
+      "stand": false,
+      "total": false,
+      "type": "process",
+      "w": "wv",
+      "x": "xa",
+      "y": "yv",
+      "z": null
+    },
+    "runs": [
+      {
+        "run_id": "bfea0727-f4c7-4350-9b68-155817e34ab7",
+        "finished_at": "2026-11-30T02:25:49.323287Z",
+        "plan_version": 3,
+        "request": {
+          "boot": 10000,
+          "center": 2,
+          "conf": 90,
+          "contrast": 0,
+          "cov": [
+            "xb"
+          ],
+          "jn": false,
+          "m": [
+            "med"
+          ],
+          "mcw": 0,
+          "model": 58,
+          "moments": true,
+          "normal": false,
+          "seed": 343194537,
+          "stand": false,
+          "total": false,
+          "type": "process",
+          "w": "wv",
+          "x": "xa",
+          "y": "yv",
+          "z": null
+        },
+        "group": null,
+        "is_current": true,
+        "diff": []
+      },
+      {
+        "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+        "finished_at": "2026-11-30T02:25:46.536968Z",
+        "plan_version": 1,
+        "request": {
+          "boot": 1000,
+          "center": 2,
+          "conf": 95,
+          "contrast": 0,
+          "cov": [
+            "xb"
+          ],
+          "jn": false,
+          "m": [
+            "med"
+          ],
+          "mcw": 0,
+          "model": 58,
+          "moments": true,
+          "normal": false,
+          "seed": 917276664,
+          "stand": false,
+          "total": false,
+          "type": "process",
+          "w": "wv",
+          "x": "xa",
+          "y": "yv",
+          "z": null
+        },
+        "group": null,
+        "is_current": false,
+        "diff": [
+          {
+            "key": "boot",
+            "previous": 1000,
+            "current": 10000
+          },
+          {
+            "key": "conf",
+            "previous": 95,
+            "current": 90
+          },
+          {
+            "key": "seed",
+            "previous": 917276664,
+            "current": 343194537
+          }
+        ]
+      }
+    ]
+  }
+}

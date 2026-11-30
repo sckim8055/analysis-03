@@ -3,17 +3,20 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ko } from '../../../i18n/ko';
 import { displayCell } from '../../../lib/cells';
-import { useCategories, usePlanDoc, usePlanStatus, useRecordRuns, useServerWorkspace } from './hooks';
+import { useCategories, usePlan } from '../../../api/hooks';
+import { useWorkspace } from '../../../state/WorkspaceContext';
+import { usePlanStatus } from './hooks';
 import { analysisVariables, buildMenu, FAMILIES } from './logic';
 import { F4Error, VerificationLegend } from './parts';
 import { RunPage, type GroupNaming } from './RunPage';
-import type { AnalysisGroup, CategoryVariable } from './types';
+import type { AnalysisGroup } from '../../../api/types-results';
+import type { CategoryVariable } from '../../../api/types-workspace';
 
 /** 집단 이름(값 라벨이 있으면 라벨)·크기 (서버가 계획에 적은 집단 크기). */
 export function useGroupNaming(pid: string): GroupNaming {
-  const plan = usePlanDoc(pid);
-  const ws = useServerWorkspace(pid);
-  const cats = useCategories(pid, ws.data?.confirmed_sample?.snapshot_id);
+  const plan = usePlan(pid);
+  const { ws } = useWorkspace();
+  const cats = useCategories(pid, ws.sample?.snapshotId);
   return useMemo(() => {
     const vars = (cats.data?.variables ?? []) as unknown as CategoryVariable[];
     const sizes = (plan.data?.body.settings.comparison_sizes ?? null) as Record<string, number> | null;
@@ -36,9 +39,8 @@ export function ResultBrowser({ pid }: { pid: string }) {
   const [params] = useSearchParams();
   const selected = params.get('a');
   const cell = params.get('cell');
-  const plan = usePlanDoc(pid);
+  const plan = usePlan(pid);
   const status = usePlanStatus(pid);
-  useRecordRuns(pid, status.data);
   const naming = useGroupNaming(pid);
   const menu = useMemo(
     () => buildMenu(plan.data?.body.analyses ?? [], status.data ?? undefined),

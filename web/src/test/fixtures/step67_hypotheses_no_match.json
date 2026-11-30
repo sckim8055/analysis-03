@@ -13,7 +13,8 @@
           }
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "expansions": []
     },
     "merged_with_version": null,
     "match": {
@@ -193,6 +194,10 @@
       "options": {
         "cov_scope": "all"
       }
-    }
+    },
+    "order": null,
+    "numbers": {},
+    "display_numbers": {},
+    "expansions": []
   }
 }

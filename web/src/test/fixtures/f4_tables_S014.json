@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "487dca4a-50c9-4b90-b851-c436885dc6cd",
+    "run_id": "de8b877f-f8ad-47db-8caf-9944cadd227b",
     "analysis_type": "descriptives",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "기술통계",

@@ -1,12 +1,16 @@
 // 작업 공간 단계 경로 표 (단 한 곳). 뒤 작업은 자리표시 화면을 자기 화면으로 바꾸는 한 줄만 고친다.
 import type { ReactElement } from 'react';
 import { Navigate, Route } from 'react-router-dom';
-import { AnalysisStep } from './pages/steps/analysis/AnalysisStep';
 import { CleansingStep } from './pages/steps/CleansingStep';
 import { DemographicsStep } from './pages/steps/DemographicsStep';
-import { HypothesesStep, ModelStep } from './pages/steps/model/lazy';
-import { PlaceholderStep } from './pages/steps/PlaceholderStep';
-import { ReportStep } from './pages/steps/report/ReportStep';
+import {
+  AnalysisStep,
+  HypothesesStep,
+  MappingStep,
+  MeasurementStep,
+  ModelStep,
+  ReportStep,
+} from './pages/steps/lazySteps';
 import { StepGate } from './pages/steps/StepGate';
 import { UploadStep } from './pages/steps/UploadStep';
 
@@ -21,8 +25,8 @@ export const STEP_ROUTES: readonly StepRoute[] = [
   { n: 1, path: 'upload', element: <UploadStep /> },
   { n: 2, path: 'cleansing', element: <CleansingStep /> },
   { n: 3, path: 'demographics', element: <DemographicsStep /> },
-  { n: 4, path: 'mapping', element: <PlaceholderStep n={4} /> },
-  { n: 5, path: 'measurement', element: <PlaceholderStep n={5} /> },
+  { n: 4, path: 'mapping', element: <MappingStep /> },
+  { n: 5, path: 'measurement', element: <MeasurementStep /> },
   { n: 6, path: 'model', element: <ModelStep /> },
   { n: 7, path: 'hypotheses', element: <HypothesesStep /> },
   { n: 8, path: 'analysis', element: <AnalysisStep /> },

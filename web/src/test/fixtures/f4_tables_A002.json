@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "8dd94386-60f5-41b3-af3c-0e7d375ef706",
+    "run_id": "ee448eea-528c-4176-90e9-42443dd7f2ae",
     "analysis_type": "process",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "모형 요약 (결과변수: med)",
@@ -496,11 +497,11 @@
               "source": "indirect_boot/ind1/boot_se"
             },
             {
-              "text": "0.067",
+              "text": "0.069",
               "source": "indirect_boot/ind1/boot_llci"
             },
             {
-              "text": "0.160",
+              "text": "0.163",
               "source": "indirect_boot/ind1/boot_ulci"
             }
           ]
@@ -519,7 +520,7 @@
     ],
     "paragraphs": [
       {
-        "text": "xa와 yv의 관계에서 med의 매개효과를 검증하기 위해 PROCESS macro Model 4를 이용하여 분석하였다. 간접효과의 유의성은 1000회의 부트스트랩으로 구한 95% 신뢰구간으로 판단하였다. xa는 med에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.417, t = 8.856, p < .001). med은 yv에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.271, t = 4.871, p < .001). xa가 yv에 미치는 직접효과는 통계적으로 유의하였다(B = 0.250, t = 4.795, p < .001). xa가 yv에 미치는 총효과는 통계적으로 유의하였다(B = 0.363, t = 7.513, p < .001). xa → med → yv 경로의 간접효과는 0.113이며, 95% 부트스트랩 신뢰구간 [0.067, 0.160]에 0이 포함되지 않아 통계적으로 유의하였다. xa → med → yv 경로의 매개 유형은 부분매개로 나타났다.",
+        "text": "xa와 yv의 관계에서 med의 매개효과를 검증하기 위해 PROCESS macro Model 4를 이용하여 분석하였다. 간접효과의 유의성은 1000회의 부트스트랩으로 구한 95% 신뢰구간으로 판단하였다. xa는 med에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.417, t = 8.856, p < .001). med은 yv에 통계적으로 유의한 정(+)의 영향을 미치는 것으로 나타났다(B = 0.271, t = 4.871, p < .001). xa가 yv에 미치는 직접효과는 통계적으로 유의하였다(B = 0.250, t = 4.795, p < .001). xa가 yv에 미치는 총효과는 통계적으로 유의하였다(B = 0.363, t = 7.513, p < .001). xa → med → yv 경로의 간접효과는 0.113이며, 95% 부트스트랩 신뢰구간 [0.069, 0.163]에 0이 포함되지 않아 통계적으로 유의하였다. xa → med → yv 경로의 매개 유형은 부분매개로 나타났다.",
         "italic": [
           [
             156,
@@ -748,7 +749,7 @@
               443
             ],
             "fmt": "stat:3",
-            "value": 0.06705938041457757,
+            "value": 0.06860891428971853,
             "source": null
           },
           {
@@ -758,7 +759,7 @@
               450
             ],
             "fmt": "stat:3",
-            "value": 0.16042873072194913,
+            "value": 0.1633875101515548,
             "source": null
           },
           {
@@ -952,10 +953,10 @@
         "analysis_id": "A002",
         "locator": {
           "args": {
+            "method": "bootstrap",
             "row": [
               "ind1"
-            ],
-            "method": "bootstrap"
+            ]
           },
           "cells": [
             {
@@ -986,7 +987,8 @@
           "indirect/ind1/effect",
           "indirect_boot/ind1/boot_llci",
           "indirect_boot/ind1/boot_ulci"
-        ]
+        ],
+        "display_number": "H4"
       }
     ],
     "verification": {

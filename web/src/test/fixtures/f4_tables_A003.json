@@ -1,9 +1,10 @@
 {
   "status": 200,
   "body": {
-    "run_id": "206ca59e-f16e-4870-b168-bc742cf7359e",
+    "run_id": "64ea9160-2e22-4921-8ed0-62ab21d38f62",
     "analysis_type": "process",
     "result_status": "ok",
+    "compare_to": null,
     "tables": [
       {
         "title": "모형 요약 (결과변수: med)",
@@ -685,7 +686,8 @@
         "evidence": [
           "eq_y_coefficients/Int_1/coeff",
           "eq_y_coefficients/Int_1/p"
-        ]
+        ],
+        "display_number": "H5"
       }
     ],
     "verification": {

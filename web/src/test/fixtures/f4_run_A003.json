@@ -2,48 +2,77 @@
   "status": 200,
   "body": {
     "run": {
-      "id": "206ca59e-f16e-4870-b168-bc742cf7359e",
+      "id": "64ea9160-2e22-4921-8ed0-62ab21d38f62",
       "status": "done",
       "sample_sha256": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
-      "request_sha256": "c7ae0a5517bb0484aa81cfedda3078ec67dc760beead80fad4a29ba840ac57c4",
+      "request_sha256": "393978489c6f3bf30b45be4375233c45c6aa6f7e2807de4951a2564edbcb0b9e",
       "seed": null,
       "engine_version": "0.1.0",
       "request": {
+        "analysis": {
+          "group": null,
+          "id": "A003",
+          "request": {
+            "boot": null,
+            "center": 2,
+            "conf": 95,
+            "contrast": 0,
+            "cov": [
+              "xb"
+            ],
+            "jn": true,
+            "m": [],
+            "mcw": 0,
+            "model": 1,
+            "moments": true,
+            "normal": false,
+            "seed": null,
+            "stand": false,
+            "total": false,
+            "type": "process",
+            "w": "wv",
+            "x": "xa",
+            "y": "med",
+            "z": null
+          }
+        },
         "format": "server.run_request.v1",
+        "mapping_version": 1,
+        "measurement_version": null,
+        "sample_snapshot_id": "653c0086-c8a5-4f12-997c-5caaf89222b9",
         "scores": [
           {
-            "name": "xa",
             "items": [
               "xa1",
               "xa2",
               "xa3",
               "xa4"
             ],
+            "name": "xa",
             "reverse": [
               "xa3"
             ]
           },
           {
-            "name": "xb",
             "items": [
               "xb1",
               "xb2",
               "xb3",
               "xb4"
             ],
+            "name": "xb",
             "reverse": []
           },
           {
-            "name": "xc",
             "items": [
               "xc1",
               "xc2",
               "xc3"
             ],
+            "name": "xc",
             "reverse": []
           },
           {
-            "name": "med",
             "items": [
               "m1",
               "m2",
@@ -51,22 +80,22 @@
               "m4",
               "m5"
             ],
+            "name": "med",
             "reverse": [
               "m4"
             ]
           },
           {
-            "name": "wv",
             "items": [
               "w1",
               "w2",
               "w3",
               "w4"
             ],
+            "name": "wv",
             "reverse": []
           },
           {
-            "name": "yv",
             "items": [
               "y1",
               "y2",
@@ -74,44 +103,15 @@
               "y4",
               "y5"
             ],
+            "name": "yv",
             "reverse": []
           }
-        ],
-        "analysis": {
-          "id": "A003",
-          "group": null,
-          "request": {
-            "m": [],
-            "w": "wv",
-            "x": "xa",
-            "y": "med",
-            "z": null,
-            "jn": true,
-            "cov": [
-              "xb"
-            ],
-            "mcw": 0,
-            "boot": null,
-            "conf": 95,
-            "seed": null,
-            "type": "process",
-            "model": 1,
-            "stand": false,
-            "total": false,
-            "center": 2,
-            "normal": false,
-            "moments": true,
-            "contrast": 0
-          }
-        },
-        "mapping_version": 1,
-        "sample_snapshot_id": "52b05af6-2a88-48fa-b54e-fe70ad0bcb71",
-        "measurement_version": null
+        ]
       },
       "error": null,
       "result_sha256": "d000fdc6871a799489d35a285a23ebd244b88ef5956995eec676dbb89ba5a999",
-      "created_at": "2026-11-30T00:41:10.198550Z",
-      "finished_at": "2026-11-30T00:41:10.740458Z"
+      "created_at": "2026-11-30T02:25:46.080149Z",
+      "finished_at": "2026-11-30T02:25:46.617331Z"
     },
     "result": null,
     "display_order": null

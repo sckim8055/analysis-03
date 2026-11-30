@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ko } from '../../../i18n/ko';
 import { f4body, setF4 } from '../../../test/f4-handlers';
 import { capture, renderStep, resetF4State, stopCapture } from './f4-test-utils';
-import type { PlanStatus, RunTables, ServerWorkspace } from './types';
+import type { GroupTables, PlanStatus, RunTables, SpssLayoutResponse } from '../../../api/types-results';
+import type { Workspace } from '../../../api/types-workspace';
 
 beforeEach(() => resetF4State());
 afterEach(() => stopCapture());
@@ -64,7 +65,7 @@ describe('8단계 분석 실행', () => {
     expect(await screen.findByText(/분석 \d+개를 제출했습니다/)).toBeTruthy();
     const post = seen.find((r) => r.method === 'POST' && r.path.endsWith('/plan/run'))!;
     await waitFor(() => expect(post.body).not.toBeNull());
-    const sample = f4body<ServerWorkspace>('workspace_done').confirmed_sample!.snapshot_id;
+    const sample = f4body<Workspace>('workspace_done').confirmed_sample!.snapshot_id;
     expect(post.body).toEqual({ sample_snapshot_id: sample, which: 'all' });
   });
 
@@ -82,13 +83,13 @@ describe('8단계 분석 실행', () => {
     );
     expect(await screen.findByText(ko.analysis.cancelled('A003'))).toBeTruthy();
     expect(seen.some((r) => r.method === 'POST' && /\/jobs\/[^/]+\/cancel$/.test(r.path))).toBe(true);
-    // 취소된 A002 는 다시 실행 (그 묶음을 다시 제출)
+    // 취소된 A002 만 다시 실행 (POST P/plan/run analysis_ids)
     const a002 = screen.getByTestId('status-A002');
     expect(within(a002).getByText(ko.analysis.statuses.cancelled!)).toBeTruthy();
     fireEvent.click(within(a002).getByRole('button', { name: ko.analysis.rerunOne('A002') }));
     await waitFor(() => {
       const run = seen.find((r) => r.path.endsWith('/plan/run'));
-      expect((run?.body as { which?: string } | null)?.which).toBe('hypotheses');
+      expect((run?.body as { analysis_ids?: string[] } | null)?.analysis_ids).toEqual(['A002']);
     });
   });
 
@@ -114,14 +115,14 @@ describe('8단계 분석 실행', () => {
     expect(idle.filter((r) => r.path.endsWith('/plan/status')).length).toBe(n);
   });
 
-  it('문서가 바뀌어 계획이 낡음: 알림, 실행은 계획을 다시 만든 뒤 제출', async () => {
-    setF4({ status: 'plan_status_after_override' });
+  it('요청을 바꾸는 문서(매핑)가 바뀌어 계획이 낡음: 알림, 실행은 계획을 다시 만든 뒤 제출', async () => {
+    setF4({ status: 'plan_status_stale' });
     const seen = capture();
     renderStep('analysis');
-    expect(await screen.findByText(ko.analysis.planOutdated(ko.analysis.sources.hypotheses!))).toBeTruthy();
-    expect(
-      within(screen.getByTestId('status-A001')).getByText(ko.analysis.staleReasons.plan_outdated!),
-    ).toBeTruthy();
+    expect(await screen.findByText(ko.analysis.planOutdated(ko.analysis.sources.mapping!))).toBeTruthy();
+    const st = f4body<PlanStatus>('plan_status_stale').analyses.find((a) => a.stale)!;
+    const reasons = st.stale_reasons.map((r) => ko.analysis.staleReasons[r] ?? r).join(', ');
+    expect(within(screen.getByTestId(`status-${st.id}`)).getByText(reasons)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: ko.analysis.runAll }));
     await waitFor(() => expect(seen.some((r) => r.path.endsWith('/plan/run'))).toBe(true));
     const order = seen.filter((r) => r.method === 'POST').map((r) => r.path.split('/').slice(-2).join('/'));
@@ -231,7 +232,16 @@ describe('8단계 결과표', () => {
     await screen.findAllByTestId('thesis-table');
     fireEvent.click(screen.getByRole('button', { name: ko.analysis.spssShow }));
     expect(await screen.findByText(ko.analysis.spssTitle('항목 총계 통계'))).toBeTruthy();
-    expect(screen.getByText('12.153125')).toBeTruthy(); // 전체 정밀도 값 그대로
+    // 칸 글자 = 서버 표시 문자열, 전체 정밀도 값은 title
+    const lay = f4body<SpssLayoutResponse>('spss_S002').layouts[0]!;
+    const cell = lay.rows.flatMap((r) => r.cells).find((c) => c !== null && c.value === 12.153125)!;
+    const td = document.querySelector(`.spss-grid td[data-source="${cell.address}"]`)!;
+    expect(td.textContent).toBe(cell.text);
+    expect(td.getAttribute('title')).toBe(ko.analysis.spssFullValue('12.153125'));
+    // 서버가 만든 SPSS 배치 xlsx 내려받기
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    fireEvent.click(screen.getByRole('button', { name: ko.analysis.spssXlsx }));
+    expect(await screen.findByText(/analysis03-spss-reliability-.*\.xlsx/)).toBeTruthy();
     expect(screen.getByText(ko.analysis.corrTitle)).toBeTruthy();
   });
 
@@ -280,6 +290,24 @@ describe('8단계 결과표', () => {
       await screen.findByRole('region', { name: ko.analysis.groupSection('gender = 2', '170') }),
     ).toBeTruthy();
     expect(screen.getByText(ko.analysis.groupStacked)).toBeTruthy();
+    // 서버 배치 (GET P/plan/analyses/{id}/tables?layout=side_by_side): 넓은 표는 서버가 차례로 쌓음
+    fireEvent.click(screen.getByRole('button', { name: ko.analysis.groupLayoutOn }));
+    const gt = f4body<GroupTables>('group_tables_A001');
+    const box = await screen.findByRole('region', { name: ko.analysis.groupTablesTitle });
+    const first = gt.tables[0]!;
+    expect(within(box).getByRole('heading', { name: first.title })).toBeTruthy();
+    expect(
+      within(box).getAllByText(ko.analysis.groupStackedReason(ko.analysis.stackReasons[first.reason!]!))
+        .length,
+    ).toBe(gt.tables.filter((t) => t.reason === first.reason).length);
+    // 12열 이하로 맞는 표는 나란히 (열 묶음 = 전체 | 집단)
+    expect(within(box).queryAllByTestId('group-side-by-side').length).toBe(
+      gt.tables.filter((t) => t.layout === 'side_by_side').length,
+    );
+    const cell = first.tables![1]!.rows[0]![1]!;
+    const td = box.querySelector(`td[data-source="${cell.source}"][data-run="${cell.run_id}"]`)!;
+    expect(td.textContent).toBe(cell.text);
+    expect(screen.queryByRole('region', { name: ko.analysis.whole })).toBeNull();
   });
 });
 
@@ -381,23 +409,40 @@ describe('8단계 가설 요약', () => {
 });
 
 describe('8단계 프로젝트 설정·위 막대 비교 집단', () => {
-  it('표시 설정 저장 (PUT docs/settings), 저장 API 없는 설정은 목록으로만', async () => {
+  it('설정 저장 (PUT docs/settings): 기본값은 /meta settings_defaults, 모든 설정을 검사해 보냄', async () => {
     const seen = capture();
     renderStep('analysis?view=settings');
     expect(await screen.findByText(ko.analysis.psDefault)).toBeTruthy();
-    expect(await screen.findByText(ko.analysis.psSmallGroup('30', '1', '10000'))).toBeTruthy();
+    const defaults = (f4body<{ settings_defaults: Record<string, unknown> }>('meta').settings_defaults ??
+      {}) as {
+      small_group_threshold: number;
+      harman_threshold: number;
+    };
+    const small = screen.getByLabelText(ko.analysis.smallGroup) as HTMLInputElement;
+    expect(small.value).toBe(String(defaults.small_group_threshold));
+    expect((screen.getByLabelText(ko.analysis.harman) as HTMLInputElement).value).toBe(
+      String(defaults.harman_threshold),
+    );
     fireEvent.click(screen.getByRole('radio', { name: ko.analysis.pModes.B }));
     fireEvent.change(screen.getByLabelText(ko.analysis.decimalKinds.estimate!), { target: { value: '2' } });
+    fireEvent.change(small, { target: { value: '20' } });
     fireEvent.click(screen.getByRole('button', { name: ko.analysis.psSave }));
     expect(await screen.findByText(ko.analysis.psSaved('1'))).toBeTruthy();
     const put = seen.find((r) => r.method === 'PUT' && r.path.endsWith('/docs/settings'))!;
-    await waitFor(() =>
-      expect(put.body).toEqual({
-        body: { display: { p_mode: 'B', decimals: { estimate: 2 }, star_target: 'statistic' }, alpha: 0.05 },
-      }),
+    await waitFor(() => expect(put.body).not.toBeNull());
+    const sent = (put.body as { body: Record<string, unknown> }).body;
+    expect(sent).toMatchObject({
+      display: { p_mode: 'B', decimals: { estimate: 2 }, star_target: 'statistic' },
+      small_group_threshold: 20,
+    });
+    expect(Object.keys(sent).sort()).toEqual(
+      Object.keys(f4body<{ settings_defaults: object }>('meta').settings_defaults).sort(),
     );
     fireEvent.change(screen.getByLabelText(ko.analysis.alpha), { target: { value: '1.5' } });
     expect(screen.getByText(ko.analysis.alphaInvalid)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(ko.analysis.bootDefault), { target: { value: '10' } });
+    expect(screen.getByText(ko.analysis.bootDefaultInvalid)).toBeTruthy();
+    expect(screen.getByRole('button', { name: ko.analysis.psSave })).toHaveProperty('disabled', true);
   });
 
   it('저장된 설정을 불러온다', async () => {
@@ -407,6 +452,15 @@ describe('8단계 프로젝트 설정·위 막대 비교 집단', () => {
       expect((screen.getByRole('radio', { name: ko.analysis.pModes.A }) as HTMLInputElement).checked).toBe(
         true,
       ),
+    );
+    const stored = f4body<{ body: { small_group_threshold: number; report: { font_name: string } } }>(
+      'settings_get',
+    ).body;
+    expect((screen.getByLabelText(ko.analysis.smallGroup) as HTMLInputElement).value).toBe(
+      String(stored.small_group_threshold),
+    );
+    expect((screen.getByLabelText(ko.analysis.fontName) as HTMLInputElement).value).toBe(
+      stored.report.font_name,
     );
   });
 

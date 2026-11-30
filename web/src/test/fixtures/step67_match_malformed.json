@@ -2,18 +2,19 @@
   "status": 422,
   "body": {
     "error": {
-      "code": "invalid_model",
-      "message": "연구모형 그래프 형식 오류",
-      "detail": {
-        "errors": [
-          {
-            "code": "malformed",
-            "detail": {
-              "message": "nodes 는 목록이어야 함"
-            }
-          }
-        ]
-      }
+      "code": "invalid_request",
+      "message": "요청 형식이 올바르지 않음",
+      "detail": [
+        {
+          "loc": [
+            "body",
+            "graph",
+            "nodes"
+          ],
+          "type": "list_type",
+          "msg": "Input should be a valid list"
+        }
+      ]
     }
   }
 }

@@ -1,0 +1,227 @@
+{
+  "status": 200,
+  "body": {
+    "run_id": "61ae2188-e1f6-4552-9faf-95a9281bc9f7",
+    "analysis_type": "reliability",
+    "result_status": "ok",
+    "compare_to": null,
+    "tables": [
+      {
+        "title": "신뢰도 통계",
+        "columns": [
+          "척도",
+          "Cronbach 알파",
+          "문항 수"
+        ],
+        "rows": [
+          [
+            {
+              "text": "척도",
+              "source": null
+            },
+            {
+              "text": "0.888",
+              "source": "reliability/scale/alpha"
+            },
+            {
+              "text": "5",
+              "source": "reliability/scale/n_items"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)"
+        },
+        "blocks": []
+      },
+      {
+        "title": "항목 총계 통계",
+        "columns": [
+          "문항",
+          "항목 삭제 시 척도 평균",
+          "항목 삭제 시 척도 분산",
+          "수정된 항목-전체 상관",
+          "항목 삭제 시 Cronbach 알파"
+        ],
+        "rows": [
+          [
+            {
+              "text": "y1",
+              "source": null
+            },
+            {
+              "text": "15.887",
+              "source": "item_total/y1/scale_mean_if_deleted"
+            },
+            {
+              "text": "17.497",
+              "source": "item_total/y1/scale_variance_if_deleted"
+            },
+            {
+              "text": ".718",
+              "source": "item_total/y1/corrected_item_total_r"
+            },
+            {
+              "text": "0.867",
+              "source": "item_total/y1/alpha_if_deleted"
+            }
+          ],
+          [
+            {
+              "text": "y2",
+              "source": null
+            },
+            {
+              "text": "15.774",
+              "source": "item_total/y2/scale_mean_if_deleted"
+            },
+            {
+              "text": "17.754",
+              "source": "item_total/y2/scale_variance_if_deleted"
+            },
+            {
+              "text": ".716",
+              "source": "item_total/y2/corrected_item_total_r"
+            },
+            {
+              "text": "0.867",
+              "source": "item_total/y2/alpha_if_deleted"
+            }
+          ],
+          [
+            {
+              "text": "y3",
+              "source": null
+            },
+            {
+              "text": "15.784",
+              "source": "item_total/y3/scale_mean_if_deleted"
+            },
+            {
+              "text": "17.264",
+              "source": "item_total/y3/scale_variance_if_deleted"
+            },
+            {
+              "text": ".754",
+              "source": "item_total/y3/corrected_item_total_r"
+            },
+            {
+              "text": "0.859",
+              "source": "item_total/y3/alpha_if_deleted"
+            }
+          ],
+          [
+            {
+              "text": "y4",
+              "source": null
+            },
+            {
+              "text": "15.840",
+              "source": "item_total/y4/scale_mean_if_deleted"
+            },
+            {
+              "text": "17.474",
+              "source": "item_total/y4/scale_variance_if_deleted"
+            },
+            {
+              "text": ".719",
+              "source": "item_total/y4/corrected_item_total_r"
+            },
+            {
+              "text": "0.866",
+              "source": "item_total/y4/alpha_if_deleted"
+            }
+          ],
+          [
+            {
+              "text": "y5",
+              "source": null
+            },
+            {
+              "text": "15.862",
+              "source": "item_total/y5/scale_mean_if_deleted"
+            },
+            {
+              "text": "17.038",
+              "source": "item_total/y5/scale_variance_if_deleted"
+            },
+            {
+              "text": ".737",
+              "source": "item_total/y5/corrected_item_total_r"
+            },
+            {
+              "text": "0.862",
+              "source": "item_total/y5/alpha_if_deleted"
+            }
+          ]
+        ],
+        "notes": [],
+        "verification": {
+          "status": "verified",
+          "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)"
+        },
+        "blocks": []
+      }
+    ],
+    "paragraphs": [
+      {
+        "text": "측정도구의 내적 일관성 신뢰도를 확인하기 위해 Cronbach's α를 산출하였다. Y의 신뢰도는 α = .888로 나타났다.",
+        "italic": [
+          [
+            37,
+            38
+          ],
+          [
+            55,
+            56
+          ]
+        ],
+        "evidence": [
+          {
+            "address": "reliability/scale/alpha",
+            "span": [
+              59,
+              63
+            ],
+            "fmt": "bstat:3",
+            "value": 0.8883752721777349,
+            "source": "Y"
+          }
+        ],
+        "statements": []
+      }
+    ],
+    "verdict_inputs": [],
+    "verification": {
+      "basis": "골든 S1 RELIABILITY xa·xa_raw·xc·med, S2 RELIABILITY pv·ybv (문항 3–5개; SPSS 22 셀 단위, tests/test_reliability.py)",
+      "golden": [
+        "S1 RELIABILITY 1-4",
+        "S2 RELIABILITY 1-2"
+      ],
+      "level": "verified",
+      "status": "verified"
+    },
+    "result_tables": [
+      {
+        "id": "reliability",
+        "spss_table": "신뢰도 통계",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      },
+      {
+        "id": "item_total",
+        "spss_table": "항목 총계 통계",
+        "verification": {
+          "status": "verified"
+        },
+        "unverified_cells": []
+      }
+    ],
+    "spss_layout": true,
+    "output_blocks": []
+  }
+}

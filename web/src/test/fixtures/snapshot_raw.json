@@ -2,15 +2,15 @@
   "status": 200,
   "body": {
     "snapshot": {
-      "id": "67aa121e-c449-4aa4-bd58-80c253ca7f8b",
+      "id": "75c81b40-6867-4a66-bad7-46fac02150c2",
       "step": 0,
       "parent_id": null,
       "sha256": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
       "n_rows": 320,
       "n_cols": 32,
-      "created_at": "2026-11-29T23:14:08.110466Z"
+      "created_at": "2026-11-30T02:25:44.921255Z"
     },
-    "base_snapshot_id": "67aa121e-c449-4aa4-bd58-80c253ca7f8b",
+    "base_snapshot_id": "75c81b40-6867-4a66-bad7-46fac02150c2",
     "hash": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
     "base_hash": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
     "columns": [
@@ -306,6 +306,20 @@
       }
     },
     "excluded": [],
-    "changes": []
+    "changes": [],
+    "issues": {
+      "out_of_range": [],
+      "non_numeric": [],
+      "missing": [],
+      "straight_lining": [],
+      "duplicates": [],
+      "reverse_candidates": [],
+      "notes": [
+        "문항이 5개 미만이라 일자 응답 점검을 건너뜀",
+        "역문항 후보 점검에는 문항 2개 이상, 완전한 행 3개 이상이 필요함"
+      ]
+    },
+    "small_groups": {},
+    "small_group_threshold": 30
   }
 }

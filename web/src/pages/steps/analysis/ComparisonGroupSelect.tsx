@@ -6,20 +6,19 @@ import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { formatCount } from '../../../lib/counts';
 import { useWorkspace } from '../../../state/WorkspaceContext';
-import { f4api } from './api';
-import { useCategories, useInvalidatePlan, usePlanDoc, useServerWorkspace } from './hooks';
+import { api } from '../../../api/client';
+import { useCategories, useInvalidatePlan, usePlan } from '../../../api/hooks';
 import { requestSettings } from './logic';
 import { f4ErrorText } from './parts';
-import type { CategoryVariable } from './types';
+import type { CategoryVariable } from '../../../api/types-workspace';
 
 export function ComparisonGroupSelect() {
-  const { project, steps } = useWorkspace();
+  const { project, steps, ws } = useWorkspace();
   const pid = project.id;
   const ready = steps[2]?.status === 'done';
-  const ws = useServerWorkspace(pid, ready);
-  const sid = ready ? ws.data?.confirmed_sample?.snapshot_id : undefined;
+  const sid = ready ? ws.sample?.snapshotId : undefined;
   const cats = useCategories(pid, sid);
-  const plan = usePlanDoc(pid, ready);
+  const plan = usePlan(pid, ready);
   const toast = useToast();
   const invalidate = useInvalidatePlan(pid);
   const current = (plan.data?.body.settings.comparison_group as string | null | undefined) ?? '';
@@ -30,7 +29,7 @@ export function ComparisonGroupSelect() {
 
   const choose = useMutation({
     mutationFn: (column: string) =>
-      f4api.makePlan(pid, {
+      api.makePlan(pid, {
         ...requestSettings(plan.data?.body.settings),
         comparison_group: column === '' ? null : column,
         comparison_codes: null,

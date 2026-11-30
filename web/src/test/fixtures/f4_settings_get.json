@@ -3,15 +3,30 @@
   "body": {
     "kind": "settings",
     "version": 1,
-    "sha256": "e05c3e152de8cf54d97102348522fce1e239775582ccda2d4bda8063e9ea2e92",
-    "created_at": "2026-11-30T00:41:12.960651Z",
+    "sha256": "f2537573a7574deb28f09a8a3070179d96a5d190d64f44fee22e30f27ce4b62f",
+    "created_at": "2026-11-30T02:25:48.739132Z",
     "body": {
       "alpha": 0.05,
+      "boot": 5000,
+      "conf": 95,
       "display": {
-        "p_mode": "A",
         "decimals": {},
+        "p_mode": "A",
         "star_target": "statistic"
-      }
+      },
+      "efa_thresholds": {
+        "communality": null,
+        "cross_loading": null,
+        "cumulative_variance": null,
+        "hide_below": null,
+        "loading": null
+      },
+      "harman_threshold": 40,
+      "report": {
+        "font_name": "바탕",
+        "font_size": 11
+      },
+      "small_group_threshold": 20
     }
   }
 }

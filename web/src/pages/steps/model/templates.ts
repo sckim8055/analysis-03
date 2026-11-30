@@ -1,7 +1,14 @@
 // 템플릿 카드의 그래프(자리표시 변수 <X> 등)에 매핑한 변수를 채워 캔버스 그래프를 만든다.
 // X·Y 는 여러 변수를 고를 수 있다: 서버의 다중 X/Y 분리(expand_multi_x / expand_multi_y)가
 // 판정 패널에서 X·Y 마다 나눈 모형을 보여 준다. 그 밖의 자리는 변수 하나.
-import type { Graph, GraphNode, MappedVariable, Role, TemplateCard, VariableType } from './types';
+import type {
+  Graph,
+  GraphNode,
+  MappedVariable,
+  Role,
+  TemplateCard,
+  VariableType,
+} from '../../../api/types-model';
 
 /** 역할 → 고를 수 있는 매핑 변수 종류 */
 export const ROLE_TYPES: Record<Role, VariableType> = {

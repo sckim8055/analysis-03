@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "body": {
+    "id": "53d9a603-aad2-407a-8b76-c6b8c1c384e0",
+    "kind": "analysis",
+    "status": "done",
+    "progress": 0,
+    "total": null,
+    "attempts": 0,
+    "max_attempts": 2,
+    "cancel_requested": false,
+    "run_id": "9b8a340f-d588-4da0-9e15-0d37fc468550",
+    "error": null,
+    "created_at": "2026-11-30T02:29:49.421631Z",
+    "started_at": "2026-11-30T02:29:49.821815Z",
+    "finished_at": "2026-11-30T02:29:49.850600Z"
+  }
+}

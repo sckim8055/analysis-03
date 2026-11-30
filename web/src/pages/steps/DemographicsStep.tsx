@@ -1,28 +1,19 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { useAllRows } from '../../api/hooks';
-import type {
-  Cell,
-  ChangeOperation,
-  ColumnMeta,
-  ConfirmResult,
-  Refusal,
-  RowsPage,
-  SmallGroup,
-} from '../../api/types';
+import { useCategories, useCodeSuggestion } from '../../api/hooks';
+import type { Cell, ChangeOperation, ColumnMeta, ConfirmResult, Refusal } from '../../api/types';
+import type { Category, CategoryVariable } from '../../api/types-workspace';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { Field } from '../../components/Field';
 import { useToast } from '../../components/Toast';
 import { ko } from '../../i18n/ko';
-import { codeKey, displayCell, parseRowIds, parseStrictNumber } from '../../lib/cells';
-import { formatCount, profileColumn, sortedFrequencies, type Frequency } from '../../lib/counts';
+import { byValueOrder, codeKey, displayCell, parseRowIds, parseStrictNumber } from '../../lib/cells';
+import { formatCount } from '../../lib/counts';
 import { stepPath } from '../../routes';
 import { useWorkspace } from '../../state/WorkspaceContext';
 import { useChangeRunner } from './useChangeRunner';
-
-export const DEFAULT_SMALL_GROUP_THRESHOLD = 30;
 
 function freqKey(v: Cell): string {
   return `${typeof v}:${String(v)}`;
@@ -79,14 +70,21 @@ function DemographicSelect({
 interface CardProps {
   column: string;
   meta: ColumnMeta;
-  rows: RowsPage;
-  threshold: number;
-  serverSmall: SmallGroup[] | undefined;
+  variable: CategoryVariable;
+  snapshotId: string;
   existingColumns: string[];
 }
 
-function TextCoding({ column, freqs }: { column: string; freqs: Frequency[] }) {
-  const [codes, setCodes] = useState<Record<string, string>>({});
+function TextCoding({
+  column,
+  categories,
+  initial,
+}: {
+  column: string;
+  categories: Category[];
+  initial: Record<string, string>;
+}) {
+  const [codes, setCodes] = useState<Record<string, string>>(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const runner = useChangeRunner();
 
@@ -95,7 +93,7 @@ function TextCoding({ column, freqs }: { column: string; freqs: Frequency[] }) {
     setProblem(null);
     const mapping: [Cell, Cell][] = [];
     const labels: Record<string, string> = {};
-    for (const f of freqs) {
+    for (const f of categories) {
       const code = parseStrictNumber(codes[freqKey(f.value)] ?? '');
       if (code === null || String(code) in labels) return setProblem(ko.demographics.codesInvalid);
       mapping.push([f.value, code]);
@@ -113,7 +111,7 @@ function TextCoding({ column, freqs }: { column: string; freqs: Frequency[] }) {
   return (
     <form onSubmit={submit}>
       <p className="muted">{ko.demographics.textHint}</p>
-      <p className="muted">{ko.demographics.suggestionGap}</p>
+      <p className="muted">{ko.demographics.suggestionHint}</p>
       <table className="simple-table compact">
         <thead>
           <tr>
@@ -123,9 +121,11 @@ function TextCoding({ column, freqs }: { column: string; freqs: Frequency[] }) {
           </tr>
         </thead>
         <tbody>
-          {freqs.map((f) => (
-            <tr key={freqKey(f.value)}>
-              <td>{displayCell(f.value)}</td>
+          {categories.map((f) => (
+            <tr key={freqKey(f.value)} className={f.small ? 'is-small' : undefined}>
+              <td>
+                {displayCell(f.value)} {f.small ? <Badge tone="danger">{ko.demographics.small}</Badge> : null}
+              </td>
               <td>{formatCount(f.count)}</td>
               <td>
                 <input
@@ -153,11 +153,45 @@ function TextCoding({ column, freqs }: { column: string; freqs: Frequency[] }) {
   );
 }
 
-function DemographicCard({ column, meta, rows, threshold, serverSmall, existingColumns }: CardProps) {
-  const index = rows.columns.indexOf(column);
-  const profile = useMemo(() => profileColumn(column, index, rows.rows), [column, index, rows]);
-  const freqs = useMemo(() => sortedFrequencies(profile.frequencies), [profile]);
-  const serverSmallKeys = useMemo(() => new Set(serverSmall?.map((g) => freqKey(g.value))), [serverSmall]);
+/** 글자 범주: 서버 코드 제안 (GET …/code-suggestion) 을 받아 입력칸에 채운다 (사용자가 확인·수정 후 적용). */
+function TextCodingWithSuggestion({
+  column,
+  categories,
+  snapshotId,
+}: {
+  column: string;
+  categories: Category[];
+  snapshotId: string;
+}) {
+  const { project } = useWorkspace();
+  const q = useCodeSuggestion(project.id, snapshotId, column);
+  if (q.isLoading) return <p className="muted">{ko.common.loading}</p>;
+  const initial: Record<string, string> = {};
+  const order = new Map<string, number>();
+  (q.data?.suggestion ?? []).forEach((sgt, i) => {
+    initial[freqKey(sgt.value)] = String(sgt.code);
+    order.set(freqKey(sgt.value), i);
+  });
+  // 행 순서는 서버 제안 순서 (제안에 없는 범주는 뒤에)
+  const rows = [...categories].sort(
+    (a, b) => (order.get(freqKey(a.value)) ?? order.size) - (order.get(freqKey(b.value)) ?? order.size),
+  );
+  return (
+    <>
+      <ErrorNotice error={q.error} />
+      {q.data ? (
+        <p className="muted" data-testid="code-basis">
+          {ko.demographics.suggestionBasis(ko.demographics.basisNames[q.data.basis] ?? q.data.basis)}
+        </p>
+      ) : null}
+      <TextCoding key={q.data ? 'sgt' : 'none'} column={column} categories={rows} initial={initial} />
+    </>
+  );
+}
+
+function DemographicCard({ column, meta, variable, snapshotId, existingColumns }: CardProps) {
+  const categories = useMemo(() => byValueOrder(variable.categories), [variable]);
+  const hasText = categories.some((c) => !c.numeric);
   const [labels, setLabels] = useState<Record<string, string>>(() => ({ ...meta.value_labels }));
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [mergeCode, setMergeCode] = useState('');
@@ -180,7 +214,7 @@ function DemographicCard({ column, meta, rows, threshold, serverSmall, existingC
   async function merge(e: FormEvent) {
     e.preventDefault();
     setProblem(null);
-    const chosen = freqs.filter((f) => picked[freqKey(f.value)]);
+    const chosen = categories.filter((f) => picked[freqKey(f.value)]);
     const code = parseStrictNumber(mergeCode);
     if (chosen.length === 0 || code === null || mergeLabel.trim() === '')
       return setProblem(ko.demographics.mergeNeedTwo);
@@ -215,8 +249,11 @@ function DemographicCard({ column, meta, rows, threshold, serverSmall, existingC
       <h3 id={`demo-${column}`}>
         <code>{column}</code>
       </h3>
-      {profile.hasText ? (
-        <TextCoding column={column} freqs={freqs} />
+      <p className="muted">
+        {ko.demographics.basisN(formatCount(variable.n), formatCount(variable.missing))}
+      </p>
+      {hasText ? (
+        <TextCodingWithSuggestion column={column} categories={categories} snapshotId={snapshotId} />
       ) : (
         <>
           <form onSubmit={saveLabels}>
@@ -231,11 +268,10 @@ function DemographicCard({ column, meta, rows, threshold, serverSmall, existingC
                 </tr>
               </thead>
               <tbody>
-                {freqs.map((f) => {
+                {categories.map((f) => {
                   const k = freqKey(f.value);
-                  const small = f.count < threshold;
                   return (
-                    <tr key={k} className={small ? 'is-small' : undefined}>
+                    <tr key={k} className={f.small ? 'is-small' : undefined}>
                       <td>
                         <input
                           type="checkbox"
@@ -247,10 +283,7 @@ function DemographicCard({ column, meta, rows, threshold, serverSmall, existingC
                       </td>
                       <td>
                         {displayCell(f.value)}{' '}
-                        {small ? <Badge tone="danger">{ko.demographics.small}</Badge> : null}{' '}
-                        {serverSmallKeys.has(k) ? (
-                          <Badge tone="info">{ko.demographics.serverSmall}</Badge>
-                        ) : null}
+                        {f.small ? <Badge tone="danger">{ko.demographics.small}</Badge> : null}
                       </td>
                       <td>{formatCount(f.count)}</td>
                       <td>
@@ -327,7 +360,7 @@ function refusalLink(projectId: string, r: Refusal): string | null {
 }
 
 function ConfirmPanel() {
-  const { project, ws, steps, confirmSample } = useWorkspace();
+  const { project, ws, head, confirmSample } = useWorkspace();
   const toast = useToast();
   const [result, setResult] = useState<ConfirmResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -352,18 +385,20 @@ function ConfirmPanel() {
     <section className="panel" aria-labelledby="confirm-title">
       <h2 id="confirm-title">{ko.demographics.confirmTitle}</h2>
       <p className="muted">{ko.demographics.confirmHint}</p>
-      {ws.sample && steps[2]?.status === 'done' ? (
+      {ws.sample && ws.sample.snapshotId === ws.headSnapshotId ? (
         <dl className="facts">
           <dt>{ko.demographics.currentSample}</dt>
-          <dd>{ko.topbar.sampleN(formatCount(ws.sample.n))}</dd>
+          <dd data-testid="sample-n">{ko.topbar.sampleN(formatCount(ws.sample.n))}</dd>
           <dt>{ko.demographics.sampleHash}</dt>
           <dd>
             <code className="hash">{ws.sample.sampleHash}</code>
           </dd>
           <dt>{ko.demographics.snapshotHash}</dt>
           <dd>
-            <code className="hash">{ws.sample.snapshotHash}</code>
+            <code className="hash">{head?.hash ?? ''}</code>
           </dd>
+          <dt>{ko.demographics.confirmedAt}</dt>
+          <dd>{ws.sample.confirmedAt}</dd>
         </dl>
       ) : null}
       <Button variant="primary" busy={busy} onClick={confirm}>
@@ -404,16 +439,19 @@ function ConfirmPanel() {
 }
 
 export function DemographicsStep() {
-  const { project, head, headId, ws } = useWorkspace();
-  const rows = useAllRows(project.id, headId);
-  const [thresholdText, setThresholdText] = useState(String(DEFAULT_SMALL_GROUP_THRESHOLD));
-  const ids = parseRowIds(thresholdText);
-  const threshold = ids?.length === 1 ? ids[0]! : null;
-  const serverSmall = ws.checks && ws.checks.snapshotId === headId ? ws.checks.small_groups : undefined;
+  const { project, head, headId, meta } = useWorkspace();
+  const range = meta?.small_group_threshold;
+  const [thresholdText, setThresholdText] = useState<string | null>(null);
+  const text = thresholdText ?? (range ? String(range.default) : '');
+  const ids = parseRowIds(text);
+  const parsed = ids?.length === 1 ? ids[0]! : null;
+  const threshold = parsed !== null && range && parsed >= range.min && parsed <= range.max ? parsed : null;
+  const cats = useCategories(project.id, headId, threshold);
 
   if (!head) return null;
   const demographics = head.columns.filter((c) => head.codebook[c]?.role === 'demographic');
   const key = head.snapshot.id;
+  const byColumn = new Map((cats.data?.variables ?? []).map((v) => [v.column, v]));
 
   return (
     <section className="step">
@@ -421,7 +459,11 @@ export function DemographicsStep() {
       <DemographicSelect key={`sel-${key}`} columns={head.columns} codebook={head.codebook} />
       <Field
         label={ko.demographics.threshold}
-        error={threshold === null ? ko.demographics.thresholdInvalid : undefined}
+        error={
+          range && threshold === null
+            ? ko.demographics.thresholdInvalid(String(range.min), String(range.max))
+            : undefined
+        }
         className="narrow"
       >
         {(c) => (
@@ -429,27 +471,29 @@ export function DemographicsStep() {
             {...c}
             className="num-input"
             inputMode="numeric"
-            value={thresholdText}
+            value={text}
             onChange={(e) => setThresholdText(e.target.value)}
           />
         )}
       </Field>
-      <ErrorNotice error={rows.error} />
-      {rows.isLoading ? <p className="muted">{ko.common.loading}</p> : null}
+      <ErrorNotice error={cats.error} />
+      {cats.isLoading ? <p className="muted">{ko.common.loading}</p> : null}
       {demographics.length === 0 ? <p className="muted">{ko.demographics.noDemographics}</p> : null}
-      {rows.data ? (
+      {cats.data ? (
         <div className="card-grid">
-          {demographics.map((c) => (
-            <DemographicCard
-              key={`${key}-${c}`}
-              column={c}
-              meta={head.codebook[c]!}
-              rows={rows.data}
-              threshold={threshold ?? DEFAULT_SMALL_GROUP_THRESHOLD}
-              serverSmall={serverSmall?.[c]}
-              existingColumns={head.columns}
-            />
-          ))}
+          {demographics.map((c) => {
+            const v = byColumn.get(c);
+            return v ? (
+              <DemographicCard
+                key={`${key}-${c}`}
+                column={c}
+                meta={head.codebook[c]!}
+                variable={v}
+                snapshotId={key}
+                existingColumns={head.columns}
+              />
+            ) : null;
+          })}
         </div>
       ) : null}
       <ConfirmPanel />

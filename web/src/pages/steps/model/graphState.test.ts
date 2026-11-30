@@ -14,7 +14,7 @@ import {
   type History,
 } from './graphState';
 import { BUILD, bodyGraph, build, mod, node, path } from './testSupport';
-import type { Graph } from './types';
+import type { Graph } from '../../../api/types-model';
 
 const SAVED = {
   m4: fx67.putModelM4,

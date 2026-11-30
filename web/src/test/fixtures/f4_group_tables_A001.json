@@ -1,0 +1,2967 @@
+{
+  "status": 200,
+  "body": {
+    "analysis_id": "A001",
+    "requested_layout": "side_by_side",
+    "blocks": [
+      {
+        "analysis_id": "A001",
+        "label": "전체",
+        "run_id": "f931d027-9d0d-4586-b2ea-d79015086183"
+      },
+      {
+        "analysis_id": "A001-g1",
+        "label": "gender = 1",
+        "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8"
+      },
+      {
+        "analysis_id": "A001-g2",
+        "label": "gender = 2",
+        "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b"
+      }
+    ],
+    "missing": [],
+    "tables": [
+      {
+        "layout": "stacked",
+        "reason": "too_wide",
+        "title": "모형 요약 (결과변수: med)",
+        "max_columns": 12,
+        "tables": [
+          {
+            "block": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "title": "모형 요약 (결과변수: med)",
+            "columns": [
+              "",
+              "R²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "모형",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".320",
+                  "source": "eq_m1_summary/model/r2",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "37.066***",
+                  "source": "eq_m1_summary/model/f",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "4",
+                  "source": "eq_m1_summary/model/df1",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "315",
+                  "source": "eq_m1_summary/model/df2",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_m1_summary/model/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "title": "모형 요약 (결과변수: med)",
+            "columns": [
+              "",
+              "R²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "모형",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".250",
+                  "source": "eq_m1_summary/model/r2",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "12.114***",
+                  "source": "eq_m1_summary/model/f",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "4",
+                  "source": "eq_m1_summary/model/df1",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "145",
+                  "source": "eq_m1_summary/model/df2",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_m1_summary/model/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "title": "모형 요약 (결과변수: med)",
+            "columns": [
+              "",
+              "R²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "모형",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".392",
+                  "source": "eq_m1_summary/model/r2",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "26.589***",
+                  "source": "eq_m1_summary/model/f",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "4",
+                  "source": "eq_m1_summary/model/df1",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "165",
+                  "source": "eq_m1_summary/model/df2",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_m1_summary/model/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "stacked",
+        "reason": "too_wide",
+        "title": "계수 (결과변수: med)",
+        "max_columns": 12,
+        "tables": [
+          {
+            "block": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "title": "계수 (결과변수: med)",
+            "columns": [
+              "변수",
+              "B",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "(상수)",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "-0.823",
+                  "source": "eq_m1_coefficients/constant/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.203",
+                  "source": "eq_m1_coefficients/constant/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "-4.059***",
+                  "source": "eq_m1_coefficients/constant/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_m1_coefficients/constant/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "-1.221",
+                  "source": "eq_m1_coefficients/constant/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "-0.424",
+                  "source": "eq_m1_coefficients/constant/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "xa",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.370",
+                  "source": "eq_m1_coefficients/xa/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.048",
+                  "source": "eq_m1_coefficients/xa/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "7.651***",
+                  "source": "eq_m1_coefficients/xa/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_m1_coefficients/xa/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.275",
+                  "source": "eq_m1_coefficients/xa/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.465",
+                  "source": "eq_m1_coefficients/xa/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "wv",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.167",
+                  "source": "eq_m1_coefficients/wv/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.048",
+                  "source": "eq_m1_coefficients/wv/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "3.454***",
+                  "source": "eq_m1_coefficients/wv/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".001",
+                  "source": "eq_m1_coefficients/wv/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.072",
+                  "source": "eq_m1_coefficients/wv/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.263",
+                  "source": "eq_m1_coefficients/wv/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "Int_1",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.024",
+                  "source": "eq_m1_coefficients/Int_1/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.041",
+                  "source": "eq_m1_coefficients/Int_1/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.587",
+                  "source": "eq_m1_coefficients/Int_1/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".558",
+                  "source": "eq_m1_coefficients/Int_1/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "-0.057",
+                  "source": "eq_m1_coefficients/Int_1/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.106",
+                  "source": "eq_m1_coefficients/Int_1/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "xb",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.202",
+                  "source": "eq_m1_coefficients/xb/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.048",
+                  "source": "eq_m1_coefficients/xb/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "4.171***",
+                  "source": "eq_m1_coefficients/xb/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_m1_coefficients/xb/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.107",
+                  "source": "eq_m1_coefficients/xb/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.297",
+                  "source": "eq_m1_coefficients/xb/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "title": "계수 (결과변수: med)",
+            "columns": [
+              "변수",
+              "B",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "(상수)",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "-0.699",
+                  "source": "eq_m1_coefficients/constant/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.304",
+                  "source": "eq_m1_coefficients/constant/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "-2.302*",
+                  "source": "eq_m1_coefficients/constant/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".023",
+                  "source": "eq_m1_coefficients/constant/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "-1.300",
+                  "source": "eq_m1_coefficients/constant/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "-0.099",
+                  "source": "eq_m1_coefficients/constant/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "xa",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.327",
+                  "source": "eq_m1_coefficients/xa/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.072",
+                  "source": "eq_m1_coefficients/xa/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "4.513***",
+                  "source": "eq_m1_coefficients/xa/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_m1_coefficients/xa/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.184",
+                  "source": "eq_m1_coefficients/xa/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.470",
+                  "source": "eq_m1_coefficients/xa/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "wv",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.124",
+                  "source": "eq_m1_coefficients/wv/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.076",
+                  "source": "eq_m1_coefficients/wv/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "1.621",
+                  "source": "eq_m1_coefficients/wv/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".107",
+                  "source": "eq_m1_coefficients/wv/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "-0.027",
+                  "source": "eq_m1_coefficients/wv/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.275",
+                  "source": "eq_m1_coefficients/wv/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "Int_1",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "-0.028",
+                  "source": "eq_m1_coefficients/Int_1/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.070",
+                  "source": "eq_m1_coefficients/Int_1/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "-0.403",
+                  "source": "eq_m1_coefficients/Int_1/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".687",
+                  "source": "eq_m1_coefficients/Int_1/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "-0.168",
+                  "source": "eq_m1_coefficients/Int_1/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.111",
+                  "source": "eq_m1_coefficients/Int_1/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "xb",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.180",
+                  "source": "eq_m1_coefficients/xb/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.074",
+                  "source": "eq_m1_coefficients/xb/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "2.431*",
+                  "source": "eq_m1_coefficients/xb/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".016",
+                  "source": "eq_m1_coefficients/xb/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.034",
+                  "source": "eq_m1_coefficients/xb/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.326",
+                  "source": "eq_m1_coefficients/xb/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "title": "계수 (결과변수: med)",
+            "columns": [
+              "변수",
+              "B",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "(상수)",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "-0.960",
+                  "source": "eq_m1_coefficients/constant/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.275",
+                  "source": "eq_m1_coefficients/constant/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "-3.491***",
+                  "source": "eq_m1_coefficients/constant/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".001",
+                  "source": "eq_m1_coefficients/constant/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "-1.503",
+                  "source": "eq_m1_coefficients/constant/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "-0.417",
+                  "source": "eq_m1_coefficients/constant/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "xa",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.412",
+                  "source": "eq_m1_coefficients/xa/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.065",
+                  "source": "eq_m1_coefficients/xa/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "6.330***",
+                  "source": "eq_m1_coefficients/xa/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_m1_coefficients/xa/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.283",
+                  "source": "eq_m1_coefficients/xa/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.540",
+                  "source": "eq_m1_coefficients/xa/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "wv",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.225",
+                  "source": "eq_m1_coefficients/wv/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.065",
+                  "source": "eq_m1_coefficients/wv/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "3.468***",
+                  "source": "eq_m1_coefficients/wv/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".001",
+                  "source": "eq_m1_coefficients/wv/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.097",
+                  "source": "eq_m1_coefficients/wv/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.353",
+                  "source": "eq_m1_coefficients/wv/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "Int_1",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.057",
+                  "source": "eq_m1_coefficients/Int_1/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.051",
+                  "source": "eq_m1_coefficients/Int_1/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "1.113",
+                  "source": "eq_m1_coefficients/Int_1/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".267",
+                  "source": "eq_m1_coefficients/Int_1/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "-0.044",
+                  "source": "eq_m1_coefficients/Int_1/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.158",
+                  "source": "eq_m1_coefficients/Int_1/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "xb",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.228",
+                  "source": "eq_m1_coefficients/xb/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.064",
+                  "source": "eq_m1_coefficients/xb/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "3.534***",
+                  "source": "eq_m1_coefficients/xb/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".001",
+                  "source": "eq_m1_coefficients/xb/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.101",
+                  "source": "eq_m1_coefficients/xb/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.355",
+                  "source": "eq_m1_coefficients/xb/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "stacked",
+        "reason": "too_wide",
+        "title": "상호작용에 따른 R² 변화 (결과변수: med)",
+        "max_columns": 12,
+        "tables": [
+          {
+            "block": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "title": "상호작용에 따른 R² 변화 (결과변수: med)",
+            "columns": [
+              "상호작용",
+              "ΔR²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "X*W",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".001",
+                  "source": "eq_m1_interactions/X*W/r2_change",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.344",
+                  "source": "eq_m1_interactions/X*W/f",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "1",
+                  "source": "eq_m1_interactions/X*W/df1",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "315",
+                  "source": "eq_m1_interactions/X*W/df2",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".558",
+                  "source": "eq_m1_interactions/X*W/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ]
+            ],
+            "notes": [
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "title": "상호작용에 따른 R² 변화 (결과변수: med)",
+            "columns": [
+              "상호작용",
+              "ΔR²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "X*W",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".001",
+                  "source": "eq_m1_interactions/X*W/r2_change",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.162",
+                  "source": "eq_m1_interactions/X*W/f",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "1",
+                  "source": "eq_m1_interactions/X*W/df1",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "145",
+                  "source": "eq_m1_interactions/X*W/df2",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".687",
+                  "source": "eq_m1_interactions/X*W/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ]
+            ],
+            "notes": [
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "title": "상호작용에 따른 R² 변화 (결과변수: med)",
+            "columns": [
+              "상호작용",
+              "ΔR²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "X*W",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".005",
+                  "source": "eq_m1_interactions/X*W/r2_change",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "1.240",
+                  "source": "eq_m1_interactions/X*W/f",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "1",
+                  "source": "eq_m1_interactions/X*W/df1",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "165",
+                  "source": "eq_m1_interactions/X*W/df2",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".267",
+                  "source": "eq_m1_interactions/X*W/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ]
+            ],
+            "notes": [
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "stacked",
+        "reason": "too_wide",
+        "title": "모형 요약 (결과변수: yv)",
+        "max_columns": 12,
+        "tables": [
+          {
+            "block": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "title": "모형 요약 (결과변수: yv)",
+            "columns": [
+              "",
+              "R²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "모형",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".332",
+                  "source": "eq_y_summary/model/r2",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "31.196***",
+                  "source": "eq_y_summary/model/f",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "5",
+                  "source": "eq_y_summary/model/df1",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "314",
+                  "source": "eq_y_summary/model/df2",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_summary/model/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "title": "모형 요약 (결과변수: yv)",
+            "columns": [
+              "",
+              "R²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "모형",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".333",
+                  "source": "eq_y_summary/model/r2",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "14.397***",
+                  "source": "eq_y_summary/model/f",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "5",
+                  "source": "eq_y_summary/model/df1",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "144",
+                  "source": "eq_y_summary/model/df2",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_summary/model/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "title": "모형 요약 (결과변수: yv)",
+            "columns": [
+              "",
+              "R²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "모형",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".335",
+                  "source": "eq_y_summary/model/r2",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "16.556***",
+                  "source": "eq_y_summary/model/f",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "5",
+                  "source": "eq_y_summary/model/df1",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "164",
+                  "source": "eq_y_summary/model/df2",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_summary/model/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "stacked",
+        "reason": "too_wide",
+        "title": "계수 (결과변수: yv)",
+        "max_columns": 12,
+        "tables": [
+          {
+            "block": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "title": "계수 (결과변수: yv)",
+            "columns": [
+              "변수",
+              "B",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "(상수)",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "3.326",
+                  "source": "eq_y_coefficients/constant/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.204",
+                  "source": "eq_y_coefficients/constant/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "16.327***",
+                  "source": "eq_y_coefficients/constant/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_coefficients/constant/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "2.925",
+                  "source": "eq_y_coefficients/constant/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "3.726",
+                  "source": "eq_y_coefficients/constant/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "xa",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.213",
+                  "source": "eq_y_coefficients/xa/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.051",
+                  "source": "eq_y_coefficients/xa/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "4.139***",
+                  "source": "eq_y_coefficients/xa/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_coefficients/xa/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.112",
+                  "source": "eq_y_coefficients/xa/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.314",
+                  "source": "eq_y_coefficients/xa/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "med",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.246",
+                  "source": "eq_y_coefficients/med/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.055",
+                  "source": "eq_y_coefficients/med/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "4.466***",
+                  "source": "eq_y_coefficients/med/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_coefficients/med/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.137",
+                  "source": "eq_y_coefficients/med/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.354",
+                  "source": "eq_y_coefficients/med/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "wv",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.128",
+                  "source": "eq_y_coefficients/wv/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.048",
+                  "source": "eq_y_coefficients/wv/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "2.642**",
+                  "source": "eq_y_coefficients/wv/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".009",
+                  "source": "eq_y_coefficients/wv/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.033",
+                  "source": "eq_y_coefficients/wv/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.223",
+                  "source": "eq_y_coefficients/wv/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "Int_1",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.147",
+                  "source": "eq_y_coefficients/Int_1/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.041",
+                  "source": "eq_y_coefficients/Int_1/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "3.603***",
+                  "source": "eq_y_coefficients/Int_1/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_coefficients/Int_1/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.067",
+                  "source": "eq_y_coefficients/Int_1/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.227",
+                  "source": "eq_y_coefficients/Int_1/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ],
+              [
+                {
+                  "text": "xb",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.146",
+                  "source": "eq_y_coefficients/xb/coeff",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.049",
+                  "source": "eq_y_coefficients/xb/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "3.001**",
+                  "source": "eq_y_coefficients/xb/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".003",
+                  "source": "eq_y_coefficients/xb/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.050",
+                  "source": "eq_y_coefficients/xb/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.242",
+                  "source": "eq_y_coefficients/xb/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "title": "계수 (결과변수: yv)",
+            "columns": [
+              "변수",
+              "B",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "(상수)",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "2.998",
+                  "source": "eq_y_coefficients/constant/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.282",
+                  "source": "eq_y_coefficients/constant/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "10.629***",
+                  "source": "eq_y_coefficients/constant/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_coefficients/constant/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "2.441",
+                  "source": "eq_y_coefficients/constant/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "3.556",
+                  "source": "eq_y_coefficients/constant/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "xa",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.202",
+                  "source": "eq_y_coefficients/xa/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.071",
+                  "source": "eq_y_coefficients/xa/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "2.856**",
+                  "source": "eq_y_coefficients/xa/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".005",
+                  "source": "eq_y_coefficients/xa/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.062",
+                  "source": "eq_y_coefficients/xa/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.342",
+                  "source": "eq_y_coefficients/xa/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "med",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.166",
+                  "source": "eq_y_coefficients/med/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.077",
+                  "source": "eq_y_coefficients/med/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "2.172*",
+                  "source": "eq_y_coefficients/med/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".031",
+                  "source": "eq_y_coefficients/med/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.015",
+                  "source": "eq_y_coefficients/med/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.318",
+                  "source": "eq_y_coefficients/med/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "wv",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.159",
+                  "source": "eq_y_coefficients/wv/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.069",
+                  "source": "eq_y_coefficients/wv/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "2.313*",
+                  "source": "eq_y_coefficients/wv/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".022",
+                  "source": "eq_y_coefficients/wv/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.023",
+                  "source": "eq_y_coefficients/wv/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.295",
+                  "source": "eq_y_coefficients/wv/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "Int_1",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.177",
+                  "source": "eq_y_coefficients/Int_1/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.060",
+                  "source": "eq_y_coefficients/Int_1/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "2.934**",
+                  "source": "eq_y_coefficients/Int_1/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".004",
+                  "source": "eq_y_coefficients/Int_1/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.058",
+                  "source": "eq_y_coefficients/Int_1/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.297",
+                  "source": "eq_y_coefficients/Int_1/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ],
+              [
+                {
+                  "text": "xb",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.208",
+                  "source": "eq_y_coefficients/xb/coeff",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.069",
+                  "source": "eq_y_coefficients/xb/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "3.002**",
+                  "source": "eq_y_coefficients/xb/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".003",
+                  "source": "eq_y_coefficients/xb/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.071",
+                  "source": "eq_y_coefficients/xb/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.345",
+                  "source": "eq_y_coefficients/xb/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "title": "계수 (결과변수: yv)",
+            "columns": [
+              "변수",
+              "B",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "(상수)",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "3.693",
+                  "source": "eq_y_coefficients/constant/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.298",
+                  "source": "eq_y_coefficients/constant/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "12.400***",
+                  "source": "eq_y_coefficients/constant/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_coefficients/constant/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "3.105",
+                  "source": "eq_y_coefficients/constant/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "4.281",
+                  "source": "eq_y_coefficients/constant/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "xa",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.211",
+                  "source": "eq_y_coefficients/xa/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.075",
+                  "source": "eq_y_coefficients/xa/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "2.813**",
+                  "source": "eq_y_coefficients/xa/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".006",
+                  "source": "eq_y_coefficients/xa/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.063",
+                  "source": "eq_y_coefficients/xa/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.359",
+                  "source": "eq_y_coefficients/xa/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "med",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.333",
+                  "source": "eq_y_coefficients/med/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.080",
+                  "source": "eq_y_coefficients/med/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "4.154***",
+                  "source": "eq_y_coefficients/med/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_coefficients/med/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.175",
+                  "source": "eq_y_coefficients/med/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.492",
+                  "source": "eq_y_coefficients/med/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "wv",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.083",
+                  "source": "eq_y_coefficients/wv/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.070",
+                  "source": "eq_y_coefficients/wv/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "1.197",
+                  "source": "eq_y_coefficients/wv/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".233",
+                  "source": "eq_y_coefficients/wv/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "-0.054",
+                  "source": "eq_y_coefficients/wv/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.221",
+                  "source": "eq_y_coefficients/wv/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "Int_1",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.115",
+                  "source": "eq_y_coefficients/Int_1/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.057",
+                  "source": "eq_y_coefficients/Int_1/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "2.012*",
+                  "source": "eq_y_coefficients/Int_1/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".046",
+                  "source": "eq_y_coefficients/Int_1/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.002",
+                  "source": "eq_y_coefficients/Int_1/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.228",
+                  "source": "eq_y_coefficients/Int_1/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ],
+              [
+                {
+                  "text": "xb",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.077",
+                  "source": "eq_y_coefficients/xb/coeff",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.069",
+                  "source": "eq_y_coefficients/xb/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "1.101",
+                  "source": "eq_y_coefficients/xb/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".272",
+                  "source": "eq_y_coefficients/xb/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "-0.061",
+                  "source": "eq_y_coefficients/xb/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.214",
+                  "source": "eq_y_coefficients/xb/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "stacked",
+        "reason": "too_wide",
+        "title": "상호작용에 따른 R² 변화 (결과변수: yv)",
+        "max_columns": 12,
+        "tables": [
+          {
+            "block": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "title": "상호작용에 따른 R² 변화 (결과변수: yv)",
+            "columns": [
+              "상호작용",
+              "ΔR²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "M*W",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".028",
+                  "source": "eq_y_interactions/M*W/r2_change",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "12.984***",
+                  "source": "eq_y_interactions/M*W/f",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "1",
+                  "source": "eq_y_interactions/M*W/df1",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "314",
+                  "source": "eq_y_interactions/M*W/df2",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "eq_y_interactions/M*W/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "title": "상호작용에 따른 R² 변화 (결과변수: yv)",
+            "columns": [
+              "상호작용",
+              "ΔR²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "M*W",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".040",
+                  "source": "eq_y_interactions/M*W/r2_change",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "8.607**",
+                  "source": "eq_y_interactions/M*W/f",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "1",
+                  "source": "eq_y_interactions/M*W/df1",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "144",
+                  "source": "eq_y_interactions/M*W/df2",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".004",
+                  "source": "eq_y_interactions/M*W/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "title": "상호작용에 따른 R² 변화 (결과변수: yv)",
+            "columns": [
+              "상호작용",
+              "ΔR²",
+              "F",
+              "df1",
+              "df2",
+              "p"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "M*W",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".016",
+                  "source": "eq_y_interactions/M*W/r2_change",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "4.050*",
+                  "source": "eq_y_interactions/M*W/f",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "1",
+                  "source": "eq_y_interactions/M*W/df1",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "164",
+                  "source": "eq_y_interactions/M*W/df2",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".046",
+                  "source": "eq_y_interactions/M*W/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "stacked",
+        "reason": "too_wide",
+        "title": "총효과와 직접효과",
+        "max_columns": 12,
+        "tables": [
+          {
+            "block": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "title": "총효과와 직접효과",
+            "columns": [
+              "효과",
+              "효과",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "직접효과",
+                  "source": null,
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.213",
+                  "source": "effects/direct/effect",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.051",
+                  "source": "effects/direct/se",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "4.139***",
+                  "source": "effects/direct/t",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": ".000",
+                  "source": "effects/direct/p",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.112",
+                  "source": "effects/direct/llci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                },
+                {
+                  "text": "0.314",
+                  "source": "effects/direct/ulci",
+                  "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+                  "block": 0
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "title": "총효과와 직접효과",
+            "columns": [
+              "효과",
+              "효과",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "직접효과",
+                  "source": null,
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.202",
+                  "source": "effects/direct/effect",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.071",
+                  "source": "effects/direct/se",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "2.856**",
+                  "source": "effects/direct/t",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": ".005",
+                  "source": "effects/direct/p",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.062",
+                  "source": "effects/direct/llci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                },
+                {
+                  "text": "0.342",
+                  "source": "effects/direct/ulci",
+                  "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+                  "block": 1
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          },
+          {
+            "block": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "title": "총효과와 직접효과",
+            "columns": [
+              "효과",
+              "효과",
+              "표준오차",
+              "t",
+              "p",
+              "LLCI",
+              "ULCI"
+            ],
+            "rows": [
+              [
+                {
+                  "text": "직접효과",
+                  "source": null,
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.211",
+                  "source": "effects/direct/effect",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.075",
+                  "source": "effects/direct/se",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "2.813**",
+                  "source": "effects/direct/t",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": ".006",
+                  "source": "effects/direct/p",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.063",
+                  "source": "effects/direct/llci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                },
+                {
+                  "text": "0.359",
+                  "source": "effects/direct/ulci",
+                  "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+                  "block": 2
+                }
+              ]
+            ],
+            "notes": [
+              "*p<.05, **p<.01, ***p<.001",
+              "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "side_by_side",
+        "reason": null,
+        "title": "간접효과",
+        "max_columns": 12,
+        "label_headers": [
+          "",
+          ""
+        ],
+        "blocks": [
+          {
+            "label": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "columns": [
+              "효과",
+              "조절변수 값"
+            ]
+          },
+          {
+            "label": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "columns": [
+              "효과",
+              "조절변수 값"
+            ]
+          },
+          {
+            "label": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "columns": [
+              "효과",
+              "조절변수 값"
+            ]
+          }
+        ],
+        "rows": [
+          [
+            {
+              "text": "ind1",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "w=-1sd",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "0.031",
+              "source": "indirect/ind1.w=-1sd/effect",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "-1.054",
+              "source": "indirect/ind1.w=-1sd/w_value",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "-0.006",
+              "source": "indirect/ind1.w=-1sd/effect",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "-1.035",
+              "source": "indirect/ind1.w=-1sd/w_value",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.074",
+              "source": "indirect/ind1.w=-1sd/effect",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "-1.059",
+              "source": "indirect/ind1.w=-1sd/w_value",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            }
+          ],
+          [
+            {
+              "text": "ind1",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "w=mean",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "0.091",
+              "source": "indirect/ind1.w=mean/effect",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.000",
+              "source": "indirect/ind1.w=mean/w_value",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.054",
+              "source": "indirect/ind1.w=mean/effect",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.000",
+              "source": "indirect/ind1.w=mean/w_value",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.137",
+              "source": "indirect/ind1.w=mean/effect",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "0.000",
+              "source": "indirect/ind1.w=mean/w_value",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            }
+          ],
+          [
+            {
+              "text": "ind1",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "w=+1sd",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "0.158",
+              "source": "indirect/ind1.w=+1sd/effect",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "1.054",
+              "source": "indirect/ind1.w=+1sd/w_value",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.104",
+              "source": "indirect/ind1.w=+1sd/effect",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "1.035",
+              "source": "indirect/ind1.w=+1sd/w_value",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.215",
+              "source": "indirect/ind1.w=+1sd/effect",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "1.059",
+              "source": "indirect/ind1.w=+1sd/w_value",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            }
+          ]
+        ],
+        "notes": [
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ]
+      },
+      {
+        "layout": "side_by_side",
+        "reason": null,
+        "title": "간접효과의 부트스트랩 신뢰구간",
+        "max_columns": 12,
+        "label_headers": [
+          "",
+          ""
+        ],
+        "blocks": [
+          {
+            "label": "전체",
+            "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+            "columns": [
+              "Boot SE",
+              "BootLLCI",
+              "BootULCI"
+            ]
+          },
+          {
+            "label": "gender = 1",
+            "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+            "columns": [
+              "Boot SE",
+              "BootLLCI",
+              "BootULCI"
+            ]
+          },
+          {
+            "label": "gender = 2",
+            "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+            "columns": [
+              "Boot SE",
+              "BootLLCI",
+              "BootULCI"
+            ]
+          }
+        ],
+        "rows": [
+          [
+            {
+              "text": "ind1",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "w=-1sd",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "0.025",
+              "source": "indirect_boot/ind1.w=-1sd/boot_se",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "-0.015",
+              "source": "indirect_boot/ind1.w=-1sd/boot_llci",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.080",
+              "source": "indirect_boot/ind1.w=-1sd/boot_ulci",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.029",
+              "source": "indirect_boot/ind1.w=-1sd/boot_se",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "-0.065",
+              "source": "indirect_boot/ind1.w=-1sd/boot_llci",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.052",
+              "source": "indirect_boot/ind1.w=-1sd/boot_ulci",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.043",
+              "source": "indirect_boot/ind1.w=-1sd/boot_se",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "-0.002",
+              "source": "indirect_boot/ind1.w=-1sd/boot_llci",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "0.163",
+              "source": "indirect_boot/ind1.w=-1sd/boot_ulci",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            }
+          ],
+          [
+            {
+              "text": "ind1",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "w=mean",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "0.021",
+              "source": "indirect_boot/ind1.w=mean/boot_se",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.052",
+              "source": "indirect_boot/ind1.w=mean/boot_llci",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.137",
+              "source": "indirect_boot/ind1.w=mean/boot_ulci",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.024",
+              "source": "indirect_boot/ind1.w=mean/boot_se",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.009",
+              "source": "indirect_boot/ind1.w=mean/boot_llci",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.100",
+              "source": "indirect_boot/ind1.w=mean/boot_ulci",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.038",
+              "source": "indirect_boot/ind1.w=mean/boot_se",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "0.070",
+              "source": "indirect_boot/ind1.w=mean/boot_llci",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "0.216",
+              "source": "indirect_boot/ind1.w=mean/boot_ulci",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            }
+          ],
+          [
+            {
+              "text": "ind1",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "w=+1sd",
+              "source": null,
+              "run_id": null,
+              "block": null
+            },
+            {
+              "text": "0.037",
+              "source": "indirect_boot/ind1.w=+1sd/boot_se",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.089",
+              "source": "indirect_boot/ind1.w=+1sd/boot_llci",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.236",
+              "source": "indirect_boot/ind1.w=+1sd/boot_ulci",
+              "run_id": "f931d027-9d0d-4586-b2ea-d79015086183",
+              "block": 0
+            },
+            {
+              "text": "0.042",
+              "source": "indirect_boot/ind1.w=+1sd/boot_se",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.031",
+              "source": "indirect_boot/ind1.w=+1sd/boot_llci",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.196",
+              "source": "indirect_boot/ind1.w=+1sd/boot_ulci",
+              "run_id": "5255e9c1-a522-41a1-898f-b840246c33f8",
+              "block": 1
+            },
+            {
+              "text": "0.059",
+              "source": "indirect_boot/ind1.w=+1sd/boot_se",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "0.102",
+              "source": "indirect_boot/ind1.w=+1sd/boot_llci",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            },
+            {
+              "text": "0.339",
+              "source": "indirect_boot/ind1.w=+1sd/boot_ulci",
+              "run_id": "2af887ed-86af-4e04-8115-fed5c0027b6b",
+              "block": 2
+            }
+          ]
+        ],
+        "notes": [
+          "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
+        ]
+      }
+    ]
+  }
+}

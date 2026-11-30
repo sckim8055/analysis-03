@@ -1,7 +1,7 @@
 {
   "status": 200,
   "body": {
-    "run_id": "487dca4a-50c9-4b90-b851-c436885dc6cd",
+    "run_id": "de8b877f-f8ad-47db-8caf-9944cadd227b",
     "analysis_type": "descriptives",
     "layouts": [
       {
@@ -57,39 +57,57 @@
             "cells": [
               {
                 "address": "descriptives/xa/n",
-                "value": 320
+                "value": 320,
+                "text": "320",
+                "decimals": 0
               },
               {
                 "address": "descriptives/xa/min",
-                "value": 1.25
+                "value": 1.25,
+                "text": "1.250",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xa/max",
-                "value": 6.75
+                "value": 6.75,
+                "text": "6.750",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xa/mean",
-                "value": 4.03046875
+                "value": 4.03046875,
+                "text": "4.030",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xa/sd",
-                "value": 1.1106712784057886
+                "value": 1.1106712784057886,
+                "text": "1.111",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xa/skewness",
-                "value": -0.0624390614741441
+                "value": -0.0624390614741441,
+                "text": "-.062",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xa/skewness_se",
-                "value": 0.1362945903080944
+                "value": 0.1362945903080944,
+                "text": ".136",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xa/kurtosis",
-                "value": -0.2677437809164833
+                "value": -0.2677437809164833,
+                "text": "-.268",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xa/kurtosis_se",
-                "value": 0.27175976625404863
+                "value": 0.27175976625404863,
+                "text": ".272",
+                "decimals": 3
               }
             ]
           },
@@ -100,39 +118,57 @@
             "cells": [
               {
                 "address": "descriptives/xb/n",
-                "value": 320
+                "value": 320,
+                "text": "320",
+                "decimals": 0
               },
               {
                 "address": "descriptives/xb/min",
-                "value": 1.25
+                "value": 1.25,
+                "text": "1.250",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xb/max",
-                "value": 6.5
+                "value": 6.5,
+                "text": "6.500",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xb/mean",
-                "value": 4.0359375
+                "value": 4.0359375,
+                "text": "4.036",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xb/sd",
-                "value": 1.0670495441280243
+                "value": 1.0670495441280243,
+                "text": "1.067",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xb/skewness",
-                "value": -0.03874828443729812
+                "value": -0.03874828443729812,
+                "text": "-.039",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xb/skewness_se",
-                "value": 0.1362945903080944
+                "value": 0.1362945903080944,
+                "text": ".136",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xb/kurtosis",
-                "value": -0.3091484299296092
+                "value": -0.3091484299296092,
+                "text": "-.309",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xb/kurtosis_se",
-                "value": 0.27175976625404863
+                "value": 0.27175976625404863,
+                "text": ".272",
+                "decimals": 3
               }
             ]
           },
@@ -143,39 +179,57 @@
             "cells": [
               {
                 "address": "descriptives/xc/n",
-                "value": 320
+                "value": 320,
+                "text": "320",
+                "decimals": 0
               },
               {
                 "address": "descriptives/xc/min",
-                "value": 1.3333333333333333
+                "value": 1.3333333333333333,
+                "text": "1.333",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xc/max",
-                "value": 7
+                "value": 7,
+                "text": "7.000",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xc/mean",
-                "value": 4.054166666666666
+                "value": 4.054166666666666,
+                "text": "4.054",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xc/sd",
-                "value": 1.1165999917710585
+                "value": 1.1165999917710585,
+                "text": "1.117",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xc/skewness",
-                "value": 0.07834921486531145
+                "value": 0.07834921486531145,
+                "text": ".078",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xc/skewness_se",
-                "value": 0.1362945903080944
+                "value": 0.1362945903080944,
+                "text": ".136",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xc/kurtosis",
-                "value": -0.39781827514095003
+                "value": -0.39781827514095003,
+                "text": "-.398",
+                "decimals": 3
               },
               {
                 "address": "descriptives/xc/kurtosis_se",
-                "value": 0.27175976625404863
+                "value": 0.27175976625404863,
+                "text": ".272",
+                "decimals": 3
               }
             ]
           },
@@ -186,39 +240,57 @@
             "cells": [
               {
                 "address": "descriptives/med/n",
-                "value": 320
+                "value": 320,
+                "text": "320",
+                "decimals": 0
               },
               {
                 "address": "descriptives/med/min",
-                "value": 1.2
+                "value": 1.2,
+                "text": "1.200",
+                "decimals": 3
               },
               {
                 "address": "descriptives/med/max",
-                "value": 7
+                "value": 7,
+                "text": "7.000",
+                "decimals": 3
               },
               {
                 "address": "descriptives/med/mean",
-                "value": 3.99375
+                "value": 3.99375,
+                "text": "3.994",
+                "decimals": 3
               },
               {
                 "address": "descriptives/med/sd",
-                "value": 1.049955216241556
+                "value": 1.049955216241556,
+                "text": "1.050",
+                "decimals": 3
               },
               {
                 "address": "descriptives/med/skewness",
-                "value": -0.01338181930108924
+                "value": -0.01338181930108924,
+                "text": "-.013",
+                "decimals": 3
               },
               {
                 "address": "descriptives/med/skewness_se",
-                "value": 0.1362945903080944
+                "value": 0.1362945903080944,
+                "text": ".136",
+                "decimals": 3
               },
               {
                 "address": "descriptives/med/kurtosis",
-                "value": -0.012593278223824722
+                "value": -0.012593278223824722,
+                "text": "-.013",
+                "decimals": 3
               },
               {
                 "address": "descriptives/med/kurtosis_se",
-                "value": 0.27175976625404863
+                "value": 0.27175976625404863,
+                "text": ".272",
+                "decimals": 3
               }
             ]
           },
@@ -229,39 +301,57 @@
             "cells": [
               {
                 "address": "descriptives/wv/n",
-                "value": 320
+                "value": 320,
+                "text": "320",
+                "decimals": 0
               },
               {
                 "address": "descriptives/wv/min",
-                "value": 1.25
+                "value": 1.25,
+                "text": "1.250",
+                "decimals": 3
               },
               {
                 "address": "descriptives/wv/max",
-                "value": 6.75
+                "value": 6.75,
+                "text": "6.750",
+                "decimals": 3
               },
               {
                 "address": "descriptives/wv/mean",
-                "value": 3.99765625
+                "value": 3.99765625,
+                "text": "3.998",
+                "decimals": 3
               },
               {
                 "address": "descriptives/wv/sd",
-                "value": 1.05407961336361
+                "value": 1.05407961336361,
+                "text": "1.054",
+                "decimals": 3
               },
               {
                 "address": "descriptives/wv/skewness",
-                "value": 0.03663522920584698
+                "value": 0.03663522920584698,
+                "text": ".037",
+                "decimals": 3
               },
               {
                 "address": "descriptives/wv/skewness_se",
-                "value": 0.1362945903080944
+                "value": 0.1362945903080944,
+                "text": ".136",
+                "decimals": 3
               },
               {
                 "address": "descriptives/wv/kurtosis",
-                "value": -0.37798173903651167
+                "value": -0.37798173903651167,
+                "text": "-.378",
+                "decimals": 3
               },
               {
                 "address": "descriptives/wv/kurtosis_se",
-                "value": 0.27175976625404863
+                "value": 0.27175976625404863,
+                "text": ".272",
+                "decimals": 3
               }
             ]
           },
@@ -272,39 +362,57 @@
             "cells": [
               {
                 "address": "descriptives/yv/n",
-                "value": 320
+                "value": 320,
+                "text": "320",
+                "decimals": 0
               },
               {
                 "address": "descriptives/yv/min",
-                "value": 1.2
+                "value": 1.2,
+                "text": "1.200",
+                "decimals": 3
               },
               {
                 "address": "descriptives/yv/max",
-                "value": 7
+                "value": 7,
+                "text": "7.000",
+                "decimals": 3
               },
               {
                 "address": "descriptives/yv/mean",
-                "value": 3.9631250000000007
+                "value": 3.9631250000000007,
+                "text": "3.963",
+                "decimals": 3
               },
               {
                 "address": "descriptives/yv/sd",
-                "value": 1.032276716503737
+                "value": 1.032276716503737,
+                "text": "1.032",
+                "decimals": 3
               },
               {
                 "address": "descriptives/yv/skewness",
-                "value": 0.05794102599753072
+                "value": 0.05794102599753072,
+                "text": ".058",
+                "decimals": 3
               },
               {
                 "address": "descriptives/yv/skewness_se",
-                "value": 0.1362945903080944
+                "value": 0.1362945903080944,
+                "text": ".136",
+                "decimals": 3
               },
               {
                 "address": "descriptives/yv/kurtosis",
-                "value": -0.15566515337707987
+                "value": -0.15566515337707987,
+                "text": "-.156",
+                "decimals": 3
               },
               {
                 "address": "descriptives/yv/kurtosis_se",
-                "value": 0.27175976625404863
+                "value": 0.27175976625404863,
+                "text": ".272",
+                "decimals": 3
               }
             ]
           }
@@ -904,6 +1012,17 @@
             "layout_column": 8,
             "layout_cell": "J9"
           }
+        ],
+        "column_decimals": [
+          0,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
         ]
       }
     ]

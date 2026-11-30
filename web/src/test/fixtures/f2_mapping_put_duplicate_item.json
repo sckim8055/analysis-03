@@ -1,0 +1,16 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "item_mapped_twice",
+      "message": "한 문항이 두 곳에 매핑됨",
+      "detail": {
+        "item": "xa1",
+        "places": [
+          "X/xa",
+          "X2/X2"
+        ]
+      }
+    }
+  }
+}

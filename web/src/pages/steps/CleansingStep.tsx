@@ -21,12 +21,12 @@ import { IssuesPanel } from './cleansing/IssuesPanel';
 import { ProfilePanel } from './cleansing/ProfilePanel';
 
 export function CleansingStep() {
-  const { project, head, headId, ws, markStep } = useWorkspace();
+  const { project, head, headId, markStep } = useWorkspace();
   const toast = useToast();
   const [params] = useSearchParams();
   const rows = useAllRows(project.id, headId);
-  const checks = ws.checks?.snapshotId === headId ? ws.checks : undefined;
-  const issues = checks?.issues;
+  // 서버 점검 결과 (GET P/snapshots/{sid} 의 issues; 브라우저에서 탐지하지 않음)
+  const issues = head?.issues;
   const [target, setTarget] = useState<CellTarget>(() => ({
     row: params.get('row') ?? '',
     column: params.get('column') ?? '',
@@ -78,7 +78,7 @@ export function CleansingStep() {
       <ErrorNotice error={rows.error} />
       {rows.isLoading ? <p className="muted">{ko.common.loading}</p> : null}
       <div className="two-col">
-        <ProfilePanel rows={rows.data} codebook={head.codebook} issues={issues} />
+        <ProfilePanel columns={head.columns} snapshotId={head.snapshot.id} />
         <IssuesPanel
           issues={issues}
           onEditCell={editCell}

@@ -67,6 +67,7 @@ const V = {
   wv: ['W', '지지'],
   yv: ['Y', '성과'],
   ctl: ['COV', '경력'],
+  gender: ['W', '성별'],
 };
 
 /** 화면과 같은 꼴의 그래프 (노드 id = 변수 이름). */
@@ -120,6 +121,8 @@ export const GRAPHS = {
   // X 둘 → M → Y (X 마다 나눔)
   multiX: graph(['xab', 'xc', 'med1', 'yv'], [...MED, ['xc', 'med1'], ['xc', 'yv']]),
   regression: graph(['xab', 'yv'], [['xab', 'yv']]),
+  // 열 변수(인구통계 gender)를 W 로 쓰는 모형 7 (T-41 mapping.columns)
+  m7Column: graph(['xab', 'med1', 'gender', 'yv'], MED, [['gender', 'xab', 'med1']]),
 };
 
 export async function recordModelFixtures({ call, save: saveAs, must, pid, sampleSnapshotId }) {
@@ -214,4 +217,42 @@ export async function recordModelFixtures({ call, save: saveAs, must, pid, sampl
   );
   await save('plan_get', await call('GET', `/projects/${pid}/plan`));
   await save('workspace', await call('GET', `/projects/${pid}/workspace`));
+  // 가설 순서·번호 (T-41): 저장된 문서에 둘째 부모를 맨 앞으로 옮긴 순서와 잠근 번호 → 다시 병합한 목록
+  const stored = must(await call('GET', `/projects/${pid}/docs/hypotheses`), 200, 'get hyp').body;
+  const ids = stored.hypotheses.items.map((i) => i.id);
+  const reordered = [ids[1], ids[0], ...ids.slice(2)];
+  await save(
+    'put_hypotheses_reordered',
+    await call('PUT', `/projects/${pid}/docs/hypotheses`, {
+      body: { ...stored, order: reordered, numbers: { [ids[2]]: { number: 'H9', locked: true } } },
+    }),
+  );
+  await save(
+    'hypotheses_m7_reordered',
+    await call('POST', `/projects/${pid}/model/hypotheses`, { graph: GRAPHS.m7 }),
+  );
+  // X 둘(T-41): 저장되고, 가설은 나눈 그래프마다 한 줄 번호로
+  await save('put_model_multi_x', await call('PUT', `/projects/${pid}/docs/model`, { body: GRAPHS.multiX }));
+  await save(
+    'hypotheses_multi_x',
+    await call('POST', `/projects/${pid}/model/hypotheses`, { graph: GRAPHS.multiX }),
+  );
+  // 열 변수: 매핑에 gender 를 조절(W) 열 변수로 더한 뒤 그 열을 W 로 쓰는 모형 7 판정
+  const withColumns = {
+    ...mappingBody(sampleSnapshotId),
+    columns: [{ kind: 'column', name: 'gender', label: '성별', type: 'W' }],
+  };
+  await save(
+    'doc_mapping_columns',
+    await call('PUT', `/projects/${pid}/docs/mapping`, { body: withColumns }),
+  );
+  await save(
+    'match_m7_column',
+    await call('POST', `/projects/${pid}/model/match`, { graph: GRAPHS.m7Column, others_as_cov: true }),
+  );
+  // 위 막대(비교 집단 선택기)가 읽는 확정 표본의 범주 빈도 (서버 기본 기준)
+  await save(
+    'categories_sample',
+    await call('GET', `/projects/${pid}/snapshots/${sampleSnapshotId}/categories`),
+  );
 }

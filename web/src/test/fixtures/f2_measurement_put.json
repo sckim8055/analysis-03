@@ -1,0 +1,140 @@
+{
+  "status": 200,
+  "body": {
+    "kind": "measurement",
+    "version": 1,
+    "sha256": "c5c8c0a6681f8f197ddd6166ac990c565f5f926d8a6c80d1188221f8084118ca",
+    "created_at": "2026-11-30T02:29:51.687182Z",
+    "body": {
+      "efa_run_ids": [
+        "9701ba59-3dc8-4743-aaf0-91d4ad4c78f8",
+        "4cd86e0f-0074-41f8-9cad-3ce9861fe3d5",
+        "d590c49b-20a6-41f6-a633-e0cae07a0810",
+        "77f09c41-d6f4-4a0f-9c06-14759cc0d54f"
+      ],
+      "excluded": [
+        {
+          "item": "xc3",
+          "reason": "요인분석 제거 제안"
+        }
+      ],
+      "extraction": {
+        "blocks": {
+          "dependent": {
+            "min_eigenvalue": 1,
+            "rule": "eigen"
+          },
+          "independent": {
+            "min_eigenvalue": 1,
+            "rule": "eigen"
+          },
+          "mediator": {
+            "min_eigenvalue": 1,
+            "rule": "eigen"
+          },
+          "moderator": {
+            "min_eigenvalue": 1,
+            "rule": "eigen"
+          }
+        },
+        "min_eigenvalue": 1,
+        "rule": "eigen"
+      },
+      "item_counts": [
+        {
+          "final": 10,
+          "initial": 11,
+          "sub_factors": [
+            {
+              "excluded": [],
+              "final": 4,
+              "initial": 4,
+              "sub_factor": "xa"
+            },
+            {
+              "excluded": [],
+              "final": 4,
+              "initial": 4,
+              "sub_factor": "xb"
+            },
+            {
+              "excluded": [
+                "xc3"
+              ],
+              "final": 2,
+              "initial": 3,
+              "sub_factor": "xc"
+            }
+          ],
+          "type": "independent",
+          "variable": "X"
+        },
+        {
+          "final": 5,
+          "initial": 5,
+          "sub_factors": [
+            {
+              "excluded": [],
+              "final": 5,
+              "initial": 5,
+              "sub_factor": "M"
+            }
+          ],
+          "type": "mediator",
+          "variable": "M"
+        },
+        {
+          "final": 4,
+          "initial": 4,
+          "sub_factors": [
+            {
+              "excluded": [],
+              "final": 4,
+              "initial": 4,
+              "sub_factor": "W"
+            }
+          ],
+          "type": "moderator",
+          "variable": "W"
+        },
+        {
+          "final": 5,
+          "initial": 5,
+          "sub_factors": [
+            {
+              "excluded": [],
+              "final": 5,
+              "initial": 5,
+              "sub_factor": "Y"
+            }
+          ],
+          "type": "dependent",
+          "variable": "Y"
+        }
+      ],
+      "mapping_version": 2,
+      "reliability_run_ids": [
+        "a214f110-a06b-4238-8ceb-e4de8c0ed72a",
+        "7f26bf92-8ec2-4481-9f45-fc8eece9f8ab",
+        "ec62ddf7-5fb9-4411-8c1c-577a9db51307",
+        "9b8a340f-d588-4da0-9e15-0d37fc468550",
+        "e08ed20c-b92f-4591-9fef-aec47caf95c2",
+        "4462d862-0d57-46f4-bd7e-9f233ebdbd1b",
+        "61ae2188-e1f6-4552-9faf-95a9281bc9f7"
+      ],
+      "sample_snapshot_id": "fa22d907-2f1e-4726-8bcf-9fa141e425ba",
+      "scope": {
+        "mode": "pooled",
+        "variables": null
+      },
+      "thresholds": {
+        "communality": 0.4,
+        "cross_loading": 0.4,
+        "cumulative_variance": 60,
+        "hide_below": 0.4,
+        "loading": 0.5
+      }
+    },
+    "created": true
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "status": 200,
+  "body": {
+    "version": 8,
+    "current_snapshot_id": "f1920cd4-78ad-4f7f-aec1-3e78cfe5aeb8",
+    "upload_id": "51d7db26-8bf9-46f4-9ff0-74c597177765",
+    "confirmed_sample": null,
+    "steps": [
+      {
+        "step": 1,
+        "name": "업로드",
+        "state": "done",
+        "reasons": [],
+        "marked_done": true,
+        "label": null
+      },
+      {
+        "step": 2,
+        "name": "클린징",
+        "state": "stale",
+        "reasons": [
+          "cleansing_changed"
+        ],
+        "marked_done": true,
+        "label": "재실행 필요"
+      },
+      {
+        "step": 3,
+        "name": "인구통계 처리·분석 표본 확정",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 4,
+        "name": "변수 매핑",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 5,
+        "name": "요인분석·신뢰도 (측정 모형 확정)",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 6,
+        "name": "연구모형 빌더",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 7,
+        "name": "가설 확정",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 8,
+        "name": "분석 실행·결과표",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      },
+      {
+        "step": 9,
+        "name": "보고서·내보내기",
+        "state": "not_started",
+        "reasons": [],
+        "marked_done": false,
+        "label": null
+      }
+    ],
+    "marks": {
+      "1": {
+        "at": "2026-11-30T02:29:42Z",
+        "done": true,
+        "snapshot_id": "d06e0bef-c12a-487f-97b5-449150d552ef"
+      },
+      "2": {
+        "at": "2026-11-30T02:29:42Z",
+        "done": true,
+        "snapshot_id": "9d6b5f6a-5053-4235-b716-043f1fcf5b34"
+      }
+    },
+    "docs": {
+      "mapping": null,
+      "model": null,
+      "hypotheses": null,
+      "measurement": null
+    },
+    "measurement_effective": false,
+    "plan_version": null
+  }
+}

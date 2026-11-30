@@ -1,0 +1,14 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "not_item",
+      "message": "분석 입력 오류",
+      "detail": {
+        "name": "gender",
+        "score": "G",
+        "problem": "점수 문항은 척도가 정해진 role=item 열이어야 함"
+      }
+    }
+  }
+}
