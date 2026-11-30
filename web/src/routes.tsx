@@ -4,6 +4,7 @@ import { Navigate, Route } from 'react-router-dom';
 import { AnalysisStep } from './pages/steps/analysis/AnalysisStep';
 import { CleansingStep } from './pages/steps/CleansingStep';
 import { DemographicsStep } from './pages/steps/DemographicsStep';
+import { HypothesesStep, ModelStep } from './pages/steps/model/lazy';
 import { PlaceholderStep } from './pages/steps/PlaceholderStep';
 import { ReportStep } from './pages/steps/report/ReportStep';
 import { StepGate } from './pages/steps/StepGate';
@@ -22,8 +23,8 @@ export const STEP_ROUTES: readonly StepRoute[] = [
   { n: 3, path: 'demographics', element: <DemographicsStep /> },
   { n: 4, path: 'mapping', element: <PlaceholderStep n={4} /> },
   { n: 5, path: 'measurement', element: <PlaceholderStep n={5} /> },
-  { n: 6, path: 'model', element: <PlaceholderStep n={6} /> },
-  { n: 7, path: 'hypotheses', element: <PlaceholderStep n={7} /> },
+  { n: 6, path: 'model', element: <ModelStep /> },
+  { n: 7, path: 'hypotheses', element: <HypothesesStep /> },
   { n: 8, path: 'analysis', element: <AnalysisStep /> },
   { n: 9, path: 'report', element: <ReportStep /> },
 ];

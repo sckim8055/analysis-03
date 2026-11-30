@@ -1,0 +1,4091 @@
+{
+  "status": 200,
+  "body": {
+    "format": "planner.templates.v1",
+    "groups": [
+      {
+        "id": "mediation",
+        "title": "매개"
+      },
+      {
+        "id": "moderation",
+        "title": "조절"
+      },
+      {
+        "id": "moderated_mediation",
+        "title": "조절된 매개"
+      },
+      {
+        "id": "regression",
+        "title": "회귀 기반"
+      }
+    ],
+    "templates": [
+      {
+        "id": "m4_simple",
+        "number": 1,
+        "group": "mediation",
+        "title": "Model 4 단순매개",
+        "method": {
+          "kind": "process",
+          "model": 4,
+          "n_mediators": 1
+        },
+        "default_options_text": "부트스트랩 5,000(10,000·직접 입력 선택), Sobel, 총효과",
+        "default_options": {
+          "boot": 5000,
+          "conf": 95,
+          "total": true,
+          "normal": true
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {},
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1
+        },
+        "verified": true,
+        "verification": {
+          "status": "verified",
+          "parts": [
+            {
+              "analysis": "process.model4",
+              "features": {
+                "model": 4,
+                "mediators": 1,
+                "w": null,
+                "z": null,
+                "center": null,
+                "moments": null,
+                "mcw": 0,
+                "conf": 95,
+                "total": 1,
+                "normal": 1,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "verified",
+              "golden": [
+                "S1 PROCESS 24",
+                "S2 PROCESS 1"
+              ],
+              "basis": "골든 PROCESS S1 실행 24; S2 실행 1 — 점추정; PROCESS 4.3.1 출력 토큰(소수 넷째 자리, 다범주 W 코딩표는 셋째 자리)과 대조; LLCI/ULCI 는 넷째 자리 ±1 승인 예외 (tests/test_process.py)"
+            }
+          ]
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 1,
+              "stand": 1,
+              "total": 1,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 1,
+              "stand": 0,
+              "total": 1,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 24",
+              "S2 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 90,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m4_covariates",
+        "number": 2,
+        "group": "mediation",
+        "title": "Model 4 + 공변량",
+        "method": {
+          "kind": "process",
+          "model": 4,
+          "n_mediators": 1
+        },
+        "default_options_text": "다른 하위요인 동시 투입",
+        "default_options": {
+          "boot": 5000,
+          "conf": 95,
+          "total": true,
+          "normal": true
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ],
+          "sub_factor_entry": [
+            "simultaneous",
+            "single"
+          ]
+        },
+        "shape": {
+          "covariates": true
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model4",
+              "features": {
+                "model": 4,
+                "mediators": 1,
+                "w": null,
+                "z": null,
+                "center": null,
+                "moments": null,
+                "mcw": 0,
+                "conf": 95,
+                "total": 1,
+                "normal": 1,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": true
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+            }
+          ],
+          "reason": "process.model4: 골든에 없는 옵션·모양 조합: stand=0 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 1"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 1,
+              "stand": 1,
+              "total": 1,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 1,
+              "stand": 0,
+              "total": 1,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 24",
+              "S2 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 90,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m4_parallel",
+        "number": 3,
+        "group": "mediation",
+        "title": "Model 4 병렬 다중매개",
+        "method": {
+          "kind": "process",
+          "model": 4,
+          "n_mediators": 2
+        },
+        "default_options_text": "간접효과 대비",
+        "default_options": {
+          "boot": 5000,
+          "conf": 95,
+          "total": true,
+          "normal": true,
+          "contrast": 1
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {},
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "m2",
+              "role": "M",
+              "variable": "<M2>",
+              "label": "M2"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "m2",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "m2"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 5,
+          "mediation": 2
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model4",
+              "features": {
+                "model": 4,
+                "mediators": 2,
+                "w": null,
+                "z": null,
+                "center": null,
+                "moments": null,
+                "mcw": 0,
+                "conf": 95,
+                "total": 1,
+                "normal": 1,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 1,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: contrast=1 (골든: 0), mediators=2 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 24, S2 PROCESS 1"
+            }
+          ],
+          "reason": "process.model4: 골든에 없는 옵션·모양 조합: contrast=1 (골든: 0), mediators=2 (골든: 1) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 24, S2 PROCESS 1"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 1,
+              "stand": 1,
+              "total": 1,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 1,
+              "stand": 0,
+              "total": 1,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 24",
+              "S2 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "process.model4",
+            "features": {
+              "center": null,
+              "conf": 90,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 4,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 23"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m6_serial",
+        "number": 4,
+        "group": "mediation",
+        "title": "Model 6 직렬 이중매개",
+        "method": {
+          "kind": "process",
+          "model": 6,
+          "n_mediators": 2
+        },
+        "default_options_text": "간접경로 3개, 총효과",
+        "default_options": {
+          "boot": 5000,
+          "conf": 95,
+          "total": true
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {},
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "m2",
+              "role": "M",
+              "variable": "<M2>",
+              "label": "M2"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "m2"
+            },
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "m2",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "m2"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 6,
+          "mediation": 3
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model6",
+              "features": {
+                "model": 6,
+                "mediators": 2,
+                "w": null,
+                "z": null,
+                "center": null,
+                "moments": null,
+                "mcw": 0,
+                "conf": 95,
+                "total": 1,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: covariates=False (골든: True) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 2"
+            }
+          ],
+          "reason": "process.model6: 골든에 없는 옵션·모양 조합: covariates=False (골든: True) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 2"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model6",
+            "features": {
+              "center": null,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 2,
+              "model": 6,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 1,
+              "w": null,
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 2"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m1_continuous",
+        "number": 5,
+        "group": "moderation",
+        "title": "Model 1 연속형 조절",
+        "method": {
+          "kind": "process",
+          "model": 1,
+          "n_mediators": 0
+        },
+        "default_options_text": "평균중심화, 평균±1SD, J-N",
+        "default_options": {
+          "center": 1,
+          "moments": true,
+          "jn": true
+        },
+        "choices": {
+          "center": [
+            1,
+            2
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 1,
+          "moderation": 1
+        },
+        "verified": true,
+        "verification": {
+          "status": "verified",
+          "parts": [
+            {
+              "analysis": "process.model1",
+              "features": {
+                "model": 1,
+                "mediators": 0,
+                "w": "continuous",
+                "z": null,
+                "center": 1,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 1,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "verified",
+              "golden": [
+                "S2 PROCESS 2"
+              ],
+              "basis": "골든 PROCESS S2 실행 2 — 점추정; PROCESS 4.3.1 출력 토큰(소수 넷째 자리, 다범주 W 코딩표는 셋째 자리)과 대조; LLCI/ULCI 는 넷째 자리 ±1 승인 예외 (tests/test_process.py)"
+            }
+          ]
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 3"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 0,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 4"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 2,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 5"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 26"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S2 PROCESS 2"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 2,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 6"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 1,
+              "mediators": 0,
+              "model": 1,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "multicategorical",
+              "z": null
+            },
+            "golden": [
+              "S2 PROCESS 3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m1_two_groups",
+        "number": 6,
+        "group": "moderation",
+        "title": "Model 1 집단 조절(2집단)",
+        "method": {
+          "kind": "process",
+          "model": 1,
+          "n_mediators": 0
+        },
+        "default_options_text": "집단별 조건부 효과",
+        "default_options": {
+          "center": 2
+        },
+        "choices": {},
+        "shape": {
+          "w_kind": "dichotomous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 1,
+          "moderation": 1
+        },
+        "verified": true,
+        "verification": {
+          "status": "verified",
+          "parts": [
+            {
+              "analysis": "process.model1",
+              "features": {
+                "model": 1,
+                "mediators": 0,
+                "w": "dichotomous",
+                "z": null,
+                "center": 2,
+                "moments": null,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "verified",
+              "golden": [
+                "S1 PROCESS 6"
+              ],
+              "basis": "골든 PROCESS S1 실행 6 — 점추정; PROCESS 4.3.1 출력 토큰(소수 넷째 자리, 다범주 W 코딩표는 셋째 자리)과 대조; LLCI/ULCI 는 넷째 자리 ±1 승인 예외 (tests/test_process.py)"
+            }
+          ]
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 3"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 0,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 4"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 2,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 5"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 26"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S2 PROCESS 2"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 2,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 6"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 1,
+              "mediators": 0,
+              "model": 1,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "multicategorical",
+              "z": null
+            },
+            "golden": [
+              "S2 PROCESS 3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m1_multicategorical",
+        "number": 7,
+        "group": "moderation",
+        "title": "Model 1 다범주 조절(3집단 이상)",
+        "method": {
+          "kind": "process",
+          "model": 1,
+          "n_mediators": 0
+        },
+        "default_options_text": "지시코딩(mcw=1), 기준 집단 선택",
+        "default_options": {
+          "center": 2,
+          "mcw": 1
+        },
+        "choices": {
+          "reference_group": "first_code"
+        },
+        "shape": {
+          "w_kind": "multicategorical"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 1,
+          "moderation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model1",
+              "features": {
+                "model": 1,
+                "mediators": 0,
+                "w": "multicategorical",
+                "z": null,
+                "center": 2,
+                "moments": null,
+                "mcw": 1,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S2 PROCESS 3"
+            }
+          ],
+          "reason": "process.model1: 골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S2 PROCESS 3"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 3"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 0,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 4"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 2,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 5"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 26"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 1,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S2 PROCESS 2"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 2,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 1,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 6"
+            ]
+          },
+          {
+            "analysis": "process.model1",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 1,
+              "mediators": 0,
+              "model": 1,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "multicategorical",
+              "z": null
+            },
+            "golden": [
+              "S2 PROCESS 3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m2_two_moderators",
+        "number": 8,
+        "group": "moderation",
+        "title": "Model 2 이중 조절(병렬)",
+        "method": {
+          "kind": "process",
+          "model": 2,
+          "n_mediators": 0
+        },
+        "default_options_text": "W·Z 조합별 조건부 효과",
+        "default_options": {
+          "center": 2,
+          "moments": true
+        },
+        "choices": {},
+        "shape": {
+          "w_kind": "continuous",
+          "z_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "z",
+              "role": "Z",
+              "variable": "<Z>",
+              "label": "Z"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            },
+            {
+              "moderator": "z",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 1,
+          "moderation": 2
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model2",
+              "features": {
+                "model": 2,
+                "mediators": 0,
+                "w": "continuous",
+                "z": "continuous",
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: covariates=False (골든: True), z='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 22"
+            }
+          ],
+          "reason": "process.model2: 골든에 없는 옵션·모양 조합: covariates=False (골든: True), z='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 22"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model2",
+            "features": {
+              "center": 2,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 2,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": "dichotomous"
+            },
+            "golden": [
+              "S1 PROCESS 22"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m3_three_way",
+        "number": 9,
+        "group": "moderation",
+        "title": "Model 3 삼중 조절",
+        "method": {
+          "kind": "process",
+          "model": 3,
+          "n_mediators": 0
+        },
+        "default_options_text": "Z값별 X×W 검정",
+        "default_options": {
+          "center": 2,
+          "moments": true
+        },
+        "choices": {},
+        "shape": {
+          "w_kind": "continuous",
+          "z_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "z",
+              "role": "Z",
+              "variable": "<Z>",
+              "label": "Z"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": "z"
+            },
+            {
+              "moderator": "z",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 1,
+          "moderation": 3
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model3",
+              "features": {
+                "model": 3,
+                "mediators": 0,
+                "w": "continuous",
+                "z": "continuous",
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 21"
+            }
+          ],
+          "reason": "process.model3: 골든에 없는 옵션·모양 조합: w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 21"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model3",
+            "features": {
+              "center": 2,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 0,
+              "model": 3,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": "continuous"
+            },
+            "golden": [
+              "S1 PROCESS 21"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m5_direct_moderated",
+        "number": 10,
+        "group": "moderated_mediation",
+        "title": "Model 5 직접효과 조절",
+        "method": {
+          "kind": "process",
+          "model": 5,
+          "n_mediators": 1
+        },
+        "default_options_text": "조건부 직접효과",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1,
+          "moderation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model5",
+              "features": {
+                "model": 5,
+                "mediators": 1,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 15"
+            }
+          ],
+          "reason": "process.model5: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 15"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model5",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 5,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 15"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m7_group_w",
+        "number": 11,
+        "group": "moderated_mediation",
+        "title": "Model 7 전반부(집단 W)",
+        "method": {
+          "kind": "process",
+          "model": 7,
+          "n_mediators": 1
+        },
+        "default_options_text": "조절된 매개지수, 결과표에 집단 이름 표시. 중심화 옵션: 연속형만(center=2, 기본) / 전부(center=1)",
+        "default_options": {
+          "center": 2,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ],
+          "center": [
+            2,
+            1
+          ]
+        },
+        "shape": {
+          "w_kind": "dichotomous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m1",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1,
+          "moderation": 1,
+          "moderated_mediation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model7",
+              "features": {
+                "model": 7,
+                "mediators": 1,
+                "w": "dichotomous",
+                "z": null,
+                "center": 2,
+                "moments": null,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S2 PROCESS 4"
+            }
+          ],
+          "reason": "process.model7: 골든에 없는 옵션·모양 조합: center=2 (골든: 0) — 가장 가까운 검증 갈래의 근거: S2 PROCESS 4"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model7",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 7,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 7"
+            ]
+          },
+          {
+            "analysis": "process.model7",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 7,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 25"
+            ]
+          },
+          {
+            "analysis": "process.model7",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 7,
+              "moments": 0,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 8"
+            ]
+          },
+          {
+            "analysis": "process.model7",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 7,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S2 PROCESS 4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m7_multicategorical_w",
+        "number": 12,
+        "group": "moderated_mediation",
+        "title": "Model 7 전반부(다범주 W)",
+        "method": {
+          "kind": "process",
+          "model": 7,
+          "n_mediators": 1
+        },
+        "default_options_text": "집단별 간접효과·차이",
+        "default_options": {
+          "center": 2,
+          "mcw": 1,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ],
+          "reference_group": "first_code"
+        },
+        "shape": {
+          "w_kind": "multicategorical"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m1",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1,
+          "moderation": 1,
+          "moderated_mediation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model7",
+              "features": {
+                "model": 7,
+                "mediators": 1,
+                "w": "multicategorical",
+                "z": null,
+                "center": 2,
+                "moments": null,
+                "mcw": 1,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), mcw=1 (골든: 0), w='multicategorical' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S2 PROCESS 4"
+            }
+          ],
+          "reason": "process.model7: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), mcw=1 (골든: 0), w='multicategorical' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S2 PROCESS 4"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model7",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 7,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 7"
+            ]
+          },
+          {
+            "analysis": "process.model7",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 7,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 25"
+            ]
+          },
+          {
+            "analysis": "process.model7",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 7,
+              "moments": 0,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 8"
+            ]
+          },
+          {
+            "analysis": "process.model7",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 7,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S2 PROCESS 4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m8",
+        "number": 13,
+        "group": "moderated_mediation",
+        "title": "Model 8 전반부 + 직접효과",
+        "method": {
+          "kind": "process",
+          "model": 8,
+          "n_mediators": 1
+        },
+        "default_options_text": "조건부 직접·간접효과",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m1",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1,
+          "moderation": 2,
+          "moderated_mediation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model8",
+              "features": {
+                "model": 8,
+                "mediators": 1,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 10"
+            }
+          ],
+          "reason": "process.model8: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 10"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model8",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 8,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 10"
+            ]
+          },
+          {
+            "analysis": "process.model8",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 1,
+              "mediators": 1,
+              "model": 8,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "multicategorical",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 19"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m14",
+        "number": 14,
+        "group": "moderated_mediation",
+        "title": "Model 14 후반부",
+        "method": {
+          "kind": "process",
+          "model": 14,
+          "n_mediators": 1
+        },
+        "default_options_text": "조절된 매개지수",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "m1",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1,
+          "moderation": 1,
+          "moderated_mediation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model14",
+              "features": {
+                "model": 14,
+                "mediators": 1,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 1), covariates=False (골든: True) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 9"
+            }
+          ],
+          "reason": "process.model14: 골든에 없는 옵션·모양 조합: center=2 (골든: 1), covariates=False (골든: True) — 가장 가까운 검증 갈래의 근거: S1 PROCESS 9"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model14",
+            "features": {
+              "center": 1,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 14,
+              "moments": 1,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "continuous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 9"
+            ]
+          },
+          {
+            "analysis": "process.model14",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 14,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 11"
+            ]
+          },
+          {
+            "analysis": "process.model14",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 1,
+              "mediators": 1,
+              "model": 14,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "multicategorical",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 20"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m15",
+        "number": 15,
+        "group": "moderated_mediation",
+        "title": "Model 15 후반부 + 직접효과",
+        "method": {
+          "kind": "process",
+          "model": 15,
+          "n_mediators": 1
+        },
+        "default_options_text": "조건부 직접·간접효과",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "m1",
+              "target": "y",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1,
+          "moderation": 2,
+          "moderated_mediation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model15",
+              "features": {
+                "model": 15,
+                "mediators": 1,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 12"
+            }
+          ],
+          "reason": "process.model15: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 12"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model15",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 15,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 12"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m58",
+        "number": 16,
+        "group": "moderated_mediation",
+        "title": "Model 58 전반부 + 후반부",
+        "method": {
+          "kind": "process",
+          "model": 58,
+          "n_mediators": 1
+        },
+        "default_options_text": "조건부 간접효과(지수 없음)",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "m1",
+              "target": "y",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m1",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1,
+          "moderation": 2,
+          "moderated_mediation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model58",
+              "features": {
+                "model": 58,
+                "mediators": 1,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 13"
+            }
+          ],
+          "reason": "process.model58: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 13"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model58",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 58,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m59",
+        "number": 17,
+        "group": "moderated_mediation",
+        "title": "Model 59 전·후반·직접",
+        "method": {
+          "kind": "process",
+          "model": 59,
+          "n_mediators": 1
+        },
+        "default_options_text": "조건부 직접·간접효과",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "m1",
+              "target": "y",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m1",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1,
+          "moderation": 3,
+          "moderated_mediation": 1
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model59",
+              "features": {
+                "model": 59,
+                "mediators": 1,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), covariates=False (골든: True), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 14"
+            }
+          ],
+          "reason": "process.model59: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), covariates=False (골든: True), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 14"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model59",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": true,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 1,
+              "model": 59,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 14"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m83",
+        "number": 18,
+        "group": "moderated_mediation",
+        "title": "Model 83 직렬매개 + 전반 조절",
+        "method": {
+          "kind": "process",
+          "model": 83,
+          "n_mediators": 2
+        },
+        "default_options_text": "경로별 지수",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "m2",
+              "role": "M",
+              "variable": "<M2>",
+              "label": "M2"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "m2"
+            },
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "m2",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "m2"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m1",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 6,
+          "mediation": 3,
+          "moderation": 1,
+          "moderated_mediation": 2
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model83",
+              "features": {
+                "model": 83,
+                "mediators": 2,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 16"
+            }
+          ],
+          "reason": "process.model83: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 16"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model83",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 2,
+              "model": 83,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 16"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m85",
+        "number": 19,
+        "group": "moderated_mediation",
+        "title": "Model 85 직렬매개 + 전반·직접 조절",
+        "method": {
+          "kind": "process",
+          "model": 85,
+          "n_mediators": 2
+        },
+        "default_options_text": "경로별 지수",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "m2",
+              "role": "M",
+              "variable": "<M2>",
+              "label": "M2"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "m2"
+            },
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "m2",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "m2"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m1",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m2",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 6,
+          "mediation": 3,
+          "moderation": 3,
+          "moderated_mediation": 3
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model85",
+              "features": {
+                "model": 85,
+                "mediators": 2,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 17"
+            }
+          ],
+          "reason": "process.model85: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 17"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model85",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 2,
+              "model": 85,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 17"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "m92",
+        "number": 20,
+        "group": "moderated_mediation",
+        "title": "Model 92 직렬매개 + 전 경로 조절(W만)",
+        "method": {
+          "kind": "process",
+          "model": 92,
+          "n_mediators": 2
+        },
+        "default_options_text": "조건부 간접효과 3경로",
+        "default_options": {
+          "center": 2,
+          "moments": true,
+          "boot": 5000,
+          "conf": 95
+        },
+        "choices": {
+          "boot": [
+            5000,
+            10000,
+            "custom"
+          ]
+        },
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "m2",
+              "role": "M",
+              "variable": "<M2>",
+              "label": "M2"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "m2"
+            },
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "m2",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "m2"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "m1",
+              "target": "m2",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "m1",
+              "target": "y",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "m2",
+              "target": "y",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m1",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "m2",
+              "co_moderator": null
+            },
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 6,
+          "mediation": 3,
+          "moderation": 6,
+          "moderated_mediation": 3
+        },
+        "verified": false,
+        "verification": {
+          "status": "unverified",
+          "parts": [
+            {
+              "analysis": "process.model92",
+              "features": {
+                "model": 92,
+                "mediators": 2,
+                "w": "continuous",
+                "z": null,
+                "center": 2,
+                "moments": 1,
+                "mcw": 0,
+                "conf": 95,
+                "total": 0,
+                "normal": 0,
+                "stand": 0,
+                "jn": 0,
+                "contrast": 0,
+                "covariates": false
+              },
+              "status": "unverified",
+              "reason": "골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 18"
+            }
+          ],
+          "reason": "process.model92: 골든에 없는 옵션·모양 조합: center=2 (골든: 0), moments=1 (골든: None), w='continuous' (골든: 'dichotomous') — 가장 가까운 검증 갈래의 근거: S1 PROCESS 18"
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "process.model92",
+            "features": {
+              "center": 0,
+              "conf": 95,
+              "contrast": 0,
+              "covariates": false,
+              "jn": 0,
+              "mcw": 0,
+              "mediators": 2,
+              "model": 92,
+              "moments": null,
+              "normal": 0,
+              "stand": 0,
+              "total": 0,
+              "w": "dichotomous",
+              "z": null
+            },
+            "golden": [
+              "S1 PROCESS 18"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "baron_kenny",
+        "number": 21,
+        "group": "regression",
+        "title": "Baron & Kenny 3단계 매개",
+        "method": {
+          "kind": "regression",
+          "method": "baron_kenny"
+        },
+        "default_options_text": "단독/동시 투입, Sobel",
+        "default_options": {
+          "entry": "single",
+          "sobel_order": 2
+        },
+        "choices": {
+          "entry": [
+            "single",
+            "simultaneous"
+          ]
+        },
+        "shape": {
+          "covariates": false
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "m1",
+              "role": "M",
+              "variable": "<M1>",
+              "label": "M1"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "m1",
+              "target": "y"
+            },
+            {
+              "source": "x",
+              "target": "m1"
+            },
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 3,
+          "mediation": 1
+        },
+        "verified": true,
+        "verification": {
+          "status": "verified",
+          "parts": [
+            {
+              "analysis": "mediation.baron_kenny",
+              "features": {
+                "covariates": false
+              },
+              "status": "verified",
+              "golden": [
+                "S1 PROCESS 24",
+                "S2 PROCESS 1"
+              ],
+              "basis": "골든 S1 PROCESS 실행 24, S2 PROCESS 실행 1 (모형 4, 공변량 없음) 의 세 회귀 계수·모형 요약; PROCESS 4.3.1 출력 토큰(소수 넷째 자리)과 대조 (tests/test_mediation_regression.py)"
+            },
+            {
+              "analysis": "mediation.sobel",
+              "features": {
+                "input": "data",
+                "order": 2,
+                "covariates": false
+              },
+              "status": "verified",
+              "golden": [
+                "S1 PROCESS 24",
+                "S2 PROCESS 1"
+              ],
+              "basis": "골든 S1 PROCESS 실행 24, S2 PROCESS 실행 1 (모형 4) 의 Normal theory test 와 a·b 경로; PROCESS 4.3.1 출력 토큰(소수 넷째 자리)과 대조 (tests/test_mediation_regression.py)"
+            }
+          ]
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "mediation.baron_kenny",
+            "features": {
+              "covariates": true
+            },
+            "golden": [
+              "S1 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "mediation.baron_kenny",
+            "features": {
+              "covariates": false
+            },
+            "golden": [
+              "S1 PROCESS 24",
+              "S2 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "mediation.sobel",
+            "features": {
+              "covariates": true,
+              "input": "data",
+              "order": 2
+            },
+            "golden": [
+              "S1 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "mediation.sobel",
+            "features": {
+              "covariates": false,
+              "input": "data",
+              "order": 2
+            },
+            "golden": [
+              "S1 PROCESS 24",
+              "S2 PROCESS 1"
+            ]
+          },
+          {
+            "analysis": "mediation.sobel",
+            "features": {
+              "input": "summary",
+              "order": 2
+            },
+            "golden": [
+              "S1 PROCESS 1",
+              "S1 PROCESS 24",
+              "S2 PROCESS 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hier_moderation_continuous",
+        "number": 22,
+        "group": "regression",
+        "title": "조절 3단계 위계적 회귀(연속형 W)",
+        "method": {
+          "kind": "regression",
+          "method": "hierarchical_moderation"
+        },
+        "default_options_text": "평균중심화, β·ΔR²",
+        "default_options": {
+          "x_transform": "center",
+          "w_transform": "center",
+          "collin": true,
+          "durbin": false
+        },
+        "choices": {},
+        "shape": {
+          "w_kind": "continuous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 1,
+          "moderation": 1
+        },
+        "verified": true,
+        "verification": {
+          "status": "verified",
+          "parts": [
+            {
+              "analysis": "regression.hierarchical",
+              "features": {
+                "spss_tolerance_ok": true
+              },
+              "status": "verified",
+              "golden": [
+                "S1 REGRESSION 1",
+                "S1 REGRESSION 2",
+                "S1 REGRESSION 3",
+                "S2 REGRESSION 1"
+              ],
+              "basis": "골든 S1 REGRESSION 3개(2·3블록, 조절 위계 포함), S2 REGRESSION 1개(2블록) (SPSS 22 셀 단위, tests/test_regression.py). 고유값이 겹친 차원의 분산 비율은 제외",
+              "assumed": "spss_tolerance_ok=True (자료가 SPSS 공차 기준을 통과한다고 가정)"
+            },
+            {
+              "analysis": "runner.moderation_terms",
+              "features": {
+                "key": [
+                  "center",
+                  "center"
+                ]
+              },
+              "status": "verified",
+              "basis": "runner 의 평균중심화(AGGREGATE MEAN)·곱항: 골든 S1 REGRESSION 2 (cmed, cwv, cmedwv; tests/test_runner_golden.py s1_moderated_med_wv)"
+            },
+            {
+              "analysis": "runner.omitted_cells",
+              "features": {
+                "key": [
+                  true,
+                  false
+                ]
+              },
+              "status": "verified",
+              "basis": "runner 가 Durbin–Watson 셀을 뺌 (/RESIDUALS DURBIN 없음): 골든 S1 REGRESSION 2 의 SPSS 출력과 같은 셀 구성임을 확인 (tests/test_runner_golden.py s1_moderated_med_wv)"
+            }
+          ]
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "regression.hierarchical",
+            "features": {
+              "spss_tolerance_ok": true
+            },
+            "golden": [
+              "S1 REGRESSION 1",
+              "S1 REGRESSION 2",
+              "S1 REGRESSION 3",
+              "S2 REGRESSION 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hier_moderation_group",
+        "number": 23,
+        "group": "regression",
+        "title": "조절 3단계 위계적 회귀(집단 W)",
+        "method": {
+          "kind": "regression",
+          "method": "hierarchical_moderation"
+        },
+        "default_options_text": "0/1 더미, 기준 집단 선택",
+        "default_options": {
+          "x_transform": "center",
+          "w_transform": {
+            "subtract": "reference"
+          },
+          "collin": true,
+          "durbin": false
+        },
+        "choices": {
+          "reference_group": "first_code"
+        },
+        "shape": {
+          "w_kind": "dichotomous"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "w",
+              "role": "W",
+              "variable": "<W>",
+              "label": "W"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [
+            {
+              "moderator": "w",
+              "source": "x",
+              "target": "y",
+              "co_moderator": null
+            }
+          ],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 1,
+          "moderation": 1
+        },
+        "verified": true,
+        "verification": {
+          "status": "verified",
+          "parts": [
+            {
+              "analysis": "regression.hierarchical",
+              "features": {
+                "spss_tolerance_ok": true
+              },
+              "status": "verified",
+              "golden": [
+                "S1 REGRESSION 1",
+                "S1 REGRESSION 2",
+                "S1 REGRESSION 3",
+                "S2 REGRESSION 1"
+              ],
+              "basis": "골든 S1 REGRESSION 3개(2·3블록, 조절 위계 포함), S2 REGRESSION 1개(2블록) (SPSS 22 셀 단위, tests/test_regression.py). 고유값이 겹친 차원의 분산 비율은 제외",
+              "assumed": "spss_tolerance_ok=True (자료가 SPSS 공차 기준을 통과한다고 가정)"
+            },
+            {
+              "analysis": "runner.moderation_terms",
+              "features": {
+                "key": [
+                  "center",
+                  "subtract"
+                ]
+              },
+              "status": "verified",
+              "basis": "runner 의 평균중심화(AGGREGATE MEAN)·상수 빼기·곱항: 골든 S1 REGRESSION 3 (cxa, gdum = gender − 1, cxag; tests/test_runner_golden.py s1_moderated_xa_gender)"
+            },
+            {
+              "analysis": "runner.omitted_cells",
+              "features": {
+                "key": [
+                  true,
+                  false
+                ]
+              },
+              "status": "verified",
+              "basis": "runner 가 Durbin–Watson 셀을 뺌 (/RESIDUALS DURBIN 없음): 골든 S1 REGRESSION 2 의 SPSS 출력과 같은 셀 구성임을 확인 (tests/test_runner_golden.py s1_moderated_med_wv)"
+            }
+          ]
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "regression.hierarchical",
+            "features": {
+              "spss_tolerance_ok": true
+            },
+            "golden": [
+              "S1 REGRESSION 1",
+              "S1 REGRESSION 2",
+              "S1 REGRESSION 3",
+              "S2 REGRESSION 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "group_regression",
+        "number": 24,
+        "group": "regression",
+        "title": "집단별 회귀 비교(2집단·3집단 이상)",
+        "method": {
+          "kind": "regression",
+          "method": "group_regression"
+        },
+        "default_options_text": "집단 변수 자유 선택",
+        "default_options": {
+          "collin": true,
+          "durbin": true
+        },
+        "choices": {},
+        "shape": {
+          "group": "any_categorical"
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "x",
+              "role": "X",
+              "variable": "<X>",
+              "label": "X"
+            },
+            {
+              "id": "y",
+              "role": "Y",
+              "variable": "<Y>",
+              "label": "Y"
+            }
+          ],
+          "paths": [
+            {
+              "source": "x",
+              "target": "y"
+            }
+          ],
+          "moderations": [],
+          "options": {
+            "cov_scope": "all"
+          },
+          "decisions": []
+        },
+        "hypothesis_kinds": {
+          "direct": 1
+        },
+        "verified": true,
+        "verification": {
+          "status": "verified",
+          "parts": [
+            {
+              "analysis": "regression.hierarchical",
+              "features": {
+                "spss_tolerance_ok": true
+              },
+              "status": "verified",
+              "golden": [
+                "S1 REGRESSION 1",
+                "S1 REGRESSION 2",
+                "S1 REGRESSION 3",
+                "S2 REGRESSION 1"
+              ],
+              "basis": "골든 S1 REGRESSION 3개(2·3블록, 조절 위계 포함), S2 REGRESSION 1개(2블록) (SPSS 22 셀 단위, tests/test_regression.py). 고유값이 겹친 차원의 분산 비율은 제외",
+              "assumed": "spss_tolerance_ok=True (자료가 SPSS 공차 기준을 통과한다고 가정)"
+            }
+          ]
+        },
+        "verified_alternatives": [
+          {
+            "analysis": "regression.hierarchical",
+            "features": {
+              "spss_tolerance_ok": true
+            },
+            "golden": [
+              "S1 REGRESSION 1",
+              "S1 REGRESSION 2",
+              "S1 REGRESSION 3",
+              "S2 REGRESSION 1"
+            ]
+          }
+        ]
+      }
+    ],
+    "blank": {
+      "id": "blank",
+      "number": null,
+      "group": null,
+      "title": "빈 캔버스",
+      "method": null,
+      "graph": {
+        "nodes": [],
+        "paths": [],
+        "moderations": [],
+        "options": {
+          "cov_scope": "all"
+        },
+        "decisions": []
+      },
+      "note": "직접 그린 구조는 모형 판정(POST /model/match)을 거친다",
+      "verified": false,
+      "verification": {
+        "status": "unverified",
+        "reason": "빈 캔버스는 모형이 정해지지 않아 검증 대상이 아님"
+      }
+    }
+  }
+}

@@ -1,0 +1,81 @@
+// 6·7단계 고정 응답 (scripts/record-fixtures-model.mjs 가 실제 로컬 서버에서 합성 자료로 기록).
+import type {
+  DocPutResult,
+  DocRaw,
+  HypothesesResponse,
+  MatchResponse,
+  TemplateCatalog,
+  WorkspaceView,
+} from '../pages/steps/model/types';
+import docHypotheses from './fixtures/step67_doc_hypotheses.json';
+import docHypothesesMissing from './fixtures/step67_doc_hypotheses_missing.json';
+import docMapping from './fixtures/step67_doc_mapping.json';
+import docModel from './fixtures/step67_doc_model.json';
+import docModelMissing from './fixtures/step67_doc_model_missing.json';
+import hypothesesM59Merged from './fixtures/step67_hypotheses_m59_merged.json';
+import hypothesesM7 from './fixtures/step67_hypotheses_m7.json';
+import hypothesesM7Merged from './fixtures/step67_hypotheses_m7_merged.json';
+import hypothesesNoMatch from './fixtures/step67_hypotheses_no_match.json';
+import matchError from './fixtures/step67_match_error.json';
+import matchM14 from './fixtures/step67_match_m14.json';
+import matchM4 from './fixtures/step67_match_m4.json';
+import matchM59 from './fixtures/step67_match_m59.json';
+import matchM6 from './fixtures/step67_match_m6.json';
+import matchM7 from './fixtures/step67_match_m7.json';
+import matchMalformed from './fixtures/step67_match_malformed.json';
+import matchMultiX from './fixtures/step67_match_multi_x.json';
+import matchNoMatch from './fixtures/step67_match_no_match.json';
+import matchRegression from './fixtures/step67_match_regression.json';
+import planGet from './fixtures/step67_plan_get.json';
+import planMissing from './fixtures/step67_plan_missing.json';
+import planSubFactor from './fixtures/step67_plan_sub_factor.json';
+import putHypotheses from './fixtures/step67_put_hypotheses.json';
+import putHypothesesInvalid from './fixtures/step67_put_hypotheses_invalid.json';
+import putModelInvalid from './fixtures/step67_put_model_invalid.json';
+import putModelM14 from './fixtures/step67_put_model_m14.json';
+import putModelM4 from './fixtures/step67_put_model_m4.json';
+import putModelM59 from './fixtures/step67_put_model_m59.json';
+import putModelM6 from './fixtures/step67_put_model_m6.json';
+import putModelM7 from './fixtures/step67_put_model_m7.json';
+import templates from './fixtures/step67_templates.json';
+import workspace from './fixtures/step67_workspace.json';
+import type { Recorded } from './fixtures';
+
+type ErrorBody = { error: { code: string; message: string; detail: unknown } };
+
+const r = <T>(x: unknown) => x as Recorded<T>;
+
+export const fx67 = {
+  docHypotheses: r<DocRaw>(docHypotheses),
+  docHypothesesMissing: r<ErrorBody>(docHypothesesMissing),
+  docMapping: r<DocPutResult>(docMapping),
+  docModel: r<DocRaw>(docModel),
+  docModelMissing: r<ErrorBody>(docModelMissing),
+  hypothesesM59Merged: r<HypothesesResponse>(hypothesesM59Merged),
+  hypothesesM7: r<HypothesesResponse>(hypothesesM7),
+  hypothesesM7Merged: r<HypothesesResponse>(hypothesesM7Merged),
+  hypothesesNoMatch: r<HypothesesResponse>(hypothesesNoMatch),
+  matchError: r<MatchResponse>(matchError),
+  matchM14: r<MatchResponse>(matchM14),
+  matchM4: r<MatchResponse>(matchM4),
+  matchM59: r<MatchResponse>(matchM59),
+  matchM6: r<MatchResponse>(matchM6),
+  matchM7: r<MatchResponse>(matchM7),
+  matchMalformed: r<ErrorBody>(matchMalformed),
+  matchMultiX: r<MatchResponse>(matchMultiX),
+  matchNoMatch: r<MatchResponse>(matchNoMatch),
+  matchRegression: r<MatchResponse>(matchRegression),
+  planGet: r<DocRaw>(planGet),
+  planMissing: r<ErrorBody>(planMissing),
+  planSubFactor: r<DocPutResult>(planSubFactor),
+  putHypotheses: r<DocPutResult>(putHypotheses),
+  putHypothesesInvalid: r<ErrorBody>(putHypothesesInvalid),
+  putModelInvalid: r<ErrorBody>(putModelInvalid),
+  putModelM14: r<DocPutResult>(putModelM14),
+  putModelM4: r<DocPutResult>(putModelM4),
+  putModelM59: r<DocPutResult>(putModelM59),
+  putModelM6: r<DocPutResult>(putModelM6),
+  putModelM7: r<DocPutResult>(putModelM7),
+  templates: r<TemplateCatalog>(templates),
+  workspace: r<WorkspaceView>(workspace),
+};

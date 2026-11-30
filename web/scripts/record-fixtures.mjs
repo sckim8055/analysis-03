@@ -5,6 +5,7 @@
 // 주소는 ANALYSIS03_API (기본 http://127.0.0.1:8765). 토큰은 환경 변수로만 받고 파일에 쓰지 않는다.
 // 기록 후 응답 본문에 토큰이 들어 있지 않은지 검사한다.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { recordModelFixtures } from './record-fixtures-model.mjs';
 
 const BASE = (process.env.ANALYSIS03_API || 'http://127.0.0.1:8765') + '/api/v1';
 const TOKEN = process.env.ANALYSIS03_TOKEN || '';
@@ -162,6 +163,7 @@ await save('confirm_ok', await call('POST', `/projects/${pid}/snapshots/${s4}/co
 await save('snapshots_list', await call('GET', `/projects/${pid}/snapshots`));
 await save('doc_versions_mapping', await call('GET', `/projects/${pid}/docs/mapping/versions`));
 await save('doc_mapping_missing', await call('GET', `/projects/${pid}/docs/mapping`));
+await recordModelFixtures({ call, save, must, pid, sampleSnapshotId: s4 }); // 6·7단계
 await save('project_rename', await call('PATCH', `/projects/${pid}`, { name: '합성 예제 (이름 변경)' }));
 await save('project_delete', await call('DELETE', `/projects/${pid}`));
 

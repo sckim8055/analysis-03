@@ -1,0 +1,37 @@
+{
+  "status": 200,
+  "body": {
+    "match": {
+      "status": "error",
+      "model": null,
+      "n_mediators": null,
+      "assignment": null,
+      "arguments": null,
+      "predictors": [],
+      "candidates": [],
+      "matches": [],
+      "errors": [
+        {
+          "code": "moderator_causal_path",
+          "detail": {
+            "edge": {
+              "source": "wv",
+              "target": "yv"
+            }
+          }
+        },
+        {
+          "code": "isolated_node",
+          "detail": {
+            "node": "med1"
+          }
+        }
+      ],
+      "decisions": [],
+      "options": {
+        "cov_scope": "all"
+      }
+    },
+    "expanded": []
+  }
+}

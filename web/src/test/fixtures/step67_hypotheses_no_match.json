@@ -1,0 +1,198 @@
+{
+  "status": 200,
+  "body": {
+    "hypotheses": {
+      "status": "error",
+      "model": null,
+      "items": [],
+      "errors": [
+        {
+          "code": "not_matched",
+          "detail": {
+            "status": "no_match"
+          }
+        }
+      ],
+      "decisions": []
+    },
+    "merged_with_version": null,
+    "match": {
+      "status": "no_match",
+      "model": null,
+      "n_mediators": null,
+      "assignment": null,
+      "arguments": null,
+      "predictors": [],
+      "candidates": [
+        {
+          "model": 4,
+          "n_mediators": 1,
+          "distance": 1,
+          "assignment": {
+            "X": "xab",
+            "Y": "yv",
+            "M1": "med1"
+          },
+          "missing_nodes": [],
+          "extra_nodes": [],
+          "missing": [
+            {
+              "kind": "path",
+              "source": "xab",
+              "target": "yv",
+              "text": "신뢰성 → 성과"
+            }
+          ],
+          "extra": []
+        },
+        {
+          "model": 5,
+          "n_mediators": 1,
+          "distance": 2,
+          "assignment": {
+            "X": "xab",
+            "Y": "yv",
+            "W": null,
+            "M1": "med1"
+          },
+          "missing_nodes": [
+            "W"
+          ],
+          "extra_nodes": [],
+          "missing": [
+            {
+              "kind": "path",
+              "source": "xab",
+              "target": "yv",
+              "text": "신뢰성 → 성과"
+            },
+            {
+              "kind": "moderation",
+              "moderators": [
+                "<W>"
+              ],
+              "source": "xab",
+              "target": "yv",
+              "text": "W(새 노드) → (신뢰성 → 성과)"
+            }
+          ],
+          "extra": []
+        },
+        {
+          "model": 7,
+          "n_mediators": 1,
+          "distance": 2,
+          "assignment": {
+            "X": "xab",
+            "Y": "yv",
+            "W": null,
+            "M1": "med1"
+          },
+          "missing_nodes": [
+            "W"
+          ],
+          "extra_nodes": [],
+          "missing": [
+            {
+              "kind": "path",
+              "source": "xab",
+              "target": "yv",
+              "text": "신뢰성 → 성과"
+            },
+            {
+              "kind": "moderation",
+              "moderators": [
+                "<W>"
+              ],
+              "source": "xab",
+              "target": "med1",
+              "text": "W(새 노드) → (신뢰성 → 몰입)"
+            }
+          ],
+          "extra": []
+        },
+        {
+          "model": 14,
+          "n_mediators": 1,
+          "distance": 2,
+          "assignment": {
+            "X": "xab",
+            "Y": "yv",
+            "W": null,
+            "M1": "med1"
+          },
+          "missing_nodes": [
+            "W"
+          ],
+          "extra_nodes": [],
+          "missing": [
+            {
+              "kind": "path",
+              "source": "xab",
+              "target": "yv",
+              "text": "신뢰성 → 성과"
+            },
+            {
+              "kind": "moderation",
+              "moderators": [
+                "<W>"
+              ],
+              "source": "med1",
+              "target": "yv",
+              "text": "W(새 노드) → (몰입 → 성과)"
+            }
+          ],
+          "extra": []
+        },
+        {
+          "model": 8,
+          "n_mediators": 1,
+          "distance": 3,
+          "assignment": {
+            "X": "xab",
+            "Y": "yv",
+            "W": null,
+            "M1": "med1"
+          },
+          "missing_nodes": [
+            "W"
+          ],
+          "extra_nodes": [],
+          "missing": [
+            {
+              "kind": "path",
+              "source": "xab",
+              "target": "yv",
+              "text": "신뢰성 → 성과"
+            },
+            {
+              "kind": "moderation",
+              "moderators": [
+                "<W>"
+              ],
+              "source": "xab",
+              "target": "med1",
+              "text": "W(새 노드) → (신뢰성 → 몰입)"
+            },
+            {
+              "kind": "moderation",
+              "moderators": [
+                "<W>"
+              ],
+              "source": "xab",
+              "target": "yv",
+              "text": "W(새 노드) → (신뢰성 → 성과)"
+            }
+          ],
+          "extra": []
+        }
+      ],
+      "matches": [],
+      "errors": [],
+      "decisions": [],
+      "options": {
+        "cov_scope": "all"
+      }
+    }
+  }
+}

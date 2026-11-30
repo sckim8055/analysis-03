@@ -1,0 +1,825 @@
+{
+  "status": 200,
+  "body": {
+    "kind": "hypotheses",
+    "version": 1,
+    "sha256": "9493f6eecff4533394310cfef5464022cd1da02f04a259f5a30aaa84d6f4d4c3",
+    "created_at": "2026-11-30T00:23:01.936748Z",
+    "body": {
+      "criteria": {
+        "H4": {
+          "method": "sobel",
+          "multi_index_rule": "any"
+        }
+      },
+      "overrides": {},
+      "hypotheses": {
+        "items": [
+          {
+            "id": "H1",
+            "key": "direct:xab>yv",
+            "kind": "direct",
+            "text": "신뢰성은 성과에 영향을 미칠 것이다.",
+            "nodes": [
+              "xab",
+              "yv"
+            ],
+            "roles": [
+              "X",
+              "Y"
+            ],
+            "labels": [
+              "신뢰성",
+              "성과"
+            ],
+            "analysis": {
+              "read": [
+                {
+                  "term": "X",
+                  "output": "coefficient",
+                  "equation": "Y"
+                }
+              ],
+              "model": 7,
+              "method": "process",
+              "arguments": {
+                "m": [
+                  "med1"
+                ],
+                "w": "wv",
+                "x": "xab",
+                "y": "yv",
+                "z": null,
+                "cov": [],
+                "model": 7
+              }
+            },
+            "children": [
+              {
+                "id": "H1-1",
+                "key": "direct:xab>yv|xab=xa,yv=yv",
+                "kind": "direct",
+                "text": "xa는 yv에 영향을 미칠 것이다.",
+                "nodes": [
+                  "xab",
+                  "yv"
+                ],
+                "roles": [
+                  "X",
+                  "Y"
+                ],
+                "labels": [
+                  "xa",
+                  "yv"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "term": "X",
+                      "output": "coefficient",
+                      "equation": "Y"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xa",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "xa",
+                  "yv"
+                ],
+                "text_edited": false
+              },
+              {
+                "id": "H1-2",
+                "key": "direct:xab>yv|xab=xb,yv=yv",
+                "kind": "direct",
+                "text": "xb는 yv에 영향을 미칠 것이다.",
+                "nodes": [
+                  "xab",
+                  "yv"
+                ],
+                "roles": [
+                  "X",
+                  "Y"
+                ],
+                "labels": [
+                  "xb",
+                  "yv"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "term": "X",
+                      "output": "coefficient",
+                      "equation": "Y"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xb",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "xb",
+                  "yv"
+                ],
+                "text_edited": false
+              }
+            ],
+            "expected": "+",
+            "variables": [
+              "xab",
+              "yv"
+            ],
+            "text_edited": false
+          },
+          {
+            "id": "H2",
+            "key": "direct:xab>med1",
+            "kind": "direct",
+            "text": "신뢰성은 몰입을 높일 것이다.",
+            "nodes": [
+              "xab",
+              "med1"
+            ],
+            "roles": [
+              "X",
+              "M1"
+            ],
+            "labels": [
+              "신뢰성",
+              "몰입"
+            ],
+            "analysis": {
+              "read": [
+                {
+                  "term": "X",
+                  "output": "coefficient",
+                  "equation": "M1"
+                }
+              ],
+              "model": 7,
+              "method": "process",
+              "arguments": {
+                "m": [
+                  "med1"
+                ],
+                "w": "wv",
+                "x": "xab",
+                "y": "yv",
+                "z": null,
+                "cov": [],
+                "model": 7
+              }
+            },
+            "children": [
+              {
+                "id": "H2-1",
+                "key": "direct:xab>med1|xab=xa,med1=med1",
+                "kind": "direct",
+                "text": "xa는 med1에 영향을 미칠 것이다.",
+                "nodes": [
+                  "xab",
+                  "med1"
+                ],
+                "roles": [
+                  "X",
+                  "M1"
+                ],
+                "labels": [
+                  "xa",
+                  "med1"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "term": "X",
+                      "output": "coefficient",
+                      "equation": "M1"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xa",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "xa",
+                  "med1"
+                ],
+                "text_edited": false
+              },
+              {
+                "id": "H2-2",
+                "key": "direct:xab>med1|xab=xb,med1=med1",
+                "kind": "direct",
+                "text": "xb는 med1에 영향을 미칠 것이다.",
+                "nodes": [
+                  "xab",
+                  "med1"
+                ],
+                "roles": [
+                  "X",
+                  "M1"
+                ],
+                "labels": [
+                  "xb",
+                  "med1"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "term": "X",
+                      "output": "coefficient",
+                      "equation": "M1"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xb",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "xb",
+                  "med1"
+                ],
+                "text_edited": false
+              }
+            ],
+            "expected": null,
+            "variables": [
+              "xab",
+              "med1"
+            ],
+            "text_edited": true
+          },
+          {
+            "id": "H3",
+            "key": "direct:med1>yv",
+            "kind": "direct",
+            "text": "몰입은 성과에 영향을 미칠 것이다.",
+            "nodes": [
+              "med1",
+              "yv"
+            ],
+            "roles": [
+              "M1",
+              "Y"
+            ],
+            "labels": [
+              "몰입",
+              "성과"
+            ],
+            "analysis": {
+              "read": [
+                {
+                  "term": "M1",
+                  "output": "coefficient",
+                  "equation": "Y"
+                }
+              ],
+              "model": 7,
+              "method": "process",
+              "arguments": {
+                "m": [
+                  "med1"
+                ],
+                "w": "wv",
+                "x": "xab",
+                "y": "yv",
+                "z": null,
+                "cov": [],
+                "model": 7
+              }
+            },
+            "children": [],
+            "expected": null,
+            "variables": [
+              "med1",
+              "yv"
+            ],
+            "text_edited": false
+          },
+          {
+            "id": "H4",
+            "key": "mediation:xab>med1>yv",
+            "kind": "mediation",
+            "text": "신뢰성과 성과의 관계에서 몰입은 매개역할을 할 것이다.",
+            "nodes": [
+              "xab",
+              "med1",
+              "yv"
+            ],
+            "roles": [
+              "X",
+              "M1",
+              "Y"
+            ],
+            "labels": [
+              "신뢰성",
+              "몰입",
+              "성과"
+            ],
+            "analysis": {
+              "read": [
+                {
+                  "path": "ind1",
+                  "output": "indirect"
+                }
+              ],
+              "model": 7,
+              "method": "process",
+              "arguments": {
+                "m": [
+                  "med1"
+                ],
+                "w": "wv",
+                "x": "xab",
+                "y": "yv",
+                "z": null,
+                "cov": [],
+                "model": 7
+              }
+            },
+            "children": [
+              {
+                "id": "H4-1",
+                "key": "mediation:xab>med1>yv|xab=xa,med1=med1,yv=yv",
+                "kind": "mediation",
+                "text": "xa와 yv의 관계에서 med1은 매개역할을 할 것이다.",
+                "nodes": [
+                  "xab",
+                  "med1",
+                  "yv"
+                ],
+                "roles": [
+                  "X",
+                  "M1",
+                  "Y"
+                ],
+                "labels": [
+                  "xa",
+                  "med1",
+                  "yv"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "path": "ind1",
+                      "output": "indirect"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xa",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "xa",
+                  "med1",
+                  "yv"
+                ],
+                "text_edited": false
+              },
+              {
+                "id": "H4-2",
+                "key": "mediation:xab>med1>yv|xab=xb,med1=med1,yv=yv",
+                "kind": "mediation",
+                "text": "xb와 yv의 관계에서 med1은 매개역할을 할 것이다.",
+                "nodes": [
+                  "xab",
+                  "med1",
+                  "yv"
+                ],
+                "roles": [
+                  "X",
+                  "M1",
+                  "Y"
+                ],
+                "labels": [
+                  "xb",
+                  "med1",
+                  "yv"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "path": "ind1",
+                      "output": "indirect"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xb",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "xb",
+                  "med1",
+                  "yv"
+                ],
+                "text_edited": false
+              }
+            ],
+            "expected": null,
+            "variables": [
+              "xab",
+              "med1",
+              "yv"
+            ],
+            "text_edited": false
+          },
+          {
+            "id": "H5",
+            "key": "moderation:wv|xab>med1",
+            "kind": "moderation",
+            "text": "지지는 신뢰성과 몰입의 관계를 조절할 것이다.",
+            "nodes": [
+              "wv",
+              "xab",
+              "med1"
+            ],
+            "roles": [
+              "W",
+              "X",
+              "M1"
+            ],
+            "labels": [
+              "지지",
+              "신뢰성",
+              "몰입"
+            ],
+            "analysis": {
+              "read": [
+                {
+                  "term": "X*W",
+                  "output": "interaction",
+                  "equation": "M1"
+                }
+              ],
+              "model": 7,
+              "method": "process",
+              "arguments": {
+                "m": [
+                  "med1"
+                ],
+                "w": "wv",
+                "x": "xab",
+                "y": "yv",
+                "z": null,
+                "cov": [],
+                "model": 7
+              }
+            },
+            "children": [
+              {
+                "id": "H5-1",
+                "key": "moderation:wv|xab>med1|wv=wv,xab=xa,med1=med1",
+                "kind": "moderation",
+                "text": "wv는 xa와 med1의 관계를 조절할 것이다.",
+                "nodes": [
+                  "wv",
+                  "xab",
+                  "med1"
+                ],
+                "roles": [
+                  "W",
+                  "X",
+                  "M1"
+                ],
+                "labels": [
+                  "wv",
+                  "xa",
+                  "med1"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "term": "X*W",
+                      "output": "interaction",
+                      "equation": "M1"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xa",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "wv",
+                  "xa",
+                  "med1"
+                ],
+                "text_edited": false
+              },
+              {
+                "id": "H5-2",
+                "key": "moderation:wv|xab>med1|wv=wv,xab=xb,med1=med1",
+                "kind": "moderation",
+                "text": "wv는 xb와 med1의 관계를 조절할 것이다.",
+                "nodes": [
+                  "wv",
+                  "xab",
+                  "med1"
+                ],
+                "roles": [
+                  "W",
+                  "X",
+                  "M1"
+                ],
+                "labels": [
+                  "wv",
+                  "xb",
+                  "med1"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "term": "X*W",
+                      "output": "interaction",
+                      "equation": "M1"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xb",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "wv",
+                  "xb",
+                  "med1"
+                ],
+                "text_edited": false
+              }
+            ],
+            "expected": null,
+            "variables": [
+              "wv",
+              "xab",
+              "med1"
+            ],
+            "text_edited": false
+          },
+          {
+            "id": "H6",
+            "key": "moderated_mediation:wv|xab>med1>yv",
+            "kind": "moderated_mediation",
+            "text": "지지는 신뢰성이 몰입을 거쳐 성과에 미치는 간접효과를 조절할 것이다.",
+            "nodes": [
+              "wv",
+              "xab",
+              "med1",
+              "yv"
+            ],
+            "roles": [
+              "W",
+              "X",
+              "M1",
+              "Y"
+            ],
+            "labels": [
+              "지지",
+              "신뢰성",
+              "몰입",
+              "성과"
+            ],
+            "analysis": {
+              "read": [
+                {
+                  "path": "ind1",
+                  "output": "index_modmed"
+                }
+              ],
+              "model": 7,
+              "method": "process",
+              "arguments": {
+                "m": [
+                  "med1"
+                ],
+                "w": "wv",
+                "x": "xab",
+                "y": "yv",
+                "z": null,
+                "cov": [],
+                "model": 7
+              }
+            },
+            "children": [
+              {
+                "id": "H6-1",
+                "key": "moderated_mediation:wv|xab>med1>yv|wv=wv,xab=xa,med1=med1,yv=yv",
+                "kind": "moderated_mediation",
+                "text": "wv는 xa가 med1을 거쳐 yv에 미치는 간접효과를 조절할 것이다.",
+                "nodes": [
+                  "wv",
+                  "xab",
+                  "med1",
+                  "yv"
+                ],
+                "roles": [
+                  "W",
+                  "X",
+                  "M1",
+                  "Y"
+                ],
+                "labels": [
+                  "wv",
+                  "xa",
+                  "med1",
+                  "yv"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "path": "ind1",
+                      "output": "index_modmed"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xa",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "wv",
+                  "xa",
+                  "med1",
+                  "yv"
+                ],
+                "text_edited": false
+              },
+              {
+                "id": "H6-2",
+                "key": "moderated_mediation:wv|xab>med1>yv|wv=wv,xab=xb,med1=med1,yv=yv",
+                "kind": "moderated_mediation",
+                "text": "wv는 xb가 med1을 거쳐 yv에 미치는 간접효과를 조절할 것이다.",
+                "nodes": [
+                  "wv",
+                  "xab",
+                  "med1",
+                  "yv"
+                ],
+                "roles": [
+                  "W",
+                  "X",
+                  "M1",
+                  "Y"
+                ],
+                "labels": [
+                  "wv",
+                  "xb",
+                  "med1",
+                  "yv"
+                ],
+                "analysis": {
+                  "read": [
+                    {
+                      "path": "ind1",
+                      "output": "index_modmed"
+                    }
+                  ],
+                  "model": 7,
+                  "method": "process",
+                  "arguments": {
+                    "m": [
+                      "med1"
+                    ],
+                    "w": "wv",
+                    "x": "xb",
+                    "y": "yv",
+                    "z": null,
+                    "cov": [],
+                    "model": 7
+                  }
+                },
+                "children": [],
+                "expected": null,
+                "variables": [
+                  "wv",
+                  "xb",
+                  "med1",
+                  "yv"
+                ],
+                "text_edited": false
+              }
+            ],
+            "expected": null,
+            "variables": [
+              "wv",
+              "xab",
+              "med1",
+              "yv"
+            ],
+            "text_edited": false
+          }
+        ],
+        "model": 7,
+        "errors": [],
+        "status": "ok",
+        "decisions": []
+      }
+    }
+  }
+}

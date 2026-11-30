@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "body": {
+    "match": {
+      "status": "matched",
+      "model": 59,
+      "n_mediators": 1,
+      "assignment": {
+        "X": "xab",
+        "Y": "yv",
+        "W": "wv",
+        "M1": "med1"
+      },
+      "arguments": {
+        "model": 59,
+        "y": "yv",
+        "x": "xab",
+        "m": [
+          "med1"
+        ],
+        "w": "wv",
+        "z": null,
+        "cov": []
+      },
+      "predictors": [],
+      "candidates": [],
+      "matches": [],
+      "errors": [],
+      "decisions": [],
+      "options": {
+        "cov_scope": "all"
+      }
+    },
+    "expanded": []
+  }
+}

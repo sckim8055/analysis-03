@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "body": {
+    "match": {
+      "status": "regression",
+      "model": null,
+      "n_mediators": null,
+      "assignment": null,
+      "arguments": null,
+      "predictors": [
+        "xab"
+      ],
+      "candidates": [],
+      "matches": [],
+      "errors": [],
+      "decisions": [],
+      "options": {
+        "cov_scope": "all"
+      }
+    },
+    "expanded": []
+  }
+}

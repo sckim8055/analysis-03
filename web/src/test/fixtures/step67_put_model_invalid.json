@@ -1,0 +1,28 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_model",
+      "message": "연구모형 그래프 검사 오류",
+      "detail": {
+        "errors": [
+          {
+            "code": "moderator_causal_path",
+            "detail": {
+              "edge": {
+                "source": "wv",
+                "target": "yv"
+              }
+            }
+          },
+          {
+            "code": "isolated_node",
+            "detail": {
+              "node": "med1"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

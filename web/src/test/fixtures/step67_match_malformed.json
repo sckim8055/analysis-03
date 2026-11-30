@@ -1,0 +1,19 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_model",
+      "message": "연구모형 그래프 형식 오류",
+      "detail": {
+        "errors": [
+          {
+            "code": "malformed",
+            "detail": {
+              "message": "nodes 는 목록이어야 함"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

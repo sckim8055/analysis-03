@@ -1,0 +1,12 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_criterion",
+      "message": "method 는 매개 가설에만 정함",
+      "detail": {
+        "id": "H1"
+      }
+    }
+  }
+}
