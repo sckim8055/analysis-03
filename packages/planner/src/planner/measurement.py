@@ -5,7 +5,12 @@
 - ``mapping_version``: 이 측정 모형이 바탕으로 한 mapping 문서 버전
 - ``scope``: ``{"mode": "pooled" | "variable", "variables": [변수…] | null}`` — 요인분석 범위
   (pooled = 변수 종류별 문항 전체 또는 고른 변수들을 묶어서, variable = 변수별). 표 주석에 적는다.
-- ``extraction``: ``{"rule": "eigen", "min_eigenvalue": x}`` 또는 ``{"rule": "fixed", "n_factors": k}``
+- ``extraction``: ``{"rule": "eigen", "min_eigenvalue": x}`` 또는 ``{"rule": "fixed", "n_factors": k}`` (기본 규칙)
+  + T-41 ``"blocks": {블록 id: {"rule": "eigen", "min_eigenvalue": x} | {"rule": "fixed", "n_factors": k}}`` —
+  요인분석 블록마다 자기 규칙 (``efa_blocks``: 묶어서(pooled) 범위는 변수 종류, 고른 변수가 있으면 ``selected``
+  하나, 변수별 범위는 변수 이름). 저장 본문의 ``blocks`` 에는 모든 블록의 규칙이 들어간다 (주지 않은 블록은
+  기본 규칙). 요인 수 고정은 블록마다 1 ~ 그 블록 문항 수로 검사한다 (``invalid_extraction``, detail.block).
+  모르는 블록 id 는 ``unknown_block``.
 - ``thresholds``: 문항 제거 제안 기준값 (planner.efa.THRESHOLDS 의 키; 빠진 키는 기본값)
 - ``excluded``: ``[{"item": 문항, "reason": 사유}]`` — 계산에서 완전히 빠지는 문항
 - ``efa_run_ids``, ``reliability_run_ids``: 근거가 된 실행 id
@@ -53,19 +58,7 @@ def check_measurement(body: Mapping, mapping: Mapping) -> dict:
         unknown = [v for v in chosen if v not in names]
         if unknown or not chosen:
             raise MeasurementError("unknown_variable", {"variables": unknown})
-    ext = dict(body["extraction"])
-    if ext.get("rule") == "eigen":
-        x = ext.get("min_eigenvalue")
-        if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0.5 <= x <= 2.0:
-            raise MeasurementError("invalid_extraction", {"min_eigenvalue": x, "range": [0.5, 2.0]})
-        ext = {"rule": "eigen", "min_eigenvalue": float(x)}
-    elif ext.get("rule") == "fixed":
-        k = ext.get("n_factors")
-        if isinstance(k, bool) or not isinstance(k, int) or not 1 <= k <= len(mapping_items(mapping)):
-            raise MeasurementError("invalid_extraction", {"n_factors": k})
-        ext = {"rule": "fixed", "n_factors": k}
-    else:
-        raise MeasurementError("invalid_extraction", {"rule": ext.get("rule")})
+    ext = _check_extraction(body["extraction"], efa_blocks(mapping, scope))
     thresholds = normalize_thresholds(body.get("thresholds"))
     known = set(mapping_items(mapping))
     excluded = [dict(e) for e in body.get("excluded") or []]
@@ -91,6 +84,64 @@ def check_measurement(body: Mapping, mapping: Mapping) -> dict:
     effective_mapping(mapping, clean)  # empty_scale 검사
     clean["item_counts"] = item_counts(mapping, clean)
     return clean
+
+
+def efa_blocks(mapping: Mapping, scope: Mapping) -> list[dict]:
+    """요인분석 블록 [{"id", "variables", "items"}] (planner.standard_analyses 의 묶음 규칙과 같음)."""
+    from planner.standard import EFA_TYPES
+
+    vs = [v for v in mapping["variables"] if v.get("type") in EFA_TYPES]
+    chosen = scope.get("variables")
+    if chosen is not None:
+        vs = [v for v in mapping["variables"] if v["name"] in chosen]
+
+    def items(group):
+        return [it["name"] for v in group for sf in v["sub_factors"] for it in sf["items"]]
+
+    if scope.get("mode") == "variable":
+        return [{"id": v["name"], "variables": [v["name"]], "items": items([v])} for v in vs]
+    if chosen is not None:
+        return [{"id": "selected", "variables": [v["name"] for v in vs], "items": items(vs)}]
+    out = []
+    for t in EFA_TYPES:
+        group = [v for v in vs if v.get("type") == t]
+        if group:
+            out.append({"id": t, "variables": [v["name"] for v in group], "items": items(group)})
+    return out
+
+
+def _one_rule(ext: Mapping, n_items: int, block: str | None) -> dict:
+    if ext.get("rule") == "eigen":
+        x = ext.get("min_eigenvalue")
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0.5 <= x <= 2.0:
+            raise MeasurementError("invalid_extraction", {"block": block, "min_eigenvalue": x, "range": [0.5, 2.0]})
+        return {"rule": "eigen", "min_eigenvalue": float(x)}
+    if ext.get("rule") == "fixed":
+        k = ext.get("n_factors")
+        if isinstance(k, bool) or not isinstance(k, int) or not 1 <= k <= max(n_items, 1):
+            raise MeasurementError("invalid_extraction", {"block": block, "n_factors": k, "max": n_items})
+        return {"rule": "fixed", "n_factors": k}
+    raise MeasurementError("invalid_extraction", {"block": block, "rule": ext.get("rule")})
+
+
+def _check_extraction(extraction: Mapping, blocks: list[dict]) -> dict:
+    ext = dict(extraction)
+    given = dict(ext.pop("blocks", None) or {})
+    by_id = {b["id"]: b for b in blocks}
+    unknown = sorted(set(given) - set(by_id))
+    if unknown:
+        raise MeasurementError("unknown_block", {"blocks": unknown, "known": list(by_id)})
+    if ext.get("rule") is None and given:
+        ext = {"rule": "eigen", "min_eigenvalue": 1.0}
+    total = sum(len(b["items"]) for b in blocks)
+    top = {k: v for k, v in ext.items() if v is not None}
+    default = _one_rule(top, total, None)
+    out_blocks = {}
+    for b in blocks:
+        rule = given.get(b["id"])
+        rule = {k: v for k, v in (rule or default).items() if v is not None}
+        out_blocks[b["id"]] = _one_rule(rule, len(b["items"]), b["id"])
+    return {**default, "blocks": out_blocks}
 
 
 def excluded_items(measurement: Mapping | None) -> list[str]:
@@ -127,5 +178,6 @@ def item_counts(mapping: Mapping, measurement: Mapping | None) -> list[dict]:
     return out
 
 
-__all__ = ["MEASUREMENT_DOC", "MeasurementError", "check_measurement", "effective_mapping", "excluded_items",
+__all__ = ["MEASUREMENT_DOC", "MeasurementError", "check_measurement", "effective_mapping", "efa_blocks",
+           "excluded_items",
            "item_counts", "mapping_items"]

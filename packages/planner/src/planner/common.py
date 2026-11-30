@@ -38,6 +38,12 @@
 - ``no_demographics`` (info): 표본에 인구통계 열이 없어 빈도분석을 계획하지 않음.
 - ``too_few_items`` (warning): 신뢰도·요인분석에 쓸 문항이 너무 적음 (그 분석을 계획하지 않음).
 - ``too_few_scores`` (info): 척도 점수가 하나뿐이라 상관분석을 계획하지 않음.
+- ``expansion_not_matched`` (error, T-41): X 여럿·Y 여럿 그래프를 나눈 그래프 하나가 대응하지 않음
+  (detail: x, y, status) — 그 그래프의 가설은 계획하지 않는다 (나머지는 계획).
+- ``multicategorical_reference`` (info, T-41): 다범주 조절변수(열 변수, 서로 다른 코드 3~9개)의 기준 집단은
+  가장 작은 코드 (detail: variable, reference_code, codes, mcw).
+- ``column_role_mismatch`` (warning, T-41): mapping 의 열 변수(kind column)를 그 type 과 다른 역할의 노드로 씀
+  (detail: node, variable, role, type) — 계획은 그대로 한다.
 """
 
 from __future__ import annotations
@@ -78,6 +84,9 @@ ISSUE_CODES = (
     "no_demographics",
     "too_few_items",
     "too_few_scores",
+    "expansion_not_matched",
+    "multicategorical_reference",
+    "column_role_mismatch",
 )
 
 
@@ -144,10 +153,27 @@ def finish_request(request: dict, project_seed: int | None, group: dict | None) 
 # ---------------------------------------------------------------------------
 
 
+COLUMN_TYPES = ("X", "W", "Z", "COV", "G")
+
+
+def moderator_kind_from_codes(n_codes: int) -> str:
+    """T-41: 표본의 서로 다른 코드 수로 조절변수 종류 (2 → dichotomous, 3~9 → multicategorical, 그 밖 continuous)."""
+    if n_codes == 2:
+        return "dichotomous"
+    if 3 <= n_codes <= 9:
+        return "multicategorical"
+    return "continuous"
+
+
 class MappingInfo:
-    """변수 종류 → 변수 → 하위요인 → 문항."""
+    """변수 종류 → 변수 → 하위요인 → 문항. T-41: ``columns`` = 열 변수 (kind column; 문항 없는 자료 열 하나)
+    이름 → {"type", "label", "derived": {"codes", "n_codes", "moderator_kind", "reference_code"}}."""
 
     def __init__(self, body: Mapping | None):
+        self.columns: dict[str, dict] = {}
+        for col in (body or {}).get("columns", []) or []:
+            self.columns[col["name"]] = {"type": col.get("type"), "label": col.get("label"),
+                                         "derived": dict(col.get("derived") or {})}
         self.variables: list[dict] = []
         for var in (body or {}).get("variables", []):
             subs = [{"name": sf["name"], "items": [it["name"] for it in sf["items"]],
@@ -175,3 +201,9 @@ class MappingInfo:
 
     def is_scale(self, name: str | None) -> bool:
         return name is not None and name in self.score_names
+
+    def column_kind(self, name: str | None) -> str | None:
+        """열 변수의 조절변수 종류 (서버가 표본에서 정한 값) 또는 None (열 변수가 아니거나 모름)."""
+        if name is None or name not in self.columns:
+            return None
+        return self.columns[name]["derived"].get("moderator_kind")

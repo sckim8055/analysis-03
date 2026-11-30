@@ -446,6 +446,40 @@
         "title": "ConfirmSample",
         "type": "object"
       },
+      "CriterionRequest": {
+        "additionalProperties": false,
+        "description": "T-41: POST hypotheses/{id}/criterion 의 본문 (verdicts 문서에 저장).",
+        "properties": {
+          "method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bootstrap",
+                  "sobel",
+                  "baron_kenny"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "multi_index_rule": {
+            "default": "any",
+            "enum": [
+              "any",
+              "all",
+              "manual"
+            ],
+            "title": "Multi Index Rule",
+            "type": "string"
+          }
+        },
+        "title": "CriterionRequest",
+        "type": "object"
+      },
       "Doc": {
         "additionalProperties": true,
         "properties": {
@@ -553,6 +587,49 @@
           "versions"
         ],
         "title": "DocVersions",
+        "type": "object"
+      },
+      "EdgeDescription": {
+        "additionalProperties": true,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "moderators": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderators"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "target",
+          "text"
+        ],
+        "title": "EdgeDescription",
         "type": "object"
       },
       "EfaSuggestRequest": {
@@ -785,11 +862,21 @@
           },
           "results": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/HypothesisVerdict"
             },
             "title": "Results",
             "type": "array"
+          },
+          "verdicts_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdicts Version"
           }
         },
         "required": [
@@ -799,6 +886,152 @@
           "results"
         ],
         "title": "Evaluation",
+        "type": "object"
+      },
+      "ExpandedGraph": {
+        "additionalProperties": true,
+        "properties": {
+          "graph": {
+            "$ref": "#/components/schemas/Graph"
+          },
+          "match": {
+            "$ref": "#/components/schemas/MatchResult"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "graph",
+          "match",
+          "supported"
+        ],
+        "title": "ExpandedGraph",
+        "type": "object"
+      },
+      "ExpansionRef": {
+        "additionalProperties": true,
+        "properties": {
+          "x": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "ExpansionRef",
+        "type": "object"
+      },
+      "ExpansionSummary": {
+        "additionalProperties": true,
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "n_mediators": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Mediators"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "status",
+          "model",
+          "n_mediators",
+          "supported"
+        ],
+        "title": "ExpansionSummary",
         "type": "object"
       },
       "FrequencyRow": {
@@ -836,6 +1069,366 @@
         "title": "FrequencyRow",
         "type": "object"
       },
+      "Graph": {
+        "additionalProperties": true,
+        "properties": {
+          "decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "moderations": {
+            "items": {
+              "$ref": "#/components/schemas/GraphModeration"
+            },
+            "title": "Moderations",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "options": {
+            "$ref": "#/components/schemas/GraphOptions"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/GraphPath"
+            },
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes",
+          "paths",
+          "moderations",
+          "options",
+          "decisions"
+        ],
+        "title": "Graph",
+        "type": "object"
+      },
+      "GraphError": {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "GraphError",
+        "type": "object"
+      },
+      "GraphIn": {
+        "additionalProperties": false,
+        "description": "연구모형 그래프 (modelspec.Graph.to_dict 모양). 구조 검사는 modelspec.validate 가 한다.",
+        "properties": {
+          "decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "moderations": {
+            "items": {
+              "$ref": "#/components/schemas/GraphModerationIn"
+            },
+            "title": "Moderations",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNodeIn"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphOptionsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/GraphPathIn"
+            },
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes"
+        ],
+        "title": "GraphIn",
+        "type": "object"
+      },
+      "GraphModeration": {
+        "additionalProperties": true,
+        "properties": {
+          "co_moderator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Co Moderator"
+          },
+          "moderator": {
+            "title": "Moderator",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "moderator",
+          "source",
+          "target"
+        ],
+        "title": "GraphModeration",
+        "type": "object"
+      },
+      "GraphModerationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "co_moderator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Co Moderator"
+          },
+          "moderator": {
+            "title": "Moderator",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "moderator",
+          "source",
+          "target"
+        ],
+        "title": "GraphModerationIn",
+        "type": "object"
+      },
+      "GraphNode": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "variable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variable"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "variable"
+        ],
+        "title": "GraphNode",
+        "type": "object"
+      },
+      "GraphNodeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "variable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variable"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "variable"
+        ],
+        "title": "GraphNodeIn",
+        "type": "object"
+      },
+      "GraphOptions": {
+        "additionalProperties": true,
+        "properties": {
+          "cov_scope": {
+            "default": "all",
+            "title": "Cov Scope",
+            "type": "string"
+          },
+          "others_as_cov": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Others As Cov"
+          }
+        },
+        "title": "GraphOptions",
+        "type": "object"
+      },
+      "GraphOptionsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "cov_scope": {
+            "default": "all",
+            "title": "Cov Scope",
+            "type": "string"
+          },
+          "others_as_cov": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Others As Cov"
+          }
+        },
+        "title": "GraphOptionsIn",
+        "type": "object"
+      },
+      "GraphPath": {
+        "additionalProperties": true,
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "GraphPath",
+        "type": "object"
+      },
+      "GraphPathIn": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "GraphPathIn",
+        "type": "object"
+      },
       "Group": {
         "additionalProperties": false,
         "properties": {
@@ -863,6 +1456,302 @@
         "title": "Group",
         "type": "object"
       },
+      "GroupArrangement": {
+        "additionalProperties": true,
+        "properties": {
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GroupBlockInfo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocks"
+          },
+          "label_headers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Headers"
+          },
+          "layout": {
+            "title": "Layout",
+            "type": "string"
+          },
+          "max_columns": {
+            "title": "Max Columns",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "$ref": "#/components/schemas/GroupCell"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "tables": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GroupStackedTable"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tables"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "layout",
+          "reason",
+          "title",
+          "max_columns"
+        ],
+        "title": "GroupArrangement",
+        "type": "object"
+      },
+      "GroupBlockInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "label",
+          "run_id",
+          "columns"
+        ],
+        "title": "GroupBlockInfo",
+        "type": "object"
+      },
+      "GroupCell": {
+        "additionalProperties": true,
+        "properties": {
+          "block": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "source",
+          "run_id",
+          "block"
+        ],
+        "title": "GroupCell",
+        "type": "object"
+      },
+      "GroupStackedTable": {
+        "additionalProperties": true,
+        "properties": {
+          "block": {
+            "title": "Block",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/GroupCell"
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "block",
+          "run_id",
+          "title",
+          "columns",
+          "rows",
+          "notes"
+        ],
+        "title": "GroupStackedTable",
+        "type": "object"
+      },
+      "GroupTables": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis_id": {
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "blocks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "missing": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "requested_layout": {
+            "title": "Requested Layout",
+            "type": "string"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/GroupArrangement"
+            },
+            "title": "Tables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "analysis_id",
+          "requested_layout",
+          "blocks",
+          "missing",
+          "tables"
+        ],
+        "title": "GroupTables",
+        "type": "object"
+      },
       "Health": {
         "additionalProperties": true,
         "properties": {
@@ -886,9 +1775,7 @@
         "additionalProperties": false,
         "properties": {
           "graph": {
-            "additionalProperties": true,
-            "title": "Graph",
-            "type": "object"
+            "$ref": "#/components/schemas/GraphIn"
           },
           "sub_factors": {
             "anyOf": [
@@ -917,15 +1804,25 @@
       "HypothesesResponse": {
         "additionalProperties": true,
         "properties": {
-          "hypotheses": {
-            "additionalProperties": true,
-            "title": "Hypotheses",
+          "display_numbers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Display Numbers",
             "type": "object"
           },
+          "expansions": {
+            "items": {
+              "$ref": "#/components/schemas/ExpansionSummary"
+            },
+            "title": "Expansions",
+            "type": "array"
+          },
+          "hypotheses": {
+            "$ref": "#/components/schemas/HypothesisList"
+          },
           "match": {
-            "additionalProperties": true,
-            "title": "Match",
-            "type": "object"
+            "$ref": "#/components/schemas/MatchResult"
           },
           "merged_with_version": {
             "anyOf": [
@@ -937,14 +1834,575 @@
               }
             ],
             "title": "Merged With Version"
+          },
+          "numbers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NumberSpec"
+            },
+            "title": "Numbers",
+            "type": "object"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
           }
         },
         "required": [
           "hypotheses",
           "merged_with_version",
-          "match"
+          "match",
+          "order",
+          "numbers",
+          "display_numbers",
+          "expansions"
         ],
         "title": "HypothesesResponse",
+        "type": "object"
+      },
+      "HypothesisAnalysis": {
+        "additionalProperties": true,
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "read": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Read",
+            "type": "array"
+          }
+        },
+        "required": [
+          "method",
+          "model",
+          "arguments",
+          "read"
+        ],
+        "title": "HypothesisAnalysis",
+        "type": "object"
+      },
+      "HypothesisChildVerdict": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
+          "criterion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criterion"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "multi_index_rule": {
+            "title": "Multi Index Rule",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "separately_estimated": {
+            "title": "Separately Estimated",
+            "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "method",
+          "multi_index_rule",
+          "verdict",
+          "run_id",
+          "analysis_id",
+          "separately_estimated",
+          "criterion",
+          "locator",
+          "decision"
+        ],
+        "title": "HypothesisChildVerdict",
+        "type": "object"
+      },
+      "HypothesisGroupVerdict": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisChildVerdict"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "paragraph": {
+            "$ref": "#/components/schemas/Paragraph"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "value",
+          "verdict",
+          "run_id",
+          "children",
+          "analysis_id",
+          "paragraph"
+        ],
+        "title": "HypothesisGroupVerdict",
+        "type": "object"
+      },
+      "HypothesisItem": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/HypothesisAnalysis"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisItem"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
+          "expansion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpansionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "text_edited": {
+            "title": "Text Edited",
+            "type": "boolean"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "kind",
+          "nodes",
+          "roles",
+          "variables",
+          "labels",
+          "expected",
+          "text",
+          "text_edited",
+          "analysis",
+          "children"
+        ],
+        "title": "HypothesisItem",
+        "type": "object"
+      },
+      "HypothesisList": {
+        "additionalProperties": true,
+        "properties": {
+          "decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/GraphError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "expansions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ExpansionSummary"
+            },
+            "title": "Expansions",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "model",
+          "items",
+          "errors",
+          "decisions"
+        ],
+        "title": "HypothesisList",
+        "type": "object"
+      },
+      "HypothesisVerdict": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisChildVerdict"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "criterion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criterion"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisGroupVerdict"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "multi_index_rule": {
+            "title": "Multi Index Rule",
+            "type": "string"
+          },
+          "paragraph": {
+            "$ref": "#/components/schemas/Paragraph"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "separately_estimated": {
+            "title": "Separately Estimated",
+            "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "method",
+          "multi_index_rule",
+          "verdict",
+          "run_id",
+          "analysis_id",
+          "separately_estimated",
+          "criterion",
+          "locator",
+          "decision",
+          "children",
+          "paragraph",
+          "groups"
+        ],
+        "title": "HypothesisVerdict",
         "type": "object"
       },
       "Job": {
@@ -1053,18 +2511,273 @@
         "title": "Job",
         "type": "object"
       },
+      "Locator": {
+        "additionalProperties": true,
+        "properties": {
+          "args": {
+            "additionalProperties": true,
+            "title": "Args",
+            "type": "object"
+          },
+          "cells": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "reader": {
+            "title": "Reader",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reader",
+          "args",
+          "cells"
+        ],
+        "title": "Locator",
+        "type": "object"
+      },
+      "MappingSuggestRequest": {
+        "additionalProperties": false,
+        "description": "T-41: 문항 이름만으로 변수·하위요인 후보 제안 (planner.suggest_mapping).",
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MappingSuggestRequest",
+        "type": "object"
+      },
+      "MappingSuggestion": {
+        "additionalProperties": true,
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "duplicates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "unmatched": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmatched",
+            "type": "array"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/MappingSuggestionVariable"
+            },
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "format",
+          "variables",
+          "unmatched",
+          "duplicates",
+          "applied"
+        ],
+        "title": "MappingSuggestion",
+        "type": "object"
+      },
+      "MappingSuggestionSubFactor": {
+        "additionalProperties": true,
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "items",
+          "basis"
+        ],
+        "title": "MappingSuggestionSubFactor",
+        "type": "object"
+      },
+      "MappingSuggestionVariable": {
+        "additionalProperties": true,
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sub_factors": {
+            "items": {
+              "$ref": "#/components/schemas/MappingSuggestionSubFactor"
+            },
+            "title": "Sub Factors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "items",
+          "sub_factors"
+        ],
+        "title": "MappingSuggestionVariable",
+        "type": "object"
+      },
+      "MatchAlternative": {
+        "additionalProperties": true,
+        "properties": {
+          "arguments": {
+            "$ref": "#/components/schemas/ProcessArguments"
+          },
+          "assignment": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Assignment",
+            "type": "object"
+          },
+          "model": {
+            "title": "Model",
+            "type": "integer"
+          },
+          "n_mediators": {
+            "title": "N Mediators",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "n_mediators",
+          "assignment",
+          "arguments"
+        ],
+        "title": "MatchAlternative",
+        "type": "object"
+      },
+      "MatchCandidate": {
+        "additionalProperties": true,
+        "properties": {
+          "assignment": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Assignment",
+            "type": "object"
+          },
+          "distance": {
+            "title": "Distance",
+            "type": "integer"
+          },
+          "extra": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeDescription"
+            },
+            "title": "Extra",
+            "type": "array"
+          },
+          "extra_nodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Extra Nodes",
+            "type": "array"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/EdgeDescription"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "missing_nodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Nodes",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "integer"
+          },
+          "n_mediators": {
+            "title": "N Mediators",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "n_mediators",
+          "distance",
+          "assignment",
+          "missing_nodes",
+          "extra_nodes",
+          "missing",
+          "extra"
+        ],
+        "title": "MatchCandidate",
+        "type": "object"
+      },
       "MatchRequest": {
         "additionalProperties": false,
         "properties": {
           "graph": {
-            "additionalProperties": true,
-            "title": "Graph",
-            "type": "object"
+            "$ref": "#/components/schemas/GraphIn"
           },
           "others_as_cov": {
-            "default": true,
-            "title": "Others As Cov",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Others As Cov"
           }
         },
         "required": [
@@ -1078,23 +2791,136 @@
         "properties": {
           "expanded": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/ExpandedGraph"
             },
             "title": "Expanded",
             "type": "array"
           },
           "match": {
-            "additionalProperties": true,
-            "title": "Match",
-            "type": "object"
+            "$ref": "#/components/schemas/MatchResult"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
           }
         },
         "required": [
           "match",
-          "expanded"
+          "expanded",
+          "supported"
         ],
         "title": "MatchResponse",
+        "type": "object"
+      },
+      "MatchResult": {
+        "additionalProperties": true,
+        "properties": {
+          "arguments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessArguments"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignment": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignment"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/MatchCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/GraphError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/MatchAlternative"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "n_mediators": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Mediators"
+          },
+          "options": {
+            "additionalProperties": true,
+            "title": "Options",
+            "type": "object"
+          },
+          "predictors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Predictors",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "model",
+          "n_mediators",
+          "assignment",
+          "arguments",
+          "predictors",
+          "candidates",
+          "matches",
+          "errors",
+          "decisions",
+          "options"
+        ],
+        "title": "MatchResult",
         "type": "object"
       },
       "Meta": {
@@ -1159,6 +2985,11 @@
             "title": "Report Sections",
             "type": "array"
           },
+          "settings_defaults": {
+            "additionalProperties": true,
+            "title": "Settings Defaults",
+            "type": "object"
+          },
           "small_group_threshold": {
             "additionalProperties": {
               "type": "integer"
@@ -1188,9 +3019,29 @@
           "small_group_threshold",
           "efa_thresholds",
           "encryption",
-          "report_sections"
+          "report_sections",
+          "settings_defaults"
         ],
         "title": "Meta",
+        "type": "object"
+      },
+      "NumberSpec": {
+        "additionalProperties": true,
+        "properties": {
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "locked"
+        ],
+        "title": "NumberSpec",
         "type": "object"
       },
       "OverrideRequest": {
@@ -1214,6 +3065,453 @@
         "title": "OverrideRequest",
         "type": "object"
       },
+      "Paragraph": {
+        "additionalProperties": true,
+        "properties": {
+          "evidence": {
+            "items": {},
+            "title": "Evidence",
+            "type": "array"
+          },
+          "italic": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Italic",
+            "type": "array"
+          },
+          "statements": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "italic",
+          "evidence",
+          "statements"
+        ],
+        "title": "Paragraph",
+        "type": "object"
+      },
+      "PlanAnalysis": {
+        "additionalProperties": true,
+        "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanGroup"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "request": {
+            "additionalProperties": true,
+            "title": "Request",
+            "type": "object"
+          },
+          "request_hash": {
+            "title": "Request Hash",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "separately_estimated": {
+            "title": "Separately Estimated",
+            "type": "boolean"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "section",
+          "purpose",
+          "request",
+          "group",
+          "request_hash",
+          "used_by",
+          "separately_estimated",
+          "base"
+        ],
+        "title": "PlanAnalysis",
+        "type": "object"
+      },
+      "PlanBody": {
+        "additionalProperties": true,
+        "properties": {
+          "analyses": {
+            "items": {
+              "$ref": "#/components/schemas/PlanAnalysis"
+            },
+            "title": "Analyses",
+            "type": "array"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "hash": {
+            "title": "Hash",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/PlanIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "match": {
+            "additionalProperties": true,
+            "title": "Match",
+            "type": "object"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "title": "Settings",
+            "type": "object"
+          },
+          "sources": {
+            "additionalProperties": true,
+            "title": "Sources",
+            "type": "object"
+          }
+        },
+        "required": [
+          "format",
+          "settings",
+          "sources",
+          "match",
+          "analyses",
+          "links",
+          "issues",
+          "hash"
+        ],
+        "title": "PlanBody",
+        "type": "object"
+      },
+      "PlanDoc": {
+        "additionalProperties": true,
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/PlanBody"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "sha256",
+          "created_at",
+          "body"
+        ],
+        "title": "PlanDoc",
+        "type": "object"
+      },
+      "PlanDocPutResult": {
+        "additionalProperties": true,
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/PlanBody"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "sha256",
+          "created_at",
+          "body",
+          "created"
+        ],
+        "title": "PlanDocPutResult",
+        "type": "object"
+      },
+      "PlanGroup": {
+        "additionalProperties": true,
+        "properties": {
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "variable": {
+            "title": "Variable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "value"
+        ],
+        "title": "PlanGroup",
+        "type": "object"
+      },
+      "PlanIssue": {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "level",
+          "detail"
+        ],
+        "title": "PlanIssue",
+        "type": "object"
+      },
+      "PlanLink": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis"
+          },
+          "criterion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criterion"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLinkGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "hypothesis": {
+            "title": "Hypothesis",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "multi_index_rule": {
+            "title": "Multi Index Rule",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "separately_estimated": {
+            "title": "Separately Estimated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hypothesis",
+          "parent",
+          "kind",
+          "analysis",
+          "locator",
+          "criterion",
+          "multi_index_rule",
+          "separately_estimated",
+          "method",
+          "model",
+          "decision",
+          "groups"
+        ],
+        "title": "PlanLink",
+        "type": "object"
+      },
+      "PlanLinkGroup": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis"
+          },
+          "not_planned": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Planned"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "analysis"
+        ],
+        "title": "PlanLinkGroup",
+        "type": "object"
+      },
       "PlanRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1231,9 +3529,134 @@
         "title": "PlanRequest",
         "type": "object"
       },
+      "PlanRunHistory": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis_id": {
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "current_request": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Request"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/PlanRunHistoryItem"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "analysis_id",
+          "current_request",
+          "runs"
+        ],
+        "title": "PlanRunHistory",
+        "type": "object"
+      },
+      "PlanRunHistoryItem": {
+        "additionalProperties": true,
+        "properties": {
+          "diff": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Diff",
+            "type": "array"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "plan_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Version"
+          },
+          "request": {
+            "additionalProperties": true,
+            "title": "Request",
+            "type": "object"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "finished_at",
+          "plan_version",
+          "request",
+          "group",
+          "is_current",
+          "diff"
+        ],
+        "title": "PlanRunHistoryItem",
+        "type": "object"
+      },
       "PlanRunRequest": {
         "additionalProperties": false,
+        "description": "T-41: analysis_ids 를 주면 그 분석만 (which 와 함께 거른다).",
         "properties": {
+          "analysis_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Ids"
+          },
           "sample_snapshot_id": {
             "format": "uuid",
             "title": "Sample Snapshot Id",
@@ -1266,6 +3689,20 @@
             },
             "title": "Analyses",
             "type": "object"
+          },
+          "analysis_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Ids"
           },
           "plan_hash": {
             "title": "Plan Hash",
@@ -1455,6 +3892,14 @@
             "title": "Analyses",
             "type": "array"
           },
+          "docs_changed": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Docs Changed",
+            "type": "array"
+          },
           "plan_hash": {
             "title": "Plan Hash",
             "type": "string"
@@ -1559,6 +4004,91 @@
           "stale_reasons"
         ],
         "title": "PlanStatusItem",
+        "type": "object"
+      },
+      "ProcessArguments": {
+        "additionalProperties": true,
+        "properties": {
+          "cov": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cov",
+            "type": "array"
+          },
+          "m": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "M",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "integer"
+          },
+          "w": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "W"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          }
+        },
+        "required": [
+          "model",
+          "y",
+          "x",
+          "m",
+          "w",
+          "z",
+          "cov"
+        ],
+        "title": "ProcessArguments",
         "type": "object"
       },
       "ProfilePage": {
@@ -1697,6 +4227,55 @@
         "title": "ProjectRename",
         "type": "object"
       },
+      "RenderedCell": {
+        "additionalProperties": true,
+        "properties": {
+          "changed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
+          }
+        },
+        "required": [
+          "text",
+          "source"
+        ],
+        "title": "RenderedCell",
+        "type": "object"
+      },
       "RenderedTable": {
         "additionalProperties": true,
         "properties": {
@@ -1724,8 +4303,7 @@
           "rows": {
             "items": {
               "items": {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/RenderedCell"
               },
               "type": "array"
             },
@@ -1956,6 +4534,18 @@
             "title": "Analysis Type",
             "type": "string"
           },
+          "compare_to": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compare To"
+          },
           "output_blocks": {
             "items": {
               "additionalProperties": true,
@@ -1966,8 +4556,7 @@
           },
           "paragraphs": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/Paragraph"
             },
             "title": "Paragraphs",
             "type": "array"
@@ -2002,8 +4591,7 @@
           },
           "verdict_inputs": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/VerdictInput"
             },
             "title": "Verdict Inputs",
             "type": "array"
@@ -2185,6 +4773,113 @@
         "title": "SnapshotList",
         "type": "object"
       },
+      "SpssLayout": {
+        "additionalProperties": true,
+        "properties": {
+          "column_decimals": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Column Decimals",
+            "type": "array"
+          },
+          "column_headers": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Column Headers",
+            "type": "array"
+          },
+          "correspondence": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Correspondence",
+            "type": "array"
+          },
+          "header_depth": {
+            "title": "Header Depth",
+            "type": "integer"
+          },
+          "label_headers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Label Headers",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SpssLayoutRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sheet_name": {
+            "title": "Sheet Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "sheet_name",
+          "label_headers",
+          "column_headers",
+          "header_depth",
+          "rows",
+          "correspondence",
+          "column_decimals"
+        ],
+        "title": "SpssLayout",
+        "type": "object"
+      },
+      "SpssLayoutCell": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "decimals": {
+            "title": "Decimals",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "address",
+          "value",
+          "text",
+          "decimals"
+        ],
+        "title": "SpssLayoutCell",
+        "type": "object"
+      },
       "SpssLayoutResponse": {
         "additionalProperties": true,
         "properties": {
@@ -2194,8 +4889,7 @@
           },
           "layouts": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/SpssLayout"
             },
             "title": "Layouts",
             "type": "array"
@@ -2212,6 +4906,38 @@
           "layouts"
         ],
         "title": "SpssLayoutResponse",
+        "type": "object"
+      },
+      "SpssLayoutRow": {
+        "additionalProperties": true,
+        "properties": {
+          "cells": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SpssLayoutCell"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "labels",
+          "cells"
+        ],
+        "title": "SpssLayoutRow",
         "type": "object"
       },
       "StepMark": {
@@ -2408,9 +5134,7 @@
             "type": "string"
           },
           "graph": {
-            "additionalProperties": true,
-            "title": "Graph",
-            "type": "object"
+            "$ref": "#/components/schemas/Graph"
           },
           "group": {
             "title": "Group",
@@ -2724,6 +5448,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2740,6 +5475,17 @@
           "sha256": {
             "title": "Sha256",
             "type": "string"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
           },
           "size_bytes": {
             "title": "Size Bytes",
@@ -2768,6 +5514,172 @@
           "snapshot_id"
         ],
         "title": "UploadListItem",
+        "type": "object"
+      },
+      "Verdict": {
+        "additionalProperties": true,
+        "properties": {
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "decision",
+          "type"
+        ],
+        "title": "Verdict",
+        "type": "object"
+      },
+      "VerdictInput": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis_id": {
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "locator": {
+            "$ref": "#/components/schemas/Locator"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "multi_index_rule": {
+            "title": "Multi Index Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "expected",
+          "method",
+          "multi_index_rule",
+          "analysis_id",
+          "locator",
+          "evidence"
+        ],
+        "title": "VerdictInput",
+        "type": "object"
+      },
+      "VerdictsBody": {
+        "additionalProperties": true,
+        "properties": {
+          "criteria": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Criteria",
+            "type": "object"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "object"
+          }
+        },
+        "required": [
+          "overrides",
+          "criteria"
+        ],
+        "title": "VerdictsBody",
+        "type": "object"
+      },
+      "VerdictsDocPutResult": {
+        "additionalProperties": true,
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/VerdictsBody"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "sha256",
+          "created_at",
+          "body",
+          "created"
+        ],
+        "title": "VerdictsDocPutResult",
         "type": "object"
       },
       "Workspace": {
@@ -3258,6 +6170,63 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/docs/mapping/export.xlsx": {
+      "get": {
+        "description": "매핑표 엑셀 (exporting.mapping_to_xlsx): 변수 종류, 변수, 하위요인, 문항, 레이블, 역문항, 측정 모형 제외.",
+        "operationId": "export_mapping_api_v1_projects__project_id__docs_mapping_export_xlsx_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Export Mapping",
+        "tags": [
+          "docs"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/docs/{kind}": {
       "get": {
         "operationId": "get_doc_api_v1_projects__project_id__docs__kind__get",
@@ -3282,7 +6251,9 @@
                 "model",
                 "hypotheses",
                 "settings",
-                "measurement"
+                "measurement",
+                "verdicts",
+                "measurement_draft"
               ],
               "title": "Kind",
               "type": "string"
@@ -3359,7 +6330,9 @@
                 "model",
                 "hypotheses",
                 "settings",
-                "measurement"
+                "measurement",
+                "verdicts",
+                "measurement_draft"
               ],
               "title": "Kind",
               "type": "string"
@@ -3431,7 +6404,9 @@
                 "model",
                 "hypotheses",
                 "settings",
-                "measurement"
+                "measurement",
+                "verdicts",
+                "measurement_draft"
               ],
               "title": "Kind",
               "type": "string"
@@ -3883,8 +6858,75 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/hypotheses/{hypothesis_id}/criterion": {
+      "post": {
+        "description": "T-41: 가설 하나의 판정 기준 (verdicts 문서). 요청을 바꾸지 않는 기준(예: 모형 4 의 부트스트랩 ↔ Sobel)은\n실행을 낡게 하지 않고, 판정은 이미 있는 결과로 다시 한다. 요청을 바꾸는 기준(Baron & Kenny)은 계획 상태에\nrequest_changed 로 나타난다.",
+        "operationId": "set_criterion_api_v1_projects__project_id__hypotheses__hypothesis_id__criterion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "hypothesis_id",
+            "required": true,
+            "schema": {
+              "title": "Hypothesis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriterionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerdictsDocPutResult",
+                  "additionalProperties": true,
+                  "title": "Response Set Criterion Api V1 Projects  Project Id  Hypotheses  Hypothesis Id  Criterion Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Set Criterion",
+        "tags": [
+          "hypotheses"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/hypotheses/{hypothesis_id}/override": {
       "post": {
+        "description": "수동 판정. T-41: 문서 종류 verdicts 에 저장한다 (가설 문서 버전을 올리지 않음 → 실행이 낡지 않음).",
         "operationId": "override_api_v1_projects__project_id__hypotheses__hypothesis_id__override_post",
         "parameters": [
           {
@@ -3922,7 +6964,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocPutResult",
+                  "$ref": "#/components/schemas/VerdictsDocPutResult",
                   "additionalProperties": true,
                   "title": "Response Override Api V1 Projects  Project Id  Hypotheses  Hypothesis Id  Override Post",
                   "type": "object"
@@ -4060,8 +7102,66 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/mapping/suggest": {
+      "post": {
+        "description": "문항 이름만으로 변수·하위요인 후보 (planner.suggest_mapping; 적용하지 않음).",
+        "operationId": "mapping_suggest_api_v1_projects__project_id__mapping_suggest_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingSuggestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingSuggestion",
+                  "additionalProperties": true,
+                  "title": "Response Mapping Suggest Api V1 Projects  Project Id  Mapping Suggest Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Mapping Suggest",
+        "tags": [
+          "docs"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/model/hypotheses": {
       "post": {
+        "description": "가설 목록 (저장된 가설 문서가 있으면 merge). T-41: X·Y 여럿 그래프는 나눈 그래프마다, 하위가설 문장은\nmapping 의 하위요인 레이블, ``order`` (사용자가 순서를 바꿨으면 이전 순서 + 새 항목, 아니면 None = 기본\n순서) 와 ``display_numbers``.",
         "operationId": "model_hypotheses_api_v1_projects__project_id__model_hypotheses_post",
         "parameters": [
           {
@@ -4118,6 +7218,7 @@
     },
     "/api/v1/projects/{project_id}/model/match": {
       "post": {
+        "description": "대응 결과. X·Y 가 여럿이면 ``expanded`` 에 나눈 그래프마다 대응 (others_as_cov 를 주지 않으면 그래프\n옵션, 없으면 True), ``supported`` 는 모형 문서로 저장할 수 있는지 (T-41).",
         "operationId": "model_match_api_v1_projects__project_id__model_match_post",
         "parameters": [
           {
@@ -4209,7 +7310,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Doc",
+                  "$ref": "#/components/schemas/PlanDoc",
                   "additionalProperties": true,
                   "title": "Response Get Plan Api V1 Projects  Project Id  Plan Get",
                   "type": "object"
@@ -4271,7 +7372,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocPutResult",
+                  "$ref": "#/components/schemas/PlanDocPutResult",
                   "additionalProperties": true,
                   "title": "Response Make Plan Api V1 Projects  Project Id  Plan Post",
                   "type": "object"
@@ -4297,9 +7398,76 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/plan/analyses/{analysis_id}/tables": {
+      "get": {
+        "description": "전체 | 집단 A | 집단 B (계획의 집단별 분석) 표를 reporting.groups 규칙으로 나란히 또는 차례로.\n끝나고 낡지 않은 실행만 블록이 되고, 빠진 블록은 missing 에 적는다. 칸은 출처 주소와 실행 id 를 갖는다.",
+        "operationId": "plan_analysis_tables_api_v1_projects__project_id__plan_analyses__analysis_id__tables_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "analysis_id",
+            "required": true,
+            "schema": {
+              "title": "Analysis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "layout",
+            "required": false,
+            "schema": {
+              "default": "side_by_side",
+              "pattern": "^(side_by_side|stacked)$",
+              "title": "Layout",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupTables",
+                  "additionalProperties": true,
+                  "title": "Response Plan Analysis Tables Api V1 Projects  Project Id  Plan Analyses  Analysis Id  Tables Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Plan Analysis Tables",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/plan/run": {
       "post": {
-        "description": "계획한 분석을 모두 제출한다 (같은 요청은 같은 실행 — 다시 불러도 새 작업이 생기지 않음).",
+        "description": "계획한 분석을 모두 제출한다 (같은 요청은 같은 실행 — 다시 불러도 새 작업이 생기지 않음).\nT-41: analysis_ids 를 주면 그 분석만 (계획에 없는 id 는 422 unknown_analysis). 문서가 바뀌었어도 계획한\n요청이 그대로이면 실행한다 (요청이 달라졌을 때만 409 plan_stale).",
         "operationId": "run_plan_api_v1_projects__project_id__plan_run_post",
         "parameters": [
           {
@@ -4349,6 +7517,64 @@
           }
         },
         "summary": "Run Plan",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/plan/runs": {
+      "get": {
+        "description": "그 분석 id 로 계획에서 제출한 끝난 실행들 (끝난 시각 최근 순)과 지금 계획의 요청과 다른 옵션 (diff).\n\"이전 설정과 비교\" 가 다시 불러와도 남도록 (비교는 GET runs/{id}/tables?compare_to=).",
+        "operationId": "plan_run_history_api_v1_projects__project_id__plan_runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "analysis_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Analysis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRunHistory",
+                  "additionalProperties": true,
+                  "title": "Response Plan Run History Api V1 Projects  Project Id  Plan Runs Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Plan Run History",
         "tags": [
           "plan"
         ]
@@ -4514,8 +7740,59 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/runs/{run_id}/spss-layout.xlsx": {
+      "get": {
+        "description": "T-41: SPSS 배치 엑셀 (exporting.spss_layout_to_xlsx: 배치 시트 + 대응 시트, 전체 정밀도 숫자 셀).",
+        "operationId": "get_run_spss_layout_xlsx_api_v1_projects__project_id__runs__run_id__spss_layout_xlsx_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Get Run Spss Layout Xlsx",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/runs/{run_id}/tables": {
       "get": {
+        "description": "논문 표·문단·판정 근거. T-41: compare_to (같은 프로젝트의 끝난 실행) 를 주면 칸마다 ``changed`` —\n서버가 렌더링한 문자열이 그 실행의 같은 칸(같은 표 제목·차례, 같은 행 이름표, 같은 열 머리글)과 다르면 true\n(문자열 비교만; 비교 실행에 그 칸이 없어도 true).",
         "operationId": "get_run_tables_api_v1_projects__project_id__runs__run_id__tables_get",
         "parameters": [
           {
@@ -4536,6 +7813,23 @@
               "format": "uuid",
               "title": "Run Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compare_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare To"
             }
           }
         ],
@@ -4618,6 +7912,7 @@
     },
     "/api/v1/projects/{project_id}/snapshots/{snapshot_id}": {
       "get": {
+        "description": "small_group_threshold 를 주지 않으면 프로젝트 설정 (T-41).",
         "operationId": "get_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__get",
         "parameters": [
           {
@@ -4645,11 +7940,17 @@
             "name": "small_group_threshold",
             "required": false,
             "schema": {
-              "default": 30,
-              "maximum": 10000,
-              "minimum": 1,
-              "title": "Small Group Threshold",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "maximum": 10000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Small Group Threshold"
             }
           }
         ],
@@ -4686,7 +7987,7 @@
     },
     "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/categories": {
       "get": {
-        "description": "인구통계 변수(또는 column)의 범주 빈도와 소수 집단 표시 (dataprep.category_frequencies).",
+        "description": "인구통계 변수(또는 column)의 범주 빈도와 소수 집단 표시 (dataprep.category_frequencies).\nthreshold 를 주지 않으면 프로젝트 설정 (T-41).",
         "operationId": "snapshot_categories_api_v1_projects__project_id__snapshots__snapshot_id__categories_get",
         "parameters": [
           {
@@ -4731,11 +8032,17 @@
             "name": "threshold",
             "required": false,
             "schema": {
-              "default": 30,
-              "maximum": 10000,
-              "minimum": 1,
-              "title": "Threshold",
-              "type": "integer"
+              "anyOf": [
+                {
+                  "maximum": 10000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Threshold"
             }
           }
         ],

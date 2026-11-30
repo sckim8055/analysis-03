@@ -15,6 +15,9 @@
   (sentences.separate_estimation_note), 미검증이면 이유, 요인분석이면 측정 모형의 범위·추출 기준·기준값·
   제외 문항, 집단별 분석이면 집단.
 - 표 뒤 문단: interpret.catalog.paragraphs (기울임 범위 포함), 가설 분석이면 그 분석을 쓰는 가설의 판정 문단.
+- T-41: 비교 집단 모드의 집단별 실행은 전체 | 집단 A | 집단 B 를 reporting.groups 규칙으로 나란히 놓는다 (행 키가
+  같고 12열 이하일 때; 아니면 차례로). 요약표의 가설 칸은 evaluation 의 display_number (없으면 id).
+  Harman 판정 기준은 settings.harman_threshold (프로젝트 설정) 가 있으면 그것.
 - 요약표 (가설, 경로, 판정, 근거 통계, 비고): evaluation 에서. 근거 통계는 판정 근거 셀의 값을
   reporting.numfmt 로 한 번 표시한 문자열.
 """
@@ -25,6 +28,7 @@ from collections.abc import Mapping, Sequence
 
 from reporting import numfmt
 from reporting.catalog import apply_display_order, table_specs
+from reporting.groups import Block, combined_table
 from reporting.report import SECTION_KEYS, SECTIONS, Report, ReportItem, ReportParagraph, ReportSection
 from reporting.table import Cell, Column, Row, Table, render
 
@@ -75,8 +79,14 @@ def _measurement_notes(m: Mapping | None) -> list[str]:
     if scope.get("variables"):
         sc += " — " + ", ".join(scope["variables"])
     ext = m["extraction"]
-    et = (f"고유값 {numfmt.fmt_stat(ext['min_eigenvalue'], 1)} 이상" if ext["rule"] == "eigen"
-          else f"요인 수 {ext['n_factors']}개 고정")
+    def rule_text(e):
+        return (f"고유값 {numfmt.fmt_stat(e['min_eigenvalue'], 1)} 이상" if e["rule"] == "eigen"
+                else f"요인 수 {e['n_factors']}개 고정")
+
+    et = rule_text(ext)
+    blocks = ext.get("blocks") or {}
+    if any(b != {k: v for k, v in ext.items() if k != "blocks"} for b in blocks.values()):
+        et += " (블록별: " + ", ".join(f"{bid} {rule_text(b)}" for bid, b in blocks.items()) + ")"
     th = m["thresholds"]
     notes = [f"측정 모형: 요인분석 범위 {sc}, 요인 추출 {et}.",
              "문항 제거 기준: 공통성 < {c}, 최대 적재값 < {l}, 교차적재 ≥ {x}, 누적 분산설명력 {v}% 이상.".format(
@@ -124,7 +134,8 @@ def _item_tables(a: Mapping, run: Mapping, plan: Mapping, measurement, settings:
     result = apply_display_order(run["result"], run.get("display_order"))
     request = run["request"]
     kind = request["type"]
-    tables = [render(result, spec, settings.display) for spec in table_specs(kind, result)]
+    tables = [render(result, spec, settings.display)
+              for spec in table_specs(kind, result, harman_threshold=settings.harman_threshold)]
     if not tables:
         return []
     paras = [_para(p) for p in catalog.paragraphs(kind, request, result, settings=settings)]
@@ -215,7 +226,7 @@ def summary_table(evaluation: Sequence[Mapping], hypotheses: Mapping | None, res
 
     def row(h: Mapping, groups_text: str = "") -> Row:
         res = results.get(h.get("analysis_id")) if h.get("analysis_id") else None
-        texts = (h["id"], _path_text(items.get(h["id"])), h["verdict"]["decision"],
+        texts = (h.get("display_number") or h["id"], _path_text(items.get(h["id"])), h["verdict"]["decision"],
                  _evidence_text(h["verdict"], res, settings.display.p_mode), _remark(h, groups_text))
         return Row(tuple(Cell(t) for t in texts))
 
@@ -226,6 +237,23 @@ def summary_table(evaluation: Sequence[Mapping], hypotheses: Mapping | None, res
             rows.append(row(c))
     notes = ["판정: 채택·기각·부분채택·보류 (결정표 D15). 근거 통계는 판정에 쓴 셀의 값."]
     return Table(title="가설 검증 결과 요약", columns=[Column(c) for c in SUMMARY_COLUMNS], rows=rows, notes=notes)
+
+
+def _combine_groups(parts: list) -> list[ReportItem]:
+    """[(블록 이름, 그 실행의 ReportItem 목록)] → 표마다 나란히 (가능하면) 또는 차례로."""
+    if len(parts) < 2 or len({len(p[1]) for p in parts}) != 1:
+        return [it for _label, made in parts for it in made]
+    out: list[ReportItem] = []
+    for i in range(len(parts[0][1])):
+        blocks = [Block(label, made[i].table, made[i].run_id) for label, made in parts]
+        table = combined_table(blocks)
+        if table is None:
+            out.extend(made[i] for _label, made in parts)
+            continue
+        paras = tuple(p for _label, made in parts for p in made[i].paragraphs)
+        first = parts[0][1][i]
+        out.append(ReportItem(table, paras, first.analysis_id, first.run_id))
+    return out
 
 
 # ---- 진입점 -------------------------------------------------------------------
@@ -248,7 +276,8 @@ def build_report(plan: Mapping, runs: Mapping[str, Mapping], *, evaluation: Sequ
         for g in h.get("groups") or []:
             if g.get("analysis_id") and g.get("paragraph"):
                 hyp_by_analysis.setdefault(g["analysis_id"], []).append(_para_dict(g["paragraph"]))
-    items: dict[str, list[ReportItem]] = {k: [] for k in SECTION_KEYS}
+    items: dict[str, list] = {k: [] for k in SECTION_KEYS}
+    groups: dict[str, dict] = {}
     notice, missing = [], []
     results = {}
     for a in plan["analyses"]:
@@ -264,7 +293,24 @@ def build_report(plan: Mapping, runs: Mapping[str, Mapping], *, evaluation: Sequ
             continue
         results[a["id"]] = run["result"]
         if sec in wanted:
-            items[sec].extend(_item_tables(a, run, plan, measurement, settings, hyp_by_analysis.get(a["id"], [])))
+            made = _item_tables(a, run, plan, measurement, settings, hyp_by_analysis.get(a["id"], []))
+            base = a.get("base")
+            if base is not None and base in groups and groups[base]["section"] == sec:
+                groups[base]["parts"].append((_group_text(a.get("group")), made))
+                continue
+            if any(x.get("base") == a["id"] for x in plan["analyses"]):
+                groups[a["id"]] = {"section": sec, "parts": [("전체", made)]}
+                items[sec].append(("group", a["id"]))
+                continue
+            items[sec].extend(made)
+    for sec in SECTION_KEYS:
+        flat: list[ReportItem] = []
+        for entry in items[sec]:
+            if isinstance(entry, tuple) and entry and entry[0] == "group":
+                flat.extend(_combine_groups(groups[entry[1]]["parts"]))
+            else:
+                flat.append(entry)
+        items[sec] = flat
     if "summary" in wanted:
         if evaluation:
             items["summary"].append(ReportItem(summary_table(evaluation, hypotheses, results, settings)))

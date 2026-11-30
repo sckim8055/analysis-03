@@ -40,6 +40,7 @@ from exporting.xlsx import (
 )
 
 MAPPING_SHEET = "대응"
+DEFAULT_DECIMALS = 3  # T-41: SPSS 피벗 표의 대부분 통계량 기본 표시 (소수 셋째 자리, 1 미만은 정수부 0 생략)
 MAPPING_HEADER = ("표", "표 행", "행 이름", "열 머리글", "표시", "출처 주소", "SPSS 배치 칸")
 NOT_IN_LAYOUT = "(SPSS 배치에 없음)"
 
@@ -57,6 +58,8 @@ class SpssLayout:
     column_headers: tuple[tuple[str, ...], ...]
     rows: tuple[LayoutRow, ...]
     sheet_name: str | None = None  # None 이면 title
+    # T-41: 데이터 열마다 SPSS 기본 표시 소수 자리 (None 이면 모두 DEFAULT_DECIMALS; 0 = 개수, 소수 없음)
+    decimals: tuple[int, ...] | None = None
     # 결과 셀 주소 → 이 배치의 (행 번호, 데이터 열 번호) (0부터). __post_init__ 이 만든다.
     positions: Mapping[str, tuple[int, int]] = field(default_factory=dict, compare=False)
 
@@ -79,6 +82,11 @@ class SpssLayout:
                     raise ValueError(f"결과 셀 주소가 배치에 두 번 나옴: {addr}")
                 pos[addr] = (i, j)
         object.__setattr__(self, "positions", pos)
+        if self.decimals is not None and len(self.decimals) != len(self.column_headers):
+            raise ValueError("decimals: column_headers 와 개수가 다름")
+
+    def decimals_for(self, col_index: int) -> int:
+        return DEFAULT_DECIMALS if self.decimals is None else self.decimals[col_index]
 
 
 # ---------------------------------------------------------------------------
@@ -210,6 +218,7 @@ def descriptives_layout(result: dict) -> SpssLayout:
         label_headers=("",),
         column_headers=tuple(h for h, _ in DESCRIPTIVES_COLUMNS),
         rows=rows,
+        decimals=tuple(0 if col == "n" else DEFAULT_DECIMALS for _h, col in DESCRIPTIVES_COLUMNS),
     )
 
 
@@ -398,14 +407,36 @@ def layouts_for(analysis_type: str, request: Mapping, result: dict) -> list[Spss
     return [coefficients_layout(result, collinearity=bool(request.get("collin", True)))]
 
 
+def display_text(value, decimals: int) -> str:
+    """T-41: SPSS 기본 표시 문자열 (reporting.numfmt 로 한 번 반올림). decimals 0 은 개수(정수), 그 밖에는
+    소수 decimals 자리에 1 미만이면 정수부 0 생략 (SPSS 의 ``.953``, ``-.062``). 값이 없으면 빈 문자열."""
+    from reporting import numfmt
+
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float)):
+        return ""
+    if isinstance(value, float) and not math.isfinite(value):
+        return ""
+    if decimals == 0:
+        return numfmt.fmt_int(value) if numfmt.is_integral(value) else numfmt.round_half_up(value, 0)
+    return numfmt.fmt_stat(value, decimals, drop_leading_zero=True)
+
+
 def layout_dict(layout: SpssLayout, result: dict, tables: Sequence[Table] = ()) -> dict:
-    """배치 하나를 JSON 으로: 머리글, 행(이름표·칸마다 주소와 전체 정밀도 값), 논문 표 칸 ↔ 배치 칸 대응."""
+    """배치 하나를 JSON 으로: 머리글, 행(이름표·칸마다 주소, 전체 정밀도 값, T-41 SPSS 기본 표시 문자열 text 와
+    쓴 소수 자리 decimals), 논문 표 칸 ↔ 배치 칸 대응. ``column_decimals`` 는 열마다 표시 소수 자리."""
     index = _cell_index(result)
     depth, _nlab = layout_geometry(layout)
     rows = []
     for row in layout.rows:
-        rows.append({"labels": list(row.labels),
-                     "cells": [None if a is None else {"address": a, "value": index[a]["value"]} for a in row.cells]})
+        cells = []
+        for j, a in enumerate(row.cells):
+            if a is None:
+                cells.append(None)
+                continue
+            v = index[a]["value"]
+            d = layout.decimals_for(j)
+            cells.append({"address": a, "value": v, "text": display_text(v, d), "decimals": d})
+        rows.append({"labels": list(row.labels), "cells": cells})
     corr = []
     for table in tables:
         for i, row in enumerate(table.rows, start=1):
@@ -421,4 +452,5 @@ def layout_dict(layout: SpssLayout, result: dict, tables: Sequence[Table] = ()) 
                              "layout_cell": NOT_IN_LAYOUT if pos is None else layout_cell_ref(layout, *pos)})
     return {"title": layout.title, "sheet_name": layout.sheet_name or layout.title,
             "label_headers": list(layout.label_headers), "column_headers": [list(h) for h in layout.column_headers],
-            "header_depth": depth, "rows": rows, "correspondence": corr}
+            "header_depth": depth, "rows": rows, "correspondence": corr,
+            "column_decimals": [layout.decimals_for(j) for j in range(len(layout.column_headers))]}

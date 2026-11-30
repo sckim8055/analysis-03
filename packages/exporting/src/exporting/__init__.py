@@ -5,6 +5,7 @@
 
 from exporting._common import CREATOR, FIXED_CREATED
 from exporting.docx_export import caption_text, tables_to_docx
+from exporting.mapping_export import mapping_rows, mapping_to_xlsx
 from exporting.numformat import excel_display, number_format
 from exporting.spss_layout import (
     LayoutRow,
@@ -39,6 +40,8 @@ __all__ = [
     "item_total_layout",
     "layout_dict",
     "layouts_for",
+    "mapping_rows",
+    "mapping_to_xlsx",
     "number_format",
     "sanitize_sheet_name",
     "spss_layout_to_xlsx",

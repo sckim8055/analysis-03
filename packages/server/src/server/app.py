@@ -5,6 +5,12 @@ repro, modelspec, planner, interpret, reporting, exporting)를 부르고, 그 �
 가설 ↔ 분석 결과의 연결은 planner 의 계획(links) 하나로 한다 (판정·표의 verdict_inputs 모두).
 ``web_dist`` 폴더가 있으면 정적 UI 를 ``/`` 에서 낸다 (server.static).
 분석은 API 프로세스에서 실행하지 않는다 (작업 큐에 넣고 ``python -m server.worker`` 가 실행한다).
+
+T-41: 다중 X·Y 모형, 열 변수(인구통계), 수동 판정·판정 기준은 문서 종류 ``verdicts`` (실행을 낡게 하지 않음),
+낡음은 계획한 요청 해시로 판단 (server.planning), 가설 표시 순서·번호(display_number), 실행 기록·비교, 선택 분석만
+실행, 프로젝트 설정 문서를 쓰는 곳 (표시·α·소수 집단 기준·요인분석 제안 기준값·Harman 기준·보고서 글꼴·
+부트스트랩·신뢰수준), SPSS 배치 표시 문자열·엑셀, 비교 집단 표 배치, 매핑표 엑셀·매핑 자동 제안, 측정 모형 작업
+문서(measurement_draft), 단계 상태의 변경 기록 분류 (server.steps).
 """
 
 from __future__ import annotations
@@ -39,6 +45,7 @@ from reporting.catalog import apply_display_order, table_specs
 from reporting import screens as report_screens
 from reporting.numfmt import DisplaySettings, fmt_stat
 from reporting.table import render
+from reporting import groups as report_groups
 from runner import request_hash
 from runner.seed import needs_seed, request_seed
 from statcore import serialize
@@ -47,13 +54,16 @@ from server import __version__
 from server import planning
 from server import responses as R
 from server import static as static_ui
+from server import steps as step_rules
 from server.data import (
     SnapshotState,
     apply_changes,
     check_mapping,
     confirm,
     confirmed_sample,
+    first_sheet_name,
     load_snapshot,
+    mapping_labels,
     mapping_scores,
     mapping_sub_factors,
     require_owned,
@@ -66,6 +76,10 @@ from server.schemas import (
     REPORT_SECTIONS as REPORT_SECTION_KEYS,
     AnalysisSubmit,
     ChangeRequest,
+    CriterionRequest,
+    MappingSuggestRequest,
+    MeasurementDraftDoc,
+    VerdictsDoc,
     DocKind,
     DocPut,
     EvaluateRequest,
@@ -226,12 +240,21 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
     def save_workspace(project_id: uuid.UUID, body: dict):
         return st.put_doc(project_id, WORKSPACE_DOC, body)
 
-    def display_settings(project_id: uuid.UUID) -> InterpretSettings:
+    def project_settings(project_id: uuid.UUID) -> SettingsDoc:
+        """T-41: 저장된 프로젝트 설정 (없으면 기본값). 요청이 값을 주지 않을 때 모든 소비자가 쓴다."""
         doc = latest_doc(project_id, "settings")
-        if doc is None:
-            return InterpretSettings()
-        body = SettingsDoc.model_validate(doc.body)
-        return InterpretSettings(display=DisplaySettings(**body.display.model_dump()), alpha=body.alpha)
+        return SettingsDoc() if doc is None else SettingsDoc.model_validate(doc.body)
+
+    def display_settings(project_id: uuid.UUID) -> InterpretSettings:
+        body = project_settings(project_id)
+        return InterpretSettings(display=DisplaySettings(**body.display.model_dump()), alpha=body.alpha,
+                                 harman_threshold=float(body.harman_threshold))
+
+    def threshold_of(project_id: uuid.UUID, given: int | None) -> int:
+        return small_group_threshold(project_id, given)
+
+    def small_group_threshold(project_id: uuid.UUID, given: int | None) -> int:
+        return project_settings(project_id).small_group_threshold if given is None else given
 
     def effective_measurement_of(project_id: uuid.UUID, mapping):
         return planning.effective_measurement(latest_doc(project_id, MEASUREMENT_DOC), mapping)
@@ -266,7 +289,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         result = apply_display_order(run_result(run), run_display_order(run))
         analysis = run.request["analysis"]
         kind = analysis["request"]["type"]
-        tables = [render(result, spec, isettings.display) for spec in table_specs(kind, result)]
+        tables = [render(result, spec, isettings.display)
+                  for spec in table_specs(kind, result, harman_threshold=isettings.harman_threshold)]
         paras = interpret_catalog.paragraphs(kind, analysis["request"], result, settings=isettings)
         return result, kind, tables, paras
 
@@ -297,23 +321,29 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         return {"deleted": st.delete_project(project_id)}
 
     # ---- 자료 단계 -------------------------------------------------------
-    def _structure(dataset: dataprep.Dataset) -> dict:
+    def _structure(dataset: dataprep.Dataset, threshold: int = SMALL_GROUP_DEFAULT) -> dict:
         return {"columns": dataset.names, "n_rows": dataset.n_rows,
                 "suggested_roles": dataprep.suggest_roles(dataset),
-                "issues": issues_of(dataset), "small_groups": dataprep.small_groups(dataset),
+                "issues": issues_of(dataset), "small_groups": dataprep.small_groups(dataset, threshold),
+                "small_group_threshold": threshold,
                 "codebook": codebook_dict(dataset)}
 
-    def _ingest(project_id: uuid.UUID, kind: str, original_name: str, raw_upload, dataset) -> dict:
+    def _ingest(project_id: uuid.UUID, kind: str, original_name: str, raw_upload, dataset, sheet=None) -> dict:
         up = st.add_upload(project_id, kind, original_name[:MAX_NAME_LEN] or "upload", raw_upload.data)
         info, created = store_raw_snapshot(st, project_id, dataset)
-        st.append_audit("upload.ingest", {"upload_id": str(up.id), "snapshot_id": str(info.id), "kind": kind},
+        st.append_audit("upload.ingest", {"upload_id": str(up.id), "snapshot_id": str(info.id), "kind": kind,
+                                          "encoding": raw_upload.encoding,
+                                          "sheet": sheet},
                         project_id=project_id)
         ws = workspace_body(project_id)
         ws["snapshot_uploads"] = {**ws.get("snapshot_uploads", {}), str(info.id): str(up.id)}
         ws["current_snapshot_id"], ws["upload_id"] = str(info.id), str(up.id)
         save_workspace(project_id, ws)
-        return {"upload": _upload(up), "snapshot": _snapshot(info), "snapshot_created": created,
-                "encoding": raw_upload.encoding, "structure": _structure(dataset)}
+        return {"upload": {**_upload(up), "encoding": raw_upload.encoding,
+                           "sheet": sheet},
+                "snapshot": _snapshot(info), "snapshot_created": created,
+                "encoding": raw_upload.encoding,
+                "structure": _structure(dataset, small_group_threshold(project_id, None))}
 
     def _read_file(kind: str, data: bytes, sheet: str | None, encoding: str | None):
         name = f"upload.{kind}"
@@ -357,7 +387,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 raise ApiError(415, "unsupported_file_type", "csv, xlsx, sav 파일만 받음", {"allowed": sorted(UPLOAD_KINDS)})
             kind = UPLOAD_KINDS[ext]
             raw, dataset = await run_in_threadpool(_read_file, kind, data, sheet or None, encoding or None)
-            return await run_in_threadpool(_ingest, project_id, kind, original, raw, dataset)
+            used_sheet = (sheet or None) if kind != "xlsx" else (sheet or await run_in_threadpool(first_sheet_name, data))
+            return await run_in_threadpool(_ingest, project_id, kind, original, raw, dataset, used_sheet)
         try:
             payload = json.loads(await request.body())
             body = GoogleSheetUpload.model_validate(payload)
@@ -376,8 +407,10 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
     @r.get("/projects/{project_id}/snapshots/{snapshot_id}", tags=["data"],
            responses={200: {"model": R.SnapshotDetail}})
     def get_snapshot(project_id: uuid.UUID, snapshot_id: uuid.UUID,
-                     small_group_threshold: int = Query(SMALL_GROUP_DEFAULT, ge=1, le=SMALL_GROUP_MAX)) -> dict:
+                     small_group_threshold: int | None = Query(None, ge=1, le=SMALL_GROUP_MAX)) -> dict:
+        """small_group_threshold 를 주지 않으면 프로젝트 설정 (T-41)."""
         state = snapshot_state(project_id, snapshot_id)
+        small_group_threshold = threshold_of(project_id, small_group_threshold)
         ds = state.snapshot.dataset
         return {"snapshot": _snapshot(state.info), "base_snapshot_id": state.base_id,
                 "hash": state.snapshot.snapshot_hash, "base_hash": state.snapshot.base_hash,
@@ -404,7 +437,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         save_workspace(project_id, ws)
         return {"snapshot_id": info.id, "snapshot": _snapshot(info), "snapshot_created": created,
                 "change_log_id": change.id, "n_operations": len(change.entries),
-                "issues": issues_of(snap.dataset), "small_groups": dataprep.small_groups(snap.dataset)}
+                "issues": issues_of(snap.dataset),
+                "small_groups": dataprep.small_groups(snap.dataset, threshold_of(project_id, None))}
 
     @r.post("/projects/{project_id}/snapshots/{snapshot_id}/confirm-sample", tags=["data"], responses={200: {"model": R.ConfirmSample}})
     def confirm_sample(project_id: uuid.UUID, snapshot_id: uuid.UUID) -> dict:
@@ -429,21 +463,27 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 "confirmed_at": confirmed["confirmed_at"], "workspace_version": doc.version}
 
     # ---- T-40: 업로드 목록, 변수 프로파일, 범주 빈도, 코드 제안 ------------
-    def _upload_snapshot(project_id: uuid.UUID, upload_id: uuid.UUID):
+    def _upload_record(project_id: uuid.UUID, upload_id: uuid.UUID) -> dict | None:
         for entry in st.list_audit(project_id):
             d = entry.detail or {}
             if entry.action == "upload.ingest" and d.get("upload_id") == str(upload_id):
-                return uuid.UUID(d["snapshot_id"])
+                return d
         return None
+
+    def _upload_snapshot(project_id: uuid.UUID, upload_id: uuid.UUID):
+        d = _upload_record(project_id, upload_id)
+        return None if d is None else uuid.UUID(d["snapshot_id"])
+
+    def _upload_view(project_id: uuid.UUID, u) -> dict:
+        """T-41: 업로드 정보 + 판별한 인코딩·시트 (업로드 때 기록; 그 전 업로드는 None)."""
+        d = _upload_record(project_id, u.id) or {}
+        return {**_upload(u), "encoding": d.get("encoding"), "sheet": d.get("sheet"),
+                "snapshot_id": None if d.get("snapshot_id") is None else uuid.UUID(d["snapshot_id"])}
 
     @r.get("/projects/{project_id}/uploads", tags=["data"], responses={200: {"model": R.UploadList}})
     def list_uploads(project_id: uuid.UUID) -> dict:
         project_of(project_id)
-        out = []
-        for u in st.list_uploads(project_id):
-            sid = _upload_snapshot(project_id, u.id)
-            out.append({**_upload(u), "snapshot_id": sid})
-        return {"uploads": out}
+        return {"uploads": [_upload_view(project_id, u) for u in st.list_uploads(project_id)]}
 
     @r.get("/projects/{project_id}/uploads/{upload_id}", tags=["data"], responses={200: {"model": R.UploadDetail}})
     def get_upload(project_id: uuid.UUID, upload_id: uuid.UUID) -> dict:
@@ -455,7 +495,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             raise ApiError(404, "not_found", "업로드의 원자료 스냅숏 기록이 없음")
         info = require_owned(st.get_snapshot(sid), project_id, "스냅숏")
         ds = dataset_from_bytes(info.payload)
-        return {"upload": _upload(up), "snapshot": _snapshot(info), "structure": _structure(ds)}
+        return {"upload": _upload_view(project_id, up), "snapshot": _snapshot(info),
+                "structure": _structure(ds, small_group_threshold(project_id, None))}
 
     def _dataset(project_id: uuid.UUID, snapshot_id: uuid.UUID):
         return snapshot_state(project_id, snapshot_id).snapshot.dataset
@@ -473,9 +514,11 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
     @r.get("/projects/{project_id}/snapshots/{snapshot_id}/categories", tags=["data"],
            responses={200: {"model": R.CategoryList}})
     def snapshot_categories(project_id: uuid.UUID, snapshot_id: uuid.UUID, column: str | None = Query(None, min_length=1),
-                            threshold: int = Query(SMALL_GROUP_DEFAULT, ge=1, le=SMALL_GROUP_MAX)) -> dict:
-        """인구통계 변수(또는 column)의 범주 빈도와 소수 집단 표시 (dataprep.category_frequencies)."""
+                            threshold: int | None = Query(None, ge=1, le=SMALL_GROUP_MAX)) -> dict:
+        """인구통계 변수(또는 column)의 범주 빈도와 소수 집단 표시 (dataprep.category_frequencies).
+        threshold 를 주지 않으면 프로젝트 설정 (T-41)."""
         ds = _dataset(project_id, snapshot_id)
+        threshold = threshold_of(project_id, threshold)
         names = [column] if column is not None else ds.columns_with_role("demographic")
         return {"snapshot_id": snapshot_id, "threshold": threshold,
                 "variables": [dataprep.category_frequencies(ds, n, threshold) for n in names]}
@@ -508,7 +551,11 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             if kind == "settings":
                 doc = SettingsDoc.model_validate(body)
                 DisplaySettings(**doc.display.model_dump())
-                return doc.model_dump()
+                try:
+                    planner.efa.normalize_thresholds(doc.efa_thresholds.given())
+                except planner.efa.EfaSuggestionError as exc:
+                    raise ApiError(422, exc.code, "요인분석 제안 기준값이 올바르지 않음", exc.detail) from None
+                return json.loads(doc.model_dump_json())
             if kind == "hypotheses":
                 doc = HypothesesDoc.model_validate(body)
                 try:
@@ -519,7 +566,20 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 criteria = {k: v.model_dump() for k, v in doc.criteria.items()}
                 _check_overrides(hl, overrides)
                 _check_criteria(hl, criteria)
-                return {"hypotheses": hl.to_dict(), "criteria": criteria, "overrides": overrides}
+                numbers = {k: v.model_dump() for k, v in doc.numbers.items()}
+                _check_order_numbers(hl, doc.order, numbers)
+                out = {"hypotheses": hl.to_dict(), "criteria": criteria, "overrides": overrides}
+                if doc.order is not None:
+                    out["order"] = list(doc.order)
+                if numbers:
+                    out["numbers"] = numbers
+                return out
+            if kind == "verdicts":
+                doc = VerdictsDoc.model_validate(body)
+                return _validate_verdicts(project_id, {k: v.model_dump() for k, v in doc.overrides.items()},
+                                          {k: v.model_dump() for k, v in doc.criteria.items()})
+            if kind == "measurement_draft":
+                return json.loads(MeasurementDraftDoc.model_validate(body).model_dump_json())
             if kind == MEASUREMENT_DOC:
                 return _validate_measurement(project_id, MeasurementDoc.model_validate(body))
         except ValidationError as exc:
@@ -529,10 +589,26 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             raise ApiError(422, "invalid_document", "문서 값이 올바르지 않음", {"problem": str(exc)}) from None
         graph, errors = modelspec.load_graph(body)
         if graph is not None:
-            errors = modelspec.validate(graph)
+            errors = modelspec.validate(graph, multi=True)
         if errors:
             raise ApiError(422, "invalid_model", "연구모형 그래프 검사 오류", {"errors": errors})
+        exps = modelspec.expand(graph)
+        if len(exps) > 1 and not modelspec.all_supported(exps):
+            raise ApiError(422, "model_not_supported",
+                           "X·Y 가 여럿인 모형: 나눈 그래프가 모두 지원 모형이나 회귀여야 함",
+                           {"expansions": [{**e.summary(), "errors": [dict(x) for x in e.match.errors],
+                                            "candidates": [dict(c) for c in e.match.candidates[:3]]}
+                                           for e in exps]})
         return graph.to_dict()
+
+    def _validate_verdicts(project_id: uuid.UUID, overrides: dict, criteria: dict) -> dict:
+        hyp = latest_doc(project_id, "hypotheses")
+        if hyp is None:
+            raise ApiError(404, "not_found", "저장된 가설 문서가 없음 (verdicts 는 가설 문서에 딸림)")
+        hl = modelspec.HypothesisList.from_dict(hyp.body["hypotheses"])
+        _check_overrides(hl, overrides)
+        _check_criteria(hl, {**(hyp.body.get("criteria") or {}), **criteria})
+        return {"overrides": overrides, "criteria": criteria}
 
     def _validate_measurement(project_id: uuid.UUID, doc: MeasurementDoc) -> dict:
         """측정 모형: mapping 버전이 있고 표본이 같으며, 제외 문항이 mapping 에 있고, 근거 실행이 모두 끝났고
@@ -545,7 +621,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         if str(mapping.body["sample_snapshot_id"]) != str(doc.sample_snapshot_id):
             raise ApiError(422, "sample_mismatch", "측정 모형의 표본 스냅숏이 mapping 의 표본과 다름")
         plain = json.loads(doc.model_dump_json())
-        plain["thresholds"] = doc.thresholds.given()
+        # T-41: 주지 않은 기준값은 프로젝트 설정 (그다음 planner 기본값)
+        plain["thresholds"] = {**project_settings(project_id).efa_thresholds.given(), **doc.thresholds.given()}
         try:
             clean = planner.check_measurement(plain, mapping.body)
         except planner.measurement.MeasurementError as exc:
@@ -600,35 +677,51 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
 
     @r.post("/projects/{project_id}/model/match", tags=["model"], responses={200: {"model": R.MatchResponse}})
     def model_match(project_id: uuid.UUID, body: MatchRequest) -> dict:
+        """대응 결과. X·Y 가 여럿이면 ``expanded`` 에 나눈 그래프마다 대응 (others_as_cov 를 주지 않으면 그래프
+        옵션, 없으면 True), ``supported`` 는 모형 문서로 저장할 수 있는지 (T-41)."""
         project_of(project_id)
-        graph = _graph(body.graph)
+        graph = _graph(body.graph.plain())
         result = modelspec.match(graph)
-        expanded = []
-        codes = {e.get("code") for e in result.errors}
-        if "multiple_x" in codes or "multiple_y" in codes:
-            graphs = modelspec.expand_multi_x(graph, body.others_as_cov) if "multiple_x" in codes else [graph]
-            for g in graphs:
-                sub = modelspec.expand_multi_y(g) if len(g.by_role("Y")) > 1 else [g]
-                for h in sub:
-                    expanded.append({"graph": h.to_dict(), "match": modelspec.match(h).to_dict()})
-        return {"match": result.to_dict(), "expanded": expanded}
+        exps = modelspec.expand(graph, body.others_as_cov)
+        expanded = [e.to_dict() for e in exps] if len(exps) > 1 else []
+        supported = (modelspec.all_supported(exps) and not modelspec.validate(graph, multi=True)) if expanded \
+            else result.status in ("matched", "regression")
+        return {"match": result.to_dict(), "expanded": expanded, "supported": supported}
+
+    def _mapping_inputs(project_id: uuid.UUID, sub_factors):
+        mapping = latest_doc(project_id, "mapping")
+        labels = {} if mapping is None else mapping_labels(mapping.body)
+        if sub_factors is None and mapping is not None:
+            sub_factors = mapping_sub_factors(mapping.body)
+        return sub_factors or {}, labels
 
     @r.post("/projects/{project_id}/model/hypotheses", tags=["model"], responses={200: {"model": R.HypothesesResponse}})
     def model_hypotheses(project_id: uuid.UUID, body: HypothesesRequest) -> dict:
+        """가설 목록 (저장된 가설 문서가 있으면 merge). T-41: X·Y 여럿 그래프는 나눈 그래프마다, 하위가설 문장은
+        mapping 의 하위요인 레이블, ``order`` (사용자가 순서를 바꿨으면 이전 순서 + 새 항목, 아니면 None = 기본
+        순서) 와 ``display_numbers``."""
         project_of(project_id)
-        graph = _graph(body.graph)
+        graph = _graph(body.graph.plain())
         match = modelspec.match(graph)
-        sub_factors = body.sub_factors
-        mapping = latest_doc(project_id, "mapping")
-        if sub_factors is None and mapping is not None:
-            sub_factors = mapping_sub_factors(mapping.body)
-        new = modelspec.hypotheses(graph, match, sub_factors=sub_factors or {})
+        sub_factors, labels = _mapping_inputs(project_id, body.sub_factors)
+        new = modelspec.hypotheses(graph, match, sub_factors=sub_factors, labels=labels)
         stored = latest_doc(project_id, "hypotheses")
-        merged_with = None
+        merged_with, order, numbers = None, None, {}
         if stored is not None and new.status == "ok":
-            new = modelspec.merge(modelspec.HypothesisList.from_dict(stored.body["hypotheses"]), new)
+            old = modelspec.HypothesisList.from_dict(stored.body["hypotheses"])
+            new = modelspec.merge(old, new)
+            order = modelspec.merge_order(old, stored.body.get("order"), new)
+            ids = {it["id"] for it in _walk_dicts(new.to_dict()["items"])}
+            numbers = {k: v for k, v in (stored.body.get("numbers") or {}).items() if k in ids}
             merged_with = stored.version
-        return {"hypotheses": new.to_dict(), "merged_with_version": merged_with, "match": match.to_dict()}
+        display = {}
+        if new.status == "ok":
+            display = _numbers_or_422(new, order, numbers)
+        out = new.to_dict()
+        _annotate_items(out["items"], display)
+        return {"hypotheses": out, "merged_with_version": merged_with, "match": match.to_dict(),
+                "order": order, "numbers": numbers, "display_numbers": display,
+                "expansions": list(out.get("expansions") or [])}
 
     # ---- 분석 ------------------------------------------------------------
     def submit(project, snapshot_id: uuid.UUID, sample, analysis_id: str, request: dict, group: dict | None,
@@ -680,18 +773,28 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 "display_order": None if result is None else run_display_order(run)}
 
     @r.get("/projects/{project_id}/runs/{run_id}/tables", tags=["analyses"], responses={200: {"model": R.RunTables}})
-    def get_run_tables(project_id: uuid.UUID, run_id: uuid.UUID) -> dict:
+    def get_run_tables(project_id: uuid.UUID, run_id: uuid.UUID,
+                       compare_to: uuid.UUID | None = Query(None)) -> dict:
+        """논문 표·문단·판정 근거. T-41: compare_to (같은 프로젝트의 끝난 실행) 를 주면 칸마다 ``changed`` —
+        서버가 렌더링한 문자열이 그 실행의 같은 칸(같은 표 제목·차례, 같은 행 이름표, 같은 열 머리글)과 다르면 true
+        (문자열 비교만; 비교 실행에 그 칸이 없어도 true)."""
         run = owned_run(project_id, run_id)
         isettings = display_settings(project_id)
         result, kind, tables, paras = render_run(run, isettings)
         inputs = []
-        hyp = latest_doc(project_id, "hypotheses")
-        plan = None if hyp is None else hypotheses_plan(project_id)
+        hyp_body, display = hypotheses_state(project_id)
+        plan = None if hyp_body is None else hypotheses_plan(project_id)
         if plan is not None:
             a = run.request["analysis"]
             ids = list(planner.match_runs(plan, [{"run_id": str(run.id), "request": a["request"],
                                                   "group": a.get("group")}]))
-            inputs = planner.verdict_inputs(plan, hyp.body, ids, result, isettings.alpha)
+            inputs = planner.verdict_inputs(plan, hyp_body, ids, result, isettings.alpha)
+            for v in inputs:
+                v["display_number"] = display.get(v["id"], v["id"])
+        other = None
+        if compare_to is not None:
+            other_run = owned_run(project_id, compare_to)
+            other = report_screens_text_index(render_run(other_run, isettings)[2])
         index = report_screens.verification_index(result)
         blocks = report_screens.output_blocks(kind, result)
         out_tables = []
@@ -705,7 +808,12 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             d["verification"] = tv
             d["blocks"] = report_screens.table_blocks(t, blocks)
             out_tables.append(d)
+        if other is not None:
+            mine = report_screens_text_index(tables)
+            for key, (ti, ri, ci, text) in mine.items():
+                out_tables[ti]["rows"][ri][ci]["changed"] = other.get(key, (None, None, None, None))[3] != text
         return {"run_id": run.id, "analysis_type": kind, "result_status": result["status"],
+                "compare_to": compare_to,
                 "tables": out_tables,
                 "paragraphs": [interpret_catalog.paragraph_dict(p) for p in paras],
                 "verdict_inputs": inputs,
@@ -728,6 +836,21 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         return {"run_id": run.id, "analysis_type": kind,
                 "layouts": [exporting.layout_dict(lay, result, tables) for lay in layouts]}
 
+    @r.get("/projects/{project_id}/runs/{run_id}/spss-layout.xlsx", tags=["analyses"], response_class=Response,
+           responses={200: {"content": {XLSX_TYPE: {}}}})
+    def get_run_spss_layout_xlsx(project_id: uuid.UUID, run_id: uuid.UUID) -> Response:
+        """T-41: SPSS 배치 엑셀 (exporting.spss_layout_to_xlsx: 배치 시트 + 대응 시트, 전체 정밀도 숫자 셀)."""
+        run = owned_run(project_id, run_id)
+        isettings = display_settings(project_id)
+        result, kind, tables, _paras = render_run(run, isettings)
+        layouts = exporting.layouts_for(kind, run.request["analysis"]["request"], result)
+        if not layouts:
+            raise ApiError(404, "no_spss_layout", "이 분석 종류(또는 결과)에는 SPSS 배치가 없음",
+                           {"analysis_type": kind, "available_for": list(exporting.spss_layout.LAYOUT_TYPES)})
+        buf = io.BytesIO()
+        exporting.spss_layout_to_xlsx(result, layouts[0], buf, tables=tables)
+        return _download(buf.getvalue(), XLSX_TYPE, f"analysis03-spss-{kind}-{_stamp()}.xlsx")
+
     @r.get("/projects/{project_id}/jobs/{job_id}", tags=["analyses"], responses={200: {"model": R.Job}})
     def get_job(project_id: uuid.UUID, job_id: uuid.UUID) -> dict:
         project_of(project_id)
@@ -749,12 +872,53 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             raise ApiError(404, "not_found", "저장된 가설 문서가 없음")
         return doc
 
+    def effective_hypotheses(hyp, ver) -> dict | None:
+        """T-41: 가설 문서 + verdicts 문서 (verdicts 가 앞섬; 가설 문서 안의 예전 수동 판정·기준도 읽음).
+        지금 목록에 없는 id 의 verdicts 항목은 무시한다."""
+        if hyp is None:
+            return None
+        body = dict(hyp.body)
+        if ver is not None:
+            ids = {it["id"] for it in _walk_dicts(body["hypotheses"].get("items") or [])}
+            body["criteria"] = {**(body.get("criteria") or {}),
+                                **{k: v for k, v in (ver.body.get("criteria") or {}).items() if k in ids}}
+            body["overrides"] = {**(body.get("overrides") or {}),
+                                 **{k: v for k, v in (ver.body.get("overrides") or {}).items() if k in ids}}
+        return body
+
+    def hypotheses_state(project_id: uuid.UUID) -> tuple[dict | None, dict]:
+        """(유효 가설 본문 또는 None, id → 표시 번호)."""
+        hyp = latest_doc(project_id, "hypotheses")
+        body = effective_hypotheses(hyp, latest_doc(project_id, "verdicts"))
+        if body is None:
+            return None, {}
+        return body, display_numbers_of(body)
+
+    def display_numbers_of(body: dict) -> dict:
+        hl = modelspec.HypothesisList.from_dict(body["hypotheses"])
+        try:
+            return modelspec.display_numbers(hl, body.get("order"), body.get("numbers"))
+        except modelspec.OrderError:
+            return {it.id: it.id for it in hl.items}
+
+    def ordered_results(results: list[dict], body: dict, display: dict) -> list[dict]:
+        """판정 결과에 display_number 를 붙이고 표시 순서(order)로 정렬한다."""
+        hl = modelspec.HypothesisList.from_dict(body["hypotheses"])
+        rank = {hid: i for i, hid in enumerate(modelspec.resolve_order(hl, body.get("order")))}
+        for h in results:
+            h["display_number"] = display.get(h["id"], h["id"])
+            for c in h.get("children") or []:
+                c["display_number"] = display.get(c["id"], c["id"])
+        return sorted(results, key=lambda h: rank.get(h["id"], len(rank)))
+
     @r.post("/projects/{project_id}/hypotheses/evaluate", tags=["hypotheses"], responses={200: {"model": R.Evaluation}})
     def evaluate(project_id: uuid.UUID, body: EvaluateRequest) -> dict:
         """가설 판정. 계획은 지금 문서(와 저장된 계획의 설정)로 만들고, 실행은 run_ids 를 주면 그 실행,
         주지 않으면 계획으로 제출한 실행 기록에서 찾아 계획의 분석에 대응시킨다 (planner.match_runs)."""
         project_of(project_id)
         doc = _hypotheses_doc(project_id)
+        verdicts = latest_doc(project_id, "verdicts")
+        hyp_body, display = hypotheses_state(project_id)
         isettings = display_settings(project_id)
         plan = hypotheses_plan(project_id)
         if plan is None:
@@ -769,16 +933,17 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         results = {aid: r["result"] for aid, r in matched.items()}
         run_ids = {aid: r["run_id"] for aid, r in matched.items()}
         try:
-            out = planner.evaluate(plan, doc.body, results, run_ids=run_ids, alpha=isettings.alpha)
+            out = planner.evaluate(plan, hyp_body, results, run_ids=run_ids, alpha=isettings.alpha)
         except ValueError as exc:
             raise ApiError(422, "invalid_override", "저장된 수동 판정이 올바르지 않음", {"problem": str(exc)}) from None
         stored = latest_doc(project_id, planning.PLAN_DOC)
-        return {"hypotheses_version": doc.version, "plan_version": None if stored is None else stored.version,
-                "plan_hash": plan.hash, "results": out}
+        return {"hypotheses_version": doc.version, "verdicts_version": None if verdicts is None else verdicts.version,
+                "plan_version": None if stored is None else stored.version,
+                "plan_hash": plan.hash, "results": ordered_results(out, hyp_body, display)}
 
     # ---- 분석 계획 -------------------------------------------------------
     def current_docs(project_id: uuid.UUID) -> dict:
-        docs = {kind: latest_doc(project_id, kind) for kind in planning.SOURCE_KINDS}
+        docs = {kind: latest_doc(project_id, kind) for kind in planning.LINK_KINDS}
         docs["measurement"] = effective_measurement_of(project_id, docs["mapping"])
         return docs
 
@@ -792,7 +957,9 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             raise ApiError(404, "not_found", "저장된 연구모형 문서가 없음")
         if mapping is None and with_standard:
             raise ApiError(404, "not_found", "저장된 mapping 문서가 없음")
-        s = planning.settings_for(settings_body, project.project_seed)
+        ps = project_settings(project.id)
+        base = {"boot": ps.boot, "conf": ps.conf}  # T-41: 프로젝트 설정 (요청·저장된 계획 설정이 앞섬)
+        s = planning.settings_for({**base, **(settings_body or {})}, project.project_seed)
         try:
             planner.normalize_settings(s)
         except planner.PlanSettingsError as exc:
@@ -808,7 +975,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             columns = [{"name": n, "role": sample.meta(n).role} for n in sample.names]
             standard = planner.standard_analyses(effective_body(mapping, docs.get("measurement")), columns, s)
         try:
-            return planner.build_plan(model.body, None if hyp is None else hyp.body,
+            return planner.build_plan(model.body, effective_hypotheses(hyp, docs.get("verdicts")),
                                       None if mapping is None else effective_body(mapping, docs.get("measurement")),
                                       s, standard=standard, sources=planning.sources(docs))
         except ValueError as exc:
@@ -838,31 +1005,41 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                         "result": run_result(run)})
         return out
 
-    @r.post("/projects/{project_id}/plan", tags=["plan"], responses={200: {"model": R.DocPutResult}})
+    @r.post("/projects/{project_id}/plan", tags=["plan"], responses={200: {"model": R.PlanDocPutResult}})
     def make_plan(project_id: uuid.UUID, body: PlanRequest | None = None) -> dict:
         """저장된 model·hypotheses·mapping 문서로 계획을 만들어 문서 종류 plan 으로 저장한다 (버전)."""
         project = project_of(project_id)
-        settings_body = None if body is None or body.settings is None else body.settings.model_dump()
+        settings_body = None if body is None or body.settings is None else body.settings.model_dump(exclude_unset=True)
         plan = plan_from_docs(project, current_docs(project_id), settings_body, with_standard=True)
         doc, created = st.put_doc(project_id, planning.PLAN_DOC, plan.to_dict())
         return {**_doc(doc), "created": created}
 
-    @r.get("/projects/{project_id}/plan", tags=["plan"], responses={200: {"model": R.Doc}})
+    @r.get("/projects/{project_id}/plan", tags=["plan"], responses={200: {"model": R.PlanDoc}})
     def get_plan(project_id: uuid.UUID, version: int | None = Query(None, ge=1)) -> dict:
         project_of(project_id)
         return _doc(st.get_doc(project_id, planning.PLAN_DOC, version))
 
     @r.post("/projects/{project_id}/plan/run", status_code=202, tags=["plan"], responses={202: {"model": R.PlanRunResult}})
     def run_plan(project_id: uuid.UUID, body: PlanRunRequest) -> dict:
-        """계획한 분석을 모두 제출한다 (같은 요청은 같은 실행 — 다시 불러도 새 작업이 생기지 않음)."""
+        """계획한 분석을 모두 제출한다 (같은 요청은 같은 실행 — 다시 불러도 새 작업이 생기지 않음).
+        T-41: analysis_ids 를 주면 그 분석만 (계획에 없는 id 는 422 unknown_analysis). 문서가 바뀌었어도 계획한
+        요청이 그대로이면 실행한다 (요청이 달라졌을 때만 409 plan_stale)."""
         project = project_of(project_id)
         doc, plan = stored_plan(project_id)
         if plan is None:
             raise ApiError(404, "not_found", "저장된 계획이 없음 (POST /plan 먼저)")
         docs = current_docs(project_id)
-        changed = planning.outdated(plan.sources, docs)
-        if changed:
-            raise ApiError(409, "plan_stale", "계획을 만든 뒤 문서가 바뀜: 계획을 다시 만드세요", {"changed": changed})
+        _changed, outdated, _fresh = plan_freshness(project, plan, docs)
+        if outdated:
+            raise ApiError(409, "plan_stale", "계획을 만든 뒤 분석 요청이 바뀜: 계획을 다시 만드세요",
+                           {"changed": outdated})
+        wanted = None
+        if body.analysis_ids is not None:
+            known = {a["id"] for a in plan.analyses}
+            unknown = sorted(set(body.analysis_ids) - known)
+            if unknown:
+                raise ApiError(422, "unknown_analysis", "계획에 없는 분석 id", {"analysis_ids": unknown})
+            wanted = set(body.analysis_ids)
         state = load_snapshot(st, project_id, body.sample_snapshot_id)
         sample = confirmed_sample(state)
         mapping = docs["mapping"]
@@ -872,7 +1049,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         sections = ("standard", "hypotheses") if body.which == "all" else (body.which,)
         out, entries = {}, []
         for a in plan.analyses:
-            if a["section"] not in sections:
+            if a["section"] not in sections or (wanted is not None and a["id"] not in wanted):
                 continue
             sub = submit(project, body.sample_snapshot_id, sample, a["id"], a["request"], a.get("group"), mapping,
                          measurement)
@@ -885,7 +1062,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         previous = latest_doc(project_id, planning.PLAN_RUN_DOC)
         st.put_doc(project_id, planning.PLAN_RUN_DOC,
                    planning.record_runs(None if previous is None else previous.body, entries))
-        return {"plan_version": doc.version, "plan_hash": plan.hash, "which": body.which, "analyses": out}
+        return {"plan_version": doc.version, "plan_hash": plan.hash, "which": body.which,
+                "analysis_ids": None if wanted is None else sorted(wanted), "analyses": out}
 
     @r.get("/projects/{project_id}/plan/status", tags=["plan"], responses={200: {"model": R.PlanStatus}})
     def plan_status(project_id: uuid.UUID) -> dict:
@@ -894,7 +1072,23 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         if plan is None:
             raise ApiError(404, "not_found", "저장된 계획이 없음 (POST /plan 먼저)")
         return {"plan_version": doc.version, "plan_hash": plan.hash, "plan_outdated": changed,
+                "docs_changed": items[0]["_docs_changed"] if items else [],
                 "analyses": [{k: v for k, v in i.items() if not k.startswith("_")} for i in items]}
+
+    def plan_freshness(project, plan, docs) -> tuple[list[str], list[str], set[str]]:
+        """(바뀐 문서 종류, 요청이 달라져 계획이 낡았으면 바뀐 문서 종류 아니면 [], 지금 문서로 계획한 요청 해시)."""
+        changed = planning.outdated(plan.sources, docs)
+        stored = planning.request_hashes(plan)
+        fresh_hashes = stored
+        if changed:
+            fresh_hashes = set()
+            if docs["model"] is not None and docs["mapping"] is not None:
+                try:
+                    fresh_hashes = planning.request_hashes(plan_from_docs(project, docs, plan.settings,
+                                                                          with_standard=True))
+                except ApiError:
+                    fresh_hashes = set()
+        return changed, (changed if fresh_hashes != stored else []), fresh_hashes
 
     def plan_items(project_id: uuid.UUID):
         """(계획 문서, 계획, 낡은 출처, 분석 항목들). 항목의 ``_run`` 은 실행 객체 (내부용). 계획이 없으면 None 들."""
@@ -903,16 +1097,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         if plan is None:
             return None, None, [], []
         docs = current_docs(project_id)
-        changed = planning.outdated(plan.sources, docs)
-        fresh_hashes = {a["request_hash"] for a in plan.analyses}
-        if changed and docs["model"] is not None and docs["mapping"] is not None:
-            try:
-                fresh = plan_from_docs(project, docs, plan.settings, with_standard=True)
-                fresh_hashes = {a["request_hash"] for a in fresh.analyses}
-            except ApiError:
-                fresh_hashes = set()
-        elif changed:
-            fresh_hashes = set()
+        docs_changed, changed, fresh_hashes = plan_freshness(project, plan, docs)
         record = latest_doc(project_id, planning.PLAN_RUN_DOC)
         by_hash: dict[str, dict] = {}
         for entry in [] if record is None else record.body.get("runs", []):
@@ -925,7 +1110,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             job = None
             if entry is not None and entry.get("job_id"):
                 job = jobs.get(uuid.UUID(entry["job_id"]))
-            reasons = planning.stale_reasons(a, run, changed, fresh_hashes, docs["mapping"], docs["measurement"])
+            reasons = planning.stale_reasons(a, run, fresh_hashes, docs["mapping"], docs["measurement"])
             items.append({
                 "id": a["id"], "section": a["section"], "purpose": a["purpose"], "group": a.get("group"),
                 "status": "not_run" if run is None else run.status,
@@ -933,21 +1118,124 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 "job": None if job is None else {"id": job.id, "status": job.status, "progress": job.progress,
                                                  "total": job.total},
                 "stale": run is not None and bool(reasons), "stale_reasons": reasons, "_run": run,
+                "_docs_changed": docs_changed,
             })
         return doc, plan, changed, items
 
-    @r.post("/projects/{project_id}/hypotheses/{hypothesis_id}/override", tags=["hypotheses"], responses={200: {"model": R.DocPutResult}})
+    @r.post("/projects/{project_id}/hypotheses/{hypothesis_id}/override", tags=["hypotheses"],
+            responses={200: {"model": R.VerdictsDocPutResult}})
     def override(project_id: uuid.UUID, hypothesis_id: str, body: OverrideRequest) -> dict:
+        """수동 판정. T-41: 문서 종류 verdicts 에 저장한다 (가설 문서 버전을 올리지 않음 → 실행이 낡지 않음)."""
+        return put_verdict(project_id, hypothesis_id, override={"status": body.status, "reason": body.reason})
+
+    @r.post("/projects/{project_id}/hypotheses/{hypothesis_id}/criterion", tags=["hypotheses"],
+            responses={200: {"model": R.VerdictsDocPutResult}})
+    def set_criterion(project_id: uuid.UUID, hypothesis_id: str, body: CriterionRequest) -> dict:
+        """T-41: 가설 하나의 판정 기준 (verdicts 문서). 요청을 바꾸지 않는 기준(예: 모형 4 의 부트스트랩 ↔ Sobel)은
+        실행을 낡게 하지 않고, 판정은 이미 있는 결과로 다시 한다. 요청을 바꾸는 기준(Baron & Kenny)은 계획 상태에
+        request_changed 로 나타난다."""
+        return put_verdict(project_id, hypothesis_id, criterion=body.model_dump())
+
+    def put_verdict(project_id: uuid.UUID, hypothesis_id: str, *, override=None, criterion=None) -> dict:
         project_of(project_id)
-        doc = _hypotheses_doc(project_id)
-        hl = modelspec.HypothesisList.from_dict(doc.body["hypotheses"])
-        overrides = dict(doc.body.get("overrides") or {})
-        overrides[hypothesis_id] = {"status": body.status, "reason": body.reason}
-        _check_overrides(hl, overrides)
-        new, created = st.put_doc(project_id, "hypotheses", {"hypotheses": doc.body["hypotheses"],
-                                                              "criteria": doc.body.get("criteria") or {},
-                                                              "overrides": overrides})
+        _hypotheses_doc(project_id)
+        ver = latest_doc(project_id, "verdicts")
+        overrides = dict((ver.body.get("overrides") if ver else None) or {})
+        criteria = dict((ver.body.get("criteria") if ver else None) or {})
+        if override is not None:
+            overrides[hypothesis_id] = override
+        if criterion is not None:
+            criteria[hypothesis_id] = criterion
+        clean = _validate_verdicts(project_id, overrides, criteria)
+        new, created = st.put_doc(project_id, "verdicts", clean)
         return {**_doc(new), "created": created}
+
+    # ---- T-41: 실행 기록, 비교 집단 표 배치, 매핑표·매핑 제안 -------------------
+    @r.get("/projects/{project_id}/plan/runs", tags=["plan"], responses={200: {"model": R.PlanRunHistory}})
+    def plan_run_history(project_id: uuid.UUID, analysis_id: str = Query(..., min_length=1, max_length=64)) -> dict:
+        """그 분석 id 로 계획에서 제출한 끝난 실행들 (끝난 시각 최근 순)과 지금 계획의 요청과 다른 옵션 (diff).
+        "이전 설정과 비교" 가 다시 불러와도 남도록 (비교는 GET runs/{id}/tables?compare_to=)."""
+        project_of(project_id)
+        _doc, plan = stored_plan(project_id)
+        current = None
+        if plan is not None:
+            try:
+                current = plan.analysis(analysis_id)
+            except KeyError:
+                current = None
+        record = latest_doc(project_id, planning.PLAN_RUN_DOC)
+        out, seen = [], set()
+        for entry in [] if record is None else record.body.get("runs", []):
+            if entry.get("analysis_id") != analysis_id or entry["run_id"] in seen:
+                continue
+            seen.add(entry["run_id"])
+            run = st.get_run(uuid.UUID(entry["run_id"]))
+            if run.project_id != project_id or run.status != "done":
+                continue
+            req = run.request["analysis"]["request"]
+            out.append({"run_id": run.id, "finished_at": run.finished_at, "plan_version": entry.get("plan_version"),
+                        "request": req, "group": run.request["analysis"].get("group"),
+                        "is_current": current is not None and entry["request_hash"] == current["request_hash"],
+                        "diff": planning.diff_requests(req, None if current is None else current["request"])})
+        out.sort(key=lambda x: x["finished_at"] or datetime.min.replace(tzinfo=UTC), reverse=True)
+        return {"analysis_id": analysis_id, "current_request": None if current is None else current["request"],
+                "runs": out}
+
+    @r.get("/projects/{project_id}/plan/analyses/{analysis_id}/tables", tags=["plan"],
+           responses={200: {"model": R.GroupTables}})
+    def plan_analysis_tables(project_id: uuid.UUID, analysis_id: str,
+                             layout: str = Query("side_by_side", pattern="^(side_by_side|stacked)$")) -> dict:
+        """전체 | 집단 A | 집단 B (계획의 집단별 분석) 표를 reporting.groups 규칙으로 나란히 또는 차례로.
+        끝나고 낡지 않은 실행만 블록이 되고, 빠진 블록은 missing 에 적는다. 칸은 출처 주소와 실행 id 를 갖는다."""
+        _doc, plan, runs = report_runs(project_id)
+        try:
+            base = plan.analysis(analysis_id)
+        except KeyError:
+            raise ApiError(404, "not_found", "계획에 없는 분석 id", {"analysis_id": analysis_id}) from None
+        if base.get("base") is not None:
+            base = plan.analysis(base["base"])
+        members = [base] + [a for a in plan.analyses if a.get("base") == base["id"]]
+        isettings = display_settings(project_id)
+        rendered, missing = [], []
+        for a in members:
+            r_ = runs[a["id"]]
+            if r_["status"] != "done" or r_["stale"] or r_["_run"] is None:
+                missing.append({"analysis_id": a["id"], "status": r_["status"], "stale": r_["stale"],
+                                "stale_reasons": r_["stale_reasons"]})
+                continue
+            _res, _kind, tables, _p = render_run(r_["_run"], isettings)
+            g = a.get("group")
+            label = "전체" if g is None else f"{g['variable']} = {_code_text(g['value'])}"
+            rendered.append((a["id"], label, str(r_["_run"].id), tables))
+        arranged = []
+        if rendered:
+            n = min(len(t) for *_x, t in rendered)
+            for i in range(n):
+                blocks = [report_groups.Block(label, tables[i], rid) for _aid, label, rid, tables in rendered]
+                arranged.append(report_groups.arrange(blocks, layout))
+        return {"analysis_id": base["id"], "requested_layout": layout,
+                "blocks": [{"analysis_id": aid, "label": label, "run_id": rid} for aid, label, rid, _t in rendered],
+                "missing": missing, "tables": arranged}
+
+    @r.get("/projects/{project_id}/docs/mapping/export.xlsx", tags=["docs"], response_class=Response,
+           responses={200: {"content": {XLSX_TYPE: {}}}})
+    def export_mapping(project_id: uuid.UUID, version: int | None = Query(None, ge=1)) -> Response:
+        """매핑표 엑셀 (exporting.mapping_to_xlsx): 변수 종류, 변수, 하위요인, 문항, 레이블, 역문항, 측정 모형 제외."""
+        project_of(project_id)
+        mapping = st.get_doc(project_id, "mapping", version)
+        measurement = planning.effective_measurement(latest_doc(project_id, MEASUREMENT_DOC), mapping)
+        buf = io.BytesIO()
+        exporting.mapping_to_xlsx(mapping.body, buf, None if measurement is None else measurement.body)
+        return _download(buf.getvalue(), XLSX_TYPE, f"analysis03-mapping-v{mapping.version}-{_stamp()}.xlsx")
+
+    @r.post("/projects/{project_id}/mapping/suggest", tags=["docs"], responses={200: {"model": R.MappingSuggestion}})
+    def mapping_suggest(project_id: uuid.UUID, body: MappingSuggestRequest) -> dict:
+        """문항 이름만으로 변수·하위요인 후보 (planner.suggest_mapping; 적용하지 않음)."""
+        project_of(project_id)
+        try:
+            return planner.suggest_mapping(body.items)
+        except ValueError as exc:
+            raise ApiError(422, "invalid_request", "문항 이름 목록이 올바르지 않음", {"problem": str(exc)}) from None
 
     # ---- 내보내기 --------------------------------------------------------
     def _rendered(project_id: uuid.UUID, run_ids):
@@ -1032,6 +1320,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 "efa_thresholds": {k: {"default": d, "min": lo, "max": hi}
                                    for k, (d, lo, hi) in planner.efa.THRESHOLDS.items()},
                 "report_sections": list(REPORT_SECTION_KEYS),
+                "settings_defaults": settings_defaults(),
                 "encryption": st.encryption_info()}
 
     @r.post("/projects/{project_id}/efa/suggest", tags=["analyses"], responses={200: {"model": R.EfaSuggestion}})
@@ -1046,7 +1335,10 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         if mv is None:
             raise ApiError(422, "mapping_unknown", "실행에 mapping 버전 기록이 없음 (설계 구조를 알 수 없음)")
         mapping = st.get_doc(project_id, "mapping", mv)
-        out = planner.efa_suggestion(result, mapping.body, None if body.thresholds is None else body.thresholds.given())
+        given = project_settings(project_id).efa_thresholds.given()  # T-41: 프로젝트 설정 위에 요청 값
+        if body.thresholds is not None:
+            given.update(body.thresholds.given())
+        out = planner.efa_suggestion(result, mapping.body, given or None)
         if out["status"] == "error":
             raise ApiError(422, out["code"], "문항 제거 제안을 만들 수 없음", out["detail"])
         return {"run_id": run.id, "mapping_version": mv, **out}
@@ -1076,8 +1368,15 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         put("1", "done" if cur is not None else "not_started")
         m2 = marks.get("2")
         if m2 and m2.get("done"):
-            put("2", "stale" if m2.get("snapshot_id") != cur else "done",
-                ["snapshot_changed"] if m2.get("snapshot_id") != cur else [])
+            # T-41: 표시 뒤의 인구통계 작업(값 레이블·병합·역할 demographic)은 2단계를 낡게 하지 않는다 (server.steps)
+            changed2 = m2.get("snapshot_id") != cur
+            if changed2 and m2.get("snapshot_id") and cur:
+                try:
+                    changed2 = step_rules.cleansing_changed(load_snapshot(st, project_id, uuid.UUID(m2["snapshot_id"])),
+                                                            load_snapshot(st, project_id, uuid.UUID(cur)))
+                except (ApiError, store_pkg.NotFound):
+                    changed2 = True
+            put("2", "stale" if changed2 else "done", ["cleansing_changed"] if changed2 else [])
         else:
             put("2", "not_started")
         if conf is None:
@@ -1172,20 +1471,26 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
     def build_project_report(project_id: uuid.UUID, body: ReportRequest | None):
         _doc, plan, runs = report_runs(project_id)
         isettings = display_settings(project_id)
-        hyp = latest_doc(project_id, "hypotheses")
+        hyp_body, display = hypotheses_state(project_id)
         evaluation = None
-        if hyp is not None:
-            fresh = {aid: r["result"] for aid, r in runs.items() if "result" in r and not r["stale"]}
-            ids = {aid: str(r["run_id"]) for aid, r in runs.items() if aid in fresh}
+        if hyp_body is not None:
+            # T-41: 판정 연결은 지금 문서(verdicts 포함)로 만든 계획에서, 결과는 요청 해시가 같은 저장된 계획의 실행
+            hplan = hypotheses_plan(project_id) or plan
+            by_hash = {a["request_hash"]: runs[a["id"]] for a in plan.analyses
+                       if "result" in runs[a["id"]] and not runs[a["id"]]["stale"]}
+            fresh = {a["id"]: by_hash[a["request_hash"]]["result"] for a in hplan.analyses if a["request_hash"] in by_hash}
+            ids = {a["id"]: str(by_hash[a["request_hash"]]["run_id"]) for a in hplan.analyses
+                   if a["request_hash"] in by_hash}
             try:
-                evaluation = planner.evaluate(plan, hyp.body, fresh, run_ids=ids, alpha=isettings.alpha)
+                evaluation = ordered_results(planner.evaluate(hplan, hyp_body, fresh, run_ids=ids,
+                                                              alpha=isettings.alpha), hyp_body, display)
             except ValueError as exc:
                 raise ApiError(422, "invalid_override", "저장된 수동 판정이 올바르지 않음", {"problem": str(exc)}) from None
         docs = current_docs(project_id)
         clean = {aid: {k: v for k, v in r.items() if k != "_run"} for aid, r in runs.items()}
         rep = interpret_report.build_report(
             plan.to_dict(), clean, evaluation=evaluation,
-            hypotheses=None if hyp is None else hyp.body["hypotheses"],
+            hypotheses=None if hyp_body is None else hyp_body["hypotheses"],
             measurement=None if docs["measurement"] is None else docs["measurement"].body,
             settings=isettings, sections=None if body is None or body.sections is None else body.sections)
         return rep, runs
@@ -1197,7 +1502,9 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         실행만 넣고, 빠진·낡은 실행은 첫 쪽 안내에 적는다. 머리글 X-Report-Missing 에 빠진 분석 수."""
         rep, _runs = build_project_report(project_id, body)
         buf = io.BytesIO()
-        export_report.report_to_docx(rep, buf, chapter=None if body is None else body.chapter)
+        rs = project_settings(project_id).report
+        export_report.report_to_docx(rep, buf, chapter=None if body is None else body.chapter,
+                                     font_name=rs.font_name, font_size_pt=float(rs.font_size))
         resp = _download(buf.getvalue(), DOCX_TYPE, f"analysis03-report-{_stamp()}.docx")
         resp.headers["X-Report-Missing"] = str(len(rep.missing))
         return resp
@@ -1233,6 +1540,66 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         return resp
 
     return r
+
+
+def _code_text(v) -> str:
+    v = float(v)
+    return str(int(v)) if v.is_integer() else repr(v)
+
+
+def settings_defaults() -> dict:
+    """T-41: 프로젝트 설정 문서의 기본값 (요인분석 제안 기준값은 planner.efa 의 기본값으로 채움)."""
+    out = json.loads(SettingsDoc().model_dump_json())
+    out["efa_thresholds"] = {k: d for k, (d, _lo, _hi) in planner.efa.THRESHOLDS.items()}
+    return out
+
+
+def report_screens_text_index(tables) -> dict:
+    """렌더링한 표들의 데이터 칸 → (표 번호, 행 번호, 열 번호, 문자열). 키 = (표 제목, 같은 제목 차례, 행 이름표
+    문자열들, 열 머리글). 이름표 칸(출처 없음)은 넣지 않는다."""
+    out: dict = {}
+    seen: dict[str, int] = {}
+    for ti, t in enumerate(tables):
+        k = seen.get(t.title, 0)
+        seen[t.title] = k + 1
+        rows_seen: dict[tuple, int] = {}
+        for ri, row in enumerate(t.rows):
+            label = tuple(c.text for c in row.cells if c.source is None)
+            occ = rows_seen.get(label, 0)
+            rows_seen[label] = occ + 1
+            for ci, c in enumerate(row.cells):
+                if c.source is None:
+                    continue
+                out[(t.title, k, label, occ, t.columns[ci].header)] = (ti, ri, ci, c.text)
+    return out
+
+
+def _walk_dicts(items):
+    for it in items:
+        yield it
+        yield from _walk_dicts(it.get("children") or [])
+
+
+def _annotate_items(items: list, display: dict) -> None:
+    """가설 항목 dict 에 display_number 를 붙인다 (자식까지)."""
+    for it in _walk_dicts(items):
+        it["display_number"] = display.get(it["id"], it["id"])
+
+
+def _numbers_or_422(hl, order, numbers) -> dict:
+    try:
+        return modelspec.display_numbers(hl, order, numbers)
+    except modelspec.OrderError as exc:
+        raise ApiError(422, exc.code, "가설 순서·번호가 올바르지 않음", exc.detail) from None
+
+
+def _check_order_numbers(hl, order, numbers) -> None:
+    if order is not None:
+        try:
+            modelspec.check_order(hl, order)
+        except modelspec.OrderError as exc:
+            raise ApiError(422, exc.code, "가설 순서가 올바르지 않음", exc.detail) from None
+    _numbers_or_422(hl, order, numbers)
 
 
 def _walk_items(items, parent=None):

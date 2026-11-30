@@ -25,7 +25,12 @@
 - ``moderator_target_missing``: 조절 간선이 가리키는 경로 간선이 없음
 - ``duplicate_moderation`` / ``isolated_node``: 간선이 하나도 없는 노드 (공변량 제외)
 - ``too_many_mediators``: 엔진이 지원하는 최대 매개변수 개수보다 많음
-- ``invalid_option``: options 의 cov_scope 가 "all" 이 아님 (다른 범위는 엔진이 지원하지 않음)
+- ``invalid_option``: options 의 cov_scope 가 "all" 이 아님 (다른 범위는 엔진이 지원하지 않음), 또는
+  ``others_as_cov`` 가 bool 이 아님, 또는 모르는 옵션
+
+T-41: 모형 옵션 ``others_as_cov`` (bool, 없으면 True) — X 가 여럿인 그래프를 X 하나짜리로 나눌 때
+나머지 X 를 공변량으로 넣을지 (modelspec.expansion). ``validate(graph, multi=True)`` 는 Y 가 여럿인 그래프를
+허용한다 (``multiple_y`` 를 내지 않음; 나눈 그래프마다 대응을 본다).
 """
 
 from __future__ import annotations
@@ -39,6 +44,7 @@ from modelspec.canonical import MAX_MEDIATORS, canonical
 ROLES = ("X", "M", "W", "Z", "Y", "COV")
 MODERATOR_NODE_ROLES = ("W", "Z")
 DEFAULT_OPTIONS = {"cov_scope": "all"}
+OPTION_KEYS = frozenset({"cov_scope", "others_as_cov"})
 
 
 class GraphFormatError(ValueError):
@@ -197,8 +203,11 @@ def _err(code: str, **detail) -> dict:
     return {"code": code, "detail": detail}
 
 
-def validate(graph: Graph) -> list[dict]:
-    """구조 오류 목록 (없으면 빈 목록). 모든 오류를 결정적 순서로 모은다."""
+def validate(graph: Graph, *, multi: bool = False) -> list[dict]:
+    """구조 오류 목록 (없으면 빈 목록). 모든 오류를 결정적 순서로 모은다.
+
+    multi=True 이면 Y 가 여럿이어도 오류가 아니다 (X 가 여럿인 것은 언제나 구조 오류가 아님).
+    """
     errors: list[dict] = []
     ids: dict[str, Node] = {}
     for n in graph.nodes:
@@ -215,7 +224,8 @@ def validate(graph: Graph) -> list[dict]:
             if n.variable in seen_var and seen_var[n.variable] != n.id:
                 errors.append(_err("duplicate_variable", variable=n.variable, nodes=[seen_var[n.variable], n.id]))
             seen_var.setdefault(n.variable, n.id)
-    if graph.options.get("cov_scope") != "all" or set(graph.options) - {"cov_scope"}:
+    oac = graph.options.get("others_as_cov", True)
+    if graph.options.get("cov_scope") != "all" or set(graph.options) - OPTION_KEYS or not isinstance(oac, bool):
         errors.append(_err("invalid_option", options=dict(graph.options)))
 
     role = {i: n.role for i, n in ids.items()}
@@ -223,7 +233,7 @@ def validate(graph: Graph) -> list[dict]:
     xs = [n.id for n in graph.nodes if n.role == "X"]
     if not ys:
         errors.append(_err("no_y"))
-    elif len(ys) > 1:
+    elif len(ys) > 1 and not multi:
         errors.append(_err("multiple_y", nodes=ys))
     if not xs:
         errors.append(_err("no_x"))

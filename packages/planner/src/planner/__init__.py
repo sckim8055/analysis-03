@@ -12,9 +12,12 @@
 
 T-40: ``efa_suggestion`` (문항 제거 제안, planner.efa), 측정 모형 문서와 유효 mapping (planner.measurement),
 템플릿 카드 (``template_catalog``, planner.templates).
+
+T-41: 다중 X·Y 그래프를 나눠 계획 (planner.build), 열 변수의 조절변수 종류, 매핑 자동 제안
+(``suggest_mapping``, planner.suggest), 측정 모형의 블록별 요인 추출 규칙 (planner.measurement.efa_blocks).
 """
 
-from planner import efa, measurement, templates
+from planner import efa, measurement, suggest, templates
 from planner.build import PLAN_FORMAT, Plan, build_plan
 from planner.efa import efa_suggestion
 from planner.measurement import check_measurement, effective_mapping
@@ -24,6 +27,7 @@ from planner.evaluate import NO_MATCHING_RUN, NOT_PLANNED, evaluate, identity, j
 from planner.locate import READERS, address_matches, read_evidence, row_matches
 from planner.settings import DEFAULTS, PlanSettingsError, normalize_settings
 from planner.standard import standard_analyses
+from planner.suggest import suggest_mapping
 
 __version__ = "0.1.0"
 
@@ -53,5 +57,7 @@ __all__ = [
     "read_evidence",
     "row_matches",
     "standard_analyses",
+    "suggest",
+    "suggest_mapping",
     "verdict_inputs",
 ]

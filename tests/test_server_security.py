@@ -417,8 +417,9 @@ def test_documents_validation(api):
     r = api.post(f"{API}/projects/{pid}/hypotheses/H1/override", json={"status": "supported", "reason": "x"})
     assert r.status_code == 422 and _code(r) == "invalid_override"  # 자식이 있는 가설은 채택/기각/부분채택/보류
     ov = _ok(api.post(f"{API}/projects/{pid}/hypotheses/H1/override", json={"status": "채택", "reason": "검토"}))
-    assert ov["version"] == ok["version"] + 1
-    assert api.get(f"{API}/projects/{pid}/docs/hypotheses", params={"version": 1}).json()["body"]["overrides"] == {}
+    assert ov["kind"] == "verdicts" and ov["version"] == 1  # T-41: 가설 문서 버전을 올리지 않음
+    assert api.get(f"{API}/projects/{pid}/docs/hypotheses").json()["version"] == ok["version"]
+    assert api.get(f"{API}/projects/{pid}/docs/hypotheses").json()["body"]["overrides"] == {}
     r = api.post(f"{API}/projects/{pid}/hypotheses/evaluate", json={"run_ids": [str(uuid.uuid4())]})
     assert r.status_code == 404
 

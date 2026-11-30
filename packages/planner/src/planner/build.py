@@ -14,6 +14,15 @@
 - moderated_mediation (조절된 매개): 그린 모형 자체 (조절된 매개지수). 58·59·92 에서 조절변수가 연속형이면
   지수가 없어 사용자 판정 (``no_index_for_model``).
 
+T-41
+- X 여럿(매개·조절변수가 있을 때)·Y 여럿 그래프: ``modelspec.expand`` 로 나눈 그래프마다 계획한다. 가설 항목의
+  ``expansion`` ({"x", "y"}) 이 가리키는 나눈 그래프의 대응으로 그 항목을 계획한다 (없으면 항목의 노드를 모두
+  가진 첫 나눈 그래프). 같은 요청은 한 번만 계획한다 (요청 해시). 대응하지 않는 나눈 그래프는
+  ``expansion_not_matched``. 계획의 ``match`` 에 ``expansions`` (나눈 그래프마다 x, y, 상태, 모형) 를 덧붙인다.
+- 조절변수 종류: 척도 점수 → 연속형, mapping 의 열 변수 → 서버가 표본에서 정한 종류 (코드 2개 이분형, 3~9개
+  다범주 — mcw 는 settings.multicategorical 의 값, 없으면 1 지시코딩, 기준 집단 = 가장 작은 코드:
+  ``multicategorical_reference``), settings.multicategorical 이 언제나 우선. 그 밖에는 ``moderator_kind_assumed``.
+
 요청 옵션: 매개 모형(4 이상)은 boot·conf·seed, 모형 4·6 은 total=True, 모형 4 는 normal=True
 (Sobel 기준을 쓸 수 있게; 계산 비용이 작다). 조절변수가 있는 모형은 center, 연속형 조절변수가 있으면
 moments, 모형 1 의 연속형 W 는 jn=True, 다범주 조절변수는 mcw.
@@ -146,6 +155,8 @@ class _Builder:
         self.links: list[dict] = []
         self.match = modelspec.match(graph)
         self.subs = mapping.sub_factors
+        exps = modelspec.expand(graph)
+        self.expansions = exps if len(exps) > 1 else None
 
     # ---- 변수 ----
     def gvar(self, node_id: str) -> str:
@@ -173,7 +184,20 @@ class _Builder:
             return "multicategorical"
         if self.mapping.is_scale(var):
             return "continuous"
+        derived = self.mapping.column_kind(var)
+        if derived is not None:
+            return derived
         return "assumed"
+
+    def mcw(self, var: str) -> int:
+        code = self.s["multicategorical"].get(var)
+        if code is None:
+            code = 1
+            d = self.mapping.columns.get(var, {}).get("derived", {})
+            self.issues.append(issue("multicategorical_reference", "info", variable=var,
+                                     reference_code=d.get("reference_code"), codes=list(d.get("codes") or []),
+                                     mcw=code))
+        return code
 
     # ---- 요청 ----
     def process_request(self, model: int, *, x, y, m=(), w=None, z=None, cov=()) -> dict:
@@ -190,7 +214,7 @@ class _Builder:
                 req["moments"] = True
             if model == 1 and kinds.get(w) == "continuous":
                 req["jn"] = True
-            mc = [self.s["multicategorical"][v] for v in mods if kinds[v] == "multicategorical"]
+            mc = [self.mcw(v) for v in mods if kinds[v] == "multicategorical"]
             if mc:
                 req["mcw"] = mc[0]
             for v, k in kinds.items():
@@ -254,7 +278,47 @@ class _Builder:
             return False
         return True
 
+    def _contexts(self) -> list[tuple[dict, object, object]]:
+        """[(ref, graph, match)] — 나눈 그래프들 (여럿이 아니면 그래프 자신 하나)."""
+        if self.expansions is None:
+            return [(None, self.graph, self.match)]
+        return [(e.ref(), e.graph, e.match) for e in self.expansions]
+
+    def _use(self, graph, match) -> None:
+        self.graph, self.match = graph, match
+        self.canon = canonical(match.model, match.n_mediators) if match.status == "matched" else None
+        self.amap = dict(match.assignment or {})
+        self.rmap = {v: k for k, v in self.amap.items()}  # 노드 id → 역할
+
+    def _context_for(self, item: dict):
+        ctxs = self._contexts()
+        if len(ctxs) == 1:
+            return ctxs[0]
+        ref = item.get("expansion")
+        for c in ctxs:
+            if ref is not None and c[0] == {"x": ref.get("x"), "y": ref.get("y")}:
+                return c
+        for c in ctxs:
+            ids = {n.id for n in c[1].nodes}
+            if all(n in ids for n in item["nodes"]):
+                return c
+        return None
+
+    def _check_columns(self) -> None:
+        for n in self.root.nodes:
+            col = self.mapping.columns.get(n.variable)
+            if col is None:
+                continue
+            if col["type"] != n.role:
+                self.issues.append(issue("column_role_mismatch", "warning", node=n.id, variable=n.variable,
+                                         role=n.role, type=col["type"]))
+
     def build(self) -> None:
+        self.root = self.graph
+        self._check_columns()
+        if self.expansions is not None:
+            self._build_expanded()
+            return
         status = self.match.status
         if status not in ("matched", "regression"):
             self.issues.append(issue("model_not_matched", "error", status=status,
@@ -269,10 +333,47 @@ class _Builder:
         if self.hl.get("status") != "ok":
             self.issues.append(issue("hypotheses_invalid", "error", errors=list(self.hl.get("errors") or [])))
             return
-        self.canon = None if status == "regression" else canonical(self.match.model, self.match.n_mediators)
-        self.amap = dict(self.match.assignment or {})
-        self.rmap = {v: k for k, v in self.amap.items()}  # 노드 id → 역할
+        self._use(self.graph, self.match)
+        self._plan_leaves(self.leaves())
+
+    def _hypotheses_ok(self) -> bool:
+        if self.hl is None or not self.hl.get("items"):
+            if self.hl is not None and self.hl.get("status") == "error":
+                self.issues.append(issue("hypotheses_invalid", "error", errors=list(self.hl.get("errors") or [])))
+            else:
+                self.issues.append(issue("no_hypotheses", "info"))
+            return False
+        if self.hl.get("status") != "ok":
+            self.issues.append(issue("hypotheses_invalid", "error", errors=list(self.hl.get("errors") or [])))
+            return False
+        return True
+
+    def _build_expanded(self) -> None:
+        bad = set()
+        for ref, _g, m in self._contexts():
+            if m.status not in ("matched", "regression"):
+                bad.add((ref["x"], ref["y"]))
+                self.issues.append(issue("expansion_not_matched", "error", x=ref["x"], y=ref["y"], status=m.status,
+                                         errors=[dict(e) for e in m.errors]))
+        if not self._hypotheses_ok():
+            return
         for leaf in self.leaves():
+            ctx = self._context_for(leaf.parent or leaf.item)
+            if ctx is None:
+                self.issues.append(issue("unknown_hypothesis_node", "error", hypothesis=leaf.id,
+                                         nodes=list(leaf.item["nodes"])))
+                self.links.append(self._empty_link(leaf, "unknown_hypothesis_node"))
+                continue
+            ref, g, m = ctx
+            if (ref["x"], ref["y"]) in bad:
+                self.links.append(self._empty_link(leaf, "expansion_not_matched"))
+                continue
+            self._use(g, m)
+            self._plan_leaves([leaf])
+        self._use(self.root, modelspec.match(self.root))
+
+    def _plan_leaves(self, leaves) -> None:
+        for leaf in leaves:
             bad = [n for n in leaf.item["nodes"] if not self._known(n)]
             if bad:
                 self.issues.append(issue("unknown_hypothesis_node", "error", hypothesis=leaf.id, nodes=bad))
@@ -649,6 +750,9 @@ def build_plan(graph, hypotheses, mapping: Mapping | None, settings: Mapping | N
         analyses.extend(by_base.get(a["id"], []))
     match = b.match.to_dict()
     match_summary = {k: match[k] for k in ("status", "model", "n_mediators", "assignment", "arguments")}
+    if b.expansions is not None:
+        match_summary["status"] = "expanded"
+        match_summary["expansions"] = [e.summary() for e in b.expansions]
     srcs = dict(sources or {})
     srcs.setdefault("graph_sha256", modelspec.canonical_hash(g))
     srcs.setdefault("hypotheses_sha256", None if hl is None else sha256({"h": hl, "c": criteria}))

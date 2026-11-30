@@ -126,8 +126,88 @@ def mapping_sub_factors(body: dict) -> dict[str, list[str]]:
             for v in body["variables"] if len(v["sub_factors"]) > 1}
 
 
+def mapping_labels(body: dict) -> dict[str, str]:
+    """T-41: 하위요인·변수·열 변수 이름 → 레이블 (레이블이 있는 것만; 가설 문장용)."""
+    out: dict[str, str] = {}
+    for v in body["variables"]:
+        if v.get("label"):
+            out[v["name"]] = v["label"]
+        for sf in v["sub_factors"]:
+            if sf.get("label"):
+                out[sf["name"]] = sf["label"]
+    for c in body.get("columns") or []:
+        if c.get("label"):
+            out[c["name"]] = c["label"]
+    return out
+
+
+def check_item_places(body: dict) -> None:
+    """T-41 (10): 한 문항이 두 곳에 들어가면 거부 (``item_mapped_twice``: 문항과 두 자리). 열 변수로 쓴 열을
+    문항으로도 쓰거나, 같은 열 변수를 두 번 적어도 같은 코드."""
+    places: dict[str, str] = {}
+    for v in body["variables"]:
+        for sf in v["sub_factors"]:
+            for it in sf["items"]:
+                here = f"{v['name']}/{sf['name']}"
+                if it["name"] in places:
+                    raise ApiError(422, "item_mapped_twice", "한 문항이 두 곳에 매핑됨",
+                                   {"item": it["name"], "places": [places[it["name"]], here]})
+                places[it["name"]] = here
+    for c in body.get("columns") or []:
+        here = f"column:{c['name']}"
+        if c["name"] in places:
+            raise ApiError(422, "item_mapped_twice", "한 열이 두 곳에 매핑됨",
+                           {"item": c["name"], "places": [places[c["name"]], here]})
+        places[c["name"]] = here
+
+
+def column_derived(sample, column: dict) -> dict:
+    """T-41: 열 변수의 표본 코드와 조절변수 종류 (서로 다른 코드 2 → dichotomous, 3~9 → multicategorical,
+    그 밖 continuous; 다범주의 기준 집단 = 가장 작은 코드)."""
+    from planner.common import moderator_kind_from_codes
+
+    name = column["name"]
+    if name not in sample.names:
+        raise ApiError(422, "unknown_column", "열 변수가 표본의 열이 아님", {"column": name})
+    if sample.meta(name).role != "demographic":
+        raise ApiError(422, "column_not_demographic", "열 변수는 인구통계(demographic) 열이어야 함",
+                       {"column": name, "role": sample.meta(name).role})
+    try:
+        values = sample.column(name).tolist()
+    except Exception:  # noqa: BLE001 — dataprep 오류 (숫자가 아닌 열)
+        raise ApiError(422, "column_not_numeric", "열 변수는 숫자 코드 열이어야 함", {"column": name}) from None
+    codes = sorted({float(v) for v in values})
+    codes = [int(c) if c.is_integer() else c for c in codes]
+    kind = moderator_kind_from_codes(len(codes))
+    if column["type"] == "X" and len(codes) != 2:
+        raise ApiError(422, "column_not_dichotomous", "X 로 쓰는 열 변수는 코드가 둘인 이분형이어야 함",
+                       {"column": name, "n_codes": len(codes)})
+    return {"codes": codes, "n_codes": len(codes), "moderator_kind": kind,
+            "reference_code": codes[0] if kind == "multicategorical" else None}
+
+
 def check_mapping(body: dict, sample) -> list[dict]:
-    """점수 정의를 만들고 표본의 열(문항 역할, 척도)로 검사한다 (runner.normalize_scores)."""
+    """점수 정의를 만들고 표본의 열(문항 역할, 척도)로 검사한다 (runner.normalize_scores).
+    T-41: 문항 중복 자리 검사, 열 변수의 표본 정보(derived)를 body 에 덮어쓴다."""
+    check_item_places(body)
     scores = mapping_scores(body)
     normalize_scores(scores, sample)
+    for c in body.get("columns") or []:
+        c["derived"] = column_derived(sample, c)
     return scores
+
+
+def first_sheet_name(data: bytes) -> str | None:
+    """T-41: xlsx 에서 시트를 고르지 않았을 때 읽은 첫 시트의 이름 (dataprep 의 기본과 같음). 읽을 수 없으면 None."""
+    import io
+
+    import openpyxl
+
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True)
+        try:
+            return wb.sheetnames[0] if wb.sheetnames else None
+        finally:
+            wb.close()
+    except Exception:  # noqa: BLE001 — 이미 dataprep 이 읽은 파일; 이름만 못 얻으면 None
+        return None

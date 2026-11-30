@@ -10,6 +10,7 @@ options(``options.parts[i].options`` 와 label) 를 넘긴다.
 
 from __future__ import annotations
 
+from reporting import numfmt
 from reporting.table import ColumnSpec, RowSpec, TableSpec, cell_value, table_rows
 
 CONSTANT = "(constant)"  # statcore.regression.CONSTANT 와 같은 문자열
@@ -245,9 +246,29 @@ def symmetric_measures_spec(result: dict, part_options: dict | None = None, labe
 # ---------------------------------------------------------------------------
 
 
-def harman_spec(result: dict) -> TableSpec:
+def harman_spec(result: dict, threshold: float | None = None) -> TableSpec:
+    """threshold (T-41, 프로젝트 설정의 판정 기준 %): 주면 첫 요인 분산(전체 정밀도)을 그 기준과 비교해 판정 주석을
+    달고, 결과에 기록된 기준 열 대신 주석에 설정 기준을 적는다 (요청·결과는 그대로)."""
     if not _ok(result):
         return _error("Harman 단일요인 검정")
+    if threshold is not None:
+        pct = cell_value(result, "harman", ["first_factor"], "percent_of_variance")
+        shown = numfmt.fmt_stat(threshold, 0) if float(threshold).is_integer() else numfmt.fmt_stat(threshold, 2)
+        notes = ((NOTE_HARMAN_BELOW if pct < threshold else NOTE_HARMAN_ABOVE),
+                 f"판정 기준: 첫 요인 분산 {shown}% 미만이면 공통방법편의 우려 낮음 (프로젝트 설정).") \
+            if isinstance(pct, (int, float)) else ()
+        return TableSpec(
+            title="Harman 단일요인 검정",
+            table_id="harman",
+            label_headers=("",),
+            columns=(
+                ColumnSpec("첫 요인 고유값", "eigenvalue"),
+                ColumnSpec("첫 요인 분산(%)", "percent_of_variance"),
+                ColumnSpec("고유값 1 이상 요인 수", "n_eigenvalue_above_1"),
+            ),
+            rows=(RowSpec(("first_factor",), ("회전하지 않은 첫 요인",)),),
+            notes=notes,
+        )
     below = cell_value(result, "harman", ["first_factor"], "below_threshold")
     notes = ()
     if below == 1:

@@ -4,6 +4,9 @@
 기존 응답 모양은 그대로이고 필드는 덧붙이기만 한다). 모형은 ``extra="allow"`` 이다 (요청 모형의
 ``extra="forbid"`` 와 다름): 선언한 필드는 언제나 있고, 덧붙인 필드가 더 있을 수 있다.
 tests/test_t40_server.py 가 실제 응답을 이 모형으로 검증한다.
+
+T-41: 그래프, 대응 결과, 가설 목록, 계획(분석·연결·문제), 템플릿 카드, verdicts, 표·칸·문단·판정 근거를 실제 모형으로
+선언한다 (생성되는 TypeScript 형이 정확하도록; 응답은 거르지 않는다).
 """
 
 from __future__ import annotations
@@ -28,6 +31,288 @@ class ErrorBody(Out):
 
 class ErrorResponse(Out):
     error: ErrorBody
+
+
+# ---- T-41: 그래프·대응·가설 ----
+class GraphNode(Out):
+    id: str
+    role: str
+    variable: str | None
+    label: str | None = None
+
+
+class GraphPath(Out):
+    source: str
+    target: str
+
+
+class GraphModeration(Out):
+    moderator: str
+    source: str
+    target: str
+    co_moderator: str | None = None
+
+
+class GraphOptions(Out):
+    cov_scope: str = "all"
+    others_as_cov: bool | None = None
+
+
+class Graph(Out):
+    nodes: list[GraphNode]
+    paths: list[GraphPath]
+    moderations: list[GraphModeration]
+    options: GraphOptions
+    decisions: list[dict[str, Any]]
+
+
+class GraphError(Out):
+    code: str
+    detail: dict[str, Any] | None = None
+
+
+class ProcessArguments(Out):
+    model: int
+    y: str | None
+    x: str | None
+    m: list[str | None]
+    w: str | None
+    z: str | None
+    cov: list[str]
+
+
+class EdgeDescription(Out):
+    kind: str
+    source: str
+    target: str
+    text: str
+    moderators: list[str] | None = None
+
+
+class MatchCandidate(Out):
+    model: int
+    n_mediators: int
+    distance: int
+    assignment: dict[str, str | None]
+    missing_nodes: list[str]
+    extra_nodes: list[str]
+    missing: list[EdgeDescription]
+    extra: list[EdgeDescription]
+
+
+class MatchAlternative(Out):
+    model: int
+    n_mediators: int
+    assignment: dict[str, str]
+    arguments: ProcessArguments
+
+
+class MatchResult(Out):
+    status: str  # matched | ambiguous | no_match | regression | error
+    model: int | None
+    n_mediators: int | None
+    assignment: dict[str, str] | None
+    arguments: ProcessArguments | None
+    predictors: list[str]
+    candidates: list[MatchCandidate]
+    matches: list[MatchAlternative]
+    errors: list[GraphError]
+    decisions: list[dict[str, Any]]
+    options: dict[str, Any]
+
+
+class ExpansionRef(Out):
+    x: str | None
+    y: str | None
+
+
+class ExpansionSummary(ExpansionRef):
+    status: str
+    model: int | None
+    n_mediators: int | None
+    supported: bool
+
+
+class ExpandedGraph(ExpansionRef):
+    graph: Graph
+    match: MatchResult
+    supported: bool
+
+
+class HypothesisAnalysis(Out):
+    method: str  # process | regression
+    model: int | None
+    arguments: dict[str, Any]
+    read: list[dict[str, Any]]
+
+
+class HypothesisItem(Out):
+    id: str
+    key: str
+    kind: str
+    nodes: list[str]
+    roles: list[str]
+    variables: list[str]
+    labels: list[str]
+    expected: str | None
+    text: str
+    text_edited: bool
+    analysis: HypothesisAnalysis
+    children: list["HypothesisItem"]
+    expansion: ExpansionRef | None = None
+    display_number: str | None = None
+
+
+class HypothesisList(Out):
+    status: str
+    model: int | None
+    items: list[HypothesisItem]
+    errors: list[GraphError]
+    decisions: list[dict[str, Any]]
+    expansions: list[ExpansionSummary] = []
+
+
+class NumberSpec(Out):
+    number: str
+    locked: bool
+
+
+# ---- T-41: 계획 ----
+class PlanGroup(Out):
+    variable: str
+    value: float
+
+
+class PlanAnalysis(Out):
+    id: str
+    section: str
+    purpose: str
+    request: dict[str, Any]
+    group: PlanGroup | None
+    request_hash: str
+    used_by: list[str]
+    separately_estimated: bool
+    base: str | None
+
+
+class Locator(Out):
+    reader: str
+    args: dict[str, Any]
+    cells: list[dict[str, Any]]
+
+
+class PlanLinkGroup(Out):
+    value: float
+    analysis: str | None
+    not_planned: str | None = None
+
+
+class PlanLink(Out):
+    hypothesis: str
+    parent: str | None
+    kind: str
+    analysis: str | None
+    locator: Locator | None
+    criterion: str | None
+    multi_index_rule: str
+    separately_estimated: bool
+    method: str | None
+    model: int | None
+    decision: dict[str, Any] | None
+    groups: list[PlanLinkGroup]
+
+
+class PlanIssue(Out):
+    code: str
+    level: str
+    detail: dict[str, Any]
+
+
+class PlanBody(Out):
+    format: str
+    settings: dict[str, Any]
+    sources: dict[str, Any]
+    match: dict[str, Any]
+    analyses: list[PlanAnalysis]
+    links: list[PlanLink]
+    issues: list[PlanIssue]
+    hash: str
+
+
+# ---- T-41: 표·문단·판정 ----
+class Paragraph(Out):
+    text: str
+    italic: list[list[int]]
+    evidence: list[Any]
+    statements: list[dict[str, Any]]
+
+
+class Verdict(Out):
+    status: str
+    decision: str
+    type: str  # leaf | hypothesis
+
+
+class VerdictInput(Out):
+    id: str
+    kind: str
+    expected: str | None
+    method: str | None
+    multi_index_rule: str
+    analysis_id: str
+    locator: Locator
+    evidence: list[str]
+    display_number: str | None = None
+
+
+class HypothesisChildVerdict(Out):
+    id: str
+    text: str | None
+    method: str | None
+    multi_index_rule: str
+    verdict: Verdict
+    run_id: str | None
+    analysis_id: str | None
+    separately_estimated: bool
+    criterion: str | None
+    locator: Locator | None
+    decision: dict[str, Any] | None
+    display_number: str | None = None
+
+
+class HypothesisGroupVerdict(Out):
+    value: float
+    verdict: Verdict
+    run_id: str | None
+    children: list[HypothesisChildVerdict]
+    analysis_id: str | None
+    paragraph: Paragraph
+
+
+class HypothesisVerdict(Out):
+    id: str
+    kind: str
+    text: str | None
+    method: str | None
+    multi_index_rule: str
+    verdict: Verdict
+    run_id: str | None
+    analysis_id: str | None
+    separately_estimated: bool
+    criterion: str | None
+    locator: Locator | None
+    decision: dict[str, Any] | None
+    children: list[HypothesisChildVerdict]
+    paragraph: Paragraph
+    groups: list[HypothesisGroupVerdict]
+    display_number: str | None = None
+
+
+class RenderedCell(Out):
+    text: str
+    source: str | None
+    verification: dict[str, Any] | None = None
+    changed: bool | None = None
 
 
 class Health(Out):
@@ -57,6 +342,7 @@ class Meta(Out):
     efa_thresholds: dict[str, dict[str, float]]
     encryption: Encryption
     report_sections: list[str]
+    settings_defaults: dict[str, Any]
 
 
 # ---- 프로젝트 ----
@@ -98,6 +384,8 @@ class UploadInfo(Out):
 
 class UploadListItem(UploadInfo):
     snapshot_id: uuid.UUID | None
+    encoding: str | None = None
+    sheet: str | None = None
 
 
 class UploadList(Out):
@@ -242,14 +530,19 @@ class DocVersions(Out):
 
 # ---- 모형 ----
 class MatchResponse(Out):
-    match: dict[str, Any]
-    expanded: list[dict[str, Any]]
+    match: MatchResult
+    expanded: list[ExpandedGraph]
+    supported: bool
 
 
 class HypothesesResponse(Out):
-    hypotheses: dict[str, Any]
+    hypotheses: HypothesisList
     merged_with_version: int | None
-    match: dict[str, Any]
+    match: MatchResult
+    order: list[str] | None
+    numbers: dict[str, NumberSpec]
+    display_numbers: dict[str, str]
+    expansions: list[ExpansionSummary]
 
 
 class TemplateCard(Out):
@@ -262,7 +555,7 @@ class TemplateCard(Out):
     default_options: dict[str, Any]
     choices: dict[str, Any]
     shape: dict[str, Any]
-    graph: dict[str, Any]
+    graph: Graph
     hypothesis_kinds: dict[str, int]
     verified: bool
     verification: dict[str, Any]
@@ -310,7 +603,7 @@ class RunDetail(Out):
 class RenderedTable(Out):
     title: str
     columns: list[str]
-    rows: list[list[dict[str, Any]]]
+    rows: list[list[RenderedCell]]
     notes: list[str]
     verification: dict[str, Any]
     blocks: list[str]
@@ -321,18 +614,42 @@ class RunTables(Out):
     analysis_type: str
     result_status: str
     tables: list[RenderedTable]
-    paragraphs: list[dict[str, Any]]
-    verdict_inputs: list[dict[str, Any]]
+    paragraphs: list[Paragraph]
+    verdict_inputs: list[VerdictInput]
     verification: dict[str, Any] | None
     result_tables: list[dict[str, Any]]
     spss_layout: bool
     output_blocks: list[dict[str, Any]]
+    compare_to: uuid.UUID | None = None
+
+
+class SpssLayoutCell(Out):
+    address: str
+    value: float | int | None
+    text: str
+    decimals: int
+
+
+class SpssLayoutRow(Out):
+    labels: list[str]
+    cells: list[SpssLayoutCell | None]
+
+
+class SpssLayout(Out):
+    title: str
+    sheet_name: str
+    label_headers: list[str]
+    column_headers: list[list[str]]
+    header_depth: int
+    rows: list[SpssLayoutRow]
+    correspondence: list[dict[str, Any]]
+    column_decimals: list[int]
 
 
 class SpssLayoutResponse(Out):
     run_id: uuid.UUID
     analysis_type: str
-    layouts: list[dict[str, Any]]
+    layouts: list[SpssLayout]
 
 
 class Job(Out):
@@ -371,15 +688,17 @@ class EfaSuggestion(Out):
 # ---- 가설·계획 ----
 class Evaluation(Out):
     hypotheses_version: int
+    verdicts_version: int | None = None
     plan_version: int | None
     plan_hash: str
-    results: list[dict[str, Any]]
+    results: list[HypothesisVerdict]
 
 
 class PlanRunResult(Out):
     plan_version: int
     plan_hash: str
     which: str
+    analysis_ids: list[str] | None = None
     analyses: dict[str, dict[str, Any]]
 
 
@@ -399,7 +718,112 @@ class PlanStatus(Out):
     plan_version: int
     plan_hash: str
     plan_outdated: list[str]
+    docs_changed: list[str] = []
     analyses: list[PlanStatusItem]
+
+
+class PlanDoc(Out):
+    kind: str
+    version: int
+    sha256: str
+    created_at: datetime
+    body: PlanBody
+
+
+class PlanDocPutResult(PlanDoc):
+    created: bool
+
+
+class VerdictsBody(Out):
+    overrides: dict[str, dict[str, Any]]
+    criteria: dict[str, dict[str, Any]]
+
+
+class VerdictsDocPutResult(Out):
+    kind: str
+    version: int
+    sha256: str
+    created_at: datetime
+    body: VerdictsBody
+    created: bool
+
+
+class PlanRunHistoryItem(Out):
+    run_id: uuid.UUID
+    finished_at: datetime | None
+    plan_version: int | None
+    request: dict[str, Any]
+    group: dict[str, Any] | None
+    is_current: bool
+    diff: list[dict[str, Any]]
+
+
+class PlanRunHistory(Out):
+    analysis_id: str
+    current_request: dict[str, Any] | None
+    runs: list[PlanRunHistoryItem]
+
+
+class GroupCell(Out):
+    text: str
+    source: str | None
+    run_id: str | None
+    block: int | None
+
+
+class GroupBlockInfo(Out):
+    label: str
+    run_id: str | None
+    columns: list[str]
+
+
+class GroupStackedTable(Out):
+    block: str
+    run_id: str | None
+    title: str
+    columns: list[str]
+    rows: list[list[GroupCell]]
+    notes: list[str]
+
+
+class GroupArrangement(Out):
+    layout: str  # side_by_side | stacked
+    reason: str | None
+    title: str
+    max_columns: int
+    label_headers: list[str] | None = None
+    blocks: list[GroupBlockInfo] | None = None
+    rows: list[list[GroupCell]] | None = None
+    notes: list[str] | None = None
+    tables: list[GroupStackedTable] | None = None
+
+
+class GroupTables(Out):
+    analysis_id: str
+    requested_layout: str
+    blocks: list[dict[str, Any]]
+    missing: list[dict[str, Any]]
+    tables: list[GroupArrangement]
+
+
+class MappingSuggestionSubFactor(Out):
+    name: str
+    items: list[str]
+    basis: str
+
+
+class MappingSuggestionVariable(Out):
+    name: str
+    items: list[str]
+    sub_factors: list[MappingSuggestionSubFactor]
+
+
+class MappingSuggestion(Out):
+    format: str
+    variables: list[MappingSuggestionVariable]
+    unmatched: list[str]
+    duplicates: list[str]
+    applied: bool
 
 
 # ---- 작업 상태 ----
@@ -422,3 +846,6 @@ class Workspace(Out):
     docs: dict[str, Any]
     measurement_effective: bool
     plan_version: int | None
+
+
+HypothesisItem.model_rebuild()

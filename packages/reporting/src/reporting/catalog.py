@@ -139,26 +139,43 @@ def factor_kmo_spec(result: dict) -> TableSpec:
     )
 
 
+def _has_col(result: dict, table_id: str, col: str) -> bool:
+    return any(t["id"] == table_id and any(c["col"] == col for c in t["cells"]) for t in result.get("tables", []))
+
+
 def factor_variance_spec(result: dict) -> TableSpec:
+    """설명된 총분산 (T-41: SPSS 처럼 초기 고유값, 추출 제곱합 적재값, 회전 제곱합 적재값 — 결과에 있는 묶음 모두)."""
+    cols = [
+        ColumnSpec("초기 고유값 합계", "initial_total"),
+        ColumnSpec("초기 분산 %", "initial_percent"),
+        ColumnSpec("초기 누적 %", "initial_cumulative_percent"),
+    ]
+    if _has_col(result, "total_variance", "extraction_total"):
+        cols += [ColumnSpec("추출 제곱합 합계", "extraction_total"),
+                 ColumnSpec("추출 분산 %", "extraction_percent"),
+                 ColumnSpec("추출 누적 %", "extraction_cumulative_percent")]
+    if _has(result, "rotated_component_matrix") and _has_col(result, "total_variance", "rotation_total"):
+        cols += [ColumnSpec("회전 제곱합 합계", "rotation_total"),
+                 ColumnSpec("회전 분산 %", "rotation_percent"),
+                 ColumnSpec("회전 누적 %", "rotation_cumulative_percent")]
     return TableSpec(
         title="설명된 총분산",
         table_id="total_variance",
         label_headers=("성분",),
-        columns=(
-            ColumnSpec("초기 고유값", "initial_total"),
-            ColumnSpec("분산 %", "initial_percent"),
-            ColumnSpec("누적 %", "initial_cumulative_percent"),
-        ) + (
-            (ColumnSpec("회전 제곱합", "rotation_total"),
-             ColumnSpec("회전 분산 %", "rotation_percent"),
-             ColumnSpec("회전 누적 %", "rotation_cumulative_percent"))
-            if _has(result, "rotated_component_matrix") else
-            # 요인이 하나면 회전하지 않으므로 (statcore.factor) 추출 제곱합 열을 쓴다 (T-40)
-            (ColumnSpec("추출 제곱합", "extraction_total"),
-             ColumnSpec("추출 분산 %", "extraction_percent"),
-             ColumnSpec("추출 누적 %", "extraction_cumulative_percent"))
-        ),
+        columns=tuple(cols),
         explain_nulls=False,
+    )
+
+
+def factor_communalities_spec(result: dict) -> TableSpec:
+    """T-41: 공통성 (초기·추출; SPSS 순서 = 결과의 문항 순서)."""
+    rows = table_rows(result, "communalities")
+    return TableSpec(
+        title="공통성",
+        table_id="communalities",
+        label_headers=("문항",),
+        columns=(ColumnSpec("초기", "initial"), ColumnSpec("추출", "extraction")),
+        rows=tuple(RowSpec(r, r) for r in rows),
     )
 
 
@@ -186,7 +203,10 @@ def factor_loadings_spec(result: dict) -> TableSpec:
 def factor_specs(result: dict) -> list[TableSpec]:
     if not _ok(result):
         return [_error_spec("탐색적 요인분석")]
-    return [factor_kmo_spec(result), factor_variance_spec(result), factor_loadings_spec(result)]
+    out = [factor_kmo_spec(result)]
+    if _has(result, "communalities"):
+        out.append(factor_communalities_spec(result))
+    return out + [factor_variance_spec(result), factor_loadings_spec(result)]
 
 
 # ---------------------------------------------------------------------------
@@ -346,8 +366,8 @@ def apply_display_order(result: dict, order: dict | None) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def table_specs(analysis_type: str, result: dict) -> list[TableSpec]:
-    """분석 종류의 표 명세 목록 (명세가 없는 종류는 빈 목록)."""
+def table_specs(analysis_type: str, result: dict, *, harman_threshold: float | None = None) -> list[TableSpec]:
+    """분석 종류의 표 명세 목록 (명세가 없는 종류는 빈 목록). harman_threshold: T-41 Harman 판정 기준 (설정)."""
     if analysis_type == "reliability":
         return [specs.reliability_spec(result), specs.item_total_spec(result)]
     if analysis_type == "descriptives":
@@ -377,7 +397,7 @@ def table_specs(analysis_type: str, result: dict) -> list[TableSpec]:
                                                (specs_extra.expected_count_spec, True),
                                                (specs_extra.symmetric_measures_spec, True)))
     if analysis_type == "harman":
-        return [specs_extra.harman_spec(result)]
+        return [specs_extra.harman_spec(result, harman_threshold)]
     if analysis_type == "baron_kenny":
         return [specs_extra.baron_kenny_steps_spec(result), specs_extra.baron_kenny_summary_spec(result),
                 specs_extra.sobel_spec(result)]

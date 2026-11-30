@@ -7,7 +7,11 @@
   "sample_snapshot_id", "plan_version"}]}`` (누적; 같은 실행은 한 번).
 
 낡음 (``GET /plan/status``): 실행 뒤에 바뀐 것을 이유 코드로 알린다.
-- ``plan_outdated``: 계획을 만든 뒤 model·hypotheses·mapping 문서가 바뀜 (계획을 다시 만들어야 함)
+T-41: 낡음은 문서 버전이 아니라 계획한 요청 해시로 판단한다. 계획을 만든 뒤 문서(model·hypotheses·verdicts·
+mapping·측정 모형·표본)가 바뀌었으면 지금 문서로 계획을 다시 만들어 보고, 분석 요청 해시 집합이 같으면 낡지 않았다
+(가설 문장·순서·번호·기대 방향·수동 판정·요청을 바꾸지 않는 판정 기준). 다르면 계획 수준 ``plan_outdated`` 에
+바뀐 문서 종류를 적고 (계획을 다시 만들어야 실행할 수 있음) 분석마다 아래 이유를 단다. 분석별 이유에는 더 이상
+``plan_outdated`` 를 넣지 않는다 (자기 요청이 같은 분석은 낡지 않음).
 - ``request_changed``: 지금 문서로 다시 계획하면 이 분석의 요청이 달라짐 (또는 없어짐)
 - ``mapping_changed``: 실행 요청에 기록된 mapping 버전이 지금 mapping 문서 버전과 다름
 - ``sample_changed``: 실행의 표본 스냅숏이 지금 mapping 문서의 표본 스냅숏과 다름
@@ -26,6 +30,7 @@ import planner
 PLAN_DOC = "plan"
 PLAN_RUN_DOC = "plan_run"
 SOURCE_KINDS = ("model", "hypotheses", "mapping")
+LINK_KINDS = SOURCE_KINDS + ("verdicts",)  # T-41: 판정 연결(기준)을 다시 만들어야 하는지 볼 때
 
 
 def doc_source(doc) -> dict | None:
@@ -34,6 +39,8 @@ def doc_source(doc) -> dict | None:
 
 def sources(docs: dict) -> dict:
     out = {kind: doc_source(docs.get(kind)) for kind in SOURCE_KINDS}
+    if docs.get("verdicts") is not None:
+        out["verdicts"] = doc_source(docs.get("verdicts"))
     mapping = docs.get("mapping")
     out["sample_snapshot_id"] = None if mapping is None else str(mapping.body["sample_snapshot_id"])
     out["measurement"] = doc_source(docs.get("measurement"))
@@ -41,9 +48,13 @@ def sources(docs: dict) -> dict:
 
 
 def outdated(plan_sources: dict, docs: dict) -> list[str]:
-    """계획을 만든 뒤 바뀐 문서 종류."""
+    """계획을 만든 뒤 바뀐 문서 종류 (문서 수준; T-41 이후 낡음 판정에는 request_hashes 비교를 함께 쓴다)."""
     current = sources(docs)
-    return [k for k in SOURCE_KINDS + ("sample_snapshot_id", "measurement") if plan_sources.get(k) != current.get(k)]
+    return [k for k in LINK_KINDS + ("sample_snapshot_id", "measurement") if plan_sources.get(k) != current.get(k)]
+
+
+def request_hashes(plan) -> set[str]:
+    return {a["request_hash"] for a in plan.analyses}
 
 
 def settings_for(base: dict | None, project_seed: int) -> dict:
@@ -77,11 +88,8 @@ def record_runs(previous: dict | None, entries: list[dict]) -> dict:
     return {"runs": runs}
 
 
-def stale_reasons(analysis: dict, run, plan_outdated: list[str], fresh_hashes: set[str],
-                  mapping_doc, measurement_doc=None) -> list[str]:
+def stale_reasons(analysis: dict, run, fresh_hashes: set[str], mapping_doc, measurement_doc=None) -> list[str]:
     reasons = []
-    if plan_outdated:
-        reasons.append("plan_outdated")
     if analysis["request_hash"] not in fresh_hashes:
         reasons.append("request_changed")
     if run is not None and mapping_doc is not None:
@@ -106,3 +114,12 @@ def effective_measurement(measurement_doc, mapping_doc):
     if body.get("sample_snapshot_id") != str(mapping_doc.body["sample_snapshot_id"]):
         return None
     return measurement_doc
+
+
+def diff_requests(previous: dict, current: dict | None) -> list[dict]:
+    """T-41: 두 분석 요청의 다른 최상위 키 [{"key", "previous", "current"}] (키 순서; current 가 None 이면 빈 목록)."""
+    if current is None:
+        return []
+    keys = sorted(set(previous) | set(current))
+    return [{"key": k, "previous": previous.get(k), "current": current.get(k)} for k in keys
+            if previous.get(k) != current.get(k)]

@@ -3,7 +3,9 @@
 - ``graph``: Node / PathEdge / ModerationEdge / Graph, 정규 JSON·해시, 구조 검사 ``validate``, ``template_graph``
 - ``canonical``: ``statcore.process.models`` 의 식 표에서 이끌어 낸 모형별 표준 그래프
 - ``matching``: ``match``, ``expand_multi_x``, ``expand_multi_y``
-- ``hypotheses``: ``hypotheses``, ``edit``, ``merge``
+- ``hypotheses``: ``hypotheses``, ``edit``, ``merge``; T-41 표시 순서·번호 ``default_order``, ``resolve_order``,
+  ``merge_order``, ``check_order``, ``display_numbers``
+- ``expansion`` (T-41): ``expand`` — X 여럿·Y 여럿 그래프를 X 하나·Y 하나 그래프로 나누고 대응을 본다
 
 statcore(모형 표)만 쓴다.
 """
@@ -26,13 +28,37 @@ from modelspec.graph import (
     template_graph,
     validate,
 )
-from modelspec.hypotheses import HypothesisItem, HypothesisList, edit, hypotheses, merge
+from modelspec.expansion import Expansion, all_supported, expand, is_multi, others_as_cov_option
+from modelspec.hypotheses import (
+    HypothesisItem,
+    HypothesisList,
+    OrderError,
+    check_order,
+    default_order,
+    display_numbers,
+    edit,
+    hypotheses,
+    merge,
+    merge_order,
+    resolve_order,
+)
 from modelspec.matching import MatchResult, expand_multi_x, expand_multi_y, match
 
 __version__ = "0.1.0"
 
 __all__ = [
     "CanonicalModel",
+    "Expansion",
+    "OrderError",
+    "all_supported",
+    "check_order",
+    "default_order",
+    "display_numbers",
+    "expand",
+    "is_multi",
+    "merge_order",
+    "others_as_cov_option",
+    "resolve_order",
     "Graph",
     "GraphFormatError",
     "HypothesisItem",

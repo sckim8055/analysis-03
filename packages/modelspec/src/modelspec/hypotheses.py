@@ -27,6 +27,23 @@ id 는 ``H1``, ``H2`` … (자식 ``H1-1`` …). 구조가 같으면 다시 만�
   ``"w_kind": ["dichotomous", "multicategorical"]`` 조건을 달고, 조건부 간접효과
   ``{"output": "indirect", "path": "ind1", "by": "w"}`` 를 함께 둔다.
 - 회귀(regression): ``{"output": "coefficient", "equation": "Y", "term": <변수 이름>}``
+
+T-41
+- X 가 여럿(매개·조절변수가 있을 때)이거나 Y 가 여럿인 그래프: ``modelspec.expansion.expand`` 로 나눈 그래프
+  (X 하나·Y 하나)마다 관계를 모아 하나의 번호로 매긴다. 나눈 그래프 하나라도 대응하지 않으면 ``not_matched``
+  (detail.expansions). 순서는 고정: 직접효과 X→Y (모든 X·Y 쌍), X→M, M→Y, M→M, 그다음 매개, 조절, 조절된 매개.
+  같은 종류 안에서는 X 순서 → Y 순서 (그린 순서), 그 안에서는 나눈 그래프의 순서. 같은 구조 식별자(key)의 관계가
+  여러 나눈 그래프에 나오면 (예: X 가 둘일 때 M→Y) 처음 것 하나만 둔다 (그 그래프에서 추정).
+- 항목마다 ``expansion`` = 속한 나눈 그래프 ``{"x": 노드 id | None, "y": 노드 id}`` (X 를 나누지 않은 회귀
+  그래프는 x = None). 목록에는 ``expansions`` (나눈 그래프마다 x, y, 대응 상태, 모형).
+- 하위가설 문장: 하위요인 변수는 ``labels`` (mapping 의 하위요인 레이블; 없으면 이름), 하위요인이 아닌 노드는
+  부모와 같은 노드 이름(``Node.display``).
+- 표시 순서와 번호 (``default_order``, ``resolve_order``, ``merge_order``, ``display_numbers``): id 는 바뀌지 않는
+  내부 키이고 화면에 번호로 보이지 않는다. 표시 번호 H1, H2 … (자식 H1-1 …) 는 순서(order: 부모 id 목록)에서
+  만든다. 기본 순서는 항목을 종류 묶음(직접 → 매개 → 조절 → 조절된 매개) 안에서 목록 순서대로 둔 것이라,
+  ``merge`` 가 뒤에 붙인 새 항목은 자기 종류 묶음의 끝에 보인다. 사용자가 순서를 바꿨으면 (저장된 order 가 기본
+  순서와 다름) 새 항목은 순서 맨 끝에 붙는다. ``numbers`` 의 잠근 번호(locked)는 자동 번호에서 빠지고, 나머지는
+  잠근 번호를 건너뛰며 순서대로 번호를 받는다.
 """
 
 from __future__ import annotations
@@ -37,6 +54,7 @@ from dataclasses import dataclass, field, replace
 from statcore.process import models as pm
 
 from modelspec.canonical import canonical
+from modelspec.expansion import Expansion, expand, others_as_cov_option
 from modelspec.graph import Graph
 from modelspec.matching import MatchResult
 
@@ -58,6 +76,7 @@ class HypothesisItem:
     text_edited: bool
     analysis: dict
     children: tuple[HypothesisItem, ...] = ()
+    expansion: dict | None = None  # T-41: 속한 나눈 그래프 {"x", "y"}
 
     def to_dict(self) -> dict:
         return {
@@ -73,6 +92,7 @@ class HypothesisItem:
             "text_edited": self.text_edited,
             "analysis": _plain(self.analysis),
             "children": [c.to_dict() for c in self.children],
+            "expansion": None if self.expansion is None else dict(self.expansion),
         }
 
     @classmethod
@@ -90,6 +110,7 @@ class HypothesisItem:
             text_edited=d["text_edited"],
             analysis=d["analysis"],
             children=tuple(cls.from_dict(c) for c in d["children"]),
+            expansion=None if d.get("expansion") is None else dict(d["expansion"]),
         )
 
 
@@ -98,8 +119,9 @@ class HypothesisList:
     status: str  # "ok" | "error"
     items: tuple[HypothesisItem, ...] = ()
     errors: tuple[dict, ...] = ()
-    model: int | None = None  # None 이면 회귀(또는 오류)
+    model: int | None = None  # None 이면 회귀(또는 오류, 또는 나눈 그래프의 모형이 서로 다름)
     decisions: tuple[dict, ...] = field(default=())
+    expansions: tuple[dict, ...] = field(default=())  # T-41: 나눈 그래프 요약
 
     def to_dict(self) -> dict:
         return {
@@ -108,6 +130,7 @@ class HypothesisList:
             "items": [i.to_dict() for i in self.items],
             "errors": [dict(e) for e in self.errors],
             "decisions": [dict(d) for d in self.decisions],
+            "expansions": [dict(e) for e in self.expansions],
         }
 
     @classmethod
@@ -118,6 +141,7 @@ class HypothesisList:
             errors=tuple(d["errors"]),
             model=d["model"],
             decisions=tuple(d["decisions"]),
+            expansions=tuple(dict(e) for e in d.get("expansions") or ()),
         )
 
     def find(self, item_id: str) -> HypothesisItem:
@@ -326,23 +350,89 @@ def _substitute(analysis: dict, graph: Graph, nodes, variables) -> dict:
     return a
 
 
-def hypotheses(graph: Graph, match: MatchResult, *, sub_factors: dict | None = None) -> HypothesisList:
-    """그래프와 대응 결과에서 가설 목록을 만든다 (match 는 matched 또는 regression 이어야 함)."""
+KIND_RANK = {k: i for i, k in enumerate(KINDS)}
+
+
+def _direct_class(roles) -> int:
+    s, t = roles
+    if s == "X" and t == "Y":
+        return 0
+    if s == "X":
+        return 1
+    if t == "Y":
+        return 2
+    return 3
+
+
+def _collect(graph: Graph, expansions: list[Expansion]) -> list[tuple]:
+    """나눈 그래프들의 관계 (kind, key, roles, nodes, analysis, expansion ref) — 고정 순서, key 중복 없음."""
+    xs = [n.id for n in graph.by_role("X")]
+    ys = [n.id for n in graph.by_role("Y")]
+
+    def pos(ids, node, fallback):
+        if node in ids:
+            return ids.index(node)
+        return ids.index(fallback) if fallback in ids else 0
+
+    rows = []
+    seen: set[str] = set()
+    for ei, e in enumerate(expansions):
+        for kind, key, roles, nodes, analysis in _relations(e.graph, e.match):
+            if key in seen:
+                continue
+            seen.add(key)
+            rm = dict(zip(roles, nodes))
+            sub = _direct_class(roles) if kind == "direct" else 0
+            rank = (KIND_RANK[kind], sub, pos(xs, rm.get("X"), e.x), pos(ys, rm.get("Y"), e.y), ei)
+            rows.append((rank, len(rows), (kind, key, roles, nodes, analysis, e.ref())))
+    rows.sort(key=lambda r: (r[0][:4], r[1]))
+    return [r[2] for r in rows]
+
+
+def _child_label(graph: Graph, node_id: str, variable: str, labels: dict) -> str:
+    if variable in labels and labels[variable]:
+        return labels[variable]
+    n = graph.node(node_id)
+    return n.display() if variable == n.variable else variable
+
+
+def hypotheses(graph: Graph, match: MatchResult | None = None, *, sub_factors: dict | None = None,
+               labels: dict | None = None, others_as_cov: bool | None = None) -> HypothesisList:
+    """그래프와 대응 결과에서 가설 목록을 만든다 (match 는 matched 또는 regression 이어야 함).
+
+    X 를 나눌 그래프(매개·조절변수가 있고 X 가 여럿) 또는 Y 가 여럿인 그래프는 나눈 그래프마다 대응을 보고
+    (match 인자는 쓰지 않음) 모두 대응해야 한다 (모듈 문서 T-41). match 를 주지 않으면 ``match(graph)``.
+    labels: 하위요인(또는 변수) 이름 → 문장용 레이블.
+    """
+    from modelspec.matching import match as do_match
+
     sub_factors = sub_factors or {}
-    if match.status not in ("matched", "regression"):
-        err = {"code": "not_matched", "detail": {"status": match.status}}
-        return HypothesisList("error", errors=(err,), decisions=tuple(graph.decisions))
+    labels = dict(labels or {})
+    exps = expand(graph, others_as_cov)
+    multi = len(exps) > 1
+    decisions = tuple(graph.decisions)
+    if not multi:
+        m = do_match(graph) if match is None else match
+        exps = [Expansion(exps[0].x, exps[0].y, graph, m)]
+    summaries = tuple(e.summary() for e in exps) if multi else ()
+    bad_exp = [e for e in exps if not e.supported]
+    if bad_exp:
+        detail = {"status": exps[0].match.status if not multi else "expanded_not_matched"}
+        if multi:
+            detail["expansions"] = [e.summary() for e in exps]
+        err = {"code": "not_matched", "detail": detail}
+        return HypothesisList("error", errors=(err,), decisions=decisions, expansions=summaries)
     bad = [v for v, subs in sub_factors.items() if not isinstance(subs, (list, tuple)) or not subs]
     known = {n.variable for n in graph.nodes}
     unknown = [v for v in sub_factors if v not in known]
     if bad or unknown:
         err = {"code": "invalid_sub_factors", "detail": {"empty": sorted(bad), "unknown": sorted(unknown)}}
-        return HypothesisList("error", errors=(err,), decisions=tuple(graph.decisions))
+        return HypothesisList("error", errors=(err,), decisions=decisions, expansions=summaries)
     items = []
-    for i, (kind, key, roles, nodes, analysis) in enumerate(_relations(graph, match), start=1):
+    for i, (kind, key, roles, nodes, analysis, ref) in enumerate(_collect(graph, exps), start=1):
         hid = f"H{i}"
         ns = [graph.node(n) for n in nodes]
-        labels = tuple(n.display() for n in ns)
+        plabels = tuple(n.display() for n in ns)
         variables = tuple(n.variable for n in ns)
         options = [sub_factors.get(v, [v]) for v in variables]
         children = []
@@ -350,6 +440,7 @@ def hypotheses(graph: Graph, match: MatchResult, *, sub_factors: dict | None = N
             for j, combo in enumerate(itertools.product(*options), start=1):
                 combo = tuple(combo)
                 ckey = key + "|" + ",".join(f"{n}={v}" for n, v in zip(nodes, combo))
+                clabels = tuple(_child_label(graph, n, v, labels) for n, v in zip(nodes, combo))
                 children.append(
                     HypothesisItem(
                         id=f"{hid}-{j}",
@@ -358,11 +449,12 @@ def hypotheses(graph: Graph, match: MatchResult, *, sub_factors: dict | None = N
                         nodes=tuple(nodes),
                         roles=tuple(roles),
                         variables=combo,
-                        labels=combo,
+                        labels=clabels,
                         expected=None,
-                        text=default_text(kind, combo, tuple(roles), None),
+                        text=default_text(kind, clabels, tuple(roles), None),
                         text_edited=False,
                         analysis=_substitute(analysis, graph, nodes, combo),
+                        expansion=dict(ref),
                     )
                 )
         items.append(
@@ -373,15 +465,22 @@ def hypotheses(graph: Graph, match: MatchResult, *, sub_factors: dict | None = N
                 nodes=tuple(nodes),
                 roles=tuple(roles),
                 variables=variables,
-                labels=labels,
+                labels=plabels,
                 expected=None,
-                text=default_text(kind, labels, tuple(roles), None),
+                text=default_text(kind, plabels, tuple(roles), None),
                 text_edited=False,
                 analysis=analysis,
                 children=tuple(children),
+                expansion=dict(ref),
             )
         )
-    return HypothesisList("ok", items=tuple(items), model=match.model, decisions=tuple(graph.decisions))
+    models = {e.match.model for e in exps}
+    model = models.pop() if len(models) == 1 else None
+    if multi:
+        oac = others_as_cov_option(graph) if others_as_cov is None else others_as_cov
+        decisions = decisions + ({"type": "expansion", "others_as_cov": oac,
+                                  "expansions": [e.summary() for e in exps]},)
+    return HypothesisList("ok", items=tuple(items), model=model, decisions=decisions, expansions=summaries)
 
 
 # ---------------------------------------------------------------------------
@@ -476,3 +575,103 @@ def merge(old: HypothesisList, new: HypothesisList) -> HypothesisList:
         return new
     items = _merge_items(old.items if old.status == "ok" else (), new.items, lambda k: f"H{k}")
     return replace(new, items=items)
+
+
+# ---------------------------------------------------------------------------
+# 표시 순서와 번호 (T-41)
+# ---------------------------------------------------------------------------
+
+MAX_NUMBER_LEN = 20
+
+
+class OrderError(ValueError):
+    """잘못된 순서·번호 (code, detail)."""
+
+    def __init__(self, code: str, detail: dict) -> None:
+        super().__init__(code)
+        self.code = code
+        self.detail = detail
+
+
+def default_order(hlist: HypothesisList) -> list[str]:
+    """종류 묶음(직접 → 매개 → 조절 → 조절된 매개) 안에서 목록 순서대로 둔 부모 id 목록."""
+    items = list(hlist.items)
+    ranked = sorted(range(len(items)), key=lambda i: (KIND_RANK.get(items[i].kind, len(KINDS)), i))
+    return [items[i].id for i in ranked]
+
+
+def check_order(hlist: HypothesisList, order) -> None:
+    """order 는 부모 id 를 하나씩 모두 가진 목록이어야 한다 (아니면 OrderError)."""
+    ids = [it.id for it in hlist.items]
+    if not isinstance(order, (list, tuple)) or any(not isinstance(x, str) for x in order):
+        raise OrderError("invalid_order", {"problem": "order 는 가설 id 목록"})
+    unknown = sorted(set(order) - set(ids))
+    missing = [i for i in ids if i not in set(order)]
+    dup = sorted({x for x in order if list(order).count(x) > 1})
+    if unknown or missing or dup:
+        raise OrderError("invalid_order", {"unknown": unknown, "missing": missing, "duplicate": dup})
+
+
+def resolve_order(hlist: HypothesisList, order=None) -> list[str]:
+    """저장된 순서에서 없는 id 는 빼고, 빠진 id 는 기본 순서로 뒤에 붙인다 (order 가 None 이면 기본 순서)."""
+    base = default_order(hlist)
+    if order is None:
+        return base
+    ids = set(base)
+    out = [x for x in dict.fromkeys(order) if x in ids]
+    out += [x for x in base if x not in set(out)]
+    return out
+
+
+def merge_order(old: HypothesisList | None, old_order, new: HypothesisList) -> list[str] | None:
+    """merge 뒤의 순서. 사용자가 순서를 바꾸지 않았으면 None (기본 순서: 새 항목은 자기 종류 묶음 끝),
+    바꿨으면 이전 순서(남은 id) + 새 id (기본 순서) 를 맨 끝에."""
+    if old_order is None or old is None or list(old_order) == default_order(old):
+        return None
+    return resolve_order(new, old_order)
+
+
+def _check_number(hid: str, spec) -> str:
+    if not isinstance(spec, dict) or not isinstance(spec.get("number"), str):
+        raise OrderError("invalid_number", {"id": hid, "problem": "number 는 문자열"})
+    num = spec["number"].strip()
+    if not num or len(num) > MAX_NUMBER_LEN:
+        raise OrderError("invalid_number", {"id": hid, "problem": f"1~{MAX_NUMBER_LEN} 글자"})
+    return num
+
+
+def display_numbers(hlist: HypothesisList, order=None, numbers: dict | None = None) -> dict[str, str]:
+    """id → 표시 번호. 잠근 번호(numbers[id] = {"number", "locked": True})는 그대로 쓰고 자동 번호에서 뺀다.
+    잠그지 않은 부모는 순서대로 H1, H2 … (잠근 번호와 같은 번호는 건너뜀), 자식은 부모 번호-1, -2 ….
+    잠그지 않은 numbers 항목은 무시한다 (자동 번호). 표시 번호가 겹치면 OrderError duplicate_number."""
+    numbers = dict(numbers or {})
+    known = {it.id: it for it in _walk(hlist.items)}
+    unknown = sorted(set(numbers) - set(known))
+    if unknown:
+        raise OrderError("unknown_id", {"ids": unknown})
+    locked = {hid: _check_number(hid, spec) for hid, spec in numbers.items() if isinstance(spec, dict)
+              and spec.get("locked") is True}
+    for hid, spec in numbers.items():
+        if not isinstance(spec, dict) or not isinstance(spec.get("locked", False), bool):
+            raise OrderError("invalid_number", {"id": hid, "problem": "locked 는 bool"})
+    taken = set(locked.values())
+    by_id = {it.id: it for it in hlist.items}
+    out: dict[str, str] = {}
+    n = 0
+    for hid in resolve_order(hlist, order):
+        if hid in locked:
+            num = locked[hid]
+        else:
+            n += 1
+            while f"H{n}" in taken:
+                n += 1
+            num = f"H{n}"
+        out[hid] = num
+        for j, child in enumerate(by_id[hid].children, start=1):
+            out[child.id] = locked.get(child.id, f"{num}-{j}")
+    seen: dict[str, str] = {}
+    for hid, num in out.items():
+        if num in seen:
+            raise OrderError("duplicate_number", {"number": num, "ids": [seen[num], hid]})
+        seen[num] = hid
+    return out

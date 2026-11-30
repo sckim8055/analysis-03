@@ -260,7 +260,8 @@ def test_end_to_end_s1(api):
         local = {c.source: c.text for spec in table_specs(kind, res) for row in render(res, spec).rows
                  for c in row.cells if c.source}
         assert ours == local
-    assert compared_rendered == {"rel_xa": 18, "rel_med": 22, "efa_iv": 79, "corr": 21, "reg": 71}
+    # T-41: 요인분석에 공통성 표·추출 제곱합 열이 더해져 대조 칸이 79 → 110
+    assert compared_rendered == {"rel_xa": 18, "rel_med": 22, "efa_iv": 110, "corr": 21, "reg": 71}
 
     # ---- 숫자 대조: PROCESS -------------------------------------------------
     for aid, index in (("p4", 1), ("p7", 7)):
@@ -302,16 +303,18 @@ def test_end_to_end_s1(api):
     assert missing.status_code == 404
     ov = _ok(api.post(f"{API}/projects/{pid}/hypotheses/H1/override",
                       json={"status": "rejected", "reason": "이론적 근거 재검토"}))
-    assert ov["version"] == 2 and ov["body"]["overrides"]["H1"]["reason"] == "이론적 근거 재검토"
+    # T-41: 수동 판정은 verdicts 문서 (가설 문서 버전은 그대로)
+    assert ov["kind"] == "verdicts" and ov["version"] == 1 and ov["body"]["overrides"]["H1"]["reason"] == "이론적 근거 재검토"
     ev2 = _ok(api.post(f"{API}/projects/{pid}/hypotheses/evaluate", json={"run_ids": run_ids}))
     h1 = next(h for h in ev2["results"] if h["id"] == "H1")
     assert h1["verdict"]["status"] == "rejected" and h1["verdict"]["auto_status"] == "supported"
-    assert ev2["hypotheses_version"] == 2 and "연구자가 직접 정한 것" in h1["paragraph"]["text"]
+    assert ev2["hypotheses_version"] == 1 and ev2["verdicts_version"] == 1
+    assert "연구자가 직접 정한 것" in h1["paragraph"]["text"]
     assert h1["verdict"]["decided_by"] == "user"
     # 매개 가설의 판정 기준을 Sobel 로 (PROCESS 4 는 normal=1 이라 정규이론 표가 있음)
     body = _ok(api.get(f"{API}/projects/{pid}/docs/hypotheses"))["body"]
     body["criteria"] = {"H4": {"method": "sobel", "multi_index_rule": "any"}}
-    assert _ok(api.put(f"{API}/projects/{pid}/docs/hypotheses", json={"body": body}))["version"] == 3
+    assert _ok(api.put(f"{API}/projects/{pid}/docs/hypotheses", json={"body": body}))["version"] == 2
     ev3 = _ok(api.post(f"{API}/projects/{pid}/hypotheses/evaluate", json={"run_ids": run_ids}))
     h4 = next(h for h in ev3["results"] if h["id"] == "H4")
     assert h4["method"] == "sobel" and h4["verdict"]["criterion"] == "sobel"

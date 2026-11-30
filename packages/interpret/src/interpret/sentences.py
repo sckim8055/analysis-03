@@ -72,6 +72,8 @@ class InterpretSettings:
     - loading_threshold: 요인 적재량 기준 (|적재량| ≥ .40 이면 그 요인에 적재)
     - vif_limit: VIF 기준 (VIF ≥ 10 이면 다중공선성 주의)
     - expected_limit: 기대빈도 5 미만 셀의 비율 기준 (% 초과 시 주의 문장)
+    - harman_threshold (T-41): Harman 판정 기준 (첫 요인 분산 %; 프로젝트 설정). None 이면 결과에 기록된 기준과
+      판정을 그대로 쓴다. 주면 첫 요인 분산(전체 정밀도)을 이 기준과 비교해 판정한다 (요청은 바꾸지 않음).
     """
 
     display: DisplaySettings = field(default_factory=DisplaySettings)
@@ -81,6 +83,7 @@ class InterpretSettings:
     loading_threshold: float = 0.40
     vif_limit: float = 10.0
     expected_limit: float = 20.0
+    harman_threshold: float | None = None
 
 
 @dataclass(frozen=True)
@@ -458,6 +461,12 @@ def _harman_piece(ctx: _Ctx, harman: dict) -> Piece:
     pct = read(harman, "harman", ["first_factor"], "percent_of_variance")
     thr = read(harman, "harman", ["first_factor"], "threshold")
     below = read(harman, "harman", ["first_factor"], "below_threshold")
+    setting = ctx.s.harman_threshold
+    if setting is not None:
+        if not _all_ok(pct):
+            return Piece()
+        tpl = T.HARMAN_BELOW if pct.value < setting else T.HARMAN_ABOVE
+        return fill(tpl, pct=ctx.v(pct), thr=setting_piece("harman_threshold", setting))
     if not _all_ok(pct, thr, below):
         return Piece()
     tpl = T.HARMAN_BELOW if below.value == 1 else T.HARMAN_ABOVE

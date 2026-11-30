@@ -154,15 +154,15 @@ def test_plan_run_evaluate_model7(api):
         tables = _ok(api.get(f"{P}/runs/{run['analyses'][aid]['run_id']}/tables"))
         assert tables["tables"] and tables["paragraphs"], purpose
 
-    # ---- 문서가 바뀌면: 계획 낡음, 제출 거부, 판정은 지금 문서로 ---------------
+    # ---- 요청을 바꾸지 않는 문서 변경: 낡지 않음 (T-41: 요청 해시로 판단), 판정은 지금 문서로 -----
     body = _ok(api.get(f"{P}/docs/hypotheses"))["body"]
     body["criteria"] = {"H4": {"method": "sobel", "multi_index_rule": "any"}}
     _ok(api.put(f"{P}/docs/hypotheses", json={"body": body}))
     stale = _ok(api.get(f"{P}/plan/status"))
-    assert stale["plan_outdated"] == ["hypotheses"]
-    assert all(a["stale"] and a["stale_reasons"] == ["plan_outdated"] for a in stale["analyses"])
-    refused = api.post(f"{P}/plan/run", json={"sample_snapshot_id": sid})
-    assert refused.status_code == 409 and refused.json()["error"]["code"] == "plan_stale"
+    assert stale["plan_outdated"] == [] and stale["docs_changed"] == ["hypotheses"]
+    assert not any(a["stale"] for a in stale["analyses"])
+    allowed = _ok(api.post(f"{P}/plan/run", json={"sample_snapshot_id": sid}), 202)
+    assert not any(v["created"] for v in allowed["analyses"].values())  # 같은 실행
     ev2 = _ok(api.post(f"{P}/hypotheses/evaluate", json={}))
     h4 = next(h for h in ev2["results"] if h["id"] == "H4")
     assert h4["criterion"] == "sobel" and h4["verdict"]["evidence"][-1] == "normal_theory/ind1/p"
@@ -178,9 +178,12 @@ def test_plan_run_evaluate_model7(api):
     _ok(api.put(f"{P}/docs/model", json={"body": g2}))
     changed = _ok(api.get(f"{P}/plan/status"))
     reasons = {a["id"]: a["stale_reasons"] for a in changed["analyses"]}
-    assert reasons["A001"] == ["plan_outdated", "request_changed"]
-    assert next(a for a in changed["analyses"] if a["purpose"] == "frequencies")["stale_reasons"] == \
-        ["plan_outdated"]
+    assert changed["plan_outdated"] == ["model"]
+    assert reasons["A001"] == ["request_changed"]
+    freq = next(a for a in changed["analyses"] if a["purpose"] == "frequencies")
+    assert freq["stale_reasons"] == [] and freq["stale"] is False  # 자기 요청이 같은 분석은 낡지 않음
+    refused = api.post(f"{P}/plan/run", json={"sample_snapshot_id": sid})
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "plan_stale"
 
 
 def test_plan_settings_and_comparison_group(api):
