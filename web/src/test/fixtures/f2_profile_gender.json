@@ -1,7 +1,7 @@
 {
   "status": 200,
   "body": {
-    "snapshot_id": "aa6f9fda-3d6c-4177-9e88-3b8d852d4f03",
+    "snapshot_id": "29822648-c2d0-44cf-97ff-3b1adbdaf074",
     "total_columns": 33,
     "offset": 0,
     "profiles": [
@@ -35,7 +35,8 @@
             "out_of_range": false
           }
         ],
-        "out_of_range": []
+        "out_of_range": [],
+        "reverse_preview": null
       }
     ]
   }

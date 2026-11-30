@@ -44,6 +44,7 @@ import { qk } from '../../../api/hooks';
 import type { Criterion, Graph, HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
 import { stableJson } from './util';
 import './model.css';
+import '../f7/hypotheses.css';
 
 export function HypothesesStep() {
   const { project } = useWorkspace();
@@ -276,7 +277,7 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored, verdicts }:
           {ko.hypotheses.criteriaAfterSave(unsavedCriteria.map(numberOf).join(', '))}
         </p>
       ) : null}
-      <div className="mv-hyp-layout">
+      <div className="mv-hyp-layout hyp-f7">
         <div className="mv-center">
           <p className="mv-small muted">{ko.hypotheses.highlightHint}</p>
           <FlowCanvas

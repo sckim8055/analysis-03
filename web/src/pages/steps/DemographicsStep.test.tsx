@@ -42,7 +42,7 @@ describe('3단계 인구통계·분석 표본', () => {
     expect(within(agegrp).getByRole('checkbox')).toHaveProperty('checked', true);
     expect(within(form).queryByText('xa1')).toBeNull();
     fireEvent.click(within(agegrp).getByRole('checkbox'));
-    fireEvent.click(within(form.querySelector('.check-grid')!).getByText('nrm1'));
+    fireEvent.click(within(form.querySelector('.demo-check-row')!).getByText('nrm1'));
     fireEvent.click(within(form).getByRole('button', { name: '선택 저장' }));
     await screen.findByText('인구통계 변수를 저장했습니다.');
     expect(ops()).toEqual([
@@ -64,17 +64,26 @@ describe('3단계 인구통계·분석 표본', () => {
     expect(screen.getByText('기준은 1~10000 의 정수입니다.')).toBeTruthy();
   });
 
-  it('병합: 고른 범주를 새 코드·라벨로 합쳐 변수명_r 을 만든다 (자동 병합 없음)', async () => {
+  it('병합: 범주를 체크 → 한 줄 "새 범주 이름 [ ] [병합]" → 서버가 정한 다음 빈 코드로 변수명_r (코드 입력 없음)', async () => {
     useF2({ workspace: fx2.wsPutStep2 });
     renderApp(`/projects/${PROJECT2.id}/demographics`);
     const region = await card('region');
     expect(f2Calls.changes).toHaveLength(0);
+    // 아무것도 고르지 않으면 병합 줄 대신 안내
+    expect(within(region).queryByRole('button', { name: '병합' })).toBeNull();
+    expect(within(region).getByText(ko.demographics.mergeIdle)).toBeTruthy();
     fireEvent.click(within(region).getByLabelText('범주 3 병합 대상'));
+    // 하나만 고르면 막는다 (쉬운 말로 할 일을 알려 줌)
+    fireEvent.change(within(region).getByLabelText('새 범주 이름'), { target: { value: '권역3·4' } });
+    fireEvent.click(within(region).getByRole('button', { name: '병합' }));
+    expect(within(region).getByText(ko.demographics.mergeNeedTwo)).toBeTruthy();
     fireEvent.click(within(region).getByLabelText('범주 4 병합 대상'));
-    fireEvent.change(within(region).getByLabelText('새 코드'), { target: { value: '3' } });
-    fireEvent.change(within(region).getByLabelText('새 라벨'), { target: { value: '권역3·4' } });
-    fireEvent.click(within(region).getByRole('button', { name: '병합해 새 변수 만들기' }));
+    expect(within(region).getByText(ko.demographics.mergeHint('2', 'region_r'))).toBeTruthy();
+    expect(within(region).queryByLabelText('새 코드')).toBeNull();
+    fireEvent.click(within(region).getByRole('button', { name: '병합' }));
     await screen.findByText('새 변수 region_r 를 만들었습니다.');
+    const next = fx2.categoriesFixed.body.variables.find((v) => v.column === 'region')!.next_code;
+    expect(next).toBe(5); // 서버: region 코드 1~4 다음
     expect(f2Calls.changes[0]!.sid).toBe(IDS2.fixed);
     expect(ops()).toEqual([
       {
@@ -83,25 +92,40 @@ describe('3단계 인구통계·분석 표본', () => {
           source: 'region',
           new_name: 'region_r',
           mapping: [
-            [3, 3],
-            [4, 3],
+            [3, next],
+            [4, next],
           ],
-          labels: { '3': '권역3·4' },
+          labels: { [String(next)]: '권역3·4' },
         },
         reason: '',
       },
     ]);
   });
 
-  it('이미 변수명_r 이 있으면 병합 양식을 막는다; 숫자 범주 라벨 저장', async () => {
+  it('이미 변수명_r 이 있으면 병합을 막고 할 일을 알린다; 라벨은 표 안의 칸에서 바로 (칸을 떠나면 저장)', async () => {
     useF2({ workspace: fx2.wsRemarked });
     renderApp(`/projects/${PROJECT2.id}/demographics`);
     const region = await card('region');
-    expect(within(region).getByText('region_r 변수가 이미 있습니다.')).toBeTruthy();
+    expect(within(region).getByTestId('merge-exists').textContent).toBe(
+      ko.demographics.mergeExists('region_r'),
+    );
+    // 만든 열에는 원래 열 안내 (서버 derived_columns)
+    const regionR = await card('region_r');
+    expect(within(regionR).getByTestId('demo-derived').textContent).toBe(
+      ko.demographics.derivedFrom('region'),
+    );
+    expect(screen.getByTestId('label-hint').textContent).toBe(ko.demographics.labelHint);
     const gender = await card('gender');
-    expect((within(gender).getByLabelText('1 라벨') as HTMLInputElement).value).toBe('남');
-    fireEvent.change(within(gender).getByLabelText('2 라벨'), { target: { value: '여성' } });
-    fireEvent.click(within(gender).getByRole('button', { name: '라벨 저장' }));
+    const l1 = within(gender).getByLabelText('1 라벨') as HTMLInputElement;
+    expect(l1.value).toBe('남');
+    expect(l1.placeholder).toBe('1');
+    expect(within(gender).queryByRole('button', { name: '라벨 저장' })).toBeNull();
+    // 바뀌지 않았으면 칸을 떠나도 저장하지 않는다
+    fireEvent.blur(l1);
+    expect(f2Calls.changes).toHaveLength(0);
+    const l2 = within(gender).getByLabelText('2 라벨');
+    fireEvent.change(l2, { target: { value: '여성' } });
+    fireEvent.blur(l2);
     await screen.findByText('값 라벨을 저장했습니다.');
     expect(ops()).toEqual([
       {
@@ -123,10 +147,13 @@ describe('3단계 인구통계·분석 표본', () => {
     );
     expect((within(age).getByLabelText('30대 숫자 코드') as HTMLInputElement).value).toBe('2');
     expect((within(age).getByLabelText('40대 이상 숫자 코드') as HTMLInputElement).value).toBe('3');
-    // 겹치는 코드는 막는다
+    // 겹치는 코드는 막고, 어느 범주끼리 겹쳤는지 쉬운 말로 알린다
     fireEvent.change(within(age).getByLabelText('40대 이상 숫자 코드'), { target: { value: '2' } });
     fireEvent.click(within(age).getByRole('button', { name: '코드로 바꾸고 라벨 저장' }));
-    expect(await within(age).findByText('모든 범주에 서로 다른 숫자 코드를 입력하세요.')).toBeTruthy();
+    expect(await within(age).findByText(ko.demographics.codeTaken('2', '30대', '40대 이상'))).toBeTruthy();
+    fireEvent.change(within(age).getByLabelText('40대 이상 숫자 코드'), { target: { value: '' } });
+    fireEvent.click(within(age).getByRole('button', { name: '코드로 바꾸고 라벨 저장' }));
+    expect(await within(age).findByText(ko.demographics.codeEmpty('40대 이상'))).toBeTruthy();
     fireEvent.change(within(age).getByLabelText('40대 이상 숫자 코드'), { target: { value: '3' } });
     fireEvent.click(within(age).getByRole('button', { name: '코드로 바꾸고 라벨 저장' }));
     await screen.findByText('값 라벨을 저장했습니다.');
@@ -165,7 +192,7 @@ describe('3단계 인구통계·분석 표본', () => {
     expect(screen.getByText('확정 전')).toBeTruthy();
   });
 
-  it('확정: 서버 작업 상태로 위 막대에 N·해시, 4~9단계가 열린다', async () => {
+  it('확정: 서버 작업 상태로 위 막대에 N (해시는 접힌 "세부 정보(재현용)"에만), 4~9단계가 열린다', async () => {
     useF2({ workspace: fx2.wsPutCurrent });
     renderApp(`/projects/${PROJECT2.id}/demographics`);
     const nav = await screen.findByRole('navigation', { name: '단계' });
@@ -175,7 +202,12 @@ describe('3단계 인구통계·분석 표본', () => {
     await screen.findByText('분석 표본을 확정했습니다 (N = 319).');
     const ok = fx2.confirmOk.body as Extract<typeof fx2.confirmOk.body, { confirmed: true }>;
     await waitFor(() => expect(screen.getByTestId('topbar-n').textContent).toBe('N = 319'));
-    expect(screen.getByTestId('topbar-hash').textContent).toBe(ok.sample_hash.slice(0, 12));
+    expect(screen.queryByTestId('topbar-hash')).toBeNull();
+    expect(document.querySelector('.topbar')!.textContent).not.toContain(ok.sample_hash.slice(0, 12));
+    const repro = await screen.findByTestId('sample-repro');
+    expect(repro.tagName).toBe('DETAILS');
+    expect(repro.hasAttribute('open')).toBe(false);
+    expect(repro.textContent).toContain(ok.sample_hash);
     await waitFor(() => expect(within(nav).queryAllByText('잠김')).toHaveLength(0));
     expect(screen.getByTestId('sample-n').textContent).toBe('N = 319');
     expect(

@@ -1,7 +1,7 @@
 {
   "status": 200,
   "body": {
-    "id": "762a8467-e090-4db6-a619-5dcebece22b9",
+    "id": "eca24a2b-fdbd-4d3f-b1c3-ea11992727a6",
     "kind": "analysis",
     "status": "cancelled",
     "progress": 0,
@@ -9,10 +9,10 @@
     "attempts": 0,
     "max_attempts": 2,
     "cancel_requested": true,
-    "run_id": "08b7dd52-529b-4489-a3b3-39af5403a21f",
+    "run_id": "17a6bf39-b5fe-4f09-a7c0-6a7046ae4dd3",
     "error": null,
-    "created_at": "2026-11-30T04:37:54.604440Z",
+    "created_at": "2026-11-30T07:50:48.521117Z",
     "started_at": null,
-    "finished_at": "2026-11-30T04:37:54.623763Z"
+    "finished_at": "2026-11-30T07:50:48.537201Z"
   }
 }

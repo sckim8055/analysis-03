@@ -71,12 +71,48 @@ async function open() {
 
 const text = (id: string) => screen.getByRole('textbox', { name: `${id} 문장` }) as HTMLInputElement;
 const select = (label: string) => screen.getByRole('combobox', { name: label }) as HTMLSelectElement;
+/** 기대 방향 (+/−/없음 단추 묶음) 에서 눌린 것: 'plus' | 'minus' | 'none' */
+const direction = (num: string) => {
+  const g = screen.getByRole('group', { name: ko.hypotheses.expected(num) });
+  const on = within(g)
+    .getAllByRole('button')
+    .find((b) => b.getAttribute('aria-pressed') === 'true')!;
+  const o = ko.hypotheses.expectedOptions;
+  return on.getAttribute('aria-label') === o.plus
+    ? 'plus'
+    : on.getAttribute('aria-label') === o.minus
+      ? 'minus'
+      : 'none';
+};
+const setDirection = (num: string, label: string) =>
+  fireEvent.click(
+    within(screen.getByRole('group', { name: ko.hypotheses.expected(num) })).getByRole('button', {
+      name: label,
+    }),
+  );
+/** 부모 가설의 하위가설을 모두 펼친다 (기본은 접힘). */
+function expandAll(panel: HTMLElement) {
+  for (const b of within(panel).queryAllByRole('button', { name: /하위가설 \d+개 펼치기·접기$/ }))
+    if (b.getAttribute('aria-expanded') === 'false') fireEvent.click(b);
+}
+const numberIn = (row: HTMLElement) => within(row).getAllByRole('button', { name: /강조$/ })[0]!.textContent;
+function rowMenu(panel: HTMLElement, num: string, item: string) {
+  fireEvent.click(within(panel).getByRole('button', { name: ko.hypothesesF7.rowMenu(num) }));
+  fireEvent.click(within(panel).getByRole('menuitem', { name: item }));
+}
 
 describe('7단계 가설 확정', () => {
   it('서버가 저장 문서와 병합한 목록: 고친 문장·방향·판정 기준 유지, 고정 순서, 하위가설', async () => {
     handlers();
     const panel = await open();
     expect(screen.getByText('저장된 가설 문서 1번째 버전과 합쳤습니다.')).toBeTruthy();
+    // 하위가설은 부모마다 접혀 있다
+    expect(
+      within(panel)
+        .getAllByRole('button', { name: /강조$/ })
+        .map((b) => b.textContent),
+    ).toEqual(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+    expandAll(panel);
     const ids = within(panel)
       .getAllByRole('button', { name: /강조$/ })
       .map((b) => b.textContent);
@@ -99,13 +135,13 @@ describe('7단계 가설 확정', () => {
       'H6-2',
     ]);
     expect(text('H1').value).toBe('신뢰성은 성과에 정(+)의 영향을 미칠 것이다.');
-    expect(select('H1 기대 방향').value).toBe('plus');
+    expect(direction('H1')).toBe('plus');
     expect(text('H2').value).toBe('신뢰성은 몰입을 높일 것이다.');
     expect(within(text('H2').closest('li')!).getByText('직접 고친 문장')).toBeTruthy();
     expect(select('H4 매개 판정 기준').value).toBe('sobel');
     expect(select('H6 다범주 W 지수 판정').value).toBe('any');
     // 번호는 서버 표시 번호 (순서 바꾸기·번호 잠그기 안내)
-    expect(within(panel).getByText(ko.hypotheses.orderHint)).toBeTruthy();
+    expect(within(panel).getByText(ko.hypothesesF7.orderHint)).toBeTruthy();
     // 저장 문서(방향만 바꾸고 기본 문장)와 병합 결과(방향에 맞춘 문장)가 달라 저장이 필요
     expect(screen.getByText('저장하지 않은 가설 변경이 있습니다.')).toBeTruthy();
   });
@@ -118,7 +154,7 @@ describe('7단계 가설 확정', () => {
     await open();
     expect(screen.getByText('저장된 가설 문서가 없어 새로 만든 목록입니다.')).toBeTruthy();
     fireEvent.change(text('H3'), { target: { value: '몰입은 성과를 높일 것이다.' } });
-    fireEvent.change(select('H1 기대 방향'), { target: { value: 'plus' } });
+    setDirection('H1', ko.hypotheses.expectedOptions.plus);
     expect(
       within(text('H1').closest('li')!).getByText('저장하면 방향에 맞게 서버가 문장을 다시 만듭니다.'),
     ).toBeTruthy();
@@ -167,10 +203,14 @@ describe('7단계 가설 확정', () => {
         .getAllByTestId(/^hyp-row-/)
         .map((li) => li.dataset.testid);
     expect(rows().slice(0, 3)).toEqual(['hyp-row-H1', 'hyp-row-H2', 'hyp-row-H3']);
-    fireEvent.click(within(panel).getByRole('button', { name: ko.hypotheses.moveUp('H2') }));
+    // 키보드: 행 메뉴(⋯)의 위로·아래로 (첫 행에는 "위로" 가 없다)
+    fireEvent.click(within(panel).getByRole('button', { name: ko.hypothesesF7.rowMenu('H1') }));
+    expect(within(panel).queryByRole('menuitem', { name: ko.hypotheses.moveUp('H1') })).toBeNull();
+    fireEvent.keyDown(within(panel).getByRole('menu'), { key: 'Escape' });
+    rowMenu(panel, 'H2', ko.hypotheses.moveUp('H2'));
     expect(rows().slice(0, 3)).toEqual(['hyp-row-H2', 'hyp-row-H1', 'hyp-row-H3']);
     expect(within(panel).getByText(ko.hypotheses.numbersStale)).toBeTruthy();
-    fireEvent.click(within(panel).getByLabelText(ko.hypotheses.lockNumber('H3')));
+    rowMenu(panel, 'H3', ko.hypothesesF7.lockNumberHint('H3'));
     fireEvent.change(within(panel).getByLabelText(ko.hypotheses.lockedNumber('H3')), {
       target: { value: 'H9' },
     });
@@ -183,11 +223,9 @@ describe('7단계 가설 확정', () => {
     expect(puts[0]!.numbers).toEqual(reordered.numbers);
     // 저장 뒤 서버가 매긴 번호: id H2 → H1, id H3 → 잠근 H9
     await waitFor(() =>
-      expect(within(screen.getByTestId('hyp-row-H2')).getAllByRole('button')[0]!.textContent).toBe(
-        reordered.display_numbers!.H2,
-      ),
+      expect(numberIn(screen.getByTestId('hyp-row-H2'))).toBe(reordered.display_numbers!.H2),
     );
-    expect(within(screen.getByTestId('hyp-row-H3')).getAllByRole('button')[0]!.textContent).toBe('H9');
+    expect(numberIn(screen.getByTestId('hyp-row-H3'))).toBe('H9');
   });
 
   it('판정 기준의 시작값: verdicts 문서가 예전 가설 문서의 criteria 보다 앞선다', async () => {
@@ -238,7 +276,7 @@ describe('7단계 가설 확정', () => {
     expect(ys).toEqual(new Set(['yv', 'yv2']));
     for (const it of items) {
       const row = within(panel).getByTestId(`hyp-row-${it.id}`);
-      expect(within(row).getAllByRole('button')[0]!.textContent).toBe(it.display_number);
+      expect(numberIn(row)).toBe(it.display_number);
       expect(
         within(row).getByText(
           ko.hypotheses.expansionOf('신뢰성', it.expansion!.y === 'yv' ? '성과' : '충성'),
@@ -254,7 +292,7 @@ describe('7단계 가설 확정', () => {
     const items = fx67.hypothesesMultiX.body.hypotheses.items;
     const xc = items.find((i) => i.expansion?.x === 'xc')!;
     const row = within(panel).getByTestId(`hyp-row-${xc.id}`);
-    expect(within(row).getAllByRole('button')[0]!.textContent).toBe(xc.display_number);
+    expect(numberIn(row)).toBe(xc.display_number);
     expect(within(row).getByText(ko.hypotheses.expansionOf('전문성', '성과'))).toBeTruthy();
     expect(screen.queryByText(ko.hypotheses.notMatched)).toBeNull();
   });

@@ -1,0 +1,32 @@
+/* F7 1단계: 자료 구조를 한 줄로, 미리보기 표 머리글이 줄바꿈되지 않게, 역할 표 촘촘히 */
+.facts.facts-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.facts.facts-inline dd {
+  margin: 0 var(--space-3) 0 0;
+  font-weight: 600;
+}
+.preview th {
+  white-space: nowrap;
+}
+.preview h3 {
+  margin: var(--space-2) 0 var(--space-1);
+}
+.role-table select {
+  padding: 1px var(--space-1);
+}
+.role-table .num-input {
+  width: 4.5rem;
+  padding: 1px var(--space-1);
+}
+.simple-table.role-table {
+  width: auto;
+}
+.role-table th,
+.role-table td {
+  padding-right: var(--space-5);
+}

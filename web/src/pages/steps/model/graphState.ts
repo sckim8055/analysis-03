@@ -35,6 +35,11 @@ export type Action =
   | { type: 'removePath'; source: string; target: string }
   | { type: 'addModeration'; moderator: string; source: string; target: string; co_moderator?: string | null }
   | { type: 'removeModeration'; moderation: ModerationEdge }
+  /**
+   * F7: 캔버스에서 두 번째 조절변수(Z)를 2원 조절 화살표(W)에 이어 3원 조절을 만든다. API 그래프 모형대로
+   * W×Z 조절 하나를 더하고, Z 의 2원 조절이 없으면 함께 더한다 (PROCESS 모형 3 = W, Z, W×Z).
+   */
+  | { type: 'addThreeWay'; moderation: ModerationEdge; co_moderator: string }
   | { type: 'removeElements'; ids: string[] }
   | { type: 'move'; id: string; position: Pos }
   | { type: 'checkpoint' }
@@ -71,6 +76,16 @@ export function moderationId(
 /** 3원 상호작용의 두 번째 조절변수 선 (그리기 전용; 지우면 그 조절 전체가 지워진다). */
 export function coModerationId(m: ModerationEdge): string {
   return `c:${moderationId(m).slice(2)}`;
+}
+
+/** F7: 조절 화살표 가운데의 놓는 점 (두 번째 조절변수를 이으면 3원 조절). */
+export function modAnchorId(m: ModerationEdge): string {
+  return `ma:${moderationId(m).slice(2)}`;
+}
+
+export function parseModAnchorId(id: string, moderations: readonly ModerationEdge[]): ModerationEdge | null {
+  if (!id.startsWith('ma:')) return null;
+  return moderations.find((m) => modAnchorId(m) === id) ?? null;
 }
 
 export function parseAnchorId(id: string): PathEdge | null {
@@ -284,6 +299,23 @@ export function apply(state: ModelState, action: Action): ModelState {
       if (!g.paths.some((p) => p.source === m.source && p.target === m.target)) return state;
       if (g.moderations.some((x) => sameModeration(x, m))) return state;
       return withGraph(state, { ...g, moderations: [...g.moderations, m] });
+    }
+    case 'addThreeWay': {
+      const cur = g.moderations.find((x) => sameModeration(x, action.moderation));
+      const co = action.co_moderator;
+      if (!cur || cur.co_moderator !== null) return state;
+      if ([cur.moderator, cur.source, cur.target].includes(co)) return state;
+      if (!g.nodes.some((n) => n.id === co)) return state;
+      const three: ModerationEdge = { ...cur, co_moderator: co };
+      const two: ModerationEdge = {
+        moderator: co,
+        source: cur.source,
+        target: cur.target,
+        co_moderator: null,
+      };
+      const add = [three, two].filter((m) => !g.moderations.some((x) => sameModeration(x, m)));
+      if (add.length === 0) return state;
+      return withGraph(state, { ...g, moderations: [...g.moderations, ...add] });
     }
     case 'removeModeration': {
       const next = g.moderations.filter((x) => !sameModeration(x, action.moderation));

@@ -16,6 +16,7 @@ export function ColumnVariables({
   columns,
   draft,
   saved,
+  derived = [],
   onSet,
 }: {
   /** 인구통계 역할의 열 (지금 스냅숏 코드북) */
@@ -23,13 +24,15 @@ export function ColumnVariables({
   draft: Draft;
   /** 저장된 매핑의 열 변수 (서버 derived 포함) */
   saved: readonly MappingColumnDoc[];
+  /** F7: 3단계 병합으로 만든 열과 원래 열 (서버 snapshot.derived_columns) */
+  derived?: readonly { column: string; source: string }[];
   onSet: (name: string, type: MappingColumnType | null) => void;
 }) {
   const { meta } = useWorkspace();
   return (
     <section className="panel" aria-labelledby="colvars-title">
       <h2 id="colvars-title">{ko.mapping.colVarsTitle}</h2>
-      <p className="muted">{ko.mapping.colVarsHint}</p>
+      <p className="muted small">{ko.mapping.colVarsHint}</p>
       <CategoryLimitsNote meta={meta} />
       {columns.length === 0 ? <p className="muted">{ko.mapping.colVarsNone}</p> : null}
       {columns.length > 0 ? (
@@ -48,7 +51,14 @@ export function ColumnVariables({
               const d = saved.find((x) => x.name === c && x.type === cur?.type)?.derived ?? null;
               return (
                 <tr key={c} data-testid={`colvar-${c}`}>
-                  <th scope="row">{c}</th>
+                  <th scope="row">
+                    {c}
+                    {derived.some((x) => x.column === c) ? (
+                      <span className="colvar-derived muted" data-testid={`colvar-derived-${c}`}>
+                        {ko.mappingF7.derivedFrom(derived.find((x) => x.column === c)!.source)}
+                      </span>
+                    ) : null}
+                  </th>
                   <td>
                     <select
                       aria-label={ko.mapping.colVarType(c)}

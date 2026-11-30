@@ -2,20 +2,20 @@
   "status": 202,
   "body": {
     "upload": {
-      "id": "2797e67f-e25a-4774-bd9b-f247581a6aac",
+      "id": "bae96d41-eb06-4eee-add4-cd472e24fe8d",
       "kind": "csv",
       "original_name": "cells.csv",
       "sha256": "8ee24219b5b0c0d0fde1afa1b769c490911c80b56b8d485b556b36e06aa497ff",
       "size_bytes": 10006893,
-      "created_at": "2026-11-30T04:37:45.921856+00:00",
+      "created_at": "2026-11-30T07:50:40.511059+00:00",
       "encoding": null,
       "sheet": null,
       "snapshot_id": null,
       "status": "queued",
-      "job_id": "66602b46-5581-45ae-9dbb-b31ad1c40451"
+      "job_id": "468d663a-94df-457f-af0d-8cdbc160baf7"
     },
-    "job_id": "66602b46-5581-45ae-9dbb-b31ad1c40451",
+    "job_id": "468d663a-94df-457f-af0d-8cdbc160baf7",
     "status": "queued",
-    "status_url": "/api/v1/projects/4e548f99-a9ab-4309-9c75-067be2514782/uploads/2797e67f-e25a-4774-bd9b-f247581a6aac"
+    "status_url": "/api/v1/projects/ed09cc32-d58a-4672-906a-5b817d121e9f/uploads/bae96d41-eb06-4eee-add4-cd472e24fe8d"
   }
 }

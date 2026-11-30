@@ -6,7 +6,9 @@ import { ErrorNotice } from '../../../components/ErrorNotice';
 import { Field } from '../../../components/Field';
 import { ko } from '../../../i18n/ko';
 import { columnKind, displayCell, parseCellInput, parseRowIds, type CellKind } from '../../../lib/cells';
+import type { ColumnProfile } from '../../../api/types-workspace';
 import { useChangeRunner } from '../useChangeRunner';
+import { ReverseNote } from './VariableDetail';
 
 export interface CellTarget {
   row: string;
@@ -68,10 +70,20 @@ function ColumnSelect({
   );
 }
 
-export function EditValueForm({ rows, target }: { rows: RowsPage | undefined; target: CellTarget }) {
+export function EditValueForm({
+  rows,
+  target,
+  fixedColumn,
+}: {
+  rows: RowsPage | undefined;
+  target: CellTarget;
+  /** F7: 변수 상세 패널 안에서는 열이 정해져 있다 (열 고르기 없음) */
+  fixedColumn?: string;
+}) {
   const columns = rows?.columns ?? [];
   const [rowText, setRowText] = useState(target.row);
-  const [column, setColumn] = useState(target.column);
+  const [columnState, setColumn] = useState(target.column);
+  const column = fixedColumn ?? columnState;
   const [seen, setSeen] = useState(target.nonce);
   const [setMissing, setSetMissing] = useState(false);
   const [text, setText] = useState('');
@@ -107,14 +119,21 @@ export function EditValueForm({ rows, target }: { rows: RowsPage | undefined; ta
   }
 
   return (
-    <form className="panel" onSubmit={submit} aria-labelledby="edit-title" id="edit-value-form">
+    <form
+      className={fixedColumn === undefined ? 'panel' : 'edit-inline'}
+      onSubmit={submit}
+      aria-labelledby="edit-title"
+      id="edit-value-form"
+    >
       <h3 id="edit-title">{ko.cleansing.editTitle}</h3>
       <Field label={ko.cleansing.editRow}>
         {(c) => (
           <input {...c} inputMode="numeric" value={rowText} onChange={(e) => setRowText(e.target.value)} />
         )}
       </Field>
-      <ColumnSelect columns={columns} value={column} onChange={setColumn} />
+      {fixedColumn === undefined ? (
+        <ColumnSelect columns={columns} value={column} onChange={setColumn} />
+      ) : null}
       <p>
         {ko.cleansing.editCurrent}:{' '}
         <strong data-testid="edit-current">
@@ -139,7 +158,7 @@ export function EditValueForm({ rows, target }: { rows: RowsPage | undefined; ta
         </p>
       ) : null}
       <ErrorNotice error={runner.error} />
-      <Button type="submit" variant="primary" busy={runner.busy}>
+      <Button type="submit" busy={runner.busy}>
         {ko.cleansing.editSubmit}
       </Button>
     </form>
@@ -227,7 +246,7 @@ export function BulkReplaceForm({ rows }: { rows: RowsPage | undefined }) {
         </p>
       ) : null}
       <ErrorNotice error={runner.error} />
-      <Button type="submit" variant="primary" busy={runner.busy}>
+      <Button type="submit" busy={runner.busy}>
         {ko.cleansing.bulkSubmit}
       </Button>
     </form>
@@ -318,7 +337,16 @@ export function ExcludeRowsForm({
   );
 }
 
-export function ReverseForm({ codebook, issues }: { codebook: Codebook; issues: Issues | undefined }) {
+export function ReverseForm({
+  codebook,
+  issues,
+  profiles,
+}: {
+  codebook: Codebook;
+  issues: Issues | undefined;
+  /** F7: 표시된 문항 옆 미리보기 (서버 프로파일의 reverse_preview) */
+  profiles?: Map<string, ColumnProfile>;
+}) {
   const items = useMemo(() => Object.keys(codebook).filter((c) => codebook[c]?.role === 'item'), [codebook]);
   const candidates = useMemo(() => new Set(issues?.reverse_candidates.map((c) => c.item)), [issues]);
   const [draft, setDraft] = useState<Record<string, boolean>>(() =>
@@ -352,8 +380,19 @@ export function ReverseForm({ codebook, issues }: { codebook: Codebook; issues: 
           </label>
         ))}
       </div>
+      {items.some((c) => codebook[c]?.reverse) ? (
+        <ul className="reverse-flagged">
+          {items
+            .filter((c) => codebook[c]?.reverse)
+            .map((c) => (
+              <li key={c}>
+                <code>{c}</code> <ReverseNote profile={profiles?.get(c)} />
+              </li>
+            ))}
+        </ul>
+      ) : null}
       <ErrorNotice error={runner.error} />
-      <Button type="submit" variant="primary" busy={runner.busy} disabled={items.length === 0}>
+      <Button type="submit" busy={runner.busy} disabled={items.length === 0}>
         {ko.cleansing.reverseSubmit}
       </Button>
     </form>

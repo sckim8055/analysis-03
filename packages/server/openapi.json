@@ -102,6 +102,10 @@
             "title": "N",
             "type": "integer"
           },
+          "next_code": {
+            "title": "Next Code",
+            "type": "integer"
+          },
           "threshold": {
             "title": "Threshold",
             "type": "integer"
@@ -112,7 +116,8 @@
           "threshold",
           "n",
           "missing",
-          "categories"
+          "categories",
+          "next_code"
         ],
         "title": "CategoryVariable",
         "type": "object"
@@ -317,6 +322,20 @@
             "title": "Out Of Range",
             "type": "array"
           },
+          "reverse_preview": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReversePair"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverse Preview"
+          },
           "role": {
             "title": "Role",
             "type": "string"
@@ -337,7 +356,8 @@
           "min",
           "max",
           "frequencies",
-          "out_of_range"
+          "out_of_range",
+          "reverse_preview"
         ],
         "title": "ColumnProfile",
         "type": "object"
@@ -478,6 +498,31 @@
           }
         },
         "title": "CriterionRequest",
+        "type": "object"
+      },
+      "DerivedColumn": {
+        "additionalProperties": true,
+        "description": "F7: 변경 기록의 recode_to_new_column 으로 만든 열 (취소되지 않은 것, 지금 스냅숏에 있는 열만).",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "source",
+          "seq"
+        ],
+        "title": "DerivedColumn",
         "type": "object"
       },
       "Doc": {
@@ -2937,6 +2982,13 @@
             "title": "Doc Kinds",
             "type": "array"
           },
+          "efa_eigenvalue": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Efa Eigenvalue",
+            "type": "object"
+          },
           "efa_thresholds": {
             "additionalProperties": {
               "additionalProperties": {
@@ -3033,7 +3085,8 @@
           "report_sections",
           "settings_defaults",
           "max_cells",
-          "limits"
+          "limits",
+          "efa_eigenvalue"
         ],
         "title": "Meta",
         "type": "object"
@@ -4387,6 +4440,26 @@
         "title": "ReportRequest",
         "type": "object"
       },
+      "ReversePair": {
+        "additionalProperties": true,
+        "description": "F7: 역문항 계산 미리보기 한 줄 — 원값 from 이 분석 때 to 로 계산됨 ((min + max) − v; 정규 코드 문자열).",
+        "properties": {
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "ReversePair",
+        "type": "object"
+      },
       "RowsPage": {
         "additionalProperties": true,
         "properties": {},
@@ -4706,6 +4779,13 @@
             "title": "Columns",
             "type": "array"
           },
+          "derived_columns": {
+            "items": {
+              "$ref": "#/components/schemas/DerivedColumn"
+            },
+            "title": "Derived Columns",
+            "type": "array"
+          },
           "excluded": {
             "items": {
               "additionalProperties": true,
@@ -4747,7 +4827,8 @@
           "changes",
           "issues",
           "small_groups",
-          "small_group_threshold"
+          "small_group_threshold",
+          "derived_columns"
         ],
         "title": "SnapshotDetail",
         "type": "object"

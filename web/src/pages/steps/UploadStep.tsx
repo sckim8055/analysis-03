@@ -5,6 +5,7 @@ import type { ChangeOperation, Codebook, Role, RowsPage, SuggestedRole, UploadRe
 import type { Meta, UploadAccepted, UploadListItem, UploadStatus } from '../../api/types-workspace';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { Collapsible } from '../../components/Collapsible';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { Field } from '../../components/Field';
 import { FileDrop } from '../../components/FileDrop';
@@ -16,6 +17,7 @@ import { saveDownload } from '../../lib/download';
 import { useWorkspace } from '../../state/WorkspaceContext';
 import { waitForIngest } from './upload/ingest';
 import './upload/upload.css';
+import './f7/upload.css';
 
 const ENCODINGS = ['utf-8', 'utf-8-sig', 'cp949', 'euc_kr'];
 const ROLES: Role[] = ['item', 'demographic', 'other'];
@@ -429,8 +431,11 @@ function RoleTable({ suggested }: { suggested: Record<string, SuggestedRole> | u
     <section className="panel" aria-labelledby="roles-title">
       <h2 id="roles-title">{ko.upload.rolesTitle}</h2>
       <p className="muted">{ko.upload.rolesHint}</p>
+      <p className="muted" data-testid="role-other-hint">
+        {ko.upload.roleOtherHint}
+      </p>
       <div className="scroll-x">
-        <table className="simple-table">
+        <table className="simple-table compact role-table">
           <thead>
             <tr>
               <th scope="col">{ko.upload.roleColumn}</th>
@@ -526,7 +531,7 @@ function Structure({ upload }: { upload: UploadListItem | undefined }) {
   return (
     <section className="panel" aria-labelledby="structure-title">
       <h2 id="structure-title">{ko.upload.structureTitle}</h2>
-      <dl className="facts">
+      <dl className="facts facts-inline">
         <dt>{ko.upload.n}</dt>
         <dd data-testid="structure-n">{formatCount(head.snapshot.n_rows)}</dd>
         <dt>{ko.upload.nVars}</dt>
@@ -537,18 +542,26 @@ function Structure({ upload }: { upload: UploadListItem | undefined }) {
             <dd>{upload.original_name}</dd>
             <dt>{ko.upload.fileSize}</dt>
             <dd>{formatBytes(upload.size_bytes)}</dd>
-            <dt>{ko.upload.fileHash}</dt>
-            <dd>
-              <code className="hash">{upload.sha256}</code>
-            </dd>
           </>
         ) : null}
-        <dt>{ko.upload.snapshotHash}</dt>
-        <dd>
-          <code className="hash">{head.hash}</code>
-        </dd>
       </dl>
       {upload ? null : <p className="muted">{ko.upload.uploadInfoMissing}</p>}
+      <Collapsible summary={ko.repro.summary} testId="upload-repro">
+        <dl className="facts">
+          {upload ? (
+            <>
+              <dt>{ko.upload.fileHash}</dt>
+              <dd>
+                <code className="hash">{upload.sha256}</code>
+              </dd>
+            </>
+          ) : null}
+          <dt>{ko.upload.snapshotHash}</dt>
+          <dd>
+            <code className="hash">{head.hash}</code>
+          </dd>
+        </dl>
+      </Collapsible>
       <RowsPreview title={ko.upload.firstRows} page={edges.data?.head} />
       <RowsPreview title={ko.upload.lastRows} page={edges.data?.tail} />
       <ErrorNotice error={edges.error ?? error} />

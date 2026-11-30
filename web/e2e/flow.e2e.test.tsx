@@ -85,6 +85,8 @@ describe('로컬 서버 연기 시험: 1 → 9단계 한 흐름', () => {
     // 2단계: 클린징 완료
     goStep(/클린징/);
     await screen.findByRole('heading', { name: '2단계 · 클린징' });
+    // F7: 자동 탐지는 개수 칩 한 줄 — 칩을 누르면 그 목록만 펼친다
+    fireEvent.click(await screen.findByRole('button', { name: /역코딩 후보/ }, { timeout: 20000 }));
     const reverse = await screen.findByRole('region', { name: /역코딩 후보/ }, { timeout: 20000 });
     expect(reverse.textContent).toContain('xa3');
     fireEvent.click(screen.getByRole('button', { name: '클린징 완료' }));
@@ -116,7 +118,8 @@ describe('로컬 서버 연기 시험: 1 → 9단계 한 흐름', () => {
     // 5단계: 요인분석·신뢰도 (워커) → 확정
     goStep(/요인분석/);
     await screen.findByRole('heading', { name: '5단계 · 요인분석·신뢰도 (측정 모형 확정)' });
-    await waitFor(() => expect(screen.getAllByText('KMO 와 Bartlett 의 검정')).toHaveLength(4), LONG);
+    // F7: 기본 범위 = 변수별 → 서버 제안의 변수 6개 (xa, xb, xc, m, w, y) 마다 요인분석 블록
+    await waitFor(() => expect(screen.getAllByText('KMO 와 Bartlett 의 검정')).toHaveLength(6), LONG);
     // 신뢰도: 서버 제안의 변수 6개 (xa, xb, xc, m, w, y)
     await waitFor(() => expect(screen.getAllByText('신뢰도 통계')).toHaveLength(6), LONG);
     const confirm = screen.getByRole('button', { name: '분석 확정 및 승인' });

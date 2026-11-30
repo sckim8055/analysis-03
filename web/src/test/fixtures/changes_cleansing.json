@@ -1,18 +1,18 @@
 {
   "status": 201,
   "body": {
-    "snapshot_id": "73dea38a-7269-4670-b2d5-b7925e2dc6ef",
+    "snapshot_id": "a7cff830-7f27-4180-a25b-9a76b0e4c3f7",
     "snapshot": {
-      "id": "73dea38a-7269-4670-b2d5-b7925e2dc6ef",
+      "id": "a7cff830-7f27-4180-a25b-9a76b0e4c3f7",
       "step": 2,
-      "parent_id": "6100faf9-8b58-472f-a3dd-8a732256e5bc",
+      "parent_id": "e9dc3ada-4542-494f-a0d6-707d2ddcc070",
       "sha256": "2af0f331490256ae58bad04cf9d378d5ae9553d73d0e9fab86522ad005d208dc",
       "n_rows": 320,
       "n_cols": 32,
-      "created_at": "2026-11-30T04:37:40.492596Z"
+      "created_at": "2026-11-30T07:50:34.680687Z"
     },
     "snapshot_created": true,
-    "change_log_id": "b62c5d3a-10a3-4a4b-8517-9f04f4dfc8e7",
+    "change_log_id": "ce02c07b-9a5e-42e2-9063-47d34affa05c",
     "n_operations": 59,
     "issues": {
       "out_of_range": [

@@ -1,0 +1,41 @@
+/* F7: 카드·행 메뉴 (⋯) — 4단계 변수 카드, 7단계 가설 행 */
+.card-menu {
+  position: relative;
+}
+.card-menu-button {
+  padding: 0 var(--space-2);
+  line-height: 1.4;
+}
+.card-menu-list {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  right: 0;
+  min-width: 17rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+}
+.card-menu-list button {
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: inherit;
+  cursor: pointer;
+}
+.card-menu-list button:focus-visible,
+.card-menu-list button:hover {
+  background: var(--color-info-bg);
+  outline: none;
+}
+.card-menu-list .is-danger {
+  color: var(--color-danger);
+}

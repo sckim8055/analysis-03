@@ -1,0 +1,126 @@
+/* F7 3단계 인구통계·분석 표본: 촘촘한 카드, 표 넘침 없음 */
+.demo-step .small {
+  font-size: var(--font-size-sm);
+}
+.demo-step .panel {
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.demo-select-head,
+.demo-confirm-row,
+.demo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.demo-select-head h2,
+.demo-confirm-row h2 {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+.demo-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0;
+}
+.demo-check {
+  gap: var(--space-1);
+}
+.demo-select p {
+  margin: 0;
+}
+.demo-toolbar {
+  margin: 0 0 var(--space-3);
+}
+.demo-toolbar .num-input {
+  width: 4.5rem;
+}
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+  margin-bottom: var(--space-3);
+}
+.demo-grid .demo-card {
+  margin: 0;
+  min-width: 0;
+}
+.demo-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.demo-card-head h3 {
+  margin: 0;
+}
+.demo-card p {
+  margin: 0 0 var(--space-2);
+}
+.demo-cats {
+  table-layout: fixed;
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+.demo-cats .col-pick {
+  width: 2rem;
+}
+.demo-cats .col-code {
+  width: 6.5rem;
+}
+.demo-cats .col-count {
+  width: 3.5rem;
+}
+.demo-cats td,
+.demo-cats th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.demo-cat-name {
+  white-space: nowrap;
+}
+.demo-cats input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  padding: 1px var(--space-1);
+}
+.demo-label {
+  border-color: transparent;
+  background: var(--color-surface-alt);
+}
+.demo-label:hover,
+.demo-label:focus {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+.demo-label.is-dirty {
+  border-color: var(--color-primary);
+}
+.demo-merge-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+  background: var(--color-info-bg);
+  border-radius: var(--radius-sm);
+}
+.demo-merge-row input {
+  min-width: 0;
+  width: 100%;
+}
+.demo-merge-label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.demo-merge-hint {
+  grid-column: 1 / -1;
+}
+.demo-confirm-n {
+  font-weight: 600;
+}

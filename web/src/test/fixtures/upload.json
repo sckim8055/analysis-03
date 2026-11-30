@@ -2,29 +2,29 @@
   "status": 201,
   "body": {
     "upload": {
-      "id": "f30a822a-2274-431a-b8a9-d45a98968fda",
+      "id": "891dc5e7-1869-4cb6-a530-d2171a77351a",
       "kind": "sav",
       "original_name": "syn_a.sav",
       "sha256": "b3afa4770d192697a97fbe0620db79f58e6dad2b3b46604b2149088f4a582b9b",
       "size_bytes": 83934,
-      "created_at": "2026-11-30T04:37:39.741288+00:00",
+      "created_at": "2026-11-30T07:50:34.057685+00:00",
       "encoding": "UTF-8",
       "sheet": null,
-      "snapshot_id": "3a7ae6ba-fbdd-491e-8288-22c932a147c2",
+      "snapshot_id": "6094af96-6a2b-42b5-a25f-18ceff10471c",
       "status": "done",
-      "job_id": "467b1c81-a4f5-44ea-ab8d-ed21cc981f5f"
+      "job_id": "43a5b8de-f03e-470d-bef5-368d1ddfac1c"
     },
     "status": "done",
-    "job_id": "467b1c81-a4f5-44ea-ab8d-ed21cc981f5f",
+    "job_id": "43a5b8de-f03e-470d-bef5-368d1ddfac1c",
     "error": null,
     "snapshot": {
-      "id": "3a7ae6ba-fbdd-491e-8288-22c932a147c2",
+      "id": "6094af96-6a2b-42b5-a25f-18ceff10471c",
       "step": 0,
       "parent_id": null,
       "sha256": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
       "n_rows": 320,
       "n_cols": 32,
-      "created_at": "2026-11-30T04:37:40.098236+00:00"
+      "created_at": "2026-11-30T07:50:34.228650+00:00"
     },
     "snapshot_created": true,
     "encoding": "UTF-8",

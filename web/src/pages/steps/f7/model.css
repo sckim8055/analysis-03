@@ -1,0 +1,16 @@
+/* F7 6단계: 3원 조절 놓는 점, 접힌 구조 편집 양식 */
+.mv-mod-anchor-node .mv-anchor {
+  border-radius: 2px;
+  transform: rotate(45deg);
+  border-color: var(--color-warn);
+  background: var(--color-warn-bg);
+}
+.mv-canvas-hint {
+  margin: 0 0 var(--space-1);
+}
+.mv-form-collapse {
+  margin-top: var(--space-3);
+}
+.mv-step .btn {
+  white-space: nowrap;
+}

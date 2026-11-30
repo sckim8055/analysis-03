@@ -7,17 +7,20 @@ import { qk, useDoc, useDocVersions } from '../../../api/hooks';
 import type { MappingDoc, VariableType } from '../../../api/types-analysis';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
+import { Collapsible } from '../../../components/Collapsible';
 import { ErrorNotice } from '../../../components/ErrorNotice';
 import { useToast } from '../../../components/Toast';
 import { errorText, ko } from '../../../i18n/ko';
-import { shortHash } from '../../../lib/cells';
 import { useWorkspace } from '../../../state/WorkspaceContext';
 import {
+  COL_DROP_PREFIX,
   DRAG_PREFIX,
+  VAR_DRAG_PREFIX,
   namesForDrag,
   placeFromDroppable,
   Pool,
   TypeColumn,
+  UnusedColumn,
   type BoardHandlers,
   type ColumnDef,
 } from './Board';
@@ -51,6 +54,7 @@ import { fromServer, type MappingSuggestion } from './suggest';
 import { ColumnVariables } from './ColumnVariables';
 import { saveDownload } from '../../../lib/download';
 import '../steps-f2.css';
+import '../f7/mapping.css';
 
 export const MAIN_COLUMNS: ColumnDef[] = [
   { key: 'X', title: ko.mapping.columns.X, type: 'independent' },
@@ -62,6 +66,15 @@ export const EXTRA_COLUMNS: ColumnDef[] = [
   { key: 'COV', title: ko.mapping.columns.COV, type: 'control' },
   { key: 'G', title: ko.mapping.columns.G, type: 'other' },
 ];
+
+/** F7: 카드를 놓은 곳 → 변수 종류 (열이면 그 열, 하위요인 상자이면 그 상자가 든 변수의 열; 그 밖은 null). */
+export function typeAtDroppable(draft: Draft, id: string | number | undefined | null): VariableType | null {
+  if (typeof id !== 'string') return null;
+  if (id.startsWith(COL_DROP_PREFIX)) return id.slice(COL_DROP_PREFIX.length) as VariableType;
+  const place = placeFromDroppable(id);
+  if (place === null || place === POOL) return null;
+  return draft.vars.find((v) => v.subs.some((s) => s.id === place))?.type ?? null;
+}
 
 function SuggestionPanel({
   suggestion,
@@ -120,26 +133,30 @@ function VersionList({ onLoad }: { onLoad: (version: number) => void }) {
   const versions = useDocVersions(project.id, 'mapping');
   const list = [...(versions.data?.versions ?? [])].sort((a, b) => b.version - a.version);
   return (
-    <section className="panel" aria-labelledby="versions-title">
-      <h2 id="versions-title">{ko.mapping.versionsTitle}</h2>
-      <ErrorNotice error={versions.error} />
-      {list.length === 0 && versions.data ? <p className="muted">{ko.mapping.versionsEmpty}</p> : null}
-      <ol className="history-list">
-        {list.map((v) => (
-          <li key={v.version}>
-            <strong>{ko.mapping.versionN(String(v.version))}</strong>{' '}
-            <span className="muted">{v.created_at}</span> <code className="hash">{shortHash(v.sha256)}</code>{' '}
-            <Button
-              variant="ghost"
-              onClick={() => onLoad(v.version)}
-              aria-label={ko.mapping.loadVersionOf(String(v.version))}
-            >
-              {ko.mapping.loadVersion}
-            </Button>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <Collapsible summary={ko.mappingF7.versionsSummary(String(list.length))} testId="mapping-versions">
+      <section aria-labelledby="versions-title">
+        <h2 id="versions-title" className="visually-hidden">
+          {ko.mapping.versionsTitle}
+        </h2>
+        <ErrorNotice error={versions.error} />
+        {list.length === 0 && versions.data ? <p className="muted">{ko.mapping.versionsEmpty}</p> : null}
+        <ol className="history-list">
+          {list.map((v) => (
+            <li key={v.version}>
+              <strong>{ko.mapping.versionN(String(v.version))}</strong>{' '}
+              <span className="muted">{v.created_at}</span>{' '}
+              <Button
+                variant="ghost"
+                onClick={() => onLoad(v.version)}
+                aria-label={ko.mapping.loadVersionOf(String(v.version))}
+              >
+                {ko.mapping.loadVersion}
+              </Button>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </Collapsible>
   );
 }
 
@@ -230,8 +247,17 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
   }
 
   function onDragEnd(e: DragEndEvent) {
+    const activeId = String(e.active.id);
+    if (activeId.startsWith(VAR_DRAG_PREFIX)) {
+      // F7: 변수 카드를 다른 열에 놓으면 변수 종류가 바뀐다 (하위요인 상자 위에 놓아도 그 열)
+      const varId = activeId.slice(VAR_DRAG_PREFIX.length);
+      const type = typeAtDroppable(draft, e.over?.id);
+      const v = draft.vars.find((x) => x.id === varId);
+      if (type !== null && v !== undefined && v.type !== type) change(setVariableType(draft, varId, type));
+      return;
+    }
     const to = placeFromDroppable(e.over?.id);
-    const dragged = String(e.active.id).slice(DRAG_PREFIX.length);
+    const dragged = activeId.slice(DRAG_PREFIX.length);
     if (to === null) return;
     move(namesForDrag(selection, dragged, allOrder), to);
   }
@@ -356,7 +382,7 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
         <Button busy={suggesting} onClick={() => void openSuggestion()}>
           {ko.mapping.suggestOpen}
         </Button>
-        <span className="muted">{ko.mapping.selectionHint}</span>
+        <span className="muted small">{ko.mapping.selectionHint}</span>
       </div>
       {notice ? (
         <p className="notice notice-warn" role="alert">
@@ -383,9 +409,8 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
               <TypeColumn key={c.key} col={c} vars={byType(c.type)} h={h} />
             ))}
             <div className="board-extra">
-              {EXTRA_COLUMNS.map((c) => (
-                <TypeColumn key={c.key} col={c} vars={byType(c.type)} h={h} compact />
-              ))}
+              <TypeColumn col={EXTRA_COLUMNS[0]!} vars={byType('control')} h={h} compact />
+              <UnusedColumn col={EXTRA_COLUMNS[1]!} vars={byType('other')} h={h} />
             </div>
           </div>
         </div>
@@ -394,6 +419,7 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
         columns={demographicColumns}
         draft={draft}
         saved={savedDoc?.columns ?? []}
+        derived={head?.derived_columns ?? []}
         onSet={(name, type) => change(setColumn(draft, name, type))}
       />
       {errors.general.length > 0 ? (
@@ -429,9 +455,9 @@ export function MappingStep() {
   const { project, ws } = useWorkspace();
   const latest = useDoc<MappingDoc>(project.id, 'mapping');
   return (
-    <section className="step step-wide">
+    <section className="step step-wide mapping-step">
       <h1>{ko.mapping.title}</h1>
-      <p className="muted">{ko.mapping.intro}</p>
+      <p className="muted small">{ko.mapping.intro}</p>
       {latest.data && ws.sample && latest.data.body.sample_snapshot_id !== ws.sample.snapshotId ? (
         <p className="notice notice-warn">{ko.mapping.otherSample}</p>
       ) : null}

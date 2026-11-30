@@ -67,12 +67,25 @@ export function useRunSet(
   const [nonce, setNonce] = useState(0);
   const generation = useRef(0);
   const specsKey = JSON.stringify(specs);
+  // F7: 제출한 요청과 그 작업 (같은 key 의 요청이 바뀌면 앞 작업을 취소한다)
+  const statesRef = useRef(states);
+  statesRef.current = states;
+  const submittedReq = useRef<Record<string, string>>({});
 
   useEffect(() => {
     if (!enabled || sampleId === undefined) return;
     const gen = ++generation.current;
     const list = JSON.parse(specsKey) as RunSpec[];
     const timer = setTimeout(() => {
+      // 요청이 바뀐(또는 빠진) key 의 진행 중 작업은 취소한다 (같은 요청은 서버가 같은 작업을 돌려주므로 두기)
+      const next = Object.fromEntries(list.map((sp) => [sp.key, JSON.stringify(sp.request)]));
+      for (const st of Object.values(statesRef.current)) {
+        if (!isActive(st) || st.jobId === undefined) continue;
+        if (submittedReq.current[st.key] !== undefined && next[st.key] === submittedReq.current[st.key])
+          continue;
+        void api.cancelJob(projectId, st.jobId).catch(() => undefined);
+      }
+      submittedReq.current = next;
       setSubmittedFor(specsKey);
       setStates(Object.fromEntries(list.map((s) => [s.key, { key: s.key, status: 'submitting' as const }])));
       for (const spec of list) {

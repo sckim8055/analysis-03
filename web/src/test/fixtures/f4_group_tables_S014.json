@@ -7,17 +7,17 @@
       {
         "analysis_id": "S014",
         "label": "전체",
-        "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57"
+        "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e"
       },
       {
         "analysis_id": "S014-g1",
         "label": "gender = 1",
-        "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef"
+        "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47"
       },
       {
         "analysis_id": "S014-g2",
         "label": "gender = 2",
-        "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd"
+        "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf"
       }
     ],
     "missing": [],
@@ -30,7 +30,7 @@
         "tables": [
           {
             "block": "전체",
-            "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+            "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
             "title": "기술통계",
             "columns": [
               "변수",
@@ -49,61 +49,61 @@
                 {
                   "text": "xa",
                   "source": null,
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "320",
                   "source": "descriptives/xa/n",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.250",
                   "source": "descriptives/xa/min",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "6.750",
                   "source": "descriptives/xa/max",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "4.030",
                   "source": "descriptives/xa/mean",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.111",
                   "source": "descriptives/xa/sd",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.062",
                   "source": "descriptives/xa/skewness",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.136",
                   "source": "descriptives/xa/skewness_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.268",
                   "source": "descriptives/xa/kurtosis",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.272",
                   "source": "descriptives/xa/kurtosis_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 }
               ],
@@ -111,61 +111,61 @@
                 {
                   "text": "xb",
                   "source": null,
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "320",
                   "source": "descriptives/xb/n",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.250",
                   "source": "descriptives/xb/min",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "6.500",
                   "source": "descriptives/xb/max",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "4.036",
                   "source": "descriptives/xb/mean",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.067",
                   "source": "descriptives/xb/sd",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.039",
                   "source": "descriptives/xb/skewness",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.136",
                   "source": "descriptives/xb/skewness_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.309",
                   "source": "descriptives/xb/kurtosis",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.272",
                   "source": "descriptives/xb/kurtosis_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 }
               ],
@@ -173,61 +173,61 @@
                 {
                   "text": "xc",
                   "source": null,
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "320",
                   "source": "descriptives/xc/n",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.333",
                   "source": "descriptives/xc/min",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "7.000",
                   "source": "descriptives/xc/max",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "4.054",
                   "source": "descriptives/xc/mean",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.117",
                   "source": "descriptives/xc/sd",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.078",
                   "source": "descriptives/xc/skewness",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.136",
                   "source": "descriptives/xc/skewness_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.398",
                   "source": "descriptives/xc/kurtosis",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.272",
                   "source": "descriptives/xc/kurtosis_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 }
               ],
@@ -235,61 +235,61 @@
                 {
                   "text": "med",
                   "source": null,
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "320",
                   "source": "descriptives/med/n",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.200",
                   "source": "descriptives/med/min",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "7.000",
                   "source": "descriptives/med/max",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "3.994",
                   "source": "descriptives/med/mean",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.050",
                   "source": "descriptives/med/sd",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.013",
                   "source": "descriptives/med/skewness",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.136",
                   "source": "descriptives/med/skewness_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.013",
                   "source": "descriptives/med/kurtosis",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.272",
                   "source": "descriptives/med/kurtosis_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 }
               ],
@@ -297,61 +297,61 @@
                 {
                   "text": "wv",
                   "source": null,
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "320",
                   "source": "descriptives/wv/n",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.250",
                   "source": "descriptives/wv/min",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "6.750",
                   "source": "descriptives/wv/max",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "3.998",
                   "source": "descriptives/wv/mean",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.054",
                   "source": "descriptives/wv/sd",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.037",
                   "source": "descriptives/wv/skewness",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.136",
                   "source": "descriptives/wv/skewness_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.378",
                   "source": "descriptives/wv/kurtosis",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.272",
                   "source": "descriptives/wv/kurtosis_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 }
               ],
@@ -359,61 +359,61 @@
                 {
                   "text": "yv",
                   "source": null,
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "320",
                   "source": "descriptives/yv/n",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.200",
                   "source": "descriptives/yv/min",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "7.000",
                   "source": "descriptives/yv/max",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "3.963",
                   "source": "descriptives/yv/mean",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "1.032",
                   "source": "descriptives/yv/sd",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.058",
                   "source": "descriptives/yv/skewness",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.136",
                   "source": "descriptives/yv/skewness_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "-0.156",
                   "source": "descriptives/yv/kurtosis",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 },
                 {
                   "text": "0.272",
                   "source": "descriptives/yv/kurtosis_se",
-                  "run_id": "0c8904e6-24ab-4e21-9419-3562a6ba2a57",
+                  "run_id": "ddbd54f4-247a-4b11-8fe1-dc997c11678e",
                   "block": 0
                 }
               ]
@@ -422,7 +422,7 @@
           },
           {
             "block": "gender = 1",
-            "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+            "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
             "title": "기술통계",
             "columns": [
               "변수",
@@ -441,61 +441,61 @@
                 {
                   "text": "xa",
                   "source": null,
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "150",
                   "source": "descriptives/xa/n",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.250",
                   "source": "descriptives/xa/min",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "6.750",
                   "source": "descriptives/xa/max",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "3.947",
                   "source": "descriptives/xa/mean",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.121",
                   "source": "descriptives/xa/sd",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.187",
                   "source": "descriptives/xa/skewness",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.198",
                   "source": "descriptives/xa/skewness_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "-0.042",
                   "source": "descriptives/xa/kurtosis",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.394",
                   "source": "descriptives/xa/kurtosis_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 }
               ],
@@ -503,61 +503,61 @@
                 {
                   "text": "xb",
                   "source": null,
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "150",
                   "source": "descriptives/xb/n",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.500",
                   "source": "descriptives/xb/min",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "6.500",
                   "source": "descriptives/xb/max",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "3.933",
                   "source": "descriptives/xb/mean",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.069",
                   "source": "descriptives/xb/sd",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.246",
                   "source": "descriptives/xb/skewness",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.198",
                   "source": "descriptives/xb/skewness_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "-0.419",
                   "source": "descriptives/xb/kurtosis",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.394",
                   "source": "descriptives/xb/kurtosis_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 }
               ],
@@ -565,61 +565,61 @@
                 {
                   "text": "xc",
                   "source": null,
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "150",
                   "source": "descriptives/xc/n",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.667",
                   "source": "descriptives/xc/min",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "7.000",
                   "source": "descriptives/xc/max",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "3.929",
                   "source": "descriptives/xc/mean",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.153",
                   "source": "descriptives/xc/sd",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.233",
                   "source": "descriptives/xc/skewness",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.198",
                   "source": "descriptives/xc/skewness_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "-0.448",
                   "source": "descriptives/xc/kurtosis",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.394",
                   "source": "descriptives/xc/kurtosis_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 }
               ],
@@ -627,61 +627,61 @@
                 {
                   "text": "med",
                   "source": null,
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "150",
                   "source": "descriptives/med/n",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.200",
                   "source": "descriptives/med/min",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "6.600",
                   "source": "descriptives/med/max",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "3.945",
                   "source": "descriptives/med/mean",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.025",
                   "source": "descriptives/med/sd",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.005",
                   "source": "descriptives/med/skewness",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.198",
                   "source": "descriptives/med/skewness_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.022",
                   "source": "descriptives/med/kurtosis",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.394",
                   "source": "descriptives/med/kurtosis_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 }
               ],
@@ -689,61 +689,61 @@
                 {
                   "text": "wv",
                   "source": null,
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "150",
                   "source": "descriptives/wv/n",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.500",
                   "source": "descriptives/wv/min",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "6.750",
                   "source": "descriptives/wv/max",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "3.860",
                   "source": "descriptives/wv/mean",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.035",
                   "source": "descriptives/wv/sd",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.158",
                   "source": "descriptives/wv/skewness",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.198",
                   "source": "descriptives/wv/skewness_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "-0.387",
                   "source": "descriptives/wv/kurtosis",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.394",
                   "source": "descriptives/wv/kurtosis_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 }
               ],
@@ -751,61 +751,61 @@
                 {
                   "text": "yv",
                   "source": null,
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "150",
                   "source": "descriptives/yv/n",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "1.600",
                   "source": "descriptives/yv/min",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "6.400",
                   "source": "descriptives/yv/max",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "3.860",
                   "source": "descriptives/yv/mean",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.996",
                   "source": "descriptives/yv/sd",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.276",
                   "source": "descriptives/yv/skewness",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.198",
                   "source": "descriptives/yv/skewness_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "-0.203",
                   "source": "descriptives/yv/kurtosis",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 },
                 {
                   "text": "0.394",
                   "source": "descriptives/yv/kurtosis_se",
-                  "run_id": "a7f7eeef-0f27-405a-b12b-791e5cb99aef",
+                  "run_id": "28cdd3ae-6de3-4bd1-92e5-06e899635a47",
                   "block": 1
                 }
               ]
@@ -814,7 +814,7 @@
           },
           {
             "block": "gender = 2",
-            "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+            "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
             "title": "기술통계",
             "columns": [
               "변수",
@@ -833,61 +833,61 @@
                 {
                   "text": "xa",
                   "source": null,
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "170",
                   "source": "descriptives/xa/n",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.250",
                   "source": "descriptives/xa/min",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "6.500",
                   "source": "descriptives/xa/max",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "4.104",
                   "source": "descriptives/xa/mean",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.100",
                   "source": "descriptives/xa/sd",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.288",
                   "source": "descriptives/xa/skewness",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.186",
                   "source": "descriptives/xa/skewness_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.326",
                   "source": "descriptives/xa/kurtosis",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.370",
                   "source": "descriptives/xa/kurtosis_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 }
               ],
@@ -895,61 +895,61 @@
                 {
                   "text": "xb",
                   "source": null,
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "170",
                   "source": "descriptives/xb/n",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.250",
                   "source": "descriptives/xb/min",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "6.500",
                   "source": "descriptives/xb/max",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "4.126",
                   "source": "descriptives/xb/mean",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.060",
                   "source": "descriptives/xb/sd",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.293",
                   "source": "descriptives/xb/skewness",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.186",
                   "source": "descriptives/xb/skewness_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.003",
                   "source": "descriptives/xb/kurtosis",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.370",
                   "source": "descriptives/xb/kurtosis_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 }
               ],
@@ -957,61 +957,61 @@
                 {
                   "text": "xc",
                   "source": null,
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "170",
                   "source": "descriptives/xc/n",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.333",
                   "source": "descriptives/xc/min",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "6.667",
                   "source": "descriptives/xc/max",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "4.165",
                   "source": "descriptives/xc/mean",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.075",
                   "source": "descriptives/xc/sd",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.039",
                   "source": "descriptives/xc/skewness",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.186",
                   "source": "descriptives/xc/skewness_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.224",
                   "source": "descriptives/xc/kurtosis",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.370",
                   "source": "descriptives/xc/kurtosis_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 }
               ],
@@ -1019,61 +1019,61 @@
                 {
                   "text": "med",
                   "source": null,
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "170",
                   "source": "descriptives/med/n",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.400",
                   "source": "descriptives/med/min",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "7.000",
                   "source": "descriptives/med/max",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "4.036",
                   "source": "descriptives/med/mean",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.073",
                   "source": "descriptives/med/sd",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.038",
                   "source": "descriptives/med/skewness",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.186",
                   "source": "descriptives/med/skewness_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.009",
                   "source": "descriptives/med/kurtosis",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.370",
                   "source": "descriptives/med/kurtosis_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 }
               ],
@@ -1081,61 +1081,61 @@
                 {
                   "text": "wv",
                   "source": null,
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "170",
                   "source": "descriptives/wv/n",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.250",
                   "source": "descriptives/wv/min",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "6.750",
                   "source": "descriptives/wv/max",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "4.119",
                   "source": "descriptives/wv/mean",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.059",
                   "source": "descriptives/wv/sd",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.077",
                   "source": "descriptives/wv/skewness",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.186",
                   "source": "descriptives/wv/skewness_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.266",
                   "source": "descriptives/wv/kurtosis",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.370",
                   "source": "descriptives/wv/kurtosis_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 }
               ],
@@ -1143,61 +1143,61 @@
                 {
                   "text": "yv",
                   "source": null,
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "170",
                   "source": "descriptives/yv/n",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.200",
                   "source": "descriptives/yv/min",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "7.000",
                   "source": "descriptives/yv/max",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "4.054",
                   "source": "descriptives/yv/mean",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "1.058",
                   "source": "descriptives/yv/sd",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "-0.131",
                   "source": "descriptives/yv/skewness",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.186",
                   "source": "descriptives/yv/skewness_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.009",
                   "source": "descriptives/yv/kurtosis",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 },
                 {
                   "text": "0.370",
                   "source": "descriptives/yv/kurtosis_se",
-                  "run_id": "99ffd0ec-05df-4d22-a64c-c9cb05285bbd",
+                  "run_id": "81397c5d-f533-4bc9-8cd9-3034702dc4cf",
                   "block": 2
                 }
               ]

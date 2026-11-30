@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { api } from '../../../api/client';
 import { Button } from '../../../components/Button';
+import { Collapsible } from '../../../components/Collapsible';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { useWorkspace } from '../../../state/WorkspaceContext';
@@ -28,6 +29,7 @@ import { roleForType } from './templates';
 import { modelVariables, type Graph, type GraphError, type MappedVariable } from '../../../api/types-model';
 import { isTypingTarget, MATCH_DEBOUNCE_MS, useDebounced } from './util';
 import './model.css';
+import '../f7/model.css';
 
 export function ModelStep({ debounceMs = MATCH_DEBOUNCE_MS }: { debounceMs?: number }) {
   const { project } = useWorkspace();
@@ -141,7 +143,7 @@ function ModelEditor({ pid, variables, saved, debounceMs }: EditorProps) {
   const covariates = graph.nodes.filter((n) => n.role === 'COV');
   return (
     <div className="mv-editor">
-      <p className="muted">{ko.model.intro}</p>
+      <p className="muted mv-small">{ko.modelF7.canvasHint}</p>
       <p className="mv-small">
         {savedVersion !== null ? ko.model.savedVersion(String(savedVersion)) : ko.model.notSaved}
         {dirty ? <strong className="mv-dirty">{` ${ko.model.unsaved}`}</strong> : null}
@@ -217,7 +219,13 @@ function ModelEditor({ pid, variables, saved, debounceMs }: EditorProps) {
           pending={debouncedJson !== graphJson || match.isFetching}
         />
       </div>
-      <StructureForm graph={graph} variables={variables} dispatch={dispatch} errors={errors} />
+      <Collapsible
+        summary={ko.modelF7.formSummary}
+        className="mv-form-collapse"
+        testId="structure-form-collapse"
+      >
+        <StructureForm graph={graph} variables={variables} dispatch={dispatch} errors={errors} />
+      </Collapsible>
       <TemplatePicker
         open={pickerOpen}
         variables={variables}

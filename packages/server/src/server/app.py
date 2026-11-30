@@ -556,7 +556,8 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                 "excluded": [{"row_id": k, "reason": v} for k, v in ds.excluded.items()],
                 "changes": state.entries, "issues": issues_of(ds),
                 "small_groups": dataprep.small_groups(ds, small_group_threshold),
-                "small_group_threshold": small_group_threshold}
+                "small_group_threshold": small_group_threshold,
+                "derived_columns": derived_columns(state.entries, ds.names)}
 
     @r.get("/projects/{project_id}/snapshots/{snapshot_id}/rows", tags=["data"], responses={200: {"model": R.RowsPage}})
     def get_rows(project_id: uuid.UUID, snapshot_id: uuid.UUID, offset: int = Query(0, ge=0),
@@ -1444,7 +1445,10 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                 "encryption": st.encryption_info(),
                 # T-43: 셀 예산과 범주·표 한도 (statcore.limits, reporting.table)
                 "max_cells": dp_limits.MAX_CELLS,
-                "limits": {**category_limits.as_dict(), "render_cells": render_limit}}
+                "limits": {**category_limits.as_dict(), "render_cells": render_limit},
+                # F7: 고유값 기준 범위 (planner.measurement.EIGEN_RANGE; 기본 1)
+                "efa_eigenvalue": {"default": 1.0, "min": planner.measurement.EIGEN_RANGE[0],
+                                   "max": planner.measurement.EIGEN_RANGE[1]}}
 
     @r.post("/projects/{project_id}/efa/suggest", tags=["analyses"], responses={200: {"model": R.EfaSuggestion}})
     def efa_suggest(project_id: uuid.UUID, body: EfaSuggestRequest) -> dict:
@@ -1663,6 +1667,31 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         return resp
 
     return r
+
+
+def derived_columns(entries: list[dict], names: list[str]) -> list[dict]:
+    """F7: 변경 기록에서 recode_to_new_column 으로 만든 열과 원래 열 (취소된 작업은 뺌; 지금 있는 열만).
+
+    undo 는 대상 작업을 끄고, undo 를 다시 undo 하면 원래 작업을 되살린다 (dataprep.changelog 와 같은 규칙)."""
+    by_seq = {e.get("seq"): e for e in entries}
+    active = {e.get("seq"): True for e in entries}
+    for e in entries:
+        if e.get("op") != "undo":
+            continue
+        target = (e.get("params") or {}).get("target")
+        if target not in by_seq:
+            continue
+        active[target] = False
+        inner = by_seq[target]
+        if inner.get("op") == "undo":
+            active[(inner.get("params") or {}).get("target")] = True
+    present = set(names)
+    out: dict[str, dict] = {}
+    for e in entries:
+        p = e.get("params") or {}
+        if e.get("op") == "recode_to_new_column" and active.get(e.get("seq")) and p.get("new_name") in present:
+            out[p["new_name"]] = {"column": p["new_name"], "source": p["source"], "seq": e["seq"]}
+    return [out[n] for n in names if n in out]
 
 
 def jsonable(obj):

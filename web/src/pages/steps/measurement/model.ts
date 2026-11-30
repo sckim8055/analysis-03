@@ -19,7 +19,8 @@ import type {
 export const EFA_TYPES: VariableType[] = ['independent', 'mediator', 'moderator', 'dependent', 'control'];
 export const MIN_EFA_ITEMS = 3;
 export const MIN_RELIABILITY_ITEMS = 2;
-export const EIGEN_RANGE = { min: 0.5, max: 2.0, step: 0.1, default: 1.0 };
+/** F7: 서버 범위 0~5 (GET /meta efa_eigenvalue 가 있으면 그것) */
+export const EIGEN_RANGE = { min: 0, max: 5, step: 0.1, default: 1.0 };
 
 /** fixedK 의 모든 묶음 공통 값 키 (저장된 측정 모형을 불러올 때) */
 export const ALL_GROUPS = '*';

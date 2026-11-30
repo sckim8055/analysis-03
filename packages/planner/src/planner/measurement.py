@@ -31,6 +31,8 @@ from planner.efa import normalize_thresholds
 MEASUREMENT_DOC = "measurement"
 SCOPE_MODES = ("pooled", "variable")
 EXTRACTION_RULES = ("eigen", "fixed")
+# 고유값 기준의 범위 (F7: 0~5 로 넓힘; 예전 0.5~2.0)
+EIGEN_RANGE = (0.0, 5.0)
 
 
 class MeasurementError(ValueError):
@@ -113,8 +115,8 @@ def efa_blocks(mapping: Mapping, scope: Mapping) -> list[dict]:
 def _one_rule(ext: Mapping, n_items: int, block: str | None) -> dict:
     if ext.get("rule") == "eigen":
         x = ext.get("min_eigenvalue")
-        if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0.5 <= x <= 2.0:
-            raise MeasurementError("invalid_extraction", {"block": block, "min_eigenvalue": x, "range": [0.5, 2.0]})
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or not EIGEN_RANGE[0] <= x <= EIGEN_RANGE[1]:
+            raise MeasurementError("invalid_extraction", {"block": block, "min_eigenvalue": x, "range": list(EIGEN_RANGE)})
         return {"rule": "eigen", "min_eigenvalue": float(x)}
     if ext.get("rule") == "fixed":
         k = ext.get("n_factors")

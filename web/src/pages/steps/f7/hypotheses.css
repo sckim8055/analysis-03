@@ -1,0 +1,193 @@
+/* F7 7단계: 촘촘한 가설 표, 목록은 1366 px 에서 45 % 이하 */
+.mv-hyp-layout.hyp-f7 {
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  gap: var(--space-3);
+}
+.mv-hyp-layout.hyp-f7 .mv-center {
+  position: sticky;
+  top: var(--space-2);
+}
+.mv-hyp-panel {
+  padding: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.mv-hyp-panel h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-md);
+}
+.mv-hyp-panel > p {
+  margin: 0 0 var(--space-1);
+}
+.hyp-head,
+.hyp-line {
+  display: grid;
+  grid-template-columns: 1.25rem 3.5rem minmax(0, 1fr) auto 1.9rem;
+  align-items: center;
+  gap: var(--space-1);
+}
+.hyp-head {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border);
+  padding: 2px 0;
+}
+.hyp-list,
+.hyp-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hyp-row {
+  border-bottom: 1px solid var(--color-surface-alt);
+  padding: 2px 0;
+}
+.hyp-row.is-highlight {
+  background: var(--color-info-bg);
+}
+.hyp-row.is-over {
+  outline: 2px solid var(--color-primary);
+}
+.hyp-row.is-dragging {
+  opacity: 0.6;
+}
+.hyp-children {
+  margin-left: 1.5rem;
+  border-left: 2px solid var(--color-surface-alt);
+}
+.hyp-children .hyp-row:last-child {
+  border-bottom: 0;
+}
+.hyp-handle {
+  cursor: grab;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  padding: 0;
+  font: inherit;
+  touch-action: none;
+}
+.hyp-num {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hyp-num-btn {
+  border: 1px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  padding: 0 2px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--color-text);
+}
+.hyp-num-btn[aria-pressed='true'] {
+  border-color: var(--color-primary);
+}
+.hyp-lock-input {
+  width: 100%;
+  font-size: 0.75rem;
+  padding: 0 2px;
+}
+.hyp-text {
+  min-width: 0;
+  width: 100%;
+  font-size: var(--font-size-sm);
+  padding: 2px var(--space-1);
+  border-color: transparent;
+  background: transparent;
+  text-overflow: ellipsis;
+}
+.hyp-text:hover,
+.hyp-text:focus {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+.hyp-text.is-edited {
+  font-style: italic;
+}
+.hyp-text.is-empty {
+  border-color: var(--color-danger);
+}
+.hyp-dir {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.hyp-dir button {
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0 0.4rem;
+  min-width: 1.5rem;
+  cursor: pointer;
+  color: var(--color-text);
+}
+.hyp-dir button:first-child {
+  border-left: 0;
+}
+.hyp-dir button.is-on {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+}
+.hyp-dir button:focus-visible,
+.hyp-toggle:focus-visible,
+.hyp-handle:focus-visible,
+.hyp-num-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.hyp-row .card-menu-button {
+  padding: 0 var(--space-1);
+}
+.hyp-sub-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-left: 4.9rem;
+  font-size: 0.75rem;
+}
+.hyp-toggle {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-primary);
+  cursor: pointer;
+  padding: 0;
+}
+.hyp-crit-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.hyp-crit {
+  font-size: 0.75rem;
+  padding: 0 var(--space-1);
+  max-width: 12rem;
+}
+.hyp-expanded {
+  margin: 2px 0 2px 4.9rem;
+}
+.hyp-expanded p {
+  margin: 0;
+}
+.hyp-full {
+  font-size: var(--font-size-sm);
+  white-space: normal;
+}
+.hyp-kind {
+  font-size: 0.6875rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-info-bg);
+}
+.hyp-row .card-menu-list {
+  min-width: 20rem;
+  white-space: normal;
+}

@@ -103,6 +103,8 @@ export interface SnapshotDetail {
   issues: Issues;
   small_groups: SmallGroups;
   small_group_threshold: number;
+  /** F7: 범주 병합 등으로 만든 열과 원래 열 (서버가 변경 기록에서 찾음) */
+  derived_columns: { column: string; source: string; seq: number }[];
 }
 
 export type SnapshotList = KnownFields<components['schemas']['SnapshotList']>;

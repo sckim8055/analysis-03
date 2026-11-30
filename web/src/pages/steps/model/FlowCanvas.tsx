@@ -30,9 +30,11 @@ import {
   anchorId,
   coModerationId,
   isCanvasNode,
+  modAnchorId,
   moderationId,
   nodeName,
   parseAnchorId,
+  parseModAnchorId,
   pathId,
   pathMidpoint,
   type Action,
@@ -184,6 +186,49 @@ function buildNodes(p: FlowCanvasProps, selected: ReadonlySet<string>): FlowNode
       focusable: false,
       data: { label: ko.model.anchorAria(nodeName(graph, e.source), nodeName(graph, e.target)) },
     });
+  }
+  // F7: 편집 캔버스에서 2원 조절 화살표 가운데에 놓는 점 — 두 번째 조절변수를 이으면 3원 조절(W×Z)
+  if (p.mode === 'edit') {
+    for (const m of graph.moderations) {
+      if (m.co_moderator !== null) continue;
+      // 이 조절변수·경로의 3원 조절이 이미 있으면 놓는 점을 그리지 않는다
+      if (
+        graph.moderations.some(
+          (x) =>
+            x.co_moderator !== null &&
+            x.source === m.source &&
+            x.target === m.target &&
+            (x.moderator === m.moderator || x.co_moderator === m.moderator),
+        )
+      )
+        continue;
+      const mp = positions[m.moderator];
+      const s = positions[m.source];
+      const t = positions[m.target];
+      if (!mp || !s || !t) continue;
+      const pm = pathMidpoint(s, t);
+      const cx = (mp.x + NODE_W / 2 + pm.x) / 2;
+      const cy = (mp.y + NODE_H / 2 + pm.y) / 2;
+      out.push({
+        id: modAnchorId(m),
+        type: 'anchor',
+        className: 'mv-mod-anchor-node',
+        position: { x: cx - ANCHOR_SIZE / 2, y: cy - ANCHOR_SIZE / 2 },
+        width: ANCHOR_SIZE,
+        height: ANCHOR_SIZE,
+        draggable: false,
+        selectable: false,
+        deletable: false,
+        focusable: false,
+        data: {
+          label: ko.modelF7.modAnchorAria(
+            nodeName(graph, m.moderator),
+            nodeName(graph, m.source),
+            nodeName(graph, m.target),
+          ),
+        },
+      });
+    }
   }
   return out;
 }
@@ -339,11 +384,17 @@ function Inner(props: FlowCanvasProps) {
   const onConnect = useCallback(
     (c: Connection) => {
       if (!dispatch) return;
+      const mod = parseModAnchorId(c.target, props.state.graph.moderations);
+      if (mod) {
+        dispatch({ type: 'addThreeWay', moderation: mod, co_moderator: c.source });
+        return;
+      }
       const path = parseAnchorId(c.target);
       if (path) dispatch({ type: 'addModeration', moderator: c.source, ...path });
-      else if (!c.target.startsWith('a:')) dispatch({ type: 'addPath', source: c.source, target: c.target });
+      else if (!c.target.startsWith('a:') && !c.target.startsWith('ma:'))
+        dispatch({ type: 'addPath', source: c.source, target: c.target });
     },
-    [dispatch],
+    [dispatch, props.state.graph.moderations],
   );
 
   const onDelete = useCallback(

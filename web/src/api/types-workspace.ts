@@ -26,6 +26,8 @@ export type ThresholdKey = 'communality' | 'loading' | 'cross_loading' | 'cumula
 export type Meta = S['Meta'] & {
   small_group_threshold: Range;
   efa_thresholds: Record<ThresholdKey, Range>;
+  /** F7: 고유값 기준 범위 */
+  efa_eigenvalue: Range;
 };
 
 /** 서버가 정하는 단계 상태 (GET P/workspace). label 은 서버 문구 ("재실행 필요"). */
@@ -108,6 +110,8 @@ export interface ColumnProfile {
   max: number | null;
   frequencies: FrequencyRow[];
   out_of_range: { row_id: number; value: Cell }[];
+  /** F7: 역문항 계산 미리보기 (원값 → 분석 때 값; 서버 문자열). 정수 척도 문항만, 아니면 null */
+  reverse_preview: { from: string; to: string }[] | null;
 }
 
 export interface ProfilePage {
@@ -132,6 +136,8 @@ export interface CategoryVariable {
   n: number;
   missing: number;
   categories: Category[];
+  /** F7: 범주 병합에 쓸 다음 빈 숫자 코드 (서버) */
+  next_code: number;
 }
 
 export interface CategoryList {

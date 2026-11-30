@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Out(BaseModel):
@@ -352,6 +352,7 @@ class Meta(Out):
     settings_defaults: dict[str, Any]
     max_cells: int  # T-43: 업로드 셀 예산 (행 × 열)
     limits: dict[str, int]  # T-43: 범주 수·표 칸 한도 (statcore.limits + reporting.table.MAX_RENDER_CELLS)
+    efa_eigenvalue: dict[str, float]  # F7: 고유값 기준 {default, min, max} (planner.measurement.EIGEN_RANGE)
 
 
 # ---- 프로젝트 ----
@@ -450,6 +451,14 @@ class SnapshotList(Out):
     snapshots: list[SnapshotInfo]
 
 
+class DerivedColumn(Out):
+    """F7: 변경 기록의 recode_to_new_column 으로 만든 열 (취소되지 않은 것, 지금 스냅숏에 있는 열만)."""
+
+    column: str
+    source: str
+    seq: int
+
+
 class SnapshotDetail(Out):
     snapshot: SnapshotInfo
     base_snapshot_id: uuid.UUID
@@ -462,6 +471,7 @@ class SnapshotDetail(Out):
     issues: dict[str, Any]
     small_groups: dict[str, Any]
     small_group_threshold: int
+    derived_columns: list[DerivedColumn]  # F7: 범주 병합 등으로 만든 열과 원래 열 (변경 기록에서)
 
 
 class RowsPage(Out):
@@ -497,6 +507,13 @@ class FrequencyRow(Out):
     label: str | None
 
 
+class ReversePair(Out):
+    """F7: 역문항 계산 미리보기 한 줄 — 원값 from 이 분석 때 to 로 계산됨 ((min + max) − v; 정규 코드 문자열)."""
+
+    from_: str = Field(alias="from")
+    to: str
+
+
 class ColumnProfile(Out):
     column: str
     role: str
@@ -509,6 +526,7 @@ class ColumnProfile(Out):
     max: float | None
     frequencies: list[FrequencyRow]
     out_of_range: list[dict[str, Any]]
+    reverse_preview: list[ReversePair] | None  # F7: 역문항 계산 미리보기 (정수 척도 문항만)
 
 
 class ProfilePage(Out):
@@ -524,6 +542,7 @@ class CategoryVariable(Out):
     n: int
     missing: int
     categories: list[dict[str, Any]]
+    next_code: int  # F7: 범주 병합에 쓸 다음 빈 숫자 코드
 
 
 class CategoryList(Out):

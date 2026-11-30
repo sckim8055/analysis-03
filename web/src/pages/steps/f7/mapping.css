@@ -1,0 +1,105 @@
+/* F7 4단계 변수 매핑: 촘촘한 카드, 카드 끌기 손잡이, 접힌 "모형에 쓰지 않음" 열 */
+.mapping-step .small {
+  font-size: var(--font-size-sm);
+}
+.mapping-step h1 {
+  margin-bottom: var(--space-1);
+}
+.mapping-step .board-col,
+.mapping-step .pool {
+  padding: var(--space-2);
+  gap: var(--space-1);
+}
+.mapping-step .board-col.is-over {
+  outline: 2px solid var(--color-primary);
+  background: var(--color-info-bg);
+}
+.mapping-step .var-card {
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  gap: var(--space-1);
+}
+.mapping-step .var-card.is-dragging {
+  position: relative;
+  z-index: 10;
+  box-shadow: var(--shadow-md);
+  opacity: 0.9;
+}
+.mapping-step .var-card-header {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.mapping-step .var-card-header .inline-name {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.var-card-handle {
+  cursor: grab;
+  color: var(--color-text-muted);
+  padding: 0 2px;
+  user-select: none;
+  touch-action: none;
+}
+.var-card-count {
+  white-space: nowrap;
+}
+.mapping-step .sub-box {
+  padding: var(--space-1) var(--space-2);
+  min-height: 2.5rem;
+}
+.mapping-step .sub-box-header {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
+.mapping-step .sub-box-header .btn,
+.mapping-step .var-card-header .btn,
+.mapping-step .add-sub,
+.mapping-step .add-var {
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+.mapping-step .add-sub,
+.mapping-step .add-var {
+  align-self: flex-start;
+}
+.mapping-step .item-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 2px var(--space-1);
+}
+.mapping-step .pool .item-list {
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+}
+.mapping-step .item-chip {
+  padding: 1px var(--space-2);
+}
+.mapping-step .reverse-check {
+  font-size: 0.75rem;
+  gap: 2px;
+}
+.mapping-step .mapping-layout {
+  grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.mapping-step .board {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.mapping-step .board-extra {
+  gap: var(--space-2);
+  align-items: start;
+}
+.board-col-unused > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+.board-col-unused:not([open]) {
+  background: var(--color-surface);
+}
+.colvar-derived {
+  display: block;
+  font-weight: 400;
+  font-size: var(--font-size-sm);
+}

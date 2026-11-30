@@ -102,6 +102,13 @@ const PROFILES: Record<string, Recorded<unknown>> = {
   [`${IDS2.merged}|gender`]: fx2.profileGender,
 };
 
+// F7: 클린징 카드 격자의 프로파일 쪽 (offset 만 봄; 화면의 쪽 크기 60 으로 기록)
+const PROFILE_PAGES: Record<string, Recorded<unknown>> = {
+  [`${IDS2.cleansing}|0`]: fx2.profilePageCleansing,
+  [`${IDS2.fixed}|0`]: fx2.profilePageFixed,
+  [`${IDS2.merged}|0`]: fx2.profilePageMerged,
+};
+
 const CATEGORIES: Record<string, Recorded<unknown>> = {
   [`${IDS2.fixed}|30`]: fx2.categoriesFixed,
   [`${IDS2.merged}|30`]: fx2.categoriesMerged,
@@ -255,8 +262,12 @@ const f2Routes = [
     return HttpResponse.json({ ...all, offset, limit, rows: all.rows.slice(offset, offset + limit) });
   }),
   route.get(`${P}/snapshots/:sid/profile`, ({ params, request }) => {
-    const col = new URL(request.url).searchParams.get('column');
-    const rec = PROFILES[`${String(params.sid)}|${col ?? ''}`];
+    const url = new URL(request.url);
+    const col = url.searchParams.get('column');
+    const rec =
+      col === null
+        ? PROFILE_PAGES[`${String(params.sid)}|${url.searchParams.get('offset') ?? '0'}`]
+        : PROFILES[`${String(params.sid)}|${col}`];
     return rec ? reply(rec) : notFound();
   }),
   route.get(`${P}/snapshots/:sid/categories`, ({ params, request }) => {

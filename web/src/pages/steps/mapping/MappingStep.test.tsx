@@ -21,17 +21,15 @@ async function openEmpty() {
 }
 
 describe('4단계 변수 매핑', () => {
-  it('네 열 보드(X·M·W/Z·Y) + COV·G 영역, 풀에는 문항 열 25개', async () => {
+  it('네 열 보드(X·M·W/Z·Y) + COV, "모형에 쓰지 않음"은 접혀 있음; 풀에는 문항 열 25개', async () => {
     await openEmpty();
-    for (const name of [
-      '독립변수 (X)',
-      '매개변수 (M)',
-      '조절변수 (W/Z)',
-      '종속변수 (Y)',
-      '통제변수 (COV)',
-      '기타·집단 (G)',
-    ])
+    for (const name of ['독립변수 (X)', '매개변수 (M)', '조절변수 (W/Z)', '종속변수 (Y)', '통제변수 (COV)'])
       expect(screen.getByRole('heading', { name })).toBeTruthy();
+    const unused = screen.getByTestId('unused-column');
+    expect(unused.tagName).toBe('DETAILS');
+    expect(unused.hasAttribute('open')).toBe(false);
+    expect(unused.textContent).toContain('모형에 쓰지 않음');
+    expect(screen.queryByText('기타·집단 (G)')).toBeNull();
     expect(within(pool()).getAllByRole('button')).toHaveLength(25);
     // 저장된 매핑이 없으면 매핑표 내려받기 단추가 없다
     expect(screen.queryByRole('button', { name: ko.mapping.excelDownload })).toBeNull();
@@ -173,11 +171,25 @@ describe('4단계 변수 매핑', () => {
     fireEvent.click(within(card).getByRole('button', { name: '하위요인 xc2b 삭제 (문항은 풀로)' }));
     expect(count()).toBe('3개');
     expect(screen.getByText('저장하지 않은 변경 있음')).toBeTruthy();
+    // 카드 앞면에는 종류 고르기가 없다: 카드를 다른 열로 끌거나 (키보드) 카드 메뉴 "다른 열로 이동"
     const w = screen.getByRole('article', { name: '변수 W' });
-    fireEvent.change(within(w).getByLabelText('W 변수 종류'), { target: { value: 'control' } });
+    expect(within(w).queryByRole('combobox')).toBeNull();
+    fireEvent.click(within(w).getByRole('button', { name: ko.mappingF7.cardMenu('W') }));
+    const menu = within(w).getByRole('menu');
+    expect(within(menu).queryByRole('menuitem', { name: ko.mappingF7.moveTo('조절 (W/Z)') })).toBeNull();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: ko.mappingF7.moveTo('통제 (COV)') }));
     expect(
       within(screen.getByRole('region', { name: '통제변수 (COV)' })).getByRole('article', { name: '변수 W' }),
     ).toBeTruthy();
+    // 다시 "모형에 쓰지 않음" 으로 (접힌 열에 들어감)
+    fireEvent.click(
+      within(screen.getByRole('article', { name: '변수 W' })).getByRole('button', {
+        name: ko.mappingF7.cardMenu('W'),
+      }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: ko.mappingF7.moveTo('모형에 쓰지 않음') }));
+    expect(screen.queryByRole('article', { name: '변수 W' })).toBeNull();
+    expect(screen.getByTestId('unused-column').textContent).toContain(ko.mappingF7.unusedCount('1'));
   });
 
   it('서버 검사 오류는 해당 요소 옆에 (이름이 겹친 하위요인)', async () => {
@@ -212,6 +224,18 @@ describe('4단계 변수 매핑', () => {
     expect(await screen.findByText(`xa1: ${text}`)).toBeTruthy();
     expect(within(sub('X › xa')).getByText(text)).toBeTruthy();
     expect(f2Calls.docPut).toHaveLength(1);
+  });
+
+  it('열 변수: 3단계 병합으로 만든 열은 원래 열을 알려 준다 (서버 derived_columns)', async () => {
+    useF2({ workspace: fx2.wsMapped, mappingDoc: fx2.mappingDoc });
+    renderApp(url);
+    await screen.findByRole('article', { name: '변수 X' });
+    const head = fx2.snapshotMerged.body;
+    expect(head.derived_columns).toEqual([{ column: 'region_r', source: 'region', seq: expect.any(Number) }]);
+    expect(screen.getByTestId('colvar-derived-region_r').textContent).toBe(
+      ko.mappingF7.derivedFrom('region'),
+    );
+    expect(screen.queryByTestId('colvar-derived-region')).toBeNull();
   });
 
   it('버전 기록: 옛 버전을 보드에 불러온다 (저장 전)', async () => {

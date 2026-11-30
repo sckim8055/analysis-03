@@ -1,7 +1,7 @@
 {
   "status": 200,
   "body": {
-    "snapshot_id": "eb9b73cd-4fbb-4553-af7f-f010090d1a83",
+    "snapshot_id": "54a30730-cfe8-4631-8e6a-a227df37bd39",
     "threshold": 30,
     "variables": [
       {
@@ -24,7 +24,8 @@
             "label": "여",
             "small": false
           }
-        ]
+        ],
+        "next_code": 3
       },
       {
         "column": "agegrp",
@@ -53,7 +54,8 @@
             "label": null,
             "small": false
           }
-        ]
+        ],
+        "next_code": 1
       },
       {
         "column": "region",
@@ -89,7 +91,8 @@
             "label": null,
             "small": true
           }
-        ]
+        ],
+        "next_code": 5
       },
       {
         "column": "region_r",
@@ -118,7 +121,8 @@
             "label": "권역1",
             "small": false
           }
-        ]
+        ],
+        "next_code": 4
       }
     ]
   }

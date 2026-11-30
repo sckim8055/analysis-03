@@ -942,6 +942,8 @@ export interface components {
             missing: number;
             /** N */
             n: number;
+            /** Next Code */
+            next_code: number;
             /** Threshold */
             threshold: number;
         } & {
@@ -1043,6 +1045,8 @@ export interface components {
             out_of_range: {
                 [key: string]: unknown;
             }[];
+            /** Reverse Preview */
+            reverse_preview: components["schemas"]["ReversePair"][] | null;
             /** Role */
             role: string;
             /** Text Count */
@@ -1091,6 +1095,20 @@ export interface components {
              * @enum {string}
              */
             multi_index_rule: "any" | "all" | "manual";
+        };
+        /**
+         * DerivedColumn
+         * @description F7: 변경 기록의 recode_to_new_column 으로 만든 열 (취소되지 않은 것, 지금 스냅숏에 있는 열만).
+         */
+        DerivedColumn: {
+            /** Column */
+            column: string;
+            /** Seq */
+            seq: number;
+            /** Source */
+            source: string;
+        } & {
+            [key: string]: unknown;
         };
         /** Doc */
         Doc: {
@@ -1918,6 +1936,10 @@ export interface components {
             app_version: string;
             /** Doc Kinds */
             doc_kinds: string[];
+            /** Efa Eigenvalue */
+            efa_eigenvalue: {
+                [key: string]: number;
+            };
             /** Efa Thresholds */
             efa_thresholds: {
                 [key: string]: {
@@ -2470,6 +2492,18 @@ export interface components {
             /** Sections */
             sections?: ("sample" | "measurement" | "descriptives" | "hypotheses" | "summary")[] | null;
         };
+        /**
+         * ReversePair
+         * @description F7: 역문항 계산 미리보기 한 줄 — 원값 from 이 분석 때 to 로 계산됨 ((min + max) − v; 정규 코드 문자열).
+         */
+        ReversePair: {
+            /** From */
+            from: string;
+            /** To */
+            to: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RowsPage */
         RowsPage: {
             [key: string]: unknown;
@@ -2603,6 +2637,8 @@ export interface components {
             };
             /** Columns */
             columns: string[];
+            /** Derived Columns */
+            derived_columns: components["schemas"]["DerivedColumn"][];
             /** Excluded */
             excluded: {
                 [key: string]: unknown;

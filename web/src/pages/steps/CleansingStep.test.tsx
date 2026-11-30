@@ -6,6 +6,7 @@ import { fx } from '../../test/fixtures';
 import { fx2, IDS2, PROJECT2 } from '../../test/fixtures-f2';
 import { f2Calls, useF2 } from '../../test/handlers-f2';
 import { renderApp } from '../../test/render';
+import { ko } from '../../i18n/ko';
 import { API, reply, server } from '../../test/server';
 
 const P = `${API}/projects/${PROJECT2.id}`;
@@ -17,32 +18,64 @@ function atCleansing() {
 }
 
 describe('2단계 클린징', () => {
-  it('서버 점검 결과(스냅숏 응답의 issues)를 종류별로 보여 주고, 역코딩 후보 r 은 서버 표시 문자열', async () => {
+  it('자동 탐지: 개수 칩 한 줄(서버 issues), 칩을 누르면 그 목록만 촘촘한 표로; 역코딩 후보 r 은 서버 표시 문자열', async () => {
     atCleansing();
     renderApp(`/projects/${PROJECT2.id}/cleansing`);
-    const out = await screen.findByRole('region', { name: /척도 범위 밖 값/ });
-    expect(within(out).getByText('1건')).toBeTruthy();
-    expect(out.textContent).toContain('xa1');
-    const missing = screen.getByRole('region', { name: /^결측/ });
-    expect(missing.textContent).toContain('gender');
+    const out = await screen.findByRole('button', { name: /범위 밖/ });
+    expect(out.textContent).toBe(`범위 밖 ${cleansing.issues.out_of_range.length}`);
+    expect(out.getAttribute('aria-expanded')).toBe('false');
+    // 0건 칩은 누를 수 없다
+    expect((screen.getByRole('button', { name: /동일 응답/ }) as HTMLButtonElement).disabled).toBe(true);
+    // 목록은 칩을 누르기 전에는 없다
+    expect(screen.queryByRole('region', { name: /척도 범위 밖 값/ })).toBeNull();
+    fireEvent.click(out);
+    expect(out.getAttribute('aria-expanded')).toBe('true');
+    const list = screen.getByRole('region', { name: /척도 범위 밖 값/ });
+    expect(within(list).getAllByRole('row')).toHaveLength(1 + cleansing.issues.out_of_range.length);
+    expect(list.textContent).toContain('xa1');
+    // 다른 칩을 누르면 그 목록만
+    fireEvent.click(screen.getByRole('button', { name: /^결측/ }));
+    expect(screen.queryByRole('region', { name: /척도 범위 밖 값/ })).toBeNull();
+    expect(screen.getByRole('region', { name: /^결측/ }).textContent).toContain('gender');
+    fireEvent.click(screen.getByRole('button', { name: /역코딩 후보/ }));
     const reverse = screen.getByRole('region', { name: /역코딩 후보/ });
     const shown = within(reverse)
       .getAllByTestId('reverse-r')
       .map((x) => x.textContent);
     expect(shown).toEqual(cleansing.issues.reverse_candidates.map((c) => c.r_text));
     expect(shown[0]).toBe('-.591');
-    expect(within(screen.getByRole('region', { name: /straight-lining/ })).getByText('없음')).toBeTruthy();
   });
 
-  it('프로파일 카드는 서버 프로파일 (값별 빈도·결측·최소·최대, 척도 밖 값은 빨간색)', async () => {
+  it('변수 카드 격자: 서버 프로파일(쪽으로 읽음) — 이름·n·결측·최소–최대·값 빈도 막대, 척도 밖 값은 빨간색; 카드를 누르면 상세', async () => {
     atCleansing();
     renderApp(`/projects/${PROJECT2.id}/cleansing`);
-    const select = await screen.findByLabelText('변수 고르기');
-    await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(32));
-    fireEvent.change(select, { target: { value: 'xa1' } });
+    const grid = await screen.findByRole('list', { name: ko.cleansingF7.gridLabel });
+    const cards = within(grid).getAllByRole('button');
+    expect(cards).toHaveLength(cleansing.columns.length);
+    const xa1 = await within(grid).findByRole('button', { name: ko.cleansingF7.cardLabel('xa1') });
+    const prof = fx2.profilePageCleansing.body.profiles.find((p) => p.column === 'xa1')!;
+    await waitFor(() => expect(xa1.textContent).toContain(ko.cleansingF7.cardN(String(prof.n))));
+    expect(xa1.className).toContain('has-out');
+    const bars = within(xa1).getAllByRole('listitem');
+    // 값 순서 1..7 (9 는 7개 다음 "외 1개 값")
+    expect(bars.slice(0, 7).map((li) => li.firstElementChild?.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+    ]);
+    expect(bars.at(-1)!.textContent).toBe(ko.cleansingF7.moreValues('1'));
+    // 응답 번호처럼 값이 많은 열은 막대 대신 개수
+    const id = within(grid).getByRole('button', { name: ko.cleansingF7.cardLabel('id') });
+    expect(id.textContent).toContain(ko.cleansingF7.manyValues('320'));
+    // 카드를 누르면 상세 패널: 서버 빈도표 (척도 밖 9 는 빨간 줄)
+    fireEvent.click(xa1);
+    expect(xa1.getAttribute('aria-pressed')).toBe('true');
     const card = await screen.findByRole('article', { name: 'xa1' });
     const rows = within(card).getAllByRole('row').slice(1);
-    // 서버 빈도를 값 순서로 (1..7, 9)
     expect(rows.map((tr) => tr.firstElementChild?.firstChild?.textContent)).toEqual([
       '1',
       '2',
@@ -53,20 +86,20 @@ describe('2단계 클린징', () => {
       '7',
       '9',
     ]);
-    const row9 = rows.at(-1)!;
-    expect(row9.className).toBe('is-out');
-    expect(row9.lastElementChild?.textContent).toBe('1');
-    expect(card.textContent).toContain('제외되지 않은 행 320개 기준');
-    fireEvent.change(select, { target: { value: 'gender' } });
-    const g = await screen.findByRole('article', { name: 'gender' });
-    expect(g.querySelector('dl')!.textContent).toContain('결측1');
+    expect(rows.at(-1)!.className).toBe('is-out');
+    expect(rows.at(-1)!.lastElementChild?.textContent).toBe('1');
+    // 문항 열의 상세에는 라벨 칸이 없다 (라벨 편집은 "고급")
+    expect(within(card).queryByRole('columnheader', { name: '라벨' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: ko.cleansingF7.closeDetail }));
+    expect(screen.queryByRole('article', { name: 'xa1' })).toBeNull();
   });
 
-  it('값 수정: 점검 목록에서 칸을 고르면 현재 값이 채워지고 set_value 로 보낸다', async () => {
+  it('값 수정: 탐지 목록에서 칸을 고르면 그 변수 상세가 열리고 현재 값이 채워져 set_value 로 보낸다', async () => {
     atCleansing();
     renderApp(`/projects/${PROJECT2.id}/cleansing`);
-    const out = await screen.findByRole('region', { name: /척도 범위 밖 값/ });
-    fireEvent.click(within(out).getByRole('button', { name: '이 칸 고치기' }));
+    fireEvent.click(await screen.findByRole('button', { name: /범위 밖/ }));
+    const out = screen.getByRole('region', { name: /척도 범위 밖 값/ });
+    fireEvent.click(within(out).getByRole('button', { name: ko.cleansingF7.editCellOf('3', 'xa1') }));
     const form = document.getElementById('edit-value-form')!;
     await waitFor(() => expect(within(form).getByTestId('edit-current').textContent).toBe('9'));
     fireEvent.change(within(form).getByLabelText('새 값'), { target: { value: 'x' } });
@@ -80,6 +113,46 @@ describe('2단계 클린징', () => {
     expect(ops()).toEqual([
       { op: 'set_value', params: { row_id: 3, column: 'xa1', old: 9, new: 3 }, reason: '' },
     ]);
+  });
+
+  it('역코딩은 표시만: 표시한 문항 옆에 "분석할 때 뒤집어 계산 (원자료는 그대로)"와 서버 미리보기 3줄', async () => {
+    useF2({ workspace: fx2.wsRemarked });
+    renderApp(`/projects/${PROJECT2.id}/cleansing`);
+    const form = (await screen.findByRole('heading', { name: /역코딩 표시/ })).closest('form')!;
+    const merged = fx2.profilePageMerged.body.profiles.find((p) => p.column === 'xa3')!;
+    expect(merged.reverse).toBe(true);
+    const pairs = merged.reverse_preview!;
+    expect(pairs.slice(0, 3)).toEqual([
+      { from: '1', to: '7' },
+      { from: '2', to: '6' },
+      { from: '3', to: '5' },
+    ]);
+    const note = await within(form).findByTestId('reverse-note');
+    expect(note.textContent).toContain(ko.cleansingF7.reverseNote);
+    await waitFor(() =>
+      expect([...note.querySelectorAll('.reverse-pair')].map((x) => x.textContent)).toEqual([
+        '1→7',
+        '2→6',
+        '3→5',
+      ]),
+    );
+    // 카드 상세에서도 표시를 켜고 끈다 (set_reverse; 자료 값은 바꾸지 않음)
+    fireEvent.click(screen.getByRole('button', { name: ko.cleansingF7.cardLabel('xa3') }));
+    const toggle = await screen.findByRole('checkbox', { name: ko.cleansingF7.reverseToggle });
+    expect((toggle as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(toggle);
+    await screen.findByText(ko.cleansingF7.reverseOff('xa3'));
+    expect(ops()).toEqual([{ op: 'set_reverse', params: { column: 'xa3', reverse: false }, reason: '' }]);
+  });
+
+  it('일괄 치환·라벨 편집은 접힌 "고급"에만', async () => {
+    atCleansing();
+    renderApp(`/projects/${PROJECT2.id}/cleansing`);
+    const adv = await screen.findByTestId('cleansing-advanced');
+    expect(adv.tagName).toBe('DETAILS');
+    expect(adv.hasAttribute('open')).toBe(false);
+    expect(within(adv).getByRole('heading', { name: '일괄 치환', hidden: true })).toBeTruthy();
+    expect(within(adv).getByRole('heading', { name: ko.cleansingF7.labelsTitle, hidden: true })).toBeTruthy();
   });
 
   it('주소의 row·column 으로 수정 양식을 채운다 (확정 거부 목록의 링크), 결측 지정', async () => {

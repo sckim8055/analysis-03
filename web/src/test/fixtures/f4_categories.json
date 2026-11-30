@@ -1,7 +1,7 @@
 {
   "status": 200,
   "body": {
-    "snapshot_id": "4d544e71-d081-46f3-948b-66e79e0a84dc",
+    "snapshot_id": "358df518-c160-42fe-be2e-718a0bd5f308",
     "threshold": 30,
     "variables": [
       {
@@ -24,7 +24,8 @@
             "label": null,
             "small": false
           }
-        ]
+        ],
+        "next_code": 3
       },
       {
         "column": "agegrp",
@@ -53,7 +54,8 @@
             "label": null,
             "small": false
           }
-        ]
+        ],
+        "next_code": 4
       },
       {
         "column": "region",
@@ -89,7 +91,8 @@
             "label": null,
             "small": true
           }
-        ]
+        ],
+        "next_code": 5
       }
     ]
   }

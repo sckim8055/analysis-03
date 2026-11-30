@@ -55,7 +55,8 @@ def _steps(ws) -> dict:
 def test_t40_end_to_end(api):
     meta = _ok(api.get(f"{API}/meta"), model=R.Meta)
     assert meta["upload_kinds"] == ["csv", "sav", "xlsx"] and "measurement" in meta["doc_kinds"]
-    assert meta["efa_thresholds"]["communality"] == {"default": 0.4, "min": 0.2, "max": 0.7}
+    assert meta["efa_thresholds"]["communality"] == {"default": 0.4, "min": 0.0, "max": 1.0}
+    assert meta["efa_eigenvalue"] == {"default": 1.0, "min": 0.0, "max": 5.0}
     cat = _ok(api.get(f"{API}/templates"), model=R.TemplateCatalog)
     assert len(cat["templates"]) == 24 and cat["blank"]["id"] == "blank"
 
@@ -161,7 +162,7 @@ def test_t40_end_to_end(api):
                                                   "thresholds": {"communality": 0.7}}), model=R.EfaSuggestion)
     assert sug2["suggestion"] is not None and sug2["suggestion"]["rule"] == "low_communality"
     _err(api.post(f"{P}/efa/suggest", json={"run_id": str(rid["A001"])}), 422, "not_factor_run")
-    _err(api.post(f"{P}/efa/suggest", json={"run_id": str(rid[fac["id"]]), "thresholds": {"loading": 0.1}}),
+    _err(api.post(f"{P}/efa/suggest", json={"run_id": str(rid[fac["id"]]), "thresholds": {"loading": 1.1}}),
          422, "invalid_thresholds")
 
     # ---- 보고서 (측정 모형 전: 모두 끝남) -------------------------------------

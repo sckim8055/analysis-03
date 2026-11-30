@@ -9,7 +9,8 @@ import { ko } from '../../../i18n/ko';
 const url = `/projects/${PROJECT2.id}/measurement`;
 const LONG = { timeout: 6000 };
 const runId = (rec: { body: unknown }) => (rec.body as SubmitResult).run_id;
-const group = (label: string) => screen.getByRole('region', { name: new RegExp(`^요인분석: ${label}`) });
+const group = (label: string) => screen.getByRole('region', { name: label });
+const chipOf = (item: string) => screen.getByRole('button', { name: ko.measurementF7.excludeItem(item) });
 
 function mapped() {
   useF2({ workspace: fx2.wsMapped, mappingDoc: fx2.mappingDoc, mappingVersions: fx2.mappingVersions });
@@ -26,9 +27,7 @@ describe('5단계 요인분석·신뢰도', () => {
     renderApp(url);
     await waitAllTables();
     expect(f2Calls.docPut.filter((p) => p.kind === 'measurement_draft')).toHaveLength(0); // 처음 상태는 보내지 않음
-    const panel = screen.getByRole('region', { name: '문항 제외·복구' });
-    fireEvent.change(within(panel).getByLabelText('제외할 문항'), { target: { value: 'xc3' } });
-    fireEvent.click(within(panel).getByRole('button', { name: '제외하고 다시 분석' }));
+    fireEvent.click(chipOf('xc3'));
     await waitFor(() => expect(f2Calls.docPut.some((p) => p.kind === 'measurement_draft')).toBe(true), LONG);
     const sent = f2Calls.docPut.find((p) => p.kind === 'measurement_draft')!.body as {
       excluded: { item: string }[];
@@ -51,8 +50,11 @@ describe('5단계 요인분석·신뢰도', () => {
     const d = fx2.measurementDraftDoc.body;
     expect(await screen.findByText(ko.measurement.draftRestored(String(d.version)), {}, LONG)).toBeTruthy();
     expect((screen.getByLabelText('최소 고유값 직접 입력') as HTMLInputElement).value).toBe('1.2');
-    const panel = screen.getByRole('region', { name: '문항 제외·복구' });
-    expect(within(panel).getByText('xc3')).toBeTruthy();
+    const chip = screen.getByRole('button', { name: ko.measurementF7.includeItem('xc3') });
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByLabelText(ko.measurementF7.reasonOf('xc3')) as HTMLInputElement).value).toBe(
+      '작업 중',
+    );
   });
 
   it('매핑이 없으면 안내', async () => {
@@ -61,7 +63,7 @@ describe('5단계 요인분석·신뢰도', () => {
     expect(await screen.findByText('먼저 4단계에서 변수 매핑을 저장하세요.')).toBeTruthy();
   });
 
-  it('기본 설정(종류별 묶음, 고유값 1)으로 서버에 분석을 넣고 작업 진행을 지켜본 뒤 서버 표·문장·검증 표시를 그린다', async () => {
+  it('기본 설정(변수별, 고유값 1)으로 서버에 분석을 넣고 작업 진행을 지켜본 뒤 변수마다 한 블록: 문항별 적재값·공통성·삭제 시 α 를 한 줄에 (서버 글자 그대로)', async () => {
     mapped();
     renderApp(url);
     expect(
@@ -69,11 +71,13 @@ describe('5단계 요인분석·신뢰도', () => {
     ).toBeTruthy();
     await waitAllTables();
     const factor = f2Calls.analyses.filter((a) => a.request.type === 'factor');
-    expect(factor.map((a) => a.id)).toEqual([
-      'efa-type-independent',
-      'efa-type-mediator',
-      'efa-type-moderator',
-      'efa-type-dependent',
+    expect(factor.map((a) => a.id)).toEqual(['efa-var1', 'efa-var2', 'efa-var3', 'efa-var4']);
+    // 범위 기본값 = 변수별 (첫 번째 선택지)
+    const scopes = screen.getAllByRole('radio', { name: /변수별|묶어서/ }) as HTMLInputElement[];
+    expect(scopes.map((r) => [r.value, r.checked])).toEqual([
+      ['variable', true],
+      ['type', false],
+      ['chosen', false],
     ]);
     expect(factor[0]!.request).toEqual({
       type: 'factor',
@@ -87,10 +91,36 @@ describe('5단계 요인분석·신뢰도', () => {
     // 작업 진행: 독립변수 묶음은 대기 → 완료 (GET P/jobs/{id} 두 번)
     const xJob = (fx2.efaXSubmit.body as SubmitResult).job_id!;
     expect(f2Calls.jobGets.filter((j) => j === xJob).length).toBeGreaterThanOrEqual(2);
-    const x = group('독립 \\(X\\)');
-    // 서버 문자열 그대로 (KMO 0.854)
+    const x = group('X');
+    // 서버 문자열 그대로 (KMO 0.854) — 블록 맨 위 한 줄
     const kmo = fx2.efaXTables.body.tables[0]!.rows[0]![1]!.text;
-    expect(within(x).getByText(kmo)).toBeTruthy();
+    expect(within(x).getByTestId('kmo-line').textContent).toContain(kmo);
+    // 문항 한 줄: 적재값(회전 성분 1~3) · 공통성(추출) · 수정 항목-전체 r · 삭제 시 α (하위요인 xa 척도)
+    const relXa = fx2.relXaTables.body.tables.find((t) => t.title === '항목 총계 통계')!;
+    const xa2Rel = relXa.rows.find((r) => r[0]!.text === 'xa2')!;
+    const comm = fx2.efaXTables.body.tables.find((t) => t.title === '공통성')!;
+    const xa2Comm = comm.rows.find((r) => r[0]!.text === 'xa2')!;
+    const merged = x.querySelector('table.mitem-table')!;
+    const xa2Row = [...merged.querySelectorAll('tbody tr')].find(
+      (tr) => tr.firstElementChild?.textContent === 'xa2',
+    )!;
+    const cells = [...xa2Row.children].map((c) => c.getAttribute('data-source'));
+    expect(cells).toEqual([
+      null,
+      null,
+      'rotated_component_matrix/xa2/1',
+      'rotated_component_matrix/xa2/2',
+      'rotated_component_matrix/xa2/3',
+      'communalities/xa2/extraction',
+      'item_total/xa2/corrected_item_total_r',
+      'item_total/xa2/alpha_if_deleted',
+    ]);
+    expect(xa2Row.children[5]!.textContent).toBe(xa2Comm[2]!.text);
+    expect(xa2Row.children[6]!.textContent).toBe(xa2Rel[3]!.text);
+    expect(xa2Row.children[7]!.textContent).toBe(xa2Rel[4]!.text);
+    expect(within(x).getByTestId('alpha-line').textContent).toContain(
+      fx2.relXaTables.body.tables[0]!.rows[0]![1]!.text,
+    );
     expect(within(x).getAllByText('검증됨').length).toBeGreaterThan(0);
     expect(
       within(x).getByText(fx2.efaXTables.body.paragraphs[0]!.text.slice(0, 20), { exact: false }),
@@ -110,8 +140,11 @@ describe('5단계 요인분석·신뢰도', () => {
     renderApp(url);
     await waitAllTables();
     const submitted = f2Calls.analyses.length;
-    fireEvent.change(screen.getByLabelText('공통성 기준 직접 입력'), { target: { value: '0.9' } });
-    expect(screen.getByText('0.2~0.7 사이의 숫자를 입력하세요.')).toBeTruthy();
+    // F7: 0~1 전체 범위 (0 도 됨), 범위 밖만 막는다
+    fireEvent.change(screen.getByLabelText('공통성 기준 직접 입력'), { target: { value: '1.5' } });
+    expect(screen.getByText('0~1 사이의 숫자를 입력하세요.')).toBeTruthy();
+    const slider = screen.getByRole('slider', { name: '공통성 기준' }) as HTMLInputElement;
+    expect([slider.min, slider.max, slider.step]).toEqual(['0', '1', '0.05']);
     fireEvent.change(screen.getByLabelText('공통성 기준 직접 입력'), { target: { value: '0.7' } });
     const box = await screen.findByTestId('efa-suggestion', {}, LONG);
     expect(box.textContent).toContain('xa1');
@@ -119,9 +152,9 @@ describe('5단계 요인분석·신뢰도', () => {
     expect(box.textContent).toContain('기준 0.7');
     // 근거 셀은 서버가 그린 공통성 표에서 강조 (T-41 뒤로 공통성 표가 결과 표에 있음)
     expect(box.textContent).not.toContain('communalities/xa1/extraction');
-    const evid = group('독립 \\(X\\)').querySelector('[data-source="communalities/xa1/extraction"]')!;
+    const evid = group('X').querySelector('[data-source="communalities/xa1/extraction"]')!;
     expect(evid.className).toContain('is-evidence');
-    const row = within(group('독립 \\(X\\)'))
+    const row = within(group('X'))
       .getAllByRole('row')
       .find((r) => r.firstElementChild?.firstChild?.textContent === 'xa1')!;
     expect(row.className).toBe('is-flagged');
@@ -140,10 +173,10 @@ describe('5단계 요인분석·신뢰도', () => {
     renderApp(url);
     await waitAllTables();
     fireEvent.click(screen.getByLabelText('요인 수 고정 (SPSS FACTORS)'));
-    const k = screen.getByLabelText('독립 (X) 요인 수 (설계 3개) 직접 입력') as HTMLInputElement;
+    const k = screen.getByLabelText('X 요인 수 (설계 3개) 직접 입력') as HTMLInputElement;
     expect(k.value).toBe('3');
     fireEvent.change(k, { target: { value: '2' } });
-    const x = () => group('독립 \\(X\\)');
+    const x = () => group('X');
     await waitFor(() => expect(within(x()).getByText('설계한 요인 구조와 다름')).toBeTruthy(), LONG);
     expect(x().textContent).toContain('추출된 요인 2개 ≠ 설계한 하위요인 3개 (xa, xb, xc)');
     expect(x().textContent).toContain('xc1 (설계 xc → 요인 1, xa 와 묶임)');
@@ -169,10 +202,13 @@ describe('5단계 요인분석·신뢰도', () => {
     mapped();
     renderApp(url);
     await waitAllTables();
-    const panel = screen.getByRole('region', { name: '문항 제외·복구' });
-    fireEvent.change(within(panel).getByLabelText('제외할 문항'), { target: { value: 'xc3' } });
-    fireEvent.click(within(panel).getByRole('button', { name: '제외하고 다시 분석' }));
-    expect(within(panel).getByText('사용자가 제외함', { exact: false })).toBeTruthy();
+    // 문항을 한 번 누르면 제외 (취소선, 사유 칸 — 비우면 기본 사유)
+    fireEvent.click(chipOf('xc3'));
+    const reason = screen.getByLabelText(ko.measurementF7.reasonOf('xc3')) as HTMLInputElement;
+    expect(reason.placeholder).toBe('사용자가 제외함');
+    expect(
+      screen.getByRole('button', { name: ko.measurementF7.includeItem('xc3') }).closest('li')!.className,
+    ).toContain('is-excluded');
     await waitFor(
       () =>
         expect(
@@ -194,7 +230,7 @@ describe('5단계 요인분석·신뢰도', () => {
     expect(body).toEqual({
       sample_snapshot_id: IDS2.merged,
       mapping_version: 2,
-      scope: { mode: 'pooled', variables: null },
+      scope: { mode: 'variable', variables: null },
       extraction: { rule: 'eigen', min_eigenvalue: 1 },
       thresholds: {
         communality: 0.4,
@@ -244,13 +280,12 @@ describe('5단계 요인분석·신뢰도', () => {
     renderApp(url);
     const counts = (await screen.findByText('최초 → 최종 문항 수', {}, LONG)).closest('figure')!;
     expect(counts.textContent).toContain('xc3 제외 사유: 요인분석 제거 제안');
-    const panel = screen.getByRole('region', { name: '문항 제외·복구' });
-    expect(within(panel).getByText('xc3')).toBeTruthy();
+    expect(screen.getByRole('button', { name: ko.measurementF7.includeItem('xc3') })).toBeTruthy();
     const changed = '확정한 측정 모형과 지금 설정이 다릅니다. 다시 확정해야 바뀐 설정이 적용됩니다.';
     // 서버 문서의 키 순서가 달라도 같은 설정이면 "다름" 이 아니다
     expect(screen.queryByText(changed)).toBeNull();
     // 복구하면 다시 분석하고, 확정한 것과 다르다고 알린다
-    fireEvent.click(within(panel).getByRole('button', { name: 'xc3 복구' }));
+    fireEvent.click(screen.getByRole('button', { name: ko.measurementF7.includeItem('xc3') }));
     expect(
       screen.getByText('확정한 측정 모형과 지금 설정이 다릅니다. 다시 확정해야 바뀐 설정이 적용됩니다.'),
     ).toBeTruthy();

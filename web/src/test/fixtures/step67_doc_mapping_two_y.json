@@ -3,11 +3,11 @@
   "body": {
     "kind": "mapping",
     "version": 3,
-    "sha256": "f7b74bf6c08a2a375dbb17c9841cf9e9b79a271f8d8e12b9595a8f7e2462047b",
-    "created_at": "2026-11-30T04:37:43.662525Z",
+    "sha256": "323d1310839c188bdbfb2e58794109be65ff67720c8672ffae88a9e77ed891ec",
+    "created_at": "2026-11-30T07:50:38.220141Z",
     "body": {
       "columns": [],
-      "sample_snapshot_id": "6fa8f20a-3446-47b5-9ecc-28a23b08dada",
+      "sample_snapshot_id": "04ee5fa5-2def-4ba3-a5bb-58280fb9bee9",
       "variables": [
         {
           "label": "신뢰성",

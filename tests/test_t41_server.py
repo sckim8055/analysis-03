@@ -355,7 +355,7 @@ def test_t41_settings_layout_mapping_measurement_steps(api):
     # 설정 (7)
     _err(api.put(f"{P}/docs/settings", json={"body": {"nope": 1}}), 422, "invalid_document")
     _err(api.put(f"{P}/docs/settings", json={"body": {"boot": 10}}), 422, "invalid_document")
-    _err(api.put(f"{P}/docs/settings", json={"body": {"efa_thresholds": {"loading": 0.1}}}), 422, "invalid_thresholds")
+    _err(api.put(f"{P}/docs/settings", json={"body": {"efa_thresholds": {"loading": 1.1}}}), 422, "invalid_thresholds")
     _ok(api.put(f"{P}/docs/settings", json={"body": {"small_group_threshold": 200, "boot": 1000, "conf": 90,
                                                       "report": {"font_name": "바탕", "font_size": 11},
                                                       "efa_thresholds": {"communality": 0.7},

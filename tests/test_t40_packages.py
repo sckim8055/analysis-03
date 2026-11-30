@@ -134,7 +134,10 @@ def test_efa_wrong_factor_and_structure_warnings(efa_iv):
 
 
 def test_efa_errors(efa_iv):
-    assert efa_suggestion(efa_iv, mapping_doc(), {"communality": 0.9})["code"] == "invalid_thresholds"
+    assert efa_suggestion(efa_iv, mapping_doc(), {"communality": 1.5})["code"] == "invalid_thresholds"
+    assert efa_suggestion(efa_iv, mapping_doc(), {"loading": -0.1})["code"] == "invalid_thresholds"
+    # F7: 0 부터 전체 범위를 받는다
+    assert efa_suggestion(efa_iv, mapping_doc(), {"communality": 0.0, "loading": 1.0, "cumulative_variance": 100})["status"] != "error"
     assert efa_suggestion(efa_iv, mapping_doc(), {"x": 1})["code"] == "invalid_thresholds"
     rel = _run({"type": "reliability", "items": ["xa1", "xa2"], "scale_name": "s"})
     assert efa_suggestion(rel, mapping_doc())["code"] == "not_factor_result"
@@ -189,7 +192,7 @@ def test_measurement_errors():
         (_mbody(excluded=[{"item": "zz", "reason": "x"}]), "excluded_item_unknown"),
         (_mbody(excluded=[{"item": "xa3", "reason": "x"}, {"item": "xa3", "reason": "y"}]), "excluded_item_duplicate"),
         (_mbody(excluded=[{"item": "xa3", "reason": "x"}, {"item": "xa4", "reason": "y"}]), "empty_scale"),
-        (_mbody(extraction={"rule": "eigen", "min_eigenvalue": 3}), "invalid_extraction"),
+        (_mbody(extraction={"rule": "eigen", "min_eigenvalue": 5.5}), "invalid_extraction"),
         (_mbody(extraction={"rule": "fixed", "n_factors": 0}), "invalid_extraction"),
         (_mbody(scope={"mode": "variable", "variables": ["nope"]}), "unknown_variable"),
     ):

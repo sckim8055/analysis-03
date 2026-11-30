@@ -45,13 +45,13 @@ from planner.common import MappingInfo
 
 SUGGESTION_FORMAT = "planner.efa_suggestion.v1"
 
-# 기준값: (기본값, 최소, 최대) — 계획서 4.5 의 슬라이더 범위
+# 기준값: (기본값, 최소, 최대). F7: 범위를 0 부터 전체로 넓힘 (계수 0~1, 누적 분산 0~100 %; 기본값은 그대로)
 THRESHOLDS: dict[str, tuple[float, float, float]] = {
-    "communality": (0.40, 0.20, 0.70),
-    "loading": (0.50, 0.30, 0.80),
-    "cross_loading": (0.40, 0.30, 0.60),
-    "cumulative_variance": (60.0, 40.0, 80.0),  # %
-    "hide_below": (0.40, 0.0, 0.50),  # 작은 계수 숨김 (표 강조만; 제안에는 쓰지 않음)
+    "communality": (0.40, 0.0, 1.0),
+    "loading": (0.50, 0.0, 1.0),
+    "cross_loading": (0.40, 0.0, 1.0),
+    "cumulative_variance": (60.0, 0.0, 100.0),  # %
+    "hide_below": (0.40, 0.0, 1.0),  # 작은 계수 숨김 (표 강조만; 제안에는 쓰지 않음)
 }
 RULES = ("low_communality", "low_loading", "cross_loading", "wrong_factor")
 

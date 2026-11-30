@@ -9,7 +9,6 @@ import { ApiError, api } from '../../../api/client';
 import { qk, useDoc, useRunTables } from '../../../api/hooks';
 import type {
   EfaSuggestion,
-  EfaWarning,
   MappingDoc,
   MeasurementDoc,
   MeasurementDraft,
@@ -17,10 +16,8 @@ import type {
   Thresholds,
 } from '../../../api/types-analysis';
 import type { Meta, ThresholdKey } from '../../../api/types-workspace';
-import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { ErrorNotice } from '../../../components/ErrorNotice';
-import { Field } from '../../../components/Field';
 import { ProgressBar } from '../../../components/ProgressBar';
 import { useToast } from '../../../components/Toast';
 import { errorText, jobErrorMessage, ko } from '../../../i18n/ko';
@@ -35,7 +32,6 @@ import {
   extractionDoc,
   factorsFor,
   harmanRequest,
-  mappingItems,
   measurementBody,
   reliabilityRequest,
   reliabilityScales,
@@ -49,9 +45,12 @@ import {
   type Settings,
 } from './model';
 import { NumberSlider } from './NumberSlider';
-import { ParagraphText, ResultTable, VerificationBadge, type TableMarks } from './ResultTable';
+import { VariableBlock, type BlockItem } from './VariableBlock';
+import { Collapsible } from '../../../components/Collapsible';
+import { ParagraphText, ResultTable, VerificationBadge } from './ResultTable';
 import { isActive, useRunSet, type RunSpec, type RunState } from './useRunSet';
 import '../steps-f2.css';
+import '../f7/measurement.css';
 
 export const THRESHOLD_KEYS: ThresholdKey[] = [
   'communality',
@@ -69,13 +68,15 @@ const THRESHOLD_STEP: Record<ThresholdKey, number> = {
 };
 export const DRAFT_DEBOUNCE_MS = 800;
 export const SUGGEST_DEBOUNCE_MS = 300;
+/** F7: 문항 제외·설정을 바꾼 뒤 다시 계산하기까지 (앞 작업은 취소) */
+export const RERUN_DEBOUNCE_MS = 600;
 
 function defaultSettings(meta: Meta): Settings {
   const thresholds = Object.fromEntries(
     THRESHOLD_KEYS.map((k) => [k, meta.efa_thresholds[k].default]),
   ) as Thresholds;
   return {
-    scope: 'type',
+    scope: 'variable',
     chosen: [],
     rule: 'eigen',
     minEigen: EIGEN_RANGE.default,
@@ -124,12 +125,15 @@ function SettingsPanel({
   groups: EfaGroup[];
 }) {
   const eligible = mapping.variables.filter((v) => v.type !== 'other');
+  const eigen = meta.efa_eigenvalue ?? EIGEN_RANGE;
   return (
-    <section className="panel settings-panel" aria-labelledby="efa-settings-title">
-      <h2 id="efa-settings-title">{ko.measurement.settingsTitle}</h2>
-      <fieldset>
+    <section className="panel settings-panel msettings" aria-labelledby="efa-settings-title">
+      <h2 id="efa-settings-title" className="visually-hidden">
+        {ko.measurement.settingsTitle}
+      </h2>
+      <fieldset className="mseg">
         <legend>{ko.measurement.scope}</legend>
-        {(['type', 'chosen', 'variable'] as ScopeChoice[]).map((c) => (
+        {(['variable', 'type', 'chosen'] as ScopeChoice[]).map((c) => (
           <label key={c} className="check">
             <input
               type="radio"
@@ -161,7 +165,7 @@ function SettingsPanel({
           </div>
         ) : null}
       </fieldset>
-      <fieldset>
+      <fieldset className="mseg">
         <legend>{ko.measurement.extraction}</legend>
         <label className="check">
           <input
@@ -187,8 +191,8 @@ function SettingsPanel({
           <NumberSlider
             label={ko.measurement.minEigen}
             value={s.minEigen}
-            min={EIGEN_RANGE.min}
-            max={EIGEN_RANGE.max}
+            min={eigen.min}
+            max={eigen.max}
             step={EIGEN_RANGE.step}
             onChange={(v) => set({ minEigen: v })}
           />
@@ -212,24 +216,26 @@ function SettingsPanel({
             })
         )}
       </fieldset>
-      <fieldset>
-        <legend>{ko.measurement.thresholds}</legend>
-        <p className="muted">{ko.measurement.thresholdsHint}</p>
-        {THRESHOLD_KEYS.map((k) => {
-          const r = meta.efa_thresholds[k];
-          return (
-            <NumberSlider
-              key={k}
-              label={ko.measurement.thresholdNames[k]}
-              value={s.thresholds[k]}
-              min={r.min}
-              max={r.max}
-              step={THRESHOLD_STEP[k]}
-              onChange={(v) => set({ thresholds: { ...s.thresholds, [k]: v } })}
-            />
-          );
-        })}
-      </fieldset>
+      <Collapsible summary={ko.measurementF7.thresholdsSummary} className="mthresholds">
+        <fieldset>
+          <legend>{ko.measurement.thresholds}</legend>
+          <p className="muted small">{ko.measurement.thresholdsHint}</p>
+          {THRESHOLD_KEYS.map((k) => {
+            const r = meta.efa_thresholds[k];
+            return (
+              <NumberSlider
+                key={k}
+                label={ko.measurement.thresholdNames[k]}
+                value={s.thresholds[k]}
+                min={r.min}
+                max={r.max}
+                step={THRESHOLD_STEP[k]}
+                onChange={(v) => set({ thresholds: { ...s.thresholds, [k]: v } })}
+              />
+            );
+          })}
+        </fieldset>
+      </Collapsible>
     </section>
   );
 }
@@ -274,175 +280,6 @@ function RunStatusLine({ st, label }: { st: RunState | undefined; label: string 
 // 요인분석 결과
 // ---------------------------------------------------------------------------
 
-function warningText(w: EfaWarning, thresholds: Thresholds): string {
-  switch (w.code) {
-    case 'factor_count_differs':
-      return ko.measurement.warnFactorCount(
-        formatCount(w.extracted ?? 0),
-        formatCount(w.designed ?? 0),
-        (w.designed_sub_factors ?? []).join(', '),
-      );
-    case 'items_grouped_with_other_construct':
-      return ko.measurement.warnGrouped(
-        (w.items ?? [])
-          .map((x) =>
-            typeof x === 'string'
-              ? x
-              : ko.measurement.groupedItem(x.item, x.designed, x.factor, x.grouped_with ?? ''),
-          )
-          .join(', '),
-      );
-    case 'ambiguous_factor':
-      return ko.measurement.warnAmbiguous((w.factors ?? []).join(', '));
-    case 'cumulative_variance_low':
-      return ko.measurement.warnCumulative(String(thresholds.cumulative_variance));
-    default:
-      return w.code;
-  }
-}
-
-function SuggestionBox({
-  sg,
-  presentSources,
-  excluded,
-  onExclude,
-}: {
-  sg: EfaSuggestion;
-  presentSources: ReadonlySet<string>;
-  excluded: ReadonlySet<string>;
-  onExclude: (item: string, reason: string) => void;
-}) {
-  const s = sg.suggestion;
-  const differs = sg.designed_structure_differs;
-  return (
-    <div className="efa-suggestion">
-      {differs ? (
-        <div className="notice notice-warn" role="status">
-          <strong>{ko.measurement.structureDiffers}</strong>
-        </div>
-      ) : null}
-      {sg.warnings.length > 0 ? (
-        <ul className="warning-list">
-          {sg.warnings.map((w, i) => (
-            <li key={i}>{warningText(w, sg.thresholds)}</li>
-          ))}
-        </ul>
-      ) : null}
-      {s ? (
-        <div className="notice notice-info" data-testid="efa-suggestion">
-          <p>
-            <strong>{ko.measurement.suggestionTitle}</strong> <code>{s.item}</code> —{' '}
-            {ko.measurement.ruleNames[s.rule]}
-            {' · '}
-            {ko.measurement.ruleThreshold(s.rule, sg.thresholds)}
-          </p>
-          <p className="muted">{ko.measurement.suggestionDesigned(s.variable, s.designed)}</p>
-          {s.evidence.some((e) => !presentSources.has(e.address)) ? (
-            <p className="muted">
-              {ko.measurement.evidenceNotShown(
-                s.evidence
-                  .filter((e) => !presentSources.has(e.address))
-                  .map((e) => e.address)
-                  .join(', '),
-              )}
-            </p>
-          ) : null}
-          {excluded.has(s.item) ? (
-            <Badge tone="info">{ko.measurement.alreadyExcluded}</Badge>
-          ) : (
-            <Button
-              variant="danger"
-              onClick={() =>
-                onExclude(s.item, ko.measurement.reasonFromRule(ko.measurement.ruleNames[s.rule] ?? s.rule))
-              }
-            >
-              {ko.measurement.excludeSuggested(s.item)}
-            </Button>
-          )}
-        </div>
-      ) : (
-        <p className="muted" data-testid="efa-no-suggestion">
-          {ko.measurement.noSuggestion}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function EfaGroupSection({
-  g,
-  st,
-  sg,
-  sgError,
-  excluded,
-  onExclude,
-}: {
-  g: EfaGroup;
-  st: RunState | undefined;
-  sg: EfaSuggestion | undefined;
-  sgError: unknown;
-  excluded: ReadonlySet<string>;
-  onExclude: (item: string, reason: string) => void;
-}) {
-  const { project } = useWorkspace();
-  const tables = useRunTables(project.id, st?.status === 'done' ? st.runId : undefined);
-  const marks: TableMarks = useMemo(() => {
-    if (!sg) return {};
-    const hidden = new Set<string>();
-    const flaggedRows = new Map<string, string>();
-    for (const d of sg.items) {
-      for (const f of d.hidden_loadings) {
-        const addr = d.loading_cells[f];
-        if (addr) hidden.add(addr);
-      }
-      const rules = (Object.keys(d.flags) as (keyof typeof d.flags)[]).filter((r) => d.flags[r]);
-      if (rules.length > 0)
-        flaggedRows.set(d.item, rules.map((r) => ko.measurement.ruleNames[r] ?? r).join(', '));
-    }
-    const evidence = new Set((sg.suggestion?.evidence ?? []).map((e) => e.address));
-    return { hidden, flaggedRows, evidence };
-  }, [sg]);
-  const present = useMemo(
-    () =>
-      new Set(
-        (tables.data?.tables ?? []).flatMap((t) =>
-          t.rows.flatMap((r) => r.map((c) => c.source).filter((x): x is string => x !== null)),
-        ),
-      ),
-    [tables.data],
-  );
-  return (
-    <section className="panel efa-group" aria-labelledby={`efa-${g.key}`}>
-      <h3 id={`efa-${g.key}`}>
-        {ko.measurement.efaGroupTitle(g.label)}{' '}
-        <span className="muted">
-          {ko.measurement.groupItems(formatCount(g.items.length), formatCount(g.designed))}
-        </span>{' '}
-        {tables.data ? <VerificationBadge mark={tables.data.verification} /> : null}
-      </h3>
-      {g.tooFew ? (
-        <p className="notice notice-warn">{ko.measurement.tooFewEfa(formatCount(g.items.length))}</p>
-      ) : null}
-      <RunStatusLine st={st} label={g.label} />
-      <ErrorNotice error={tables.error ?? sgError} />
-      {tables.data ? (
-        <>
-          {sg ? (
-            <SuggestionBox sg={sg} presentSources={present} excluded={excluded} onExclude={onExclude} />
-          ) : null}
-          {tables.data.tables.map((t, i) => (
-            <ResultTable key={i} table={t} marks={marks} />
-          ))}
-          {sg ? <p className="muted">{ko.measurement.hiddenNote(String(sg.thresholds.hide_below))}</p> : null}
-          {tables.data.paragraphs.map((p, i) => (
-            <ParagraphText key={i} p={p} />
-          ))}
-        </>
-      ) : null}
-    </section>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // 신뢰도
 // ---------------------------------------------------------------------------
@@ -468,77 +305,6 @@ function ReliabilitySection({ r, st }: { r: ReliabilityScale; st: RunState | und
       {tables.data?.paragraphs.map((p, i) => (
         <ParagraphText key={i} p={p} />
       ))}
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 제외 문항
-// ---------------------------------------------------------------------------
-
-function ExcludePanel({
-  items,
-  s,
-  set,
-}: {
-  items: string[];
-  s: Settings;
-  set: (patch: Partial<Settings>) => void;
-}) {
-  const [item, setItem] = useState('');
-  const [reason, setReason] = useState('');
-  const taken = new Set(s.excluded.map((e) => e.item));
-  const choices = items.filter((i) => !taken.has(i));
-  return (
-    <section className="panel" aria-labelledby="exclude-items-title">
-      <h2 id="exclude-items-title">{ko.measurement.excludeTitle}</h2>
-      <p className="muted">{ko.measurement.excludeHint}</p>
-      <form
-        className="pair-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!item) return;
-          set({ excluded: [...s.excluded, { item, reason: reason.trim() }] });
-          setItem('');
-          setReason('');
-        }}
-      >
-        <Field label={ko.measurement.excludeItem}>
-          {(c) => (
-            <select {...c} value={item} onChange={(e) => setItem(e.target.value)}>
-              <option value="">{ko.common.select}</option>
-              {choices.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={ko.measurement.excludeReason}>
-          {(c) => (
-            <input {...c} value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} />
-          )}
-        </Field>
-        <Button type="submit" variant="danger" disabled={!item}>
-          {ko.measurement.excludeSubmit}
-        </Button>
-      </form>
-      {s.excluded.length === 0 ? <p className="muted">{ko.measurement.excludedNone}</p> : null}
-      <ul className="issue-list" aria-label={ko.measurement.excludedList}>
-        {s.excluded.map((e) => (
-          <li key={e.item}>
-            <code>{e.item}</code> · {e.reason || ko.measurement.reasonDefault}{' '}
-            <Button
-              variant="ghost"
-              onClick={() => set({ excluded: s.excluded.filter((x) => x.item !== e.item) })}
-              aria-label={ko.measurement.restoreOf(e.item)}
-            >
-              {ko.measurement.restore}
-            </Button>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
@@ -651,7 +417,7 @@ function MeasurementWork({
   /** 확정 전 작업 상태 (서버 measurement_draft) */
   draft: StoredDoc<MeasurementDraft> | null;
 }) {
-  const { project, ws, steps, refreshWorkspace } = useWorkspace();
+  const { project, ws, refreshWorkspace } = useWorkspace();
   const qc = useQueryClient();
   const toast = useToast();
   const savedForThis = saved !== null && saved.body.mapping_version === mapping.version ? saved : null;
@@ -715,8 +481,8 @@ function MeasurementWork({
         .map((r) => ({ key: r.key, id: analysisId('rel', r.key), request: reliabilityRequest(r) })),
     [scales],
   );
-  const efa = useRunSet(project.id, sampleId, efaSpecs, sampleMatches);
-  const rel = useRunSet(project.id, sampleId, relSpecs, sampleMatches);
+  const efa = useRunSet(project.id, sampleId, efaSpecs, sampleMatches, RERUN_DEBOUNCE_MS);
+  const rel = useRunSet(project.id, sampleId, relSpecs, sampleMatches, RERUN_DEBOUNCE_MS);
 
   // 기준값만 바뀌면 다시 계산하지 않고 제안만 다시 묻는다
   const thresholds = useDebounced(s.thresholds, SUGGEST_DEBOUNCE_MS);
@@ -735,7 +501,6 @@ function MeasurementWork({
     suggestions.set(x.key, { data: suggestQ[i]?.data, error: suggestQ[i]?.error ?? null }),
   );
 
-  const excludedSet = new Set(s.excluded.map((e) => e.item));
   const ext = extractionDoc(groups, s);
   const allDone = efa.allDone && rel.allDone && !efa.anyActive && !rel.anyActive;
   // 확정한 측정 모형과 지금 설정이 다른지 (범위·추출 기준·기준값·제외 문항)
@@ -754,12 +519,36 @@ function MeasurementWork({
         thresholds: s.thresholds,
         excluded: s.excluded,
       });
-  const stale5 = steps[4]?.status === 'stale';
 
-  function exclude(item: string, reason: string) {
-    if (excludedSet.has(item)) return;
-    set({ excluded: [...s.excluded, { item, reason }] });
+  // F7: 한 번 누르면 제외, 다시 누르면 포함 (제안의 "적용" 도 같은 동작; 사유는 선택)
+  function toggle(item: string, reason?: string) {
+    setS((prev) =>
+      prev.excluded.some((e) => e.item === item)
+        ? { ...prev, excluded: prev.excluded.filter((e) => e.item !== item) }
+        : { ...prev, excluded: [...prev.excluded, { item, reason: reason ?? '' }] },
+    );
   }
+  function setReason(item: string, reason: string) {
+    setS((prev) => ({
+      ...prev,
+      excluded: prev.excluded.map((e) => (e.item === item ? { ...e, reason } : e)),
+    }));
+  }
+  const blockItems = (g: EfaGroup): BlockItem[] =>
+    mapping.body.variables
+      .filter((v) => g.variables.includes(v.name))
+      .flatMap((v) =>
+        v.sub_factors.flatMap((sf) =>
+          sf.items.map((i) => ({
+            name: i.name,
+            variable: v.name,
+            sub: sf.name,
+            multiSub: v.sub_factors.length > 1,
+          })),
+        ),
+      );
+  const inBlocks = new Set(groups.flatMap((g) => g.variables));
+  const activeCount = [...Object.values(efa.states), ...Object.values(rel.states)].filter(isActive).length;
 
   async function confirm() {
     if (sampleId === undefined) return;
@@ -789,26 +578,27 @@ function MeasurementWork({
     }
   }
 
-  const items = mappingItems(mapping.body);
   return (
     <>
       {!sampleMatches ? <p className="notice notice-danger">{ko.measurement.mappingOtherSample}</p> : null}
-      {stale5 ? <p className="notice notice-warn">{ko.measurement.staleNotice}</p> : null}
       <p className="muted">{ko.measurement.basedOn(String(mapping.version))}</p>
-      <div className="two-col">
-        <SettingsPanel mapping={mapping.body} meta={meta} s={s} set={set} groups={groups} />
-        <ExcludePanel items={items} s={s} set={set} />
-      </div>
-      <div className="step-actions">
+      <SettingsPanel mapping={mapping.body} meta={meta} s={s} set={set} groups={groups} />
+      <div className="step-actions mrun-bar">
         {efa.anyActive || rel.anyActive ? (
-          <Button
-            onClick={() => {
-              void efa.cancel();
-              void rel.cancel();
-            }}
-          >
-            {ko.measurement.cancel}
-          </Button>
+          <>
+            <span className="mblock-running" role="status">
+              <span className="spinner" aria-hidden="true" />
+              {ko.measurementF7.runningAll(formatCount(activeCount))}
+            </span>
+            <Button
+              onClick={() => {
+                void efa.cancel();
+                void rel.cancel();
+              }}
+            >
+              {ko.measurement.cancel}
+            </Button>
+          </>
         ) : (
           <Button
             onClick={() => {
@@ -822,26 +612,36 @@ function MeasurementWork({
         {efa.outdated || rel.outdated ? (
           <span role="status">{ko.measurement.outdated}</span>
         ) : (
-          <span className="muted">{ko.measurement.autoRerunHint}</span>
+          <span className="muted small">{ko.measurementF7.itemsHint}</span>
         )}
       </div>
-      <h2>{ko.measurement.efaTitle}</h2>
       {groups.length === 0 ? <p className="muted">{ko.measurement.noGroups}</p> : null}
       {groups.map((g) => (
-        <EfaGroupSection
+        <VariableBlock
           key={g.key}
           g={g}
+          items={blockItems(g)}
           st={efa.states[g.key]}
           sg={suggestions.get(g.key)?.data}
           sgError={suggestions.get(g.key)?.error ?? null}
-          excluded={excludedSet}
-          onExclude={exclude}
+          scales={scales
+            .filter((r) => g.variables.includes(r.variable))
+            .map((r) => ({ scale: r, st: rel.states[r.key] }))}
+          excluded={s.excluded}
+          onToggle={toggle}
+          onReason={setReason}
         />
       ))}
-      <h2>{ko.measurement.relTitle}</h2>
-      {scales.map((r) => (
-        <ReliabilitySection key={r.key} r={r} st={rel.states[r.key]} />
-      ))}
+      {scales.some((r) => !inBlocks.has(r.variable)) ? (
+        <>
+          <h2>{ko.measurementF7.otherScales}</h2>
+          {scales
+            .filter((r) => !inBlocks.has(r.variable))
+            .map((r) => (
+              <ReliabilitySection key={r.key} r={r} st={rel.states[r.key]} />
+            ))}
+        </>
+      ) : null}
       <section className="panel" aria-labelledby="confirm-measurement-title">
         <h2 id="confirm-measurement-title">{ko.measurement.confirmTitle}</h2>
         <p className="muted">{ko.measurement.confirmHint}</p>

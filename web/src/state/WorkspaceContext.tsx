@@ -1,10 +1,10 @@
 // 프로젝트 작업 공간 상태. 모두 서버에서 온다 (GET/PUT P/workspace — 지금 스냅숏, 확정한 표본,
 // 단계 상태와 "재실행 필요" 사유). 브라우저에는 작업 상태를 저장하지 않는다.
 // 다른 단계 화면은 useWorkspace() 로만 읽는다 (아래 WorkspaceApi 의 이름은 F1 과 같게 유지).
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { api } from '../api/client';
-import { qk, useMeta, useSnapshot, useSnapshots } from '../api/hooks';
+import { qk, useMeta, useSnapshots } from '../api/hooks';
 import type {
   ChangeOperation,
   ChangesResult,
@@ -61,7 +61,15 @@ export function WorkspaceProvider({ project, children }: { project: Project; chi
   const workspace = wsQ.data;
   const ws = useMemo(() => workspaceState(workspace), [workspace]);
   const headId = ws.headSnapshotId;
-  const headQ = useSnapshot(pid, headId);
+  // F7: 변경 뒤 새 스냅숏을 읽는 동안 앞 스냅숏을 그대로 둔다 (단계 화면이 "불러오는 중"으로 바뀌며 입력 위치·펼침
+  // 상태를 잃지 않게). 스냅숏은 바뀌지 않으므로 키와 캐시는 useSnapshot 과 같다.
+  const headQ = useQuery({
+    queryKey: qk.snapshot(pid, headId ?? ''),
+    queryFn: () => api.getSnapshot(pid, headId!),
+    enabled: headId !== undefined,
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+  });
   const steps = useMemo(() => computeSteps(workspace), [workspace]);
 
   const setWorkspace = useCallback((next: Workspace) => qc.setQueryData(qk.workspace(pid), next), [qc, pid]);

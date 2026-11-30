@@ -3,16 +3,29 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { useState, type MouseEvent } from 'react';
 import type { VariableType } from '../../../api/types-analysis';
-import { VARIABLE_TYPES } from '../../../api/types-analysis';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { ko } from '../../../i18n/ko';
 import { formatCount } from '../../../lib/counts';
+import { CardMenu } from './CardMenu';
 import { InlineName, NameForm } from './InlineName';
 import { POOL, type DraftItem, type DraftSub, type DraftVar, type ElementErrors } from './model';
 
 export const DROP_PREFIX = 'place:';
 export const DRAG_PREFIX = 'item:';
+/** F7: 변수 카드 끌기 (카드 머리) 와 변수 종류 열 놓기 */
+export const VAR_DRAG_PREFIX = 'var:';
+export const COL_DROP_PREFIX = 'col:';
+
+/** F7: 카드 메뉴의 "다른 열로 이동" 항목 순서 (열 표시 순서) */
+export const MOVE_ORDER: VariableType[] = [
+  'independent',
+  'mediator',
+  'moderator',
+  'dependent',
+  'control',
+  'other',
+];
 
 /** 끌어 놓은 곳의 id → 하위요인 id 또는 POOL (보드 밖이면 null). */
 export function placeFromDroppable(id: string | number | undefined | null): string | null {
@@ -139,24 +152,22 @@ function SubFactorBox({ v, s, h }: { v: DraftVar; s: DraftSub; h: BoardHandlers 
       aria-label={ko.mapping.subLabel(v.name, s.name)}
       data-testid={`sub-${s.id}`}
     >
-      <header className="sub-box-header">
-        {single ? (
-          <span className="muted">{ko.mapping.singleSub}</span>
-        ) : (
+      {single ? null : (
+        <header className="sub-box-header">
           <InlineName
             name={s.name}
             label={ko.mapping.subNameLabel}
             onRename={(n) => h.onRenameSub(s.id, n)}
           />
-        )}
-        <Button
-          variant="ghost"
-          onClick={() => h.onDeleteSub(s.id)}
-          aria-label={ko.mapping.deleteSubOf(s.name)}
-        >
-          {ko.common.delete}
-        </Button>
-      </header>
+          <Button
+            variant="ghost"
+            onClick={() => h.onDeleteSub(s.id)}
+            aria-label={ko.mapping.deleteSubOf(s.name)}
+          >
+            {ko.common.delete}
+          </Button>
+        </header>
+      )}
       <ErrorList messages={h.errors.subs[s.id]} />
       {s.items.length === 0 ? <p className="muted drop-hint">{ko.mapping.dropHere}</p> : null}
       <ul className="item-list">
@@ -171,39 +182,51 @@ function SubFactorBox({ v, s, h }: { v: DraftVar; s: DraftSub; h: BoardHandlers 
 function VariableCard({ v, h }: { v: DraftVar; h: BoardHandlers }) {
   const [addingSub, setAddingSub] = useState(false);
   const nItems = v.subs.reduce((a, s) => a + s.items.length, 0);
+  const { attributes, listeners, setNodeRef, isDragging, transform } = useDraggable({
+    id: VAR_DRAG_PREFIX + v.id,
+    data: { varId: v.id },
+  });
+  const menuItems = [
+    ...MOVE_ORDER.filter((t) => t !== v.type).map((t) => ({
+      id: `type:${t}`,
+      label: ko.mappingF7.moveTo(ko.mapping.typeNames[t] ?? t),
+    })),
+    { id: 'delete', label: ko.mappingF7.deleteVar, danger: true },
+  ];
   return (
-    <article className="var-card" aria-label={ko.mapping.varLabel(v.name)} data-testid={`var-${v.id}`}>
+    <article
+      ref={setNodeRef}
+      className={['var-card', isDragging ? 'is-dragging' : ''].filter(Boolean).join(' ')}
+      aria-label={ko.mapping.varLabel(v.name)}
+      data-testid={`var-${v.id}`}
+      style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
+    >
       <header className="var-card-header">
+        <span
+          className="var-card-handle"
+          {...listeners}
+          {...attributes}
+          role="presentation"
+          tabIndex={-1}
+          title={ko.mappingF7.dragCard}
+        >
+          {ko.mappingF7.handleGlyph}
+        </span>
         <InlineName
           name={v.name}
           label={ko.mapping.varNameLabel}
           onRename={(n) => h.onRenameVariable(v.id, n)}
         />
-        <span className="muted">{ko.mapping.itemCount(formatCount(nItems))}</span>
+        <span className="muted small var-card-count">{ko.mapping.itemCount(formatCount(nItems))}</span>
+        <CardMenu
+          label={ko.mappingF7.cardMenu(v.name)}
+          items={menuItems}
+          onPick={(id) => {
+            if (id === 'delete') h.onDeleteVariable(v.id);
+            else h.onSetType(v.id, id.slice('type:'.length) as VariableType);
+          }}
+        />
       </header>
-      <div className="var-card-tools">
-        <label>
-          <span className="visually-hidden">{ko.mapping.typeOf(v.name)}</span>
-          <select
-            aria-label={ko.mapping.typeOf(v.name)}
-            value={v.type}
-            onChange={(e) => h.onSetType(v.id, e.target.value as VariableType)}
-          >
-            {VARIABLE_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {ko.mapping.typeNames[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button
-          variant="ghost"
-          onClick={() => h.onDeleteVariable(v.id)}
-          aria-label={ko.mapping.deleteVarOf(v.name)}
-        >
-          {ko.common.delete}
-        </Button>
-      </div>
       <ErrorList messages={h.errors.vars[v.id]} />
       {v.subs.map((s) => (
         <SubFactorBox key={s.id} v={v} s={s} h={h} />
@@ -219,7 +242,12 @@ function VariableCard({ v, h }: { v: DraftVar; h: BoardHandlers }) {
           onCancel={() => setAddingSub(false)}
         />
       ) : (
-        <Button variant="ghost" onClick={() => setAddingSub(true)} aria-label={ko.mapping.addSubTo(v.name)}>
+        <Button
+          variant="ghost"
+          className="add-sub"
+          onClick={() => setAddingSub(true)}
+          aria-label={ko.mapping.addSubTo(v.name)}
+        >
           {ko.mapping.addSub}
         </Button>
       )}
@@ -244,15 +272,27 @@ export function TypeColumn({
   h: BoardHandlers;
   compact?: boolean;
 }) {
-  const [adding, setAdding] = useState(false);
+  const { setNodeRef, isOver } = useDroppable({ id: COL_DROP_PREFIX + col.type });
   return (
     <section
-      className={compact ? 'board-col board-col-compact' : 'board-col'}
+      ref={setNodeRef}
+      className={['board-col', compact ? 'board-col-compact' : '', isOver ? 'is-over' : '']
+        .filter(Boolean)
+        .join(' ')}
       aria-labelledby={`col-${col.key}`}
     >
       <h3 id={`col-${col.key}`} className="board-col-title">
         {col.title}
       </h3>
+      <TypeColumnBody col={col} vars={vars} h={h} />
+    </section>
+  );
+}
+
+function TypeColumnBody({ col, vars, h }: { col: ColumnDef; vars: DraftVar[]; h: BoardHandlers }) {
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
       {vars.map((v) => (
         <VariableCard key={v.id} v={v} h={h} />
       ))}
@@ -267,11 +307,38 @@ export function TypeColumn({
           onCancel={() => setAdding(false)}
         />
       ) : (
-        <Button onClick={() => setAdding(true)} aria-label={ko.mapping.addVarTo(col.title)}>
+        <Button
+          variant="ghost"
+          className="add-var"
+          onClick={() => setAdding(true)}
+          aria-label={ko.mapping.addVarTo(col.title)}
+        >
           {ko.mapping.addVar}
         </Button>
       )}
-    </section>
+    </>
+  );
+}
+
+/** F7: "모형에 쓰지 않음" 열 — 기본은 접힘. 접혀 있어도 머리줄에 변수 카드를 놓을 수 있다. */
+export function UnusedColumn({ col, vars, h }: { col: ColumnDef; vars: DraftVar[]; h: BoardHandlers }) {
+  const { setNodeRef, isOver } = useDroppable({ id: COL_DROP_PREFIX + col.type });
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      ref={setNodeRef}
+      className={['board-col', 'board-col-compact', 'board-col-unused', isOver ? 'is-over' : '']
+        .filter(Boolean)
+        .join(' ')}
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      data-testid="unused-column"
+    >
+      <summary className="board-col-title">
+        {col.title} <span className="muted small">{ko.mappingF7.unusedCount(formatCount(vars.length))}</span>
+      </summary>
+      {open ? <TypeColumnBody col={col} vars={vars} h={h} /> : null}
+    </details>
   );
 }
 

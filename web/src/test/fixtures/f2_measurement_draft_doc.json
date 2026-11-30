@@ -3,8 +3,8 @@
   "body": {
     "kind": "measurement_draft",
     "version": 1,
-    "sha256": "cf627811c3944b41dfa204079b4e9fc0a3d20209217f7a97c86ece94cd66d41c",
-    "created_at": "2026-11-30T04:38:10.767521Z",
+    "sha256": "530748c4a05c66b67accca57efff0b0d94acfbc58c203ed76bd67104f58be3e8",
+    "created_at": "2026-11-30T07:51:06.717882Z",
     "body": {
       "efa_run_ids": [],
       "excluded": [
@@ -22,7 +22,7 @@
       "mapping_version": 2,
       "note": null,
       "reliability_run_ids": [],
-      "sample_snapshot_id": "aa6f9fda-3d6c-4177-9e88-3b8d852d4f03",
+      "sample_snapshot_id": "29822648-c2d0-44cf-97ff-3b1adbdaf074",
       "scope": {
         "mode": "pooled",
         "variables": null

@@ -5,7 +5,6 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { ProgressBar } from '../components/ProgressBar';
 import { Stepper } from '../components/Stepper';
 import { ko } from '../i18n/ko';
-import { shortHash } from '../lib/cells';
 import { formatCount, percent } from '../lib/counts';
 import { doneCount, STEP_COUNT } from '../lib/steps';
 import { STEP_ROUTES, stepPath } from '../routes';
@@ -27,12 +26,8 @@ function TopBar() {
       <div className="topbar-sample" aria-label={ko.topbar.sample}>
         <span className="muted">{ko.topbar.sample}</span>
         {ws.sample && sampleCurrent ? (
-          <>
-            <strong data-testid="topbar-n">{ko.topbar.sampleN(formatCount(ws.sample.n))}</strong>
-            <span>
-              {ko.topbar.hash} <code data-testid="topbar-hash">{shortHash(ws.sample.sampleHash)}</code>
-            </span>
-          </>
+          // F7: 해시는 위 막대에 보이지 않는다 (3단계 "세부 정보(재현용)")
+          <strong data-testid="topbar-n">{ko.topbar.sampleN(formatCount(ws.sample.n))}</strong>
         ) : (
           <span>{ws.sample ? ko.topbar.sampleStale : ko.topbar.sampleNone}</span>
         )}

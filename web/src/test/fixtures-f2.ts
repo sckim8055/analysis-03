@@ -107,6 +107,9 @@ import meta from './fixtures/f2_meta.json';
 import profileGender from './fixtures/f2_profile_gender.json';
 import profileGenderCleansing from './fixtures/f2_profile_gender_cleansing.json';
 import profileXa1 from './fixtures/f2_profile_xa1.json';
+import profilePageCleansing from './fixtures/f2_profile_page_cleansing.json';
+import profilePageFixed from './fixtures/f2_profile_page_fixed.json';
+import profilePageMerged from './fixtures/f2_profile_page_merged.json';
 import project from './fixtures/f2_project.json';
 import relMJobDone from './fixtures/f2_rel_m_job_done.json';
 import relMSubmit from './fixtures/f2_rel_m_submit.json';
@@ -238,6 +241,9 @@ export const fx2 = {
   profileGender: r<ProfilePage>(profileGender),
   profileGenderCleansing: r<ProfilePage>(profileGenderCleansing),
   profileXa1: r<ProfilePage>(profileXa1),
+  profilePageCleansing: r<ProfilePage>(profilePageCleansing),
+  profilePageFixed: r<ProfilePage>(profilePageFixed),
+  profilePageMerged: r<ProfilePage>(profilePageMerged),
   project: r<Project>(project),
   relMJobDone: r<Job>(relMJobDone),
   relMSubmit: r<SubmitResult>(relMSubmit),
