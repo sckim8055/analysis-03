@@ -4,7 +4,7 @@
     "hypotheses_version": 1,
     "verdicts_version": null,
     "plan_version": 1,
-    "plan_hash": "sha256:b7d79073002d2989b7604ad280afa97b84942924d472efa421cc4683e4efd67d",
+    "plan_hash": "sha256:31e5f543d2976e00c92e14220cbd7f915989fb794351a53fca4c18f1e716c4e2",
     "results": [
       {
         "id": "H1",
@@ -39,7 +39,7 @@
           "decision": "기각",
           "type": "leaf"
         },
-        "run_id": "b3c61f58-2a75-42b7-be4c-0f921b35eefd",
+        "run_id": "a87c599c-9a5a-48b0-88ec-3a539cbde696",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -143,7 +143,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "b3c61f58-2a75-42b7-be4c-0f921b35eefd",
+        "run_id": "a87c599c-9a5a-48b0-88ec-3a539cbde696",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -245,7 +245,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "b3c61f58-2a75-42b7-be4c-0f921b35eefd",
+        "run_id": "a87c599c-9a5a-48b0-88ec-3a539cbde696",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -353,7 +353,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "15b3cd2b-3f73-4344-9a25-633eb547b22d",
+        "run_id": "37f98a3b-06ae-4676-9d10-4268ce9b16eb",
         "analysis_id": "A002",
         "separately_estimated": true,
         "criterion": "bootstrap",
@@ -486,7 +486,7 @@
           "decision": "기각",
           "type": "leaf"
         },
-        "run_id": "9b8ab5dc-8eb3-43ba-9d0a-d9ae3d3e0e22",
+        "run_id": "075a0000-fb7c-4c14-94d6-e82c547a222c",
         "analysis_id": "A003",
         "separately_estimated": true,
         "criterion": null,
@@ -607,7 +607,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "c078012b-8c5c-4c3b-9d12-58ed7fbb4483",
+        "run_id": "f592cbf6-88d4-4749-a378-35bcba407e1e",
         "analysis_id": "A004",
         "separately_estimated": true,
         "criterion": null,
@@ -725,7 +725,7 @@
           "decision": "보류",
           "type": "leaf"
         },
-        "run_id": "b3c61f58-2a75-42b7-be4c-0f921b35eefd",
+        "run_id": "a87c599c-9a5a-48b0-88ec-3a539cbde696",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,

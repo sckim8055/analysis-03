@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": null,
+  "headers": {
+    "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "content-disposition": "attachment; filename=\"analysis03-mapping-v3-20261130-022206.xlsx\""
+  },
+  "bytes": 5590
+}

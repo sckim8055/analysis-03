@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PROJECT, type Recorded } from '../../../test/fixtures';
+import { ko } from '../../../i18n/ko';
 import { fx67 } from '../../../test/fixtures-model';
 import { renderApp } from '../../../test/render';
 import { API, reply, server } from '../../../test/server';
@@ -162,6 +163,40 @@ describe('6단계 연구모형 빌더', () => {
     expect(screen.getByText(/캔버스가 비어 있습니다/)).toBeTruthy();
     fireEvent.keyDown(document.body, { key: 'Z', ctrlKey: true, shiftKey: true });
     expect(screen.queryByText(/캔버스가 비어 있습니다/)).toBeNull();
+  });
+
+  it('열 변수(인구통계 gender, 서버가 정한 이분형)를 W 자리에 채워 모형 7 템플릿', async () => {
+    handlers();
+    server.use(
+      http.get(`${API}/projects/:pid/docs/mapping`, () => HttpResponse.json(fx67.docMappingColumns.body)),
+      http.post(`${API}/projects/:pid/model/match`, () => r(fx67.matchM7Column)),
+    );
+    await open();
+    const palette = screen.getByRole('navigation', { name: '변수 목록' });
+    const g = within(palette).getByText('성별 (gender)').closest('li')!;
+    expect(g.textContent).toContain(ko.model.columnVariable(ko.mapping.moderatorKinds.dichotomous!));
+    fireEvent.click(await screen.findByRole('button', { name: '템플릿 선택' }));
+    const dialog = await screen.findByRole('dialog', { name: '템플릿 선택' });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Model 7 전반부(집단 W) 고르기' }));
+    const wSlot = within(dialog).getByRole('group', { name: 'W (조절변수 W)' });
+    expect(
+      within(wSlot)
+        .getAllByRole('radio')
+        .map((c) => c.parentElement!.textContent),
+    ).toEqual(['지지 (wv)', '성별 (gender)']);
+    fireEvent.click(
+      within(within(dialog).getByRole('group', { name: 'X (독립변수 X)' })).getByLabelText('신뢰성 (xab)'),
+    );
+    fireEvent.click(
+      within(within(dialog).getByRole('group', { name: 'M1 (매개변수 M)' })).getByLabelText('몰입 (med1)'),
+    );
+    fireEvent.click(within(wSlot).getByLabelText('성별 (gender)'));
+    fireEvent.click(
+      within(within(dialog).getByRole('group', { name: 'Y (종속변수 Y)' })).getByLabelText('성과 (yv)'),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: '그래프 만들기' }));
+    const panel = screen.getByRole('region', { name: '모형 판정' });
+    await within(panel).findByText('PROCESS 모형 7', {}, { timeout: 3000 });
   });
 
   it('저장된 연구모형을 불러오고, 서버가 저장을 거부하면 구조 오류를 요소 옆에 보인다', async () => {

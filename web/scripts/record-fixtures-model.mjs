@@ -67,6 +67,7 @@ const V = {
   wv: ['W', '지지'],
   yv: ['Y', '성과'],
   ctl: ['COV', '경력'],
+  gender: ['W', '성별'],
 };
 
 /** 화면과 같은 꼴의 그래프 (노드 id = 변수 이름). */
@@ -120,6 +121,8 @@ export const GRAPHS = {
   // X 둘 → M → Y (X 마다 나눔)
   multiX: graph(['xab', 'xc', 'med1', 'yv'], [...MED, ['xc', 'med1'], ['xc', 'yv']]),
   regression: graph(['xab', 'yv'], [['xab', 'yv']]),
+  // 열 변수(인구통계 gender)를 W 로 쓰는 모형 7 (T-41 mapping.columns)
+  m7Column: graph(['xab', 'med1', 'gender', 'yv'], MED, [['gender', 'xab', 'med1']]),
 };
 
 export async function recordModelFixtures({ call, save: saveAs, must, pid, sampleSnapshotId }) {
@@ -228,6 +231,13 @@ export async function recordModelFixtures({ call, save: saveAs, must, pid, sampl
     'hypotheses_m7_reordered',
     await call('POST', `/projects/${pid}/model/hypotheses`, { graph: GRAPHS.m7 }),
   );
+  // 열 변수: 매핑에 gender 를 조절(W) 열 변수로 더한 뒤 그 열을 W 로 쓰는 모형 7 판정
+  const withColumns = {
+    ...mappingBody(sampleSnapshotId),
+    columns: [{ kind: 'column', name: 'gender', label: '성별', type: 'W' }],
+  };
+  await save('doc_mapping_columns', await call('PUT', `/projects/${pid}/docs/mapping`, { body: withColumns }));
+  await save('match_m7_column', await call('POST', `/projects/${pid}/model/match`, { graph: GRAPHS.m7Column, others_as_cov: true }));
   // 위 막대(비교 집단 선택기)가 읽는 확정 표본의 범주 빈도 (서버 기본 기준)
   await save(
     'categories_sample',

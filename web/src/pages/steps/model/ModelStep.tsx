@@ -25,7 +25,7 @@ import { Palette } from './Palette';
 import { StructureForm } from './StructureForm';
 import { TemplatePicker } from './TemplatePicker';
 import { roleForType } from './templates';
-import type { Graph, GraphError, MappedVariable } from '../../../api/types-model';
+import { modelVariables, type Graph, type GraphError, type MappedVariable } from '../../../api/types-model';
 import { isTypingTarget, MATCH_DEBOUNCE_MS, useDebounced } from './util';
 import './model.css';
 
@@ -44,7 +44,7 @@ export function ModelStep({ debounceMs = MATCH_DEBOUNCE_MS }: { debounceMs?: num
       {mapping.data && modelDoc.data !== undefined ? (
         <ModelEditor
           pid={pid}
-          variables={mapping.data.body.variables}
+          variables={modelVariables(mapping.data.body)}
           saved={modelDoc.data}
           debounceMs={debounceMs}
         />

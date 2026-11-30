@@ -2,11 +2,11 @@
   "status": 200,
   "body": {
     "run": {
-      "id": "06c7ebe0-db6c-432c-850f-81e4a497c81f",
+      "id": "e4576780-72ea-4e1b-adb4-618dc9498993",
       "status": "done",
       "sample_sha256": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
-      "request_sha256": "9d327128a7e3d70f74eb14d18a86539a778699eaed8422b35a1d7698375b4258",
-      "seed": 1405334621,
+      "request_sha256": "c7ab95f3b0edc7d22a0e17e0f9ebea494b202b867202d831345c3ad6045c704e",
+      "seed": 1552620842,
       "engine_version": "0.1.0",
       "request": {
         "analysis": {
@@ -28,7 +28,7 @@
             "model": 58,
             "moments": true,
             "normal": false,
-            "seed": 1405334621,
+            "seed": 1552620842,
             "stand": false,
             "total": false,
             "type": "process",
@@ -41,7 +41,7 @@
         "format": "server.run_request.v1",
         "mapping_version": 1,
         "measurement_version": null,
-        "sample_snapshot_id": "64388370-ed04-4222-91eb-d800b04e0a59",
+        "sample_snapshot_id": "072fca2c-c9a4-4707-a1d7-c09054408aee",
         "scores": [
           {
             "items": [
@@ -111,9 +111,9 @@
         ]
       },
       "error": null,
-      "result_sha256": "8ae70ed4ba8d5bf8f1df42fcc4fbcfeb4627f628ffd2c40e32ed716c6c9ab5bb",
-      "created_at": "2026-11-30T02:16:31.346269Z",
-      "finished_at": "2026-11-30T02:16:31.940643Z"
+      "result_sha256": "38c920b43d826d23740482e3ea9c5c1ed2c8a5cd61677370920aee13a10613c5",
+      "created_at": "2026-11-30T02:21:52.717551Z",
+      "finished_at": "2026-11-30T02:21:53.334325Z"
     },
     "result": null,
     "display_order": null

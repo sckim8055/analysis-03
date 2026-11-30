@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MappingDoc } from '../../../api/types-analysis';
+import { ko } from '../../../i18n/ko';
 import { fx2, IDS2, PROJECT2 } from '../../../test/fixtures-f2';
 import { f2Calls, useF2 } from '../../../test/handlers-f2';
 import { renderApp } from '../../../test/render';
@@ -32,7 +33,41 @@ describe('4단계 변수 매핑', () => {
     ])
       expect(screen.getByRole('heading', { name })).toBeTruthy();
     expect(within(pool()).getAllByRole('button')).toHaveLength(25);
-    expect(screen.getByText(/매핑표 엑셀 내려받기: 서버에 매핑표 내보내기 API 가 아직 없어/)).toBeTruthy();
+    // 저장된 매핑이 없으면 매핑표 내려받기 단추가 없다
+    expect(screen.queryByRole('button', { name: ko.mapping.excelDownload })).toBeNull();
+  });
+
+  it('열 변수: 인구통계 열을 W·COV 로 → 저장(columns), 조절변수 종류·기준 집단은 서버 값; 매핑표 xlsx', async () => {
+    useF2({ workspace: fx2.wsMapped, mappingDoc: fx2.mappingDoc, mappingPut: fx2.mappingPutColumns });
+    renderApp(url);
+    await screen.findByRole('article', { name: '변수 X' });
+    const panel = screen.getByRole('region', { name: ko.mapping.colVarsTitle });
+    fireEvent.change(within(panel).getByLabelText(ko.mapping.colVarType('gender')), {
+      target: { value: 'W' },
+    });
+    fireEvent.change(within(panel).getByLabelText(ko.mapping.colVarType('agegrp')), {
+      target: { value: 'COV' },
+    });
+    expect(within(screen.getByTestId('colvar-gender')).getByText(ko.mapping.colVarAfterSave)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '매핑 저장' }));
+    await waitFor(() => expect(f2Calls.docPut).toHaveLength(1));
+    const sent = f2Calls.docPut[0]!.body as MappingDoc;
+    expect(sent.columns).toEqual([
+      { kind: 'column', name: 'gender', label: null, type: 'W' },
+      { kind: 'column', name: 'agegrp', label: null, type: 'COV' },
+    ]);
+    // 저장 뒤 서버가 정한 조절변수 종류 (gender 2 코드 → 이분형, agegrp 3 코드 → 다범주·기준 1)
+    const cols = fx2.mappingDocColumns.body.body.columns!;
+    const g = await screen.findByTestId('colvar-gender');
+    await waitFor(() =>
+      expect(within(g).getByText(ko.mapping.moderatorKinds[cols[0]!.derived!.moderator_kind]!)).toBeTruthy(),
+    );
+    const a = screen.getByTestId('colvar-agegrp');
+    expect(within(a).getByText(ko.mapping.moderatorKinds[cols[1]!.derived!.moderator_kind]!)).toBeTruthy();
+    expect(within(a).getByText(String(cols[1]!.derived!.reference_code))).toBeTruthy();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    fireEvent.click(screen.getByRole('button', { name: ko.mapping.excelDownload }));
+    expect(await screen.findByText(/analysis03-mapping-v\d+-.*\.xlsx/)).toBeTruthy();
   });
 
   it('자동 제안은 제안으로만 보이고, 적용해야 보드에 들어간다 (역문항은 코드북에서)', async () => {

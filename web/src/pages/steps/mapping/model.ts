@@ -1,6 +1,6 @@
 // 변수 매핑 보드의 상태와 순수 함수 (통계 계산 없음: 이름과 위치만 다룬다).
 // 변수 종류 → 변수 → 하위요인 → 문항. 문항은 한 곳에만 있을 수 있다 (풀 = 어디에도 매핑되지 않음).
-import type { MappingDoc, VariableType } from '../../../api/types-analysis';
+import type { MappingColumnType, MappingDoc, VariableType } from '../../../api/types-analysis';
 
 export interface DraftItem {
   name: string;
@@ -20,8 +20,16 @@ export interface DraftVar {
   subs: DraftSub[];
 }
 
+/** 열 변수 (인구통계 열 하나; 문항 없음) */
+export interface DraftColumn {
+  name: string;
+  type: MappingColumnType;
+  label: string | null;
+}
+
 export interface Draft {
   vars: DraftVar[];
+  columns: DraftColumn[];
   /** 새 id 를 만들 때 쓰는 일련번호 */
   seq: number;
 }
@@ -31,7 +39,7 @@ export const POOL = 'pool';
 export type Place = string;
 
 export function emptyDraft(): Draft {
-  return { vars: [], seq: 0 };
+  return { vars: [], columns: [], seq: 0 };
 }
 
 function nextId(d: Draft, prefix: string): [string, Draft] {
@@ -54,7 +62,19 @@ export function fromDoc(doc: MappingDoc): Draft {
     });
     return { id, name: v.name, type: v.type, subs };
   });
-  return { vars, seq };
+  const columns = (doc.columns ?? []).map((c) => ({ name: c.name, type: c.type, label: c.label ?? null }));
+  return { vars, columns, seq };
+}
+
+/** 열 변수 하나를 정한다 (type null = 쓰지 않음). */
+export function setColumn(d: Draft, name: string, type: MappingColumnType | null): Draft {
+  const rest = d.columns.filter((c) => c.name !== name);
+  if (type === null) return { ...d, columns: rest };
+  const old = d.columns.find((c) => c.name === name);
+  const next = { name, type, label: old?.label ?? null };
+  const at = d.columns.findIndex((c) => c.name === name);
+  const columns = at < 0 ? [...d.columns, next] : d.columns.map((c) => (c.name === name ? next : c));
+  return { ...d, columns };
 }
 
 /** 저장할 문서 본문 (보드의 변수 순서 그대로). */
@@ -69,6 +89,17 @@ export function toDoc(d: Draft, sampleSnapshotId: string): MappingDoc {
         items: s.items.map((i) => ({ name: i.name, reverse: i.reverse })),
       })),
     })),
+    // 열 변수가 있을 때만 (없으면 서버 기본값 = 빈 목록)
+    ...(d.columns.length > 0
+      ? {
+          columns: d.columns.map((c) => ({
+            kind: 'column' as const,
+            name: c.name,
+            label: c.label,
+            type: c.type,
+          })),
+        }
+      : {}),
   };
 }
 

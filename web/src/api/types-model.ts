@@ -2,7 +2,7 @@
 // 바깥 응답 모양은 생성 타입(schema.d.ts)을 쓰고, 생성 타입이 `{[key]: unknown}` 으로만 적은 안쪽
 // (그래프·대응 결과·가설 목록·계획 본문)은 서버 패키지(modelspec, planner)의 to_dict 를 옮겨 적는다.
 import type { components } from './schema';
-import type { MappingDoc, MappingVariableDoc } from './types-analysis';
+import type { MappingColumnType, MappingDoc, MappingVariableDoc } from './types-analysis';
 
 type S = components['schemas'];
 
@@ -188,5 +188,37 @@ export interface TemplateCatalog {
 // ---- 매핑 문서 (server.schemas.MappingDoc): 4단계와 같은 타입 ----
 export { VARIABLE_TYPES } from './types-analysis';
 export type { VariableType } from './types-analysis';
-export type MappedVariable = MappingVariableDoc;
+/**
+ * 연구모형에 놓을 수 있는 변수: 척도 변수(문항 묶음) 또는 열 변수(인구통계 열 하나; column 이 있음).
+ * 열 변수의 조절변수 종류는 서버가 저장할 때 정한 값 (mapping.columns[].derived).
+ */
+export type MappedVariable = MappingVariableDoc & {
+  column?: { type: MappingColumnType; moderator_kind: string | null; reference_code: number | null };
+};
 export type MappingDocBody = MappingDoc;
+
+const COLUMN_VARIABLE_TYPE: Record<MappingColumnType, MappingVariableDoc['type']> = {
+  X: 'independent',
+  W: 'moderator',
+  Z: 'moderator',
+  COV: 'control',
+  G: 'other',
+};
+
+/** 매핑 문서 → 연구모형 변수 목록 (척도 변수 다음에 열 변수). */
+export function modelVariables(doc: MappingDoc): MappedVariable[] {
+  return [
+    ...doc.variables,
+    ...(doc.columns ?? []).map((c) => ({
+      name: c.name,
+      label: c.label ?? null,
+      type: COLUMN_VARIABLE_TYPE[c.type],
+      sub_factors: [],
+      column: {
+        type: c.type,
+        moderator_kind: c.derived?.moderator_kind ?? null,
+        reference_code: c.derived?.reference_code ?? null,
+      },
+    })),
+  ];
+}

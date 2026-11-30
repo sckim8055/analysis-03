@@ -80,6 +80,9 @@ import harmanSubmit from './fixtures/f2_harman_submit.json';
 import harmanTables from './fixtures/f2_harman_tables.json';
 import jobCancel from './fixtures/f2_job_cancel.json';
 import mappingDoc from './fixtures/f2_mapping_doc.json';
+import mappingDocColumns from './fixtures/f2_mapping_doc_columns.json';
+import mappingExport from './fixtures/f2_mapping_export.json';
+import mappingPutColumns from './fixtures/f2_mapping_put_columns.json';
 import mappingSuggest from './fixtures/f2_mapping_suggest.json';
 import planMissing from './fixtures/f2_plan_missing.json';
 import mappingDocV1 from './fixtures/f2_mapping_doc_v1.json';
@@ -212,6 +215,9 @@ export const fx2 = {
   mappingErrorNotItem: r<ErrorBody>(mappingErrorNotItem),
   mappingPut: r<DocPutResult<MappingDoc>>(mappingPut),
   mappingPutDuplicateItem: r<ErrorBody>(mappingPutDuplicateItem),
+  mappingDocColumns: r<StoredDoc<MappingDoc>>(mappingDocColumns),
+  mappingPutColumns: r<DocPutResult<MappingDoc>>(mappingPutColumns),
+  mappingExport: mappingExport as Recorded<null> & { headers: Record<string, string | null> },
   mappingSuggest: r<components['schemas']['MappingSuggestion']>(mappingSuggest),
   mappingPutV1: r<DocPutResult<MappingDoc>>(mappingPutV1),
   mappingVersions: r<DocVersionList>(mappingVersions),

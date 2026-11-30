@@ -3,8 +3,8 @@
   "body": {
     "kind": "plan",
     "version": 1,
-    "sha256": "f6795e4ca771961349eb72996fee4954ea9bc69bbbab1feec5ebc9a033a46e3f",
-    "created_at": "2026-11-30T02:11:12.868711Z",
+    "sha256": "3ec6583e48d4585f17e91861e1c6b512a02bfcea025fdd332db54cfaebd563f8",
+    "created_at": "2026-11-30T02:21:49.637408Z",
     "body": {
       "analyses": [
         {
@@ -26,7 +26,7 @@
             "model": 7,
             "moments": true,
             "normal": false,
-            "seed": 1550945636,
+            "seed": 1429995946,
             "stand": false,
             "total": false,
             "type": "process",
@@ -35,7 +35,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:b0afb4cb1952a4e1036e0ad15cc3ab8ef951c9ba2b1ee9380180d6028707429e",
+          "request_hash": "sha256:14b2d7b556fc1e26d7e452044393df746ada4cfd584d80f482c7893a71910928",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -63,7 +63,7 @@
             "model": 7,
             "moments": true,
             "normal": false,
-            "seed": 463178003,
+            "seed": 668670907,
             "stand": false,
             "total": false,
             "type": "process",
@@ -72,7 +72,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:d6923cb81fdd741d3d0f0b5c3b45cd4aff78777e5257dcb83ee1a799f0df4e56",
+          "request_hash": "sha256:f5d503b9db933eb9bdda9e14beb3bf88c780a062dc0d8fea5d1a70806f663575",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -100,7 +100,7 @@
             "model": 7,
             "moments": true,
             "normal": false,
-            "seed": 178839703,
+            "seed": 1367815141,
             "stand": false,
             "total": false,
             "type": "process",
@@ -109,7 +109,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:d1b828aca4f607c10da18559e628831996bf14304e3c1829b1f36173d2bed48b",
+          "request_hash": "sha256:f65c2ea1a3f49ec8653d1d6dba2bc2e6e1b407bc939a15de25e14fb6119adb89",
           "section": "hypotheses",
           "separately_estimated": false,
           "used_by": [
@@ -135,7 +135,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 1809471313,
+            "seed": 158292210,
             "stand": false,
             "total": true,
             "type": "process",
@@ -144,7 +144,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:3e7c44bda6dc690a836b77d16c1ccc4c957837beaaad9a4736d42b2b5d09ccbe",
+          "request_hash": "sha256:b3eac600a3175acd8661df4992636400589c23f4398839db0848b064edeacc05",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -170,7 +170,7 @@
             "model": 4,
             "moments": false,
             "normal": true,
-            "seed": 1006386245,
+            "seed": 1976487685,
             "stand": false,
             "total": true,
             "type": "process",
@@ -179,7 +179,7 @@
             "y": "yv",
             "z": null
           },
-          "request_hash": "sha256:30ad516318548620b229616e6aa9d3790bc41da406d81ac9d05897ec22d5197e",
+          "request_hash": "sha256:536135654562f4f08631510a5473f09ef2326e00dca231e264c5e3a5093fca1d",
           "section": "hypotheses",
           "separately_estimated": true,
           "used_by": [
@@ -676,7 +676,7 @@
         }
       ],
       "format": "planner.plan.v1",
-      "hash": "sha256:9de43e66777a8b2223e4708ccc2c0af80861640c97cd53462debc0ca9b4c1740",
+      "hash": "sha256:d4a00115e20f64321a24c5d033bdfa022fc51f3976d77f03f4ba4afd96356c48",
       "issues": [
         {
           "code": "conditional_main_effect",
@@ -1236,7 +1236,7 @@
         "mediation_criterion": "bootstrap",
         "moments": true,
         "multicategorical": {},
-        "project_seed": 7265405349275414000,
+        "project_seed": 6862251120541875000,
         "sub_factor_entry": "single",
         "unit": "sub_factor"
       },
@@ -1248,16 +1248,16 @@
         },
         "hypotheses_sha256": "sha256:6f848af73c3a989e5a8d717c386900639420cccc2a5adc91c940291dbe438644",
         "mapping": {
-          "sha256": "a5889f995f1856f1665075ca218ea9c4536daf6098df2ae32947f03dbd6226a3",
+          "sha256": "582f3512d61e647b38e1dae329e7492eb07b2ed6bce6e025b8031767303ac4c4",
           "version": 1
         },
-        "mapping_sha256": "sha256:a5889f995f1856f1665075ca218ea9c4536daf6098df2ae32947f03dbd6226a3",
+        "mapping_sha256": "sha256:582f3512d61e647b38e1dae329e7492eb07b2ed6bce6e025b8031767303ac4c4",
         "measurement": null,
         "model": {
           "sha256": "0485afd9a9c4ca97e0c829534f7135de4e295404c7f0fa513fea6d80c62f6489",
           "version": 5
         },
-        "sample_snapshot_id": "ce44b92e-c1ac-4c39-b41f-989a0e2fae79"
+        "sample_snapshot_id": "5a3929cf-4138-4d61-9ad9-0f4db2bee2ee"
       }
     },
     "created": true

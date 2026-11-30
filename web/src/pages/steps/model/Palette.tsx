@@ -16,6 +16,15 @@ export function displayName(v: Pick<MappedVariable, 'name' | 'label'>): string {
   return v.label ? `${v.label} (${v.name})` : v.name;
 }
 
+/** 열 변수 표시 (서버가 정한 조절변수 종류) */
+export function columnNote(v: MappedVariable): string | null {
+  if (!v.column) return null;
+  const kind = v.column.moderator_kind
+    ? (ko.mapping.moderatorKinds[v.column.moderator_kind] ?? v.column.moderator_kind)
+    : '';
+  return ko.model.columnVariable(kind);
+}
+
 export function Palette({ variables, graph, onPlace }: PaletteProps) {
   const used = new Set(graph.nodes.map((n) => n.variable));
   const groups = VARIABLE_TYPES.map((type) => ({
@@ -48,6 +57,7 @@ export function Palette({ variables, graph, onPlace }: PaletteProps) {
                   onDragStart={placeable ? (e) => onDragStart(e, v) : undefined}
                 >
                   <span className="mv-palette-name">{displayName(v)}</span>
+                  {columnNote(v) ? <span className="muted mv-small">{columnNote(v)}</span> : null}
                   {placed ? (
                     <span className="muted mv-small">{ko.model.placed}</span>
                   ) : g.type !== 'other' ? (

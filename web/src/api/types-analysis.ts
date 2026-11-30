@@ -35,9 +35,31 @@ export interface MappingVariableDoc {
   sub_factors: MappingSubFactorDoc[];
 }
 
+/** 열 변수의 종류 (T-41): X(이분형 예측변수), W·Z(조절), COV(통제), G(집단) */
+export type MappingColumnType = 'X' | 'W' | 'Z' | 'COV' | 'G';
+export const MAPPING_COLUMN_TYPES: readonly MappingColumnType[] = ['X', 'W', 'Z', 'COV', 'G'];
+
+/** 서버가 표본에서 정한 열 변수 정보 (보낸 값은 무시하고 덮어씀) */
+export interface ColumnDerived {
+  codes: number[];
+  n_codes: number;
+  moderator_kind: 'dichotomous' | 'multicategorical' | 'continuous';
+  reference_code: number | null;
+}
+
+/** 인구통계 열 변수 (자료 열 하나, 문항 없음; T-41 mapping.columns) */
+export interface MappingColumnDoc {
+  kind?: 'column';
+  name: string;
+  label?: string | null;
+  type: MappingColumnType;
+  derived?: ColumnDerived | null;
+}
+
 export interface MappingDoc {
   sample_snapshot_id: string;
   variables: MappingVariableDoc[];
+  columns?: MappingColumnDoc[];
 }
 
 export type StoredDoc<B = unknown> = S['Doc'] & { body: B };

@@ -233,6 +233,11 @@ const f2Routes = [
   route.post(`${P}/uploads`, () => reply(fx2.upload)),
   route.get(`${P}/plan`, () => reply(fx2.planMissing)),
   route.post(`${P}/mapping/suggest`, () => reply(fx2.mappingSuggest)),
+  route.get(`${P}/docs/mapping/export.xlsx`, () => {
+    const h: Record<string, string> = {};
+    for (const [k, v] of Object.entries(fx2.mappingExport.headers)) if (v !== null) h[k] = v;
+    return new HttpResponse(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), { status: 200, headers: h });
+  }),
   route.get(`${P}/snapshots`, () => reply(fx2.snapshots)),
   route.get(`${P}/snapshots/:sid`, ({ params }) => {
     const s = SNAPSHOTS[String(params.sid)];
@@ -294,6 +299,8 @@ const f2Routes = [
     if (rec.status === 200 && kind === 'measurement') f2State.measurementDoc = fx2.measurementDoc;
     if (rec.status === 200 && kind === 'mapping' && rec === fx2.mappingPut)
       f2State.mappingDoc = fx2.mappingDoc;
+    if (rec.status === 200 && kind === 'mapping' && rec === fx2.mappingPutColumns)
+      f2State.mappingDoc = fx2.mappingDocColumns;
     return reply(rec);
   }),
   // ---- 분석 ----

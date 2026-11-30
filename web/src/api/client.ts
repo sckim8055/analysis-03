@@ -328,6 +328,12 @@ export const api = {
       json: thresholds === undefined ? { run_id: runId } : { run_id: runId, thresholds },
     }),
 
+  /** 저장된 매핑표 (서버가 만든 xlsx; version 이 없으면 최신) */
+  exportMapping: (projectId: string, version?: number) =>
+    requestDownload(
+      `/projects/${p(projectId)}/docs/mapping/export.xlsx${version === undefined ? '' : `?version=${version}`}`,
+      'analysis03-mapping.xlsx',
+    ),
   /** 문항 이름 규칙으로 만든 매핑 제안 (서버; 화면은 확인 뒤 적용) */
   suggestMapping: (projectId: string, items: string[]) =>
     requestJson<components['schemas']['MappingSuggestion']>(

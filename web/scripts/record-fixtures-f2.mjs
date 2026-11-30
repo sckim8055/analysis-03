@@ -30,7 +30,16 @@ async function call(method, path, body) {
     headers['Content-Type'] = 'application/json';
   }
   const res = await fetch(BASE + path, { method, headers, body: payload });
-  return { status: res.status, body: await res.json() };
+  const type = res.headers.get('Content-Type') || '';
+  if (type.includes('application/json')) return { status: res.status, body: await res.json() };
+  // 내려받기: 본문은 기록하지 않고 크기와 머리글만 (시험은 작은 가짜 본문)
+  const buf = await res.arrayBuffer();
+  return {
+    status: res.status,
+    body: null,
+    headers: { 'content-type': type, 'content-disposition': res.headers.get('Content-Disposition') },
+    bytes: buf.byteLength,
+  };
 }
 
 async function save(name, rec) {
@@ -445,5 +454,21 @@ await save(
   ),
 );
 
+// 열 변수 (T-41): 인구통계 열을 조절(W)·통제(COV)로 — 조절변수 종류·기준 집단은 서버가 표본에서 정함
+await save(
+  'mapping_put_columns',
+  await call('PUT', `${P}/docs/mapping`, {
+    body: {
+      sample_snapshot_id: s4,
+      variables: doc([X, M, W, Y]).body.variables,
+      columns: [
+        { kind: 'column', name: 'gender', type: 'W' },
+        { kind: 'column', name: 'agegrp', type: 'COV' },
+      ],
+    },
+  }),
+);
+await save('mapping_doc_columns', await call('GET', `${P}/docs/mapping`));
+await save('mapping_export', await call('GET', `${P}/docs/mapping/export.xlsx`));
 must(await call('DELETE', P), 200, 'delete');
 console.log(`F2 기록: ${written.length}개`);

@@ -2,13 +2,13 @@
   "status": 200,
   "body": {
     "version": 3,
-    "current_snapshot_id": "64388370-ed04-4222-91eb-d800b04e0a59",
-    "upload_id": "29516e31-183f-462e-83a8-d805fdd20fd2",
+    "current_snapshot_id": "072fca2c-c9a4-4707-a1d7-c09054408aee",
+    "upload_id": "279102a8-6dfa-4f8b-a607-ead4f0c853e9",
     "confirmed_sample": {
-      "confirmed_at": "2026-11-30T02:16:27Z",
+      "confirmed_at": "2026-11-30T02:21:49Z",
       "n": 320,
       "sample_hash": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
-      "snapshot_id": "64388370-ed04-4222-91eb-d800b04e0a59"
+      "snapshot_id": "072fca2c-c9a4-4707-a1d7-c09054408aee"
     },
     "steps": [
       {
@@ -92,7 +92,7 @@
     "docs": {
       "mapping": {
         "version": 2,
-        "sha256": "8d8aef992610ba161b0e81ee7ea4d7a06b09e09d5d2e721e21831e2535a67541"
+        "sha256": "312d04d3174e91782c5116581269679e7f5746d62e8425b75e992d560d7db73a"
       },
       "model": {
         "version": 1,

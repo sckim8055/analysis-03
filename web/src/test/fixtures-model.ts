@@ -6,6 +6,8 @@ import categoriesSample from './fixtures/step67_categories_sample.json';
 import docHypotheses from './fixtures/step67_doc_hypotheses.json';
 import docHypothesesMissing from './fixtures/step67_doc_hypotheses_missing.json';
 import docMapping from './fixtures/step67_doc_mapping.json';
+import docMappingColumns from './fixtures/step67_doc_mapping_columns.json';
+import matchM7Column from './fixtures/step67_match_m7_column.json';
 import docModel from './fixtures/step67_doc_model.json';
 import docModelMissing from './fixtures/step67_doc_model_missing.json';
 import hypothesesM59Merged from './fixtures/step67_hypotheses_m59_merged.json';
@@ -48,6 +50,8 @@ export const fx67 = {
   docHypotheses: r<StoredDoc>(docHypotheses),
   docHypothesesMissing: r<ErrorBody>(docHypothesesMissing),
   docMapping: r<DocPutResult>(docMapping),
+  docMappingColumns: r<DocPutResult>(docMappingColumns),
+  matchM7Column: r<MatchResponse>(matchM7Column),
   docModel: r<StoredDoc>(docModel),
   docModelMissing: r<ErrorBody>(docModelMissing),
   hypothesesM59Merged: r<HypothesesResponse>(hypothesesM59Merged),

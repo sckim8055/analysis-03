@@ -39,6 +39,7 @@ import {
   rangeBetween,
   renameSubFactor,
   renameVariable,
+  setColumn,
   setReverse,
   setVariableType,
   toDoc,
@@ -47,6 +48,8 @@ import {
   type ElementErrors,
 } from './model';
 import { fromServer, type MappingSuggestion } from './suggest';
+import { ColumnVariables } from './ColumnVariables';
+import { saveDownload } from '../../../lib/download';
 import '../steps-f2.css';
 
 export const MAIN_COLUMNS: ColumnDef[] = [
@@ -160,6 +163,23 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
     [head],
   );
   const reverseOf = (n: string) => codebook[n]?.reverse ?? false;
+  const demographicColumns = useMemo(
+    () => (head?.columns ?? []).filter((c) => head?.codebook[c]?.role === 'demographic'),
+    [head],
+  );
+  const [exporting, setExporting] = useState(false);
+  async function exportExcel() {
+    setExporting(true);
+    try {
+      const r = await api.exportMapping(project.id);
+      saveDownload(r);
+      toast.show(ko.report.downloaded(r.filename), 'ok');
+    } catch (err) {
+      setSaveError(err);
+    } finally {
+      setExporting(false);
+    }
+  }
   const pool = unmappedItems(draft, itemColumns);
   const duplicates = useMemo(() => new Set(duplicateItems(draft)), [draft]);
   const foreign = useMemo(() => new Set(foreignItems(draft, itemColumns)), [draft, itemColumns]);
@@ -370,6 +390,12 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
           </div>
         </div>
       </DndContext>
+      <ColumnVariables
+        columns={demographicColumns}
+        draft={draft}
+        saved={savedDoc?.columns ?? []}
+        onSet={(name, type) => change(setColumn(draft, name, type))}
+      />
       {errors.general.length > 0 ? (
         <ul className="field-error" role="alert">
           {errors.general.map((m, i) => (
@@ -383,7 +409,11 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
           {ko.mapping.save}
         </Button>
         {dirty ? <Badge tone="warn">{ko.mapping.unsaved}</Badge> : null}
-        <span className="muted">{ko.mapping.excelGap}</span>
+        {savedDoc !== null ? (
+          <Button busy={exporting} onClick={() => void exportExcel()}>
+            {ko.mapping.excelDownload}
+          </Button>
+        ) : null}
       </div>
       <VersionList onLoad={(v) => void loadVersion(v)} />
     </>
