@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from datetime import datetime
 
 from exporting._common import FIXED_CREATED
+from exporting.textsafe import Sanitizer, replaced_note
 from exporting.xlsx import BOLD, _new_workbook, _save, _set_text
 
 SHEET = "매핑표"
@@ -42,9 +43,12 @@ def mapping_to_xlsx(mapping: Mapping, path_or_buffer, measurement: Mapping | Non
     for j, h in enumerate(HEADER, start=1):
         _set_text(ws, 1, j, h).font = BOLD
     rows = mapping_rows(mapping, measurement)
+    san = Sanitizer()
     for i, row in enumerate(rows, start=2):
         for j, text in enumerate(row, start=1):
-            _set_text(ws, i, j, text)
+            _set_text(ws, i, j, san(text))
+    if san.count:  # T-43: 제어 문자를 바꾼 수를 표 아래에 적는다
+        _set_text(ws, len(rows) + 3, 1, replaced_note(san.count))
     _save(wb, path_or_buffer, created)
     return len(rows)
 

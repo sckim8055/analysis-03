@@ -10,7 +10,10 @@
   ``project.key_id`` 열에도 같은 값을 둔다.
 - nonce 는 값마다 ``secrets.token_bytes(12)`` 로 새로 만든다 (다시 쓰지 않음).
 - AAD 는 ``project_id | 표 | 행 id | 열`` (UTF-8). 암호문을 다른 행·열·프로젝트로 옮기면 인증에 실패한다.
-- 압축(스냅숏)은 암호화 전에 한다. sha256 열은 평문 정규 바이트의 해시이며 복호화 뒤에 검증한다.
+- 압축(스냅숏)은 암호화 전에 한다. 평문 SHA-256 은 봉인한 ``*_sealed`` 열에 두고 복호화 뒤에 검증한다.
+- T-43: 평문으로 남는 해시 열(upload.sha256, snapshot.sha256, analysis_run.sample_sha256)과 audit.detail 의 해시는
+  ``DataKey.mac(label, 평문 16진수 해시)`` = HMAC-SHA-256(MAC 키, label ‖ 0x00 ‖ 해시) 의 16진수다. MAC 키는 데이터
+  키에서 유도한다 (HMAC-SHA-256(데이터 키, "analysis-03/at-rest-mac/v1")). 키 없이는 계산할 수 없다.
 
 키 바이트는 ``DataKey`` 안에만 두며 repr·오류 메시지·로그에 넣지 않는다.
 """
@@ -35,6 +38,9 @@ TAG_LEN = 16
 HEADER_LEN = 1 + KEY_ID_LEN + NONCE_LEN
 MIN_ENVELOPE_LEN = HEADER_LEN + TAG_LEN
 _KEY_ID_LABEL = b"analysis-03/key-id/v1"
+_MAC_KEY_LABEL = b"analysis-03/at-rest-mac/v1"
+MAC_CONTENT = "content-sha256"  # 업로드·스냅숏 내용 해시
+MAC_SAMPLE = "sample-sha256"  # 분석 표본 해시
 
 
 def new_key_bytes() -> bytes:
@@ -49,7 +55,7 @@ def key_id_of(key: bytes) -> bytes:
 class DataKey:
     """프로젝트 데이터 키. repr·str 에 키를 드러내지 않는다."""
 
-    __slots__ = ("_aead", "_key", "key_id", "project_id")
+    __slots__ = ("_aead", "_key", "_mac_key", "key_id", "project_id")
 
     def __init__(self, project_id: uuid.UUID, key: bytes) -> None:
         if not isinstance(key, (bytes, bytearray)) or len(key) != KEY_LEN:
@@ -58,6 +64,7 @@ class DataKey:
         self._key = bytes(key)
         self.key_id = key_id_of(self._key)
         self._aead = AESGCM(self._key)
+        self._mac_key = hmac.new(self._key, _MAC_KEY_LABEL, hashlib.sha256).digest()
 
     def __repr__(self) -> str:
         return f"<DataKey project={self.project_id}>"
@@ -70,6 +77,11 @@ class DataKey:
     def raw(self) -> bytes:
         """키 바이트 (키 저장소·백업 키 묶음에만 쓴다)."""
         return self._key
+
+    def mac(self, label: str, value: str) -> str:
+        """저장용 HMAC-SHA-256 16진수 (T-43): 평문 해시 대신 쓴다 (같은 키·같은 값 → 같은 결과)."""
+        return hmac.new(self._mac_key, label.encode("utf-8") + b"\x00" + value.encode("utf-8"),
+                        hashlib.sha256).hexdigest()
 
     def seal(self, plaintext: bytes, aad: bytes) -> bytes:
         nonce = secrets.token_bytes(NONCE_LEN)

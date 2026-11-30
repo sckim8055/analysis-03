@@ -5,7 +5,9 @@
 - 핸들러가 dict 를 돌려주면 작업을 done 으로 바꾸고 그 dict 를 job.result 에 넣는다.
   dict 에 "run_id" 키가 있으면 job.run_id 에도 넣는다.
 - 핸들러 예외 → fail({"type": 예외 형식 이름, "message": 메시지}). traceback 은 넣지 않는다.
-  워커는 계속 돈다.
+  워커는 계속 돈다. T-43: ``error_formatter(exc) -> dict`` 를 주면 그 dict 를 기록한다 (서버는 예상하지 못한
+  예외의 메시지 대신 사고 번호만 남긴다). 로그에는 예외 형식만 쓴다.
+- ``kinds`` (T-43): 주면 그 종류의 작업만 가져온다.
 - ``python -m store.worker`` 진입점은 이 티켓 범위가 아니다 (핸들러는 뒤에 붙는다).
 """
 
@@ -45,6 +47,9 @@ class Worker:
         handlers: dict[str, Handler],
         poll_interval: float = 0.5,
         worker_id: str | None = None,
+        *,
+        error_formatter: Callable[[BaseException], dict] | None = None,
+        kinds: tuple[str, ...] | None = None,
     ) -> None:
         if not isinstance(handlers, dict):
             raise TypeError("handlers 는 dict[kind, callable] 이어야 함")
@@ -52,6 +57,8 @@ class Worker:
         self.handlers = dict(handlers)
         self.poll_interval = poll_interval
         self.worker_id = worker_id or f"worker-{os.getpid()}-{uuid.uuid4().hex[:12]}"
+        self.error_formatter = error_formatter or _error_of
+        self.kinds = None if kinds is None else tuple(kinds)
 
     def _progress_cb(self, job: Job) -> ProgressCb:
         def progress_cb(progress: int, total: int | None = None) -> None:
@@ -62,7 +69,7 @@ class Worker:
 
     def run_once(self) -> Job | None:
         """작업 하나를 가져와 실행하고 마지막 상태를 반환한다. 대기 작업이 없으면 None."""
-        job = self.store.claim(self.worker_id)
+        job = self.store.claim(self.worker_id) if self.kinds is None else self.store.claim(self.worker_id, self.kinds)
         if job is None:
             return None
         handler = self.handlers.get(job.kind)
@@ -76,9 +83,10 @@ class Worker:
                 outcome = handler(job.payload, self._progress_cb(job))
             except JobCancelled:
                 return self._cancelled(job)
-            except Exception as exc:  # 핸들러 오류: 형식과 메시지만 기록하고 계속
+            except Exception as exc:  # 핸들러 오류: 형식(과 formatter 가 허락한 것)만 기록하고 계속
+                error = self.error_formatter(exc)
                 log.info("작업 %s 실패: %s", job.id, type(exc).__name__)
-                return self.store.fail(job.id, self.worker_id, _error_of(exc))
+                return self.store.fail(job.id, self.worker_id, error)
             if not isinstance(outcome, dict):
                 return self.store.fail(
                     job.id, self.worker_id,

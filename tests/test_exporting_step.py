@@ -17,7 +17,7 @@ from dataprep import (
 from exporting import step_data_to_xlsx
 from exporting_helpers import FORBIDDEN_METADATA, INJECTIONS, load_xlsx, zip_parts
 from golden_runner import SYN
-from reporting.table import sanitize_spreadsheet
+from reporting.table import formula_like
 
 SYN_A = SYN / "s1" / "syn_a.sav"
 
@@ -72,21 +72,23 @@ def test_step_sheets_values_and_types():
                     if value == "":
                         assert c.value is None
                     else:
-                        assert c.data_type == "s" and c.value == sanitize_spreadsheet(value), (name, i, j)
+                        # T-43: 자료 그대로 + 수식 모양이면 quotePrefix
+                        assert c.data_type == "s" and c.value == value, (name, i, j)
+                        assert bool(c.quotePrefix) == formula_like(value), (name, i, j)
     assert n_numeric > 320 * 30
     ws = wb["data"]
     assert [c.value for c in ws[1]][:3] == ["row_id", "제외 사유", "id"]
-    assert ws.cell(3, 1).value == 2 and ws.cell(3, 2).value == "'" + INJECTIONS[1]
-    assert ws.cell(6, 2).value == "'" + INJECTIONS[0]
+    assert ws.cell(3, 1).value == 2 and ws.cell(3, 2).value == INJECTIONS[1] and ws.cell(3, 2).quotePrefix
+    assert ws.cell(6, 2).value == INJECTIONS[0] and ws.cell(6, 2).quotePrefix
     assert ws.cell(3, 3).data_type == "n" and ws.cell(3, 3).value == 2.0
     cb = wb["codebook"]
     xa3 = next(r for r in cb.iter_rows(min_row=2) if r[0].value == "xa3")
     assert xa3[5].value is True and xa3[3].value == 1.0 and xa3[3].data_type == "n"
     assert json.loads(xa3[6].value) == json.loads(sheets["codebook"][[r[0] for r in sheets["codebook"]].index("xa3")][6])
     lg = wb["changelog"]
-    assert lg.cell(2, 3).value == "'" + INJECTIONS[2]  # 작업자 '@SUM(1)'
+    assert lg.cell(2, 3).value == INJECTIONS[2] and lg.cell(2, 3).quotePrefix  # 작업자 '@SUM(1)'
     meta = {r[0].value: r[1].value for r in wb["meta"].iter_rows(min_row=2)}
-    assert meta["memo"] == "'" + INJECTIONS[4]
+    assert meta["memo"] == INJECTIONS[4]
     assert meta["rows"] == 320 and meta["excluded_rows"] == 2
     for name, part in zip_parts(data).items():
         if name.startswith("xl/worksheets/"):

@@ -9,6 +9,8 @@
 4. 분석 종류에 맞는 statcore 함수를 요청의 옵션으로 부른다. 결측(NaN)은 repro 가 내보내는 SPSS
    명령의 결측 규칙을 따른다 (아래 표). 엔진에 없는 옵션 값은 ``unsupported_option`` 오류 결과.
 5. 결과의 ``inputs`` 를 채운다 (아래).
+범주로 쓰는 변수의 서로 다른 값 수가 한도(statcore.limits)를 넘으면 엔진을 부르기 전에 오류 결과
+(``too_many_categories`` / ``too_many_cells`` / ``too_many_groups``; runner.limits).
 
 결과 ``inputs`` (결과 형식 v1 은 inputs 에 정해진 키만 허용하므로 그 키에 담는다)
 - ``sample_hash``: 분석 표본 해시 (dataprep.AnalysisSample.sample_hash)
@@ -68,6 +70,7 @@ from dataprep.canonical import canonical_bytes, sha256_hex
 from repro.errors import ReproError
 from repro.syntax import ANALYSIS_TYPES, normalize_request, referenced_variables, reversed_items
 from runner.compose import Part, Plan, build, error_result
+from runner.limits import check_categories
 from runner.resolve import Data, RunnerError, normalize_scores
 from statcore.context import make_context
 from statcore.crosstabs import crosstab
@@ -589,6 +592,7 @@ def execute(sample, scores, analysis: Mapping, *, engine_options: Mapping | None
             data.select_group(group["variable"], group["value"])
         inputs["n"] = data.n
         message["n_selected"] = data.n
+        check_categories(r, data)  # T-43: 범주 수 한도 (엔진을 부르기 전에)
 
         def ctx(n: int, group: dict | None = None) -> dict:
             return make_context(n, engine_version=engine["version"], lock_hash=engine["lock_hash"],

@@ -1,8 +1,14 @@
-"""로컬 서버 실행기: ``python -m server`` (DSN 은 ANALYSIS03_DSN, 토큰은 ANALYSIS03_TOKEN 또는 새로 만듦).
+"""로컬 서버 실행기: ``python -m server`` (DSN 은 ANALYSIS03_DSN).
 
-127.0.0.1 에만 묶는다. 시작할 때 접속 주소 ``http://127.0.0.1:<포트>/#token=…`` 을 한 번만 출력한다
-(토큰은 URL 조각에 있으므로 서버 요청·접근 로그에 실리지 않는다). 분석은 별도 프로세스
-``python -m server.worker`` 가 실행한다.
+127.0.0.1 에만 묶는다. T-43 시작 흐름 (server.session 문서)
+1. 소켓을 먼저 묶는다. 포트를 쓸 수 없으면 (이미 다른 프로그램이 씀 등) 한국어 이유를 출력하고 종료 코드 2 —
+   접속 주소는 출력하지 않는다.
+2. 묶은 뒤에만 접속 주소 ``http://127.0.0.1:<포트>/#launch=<일회용 실행 코드>`` 를 한 번 출력한다. UI 는 그 코드를
+   ``POST /api/v1/session`` 으로 이번 시작의 세션 토큰과 바꾼다 (코드는 한 번만, 5분 안에만). 토큰은 시작할 때마다
+   새로 만든다. 개발 모드(``ANALYSIS03_DEV=1``)에서만 고정 토큰 ``ANALYSIS03_TOKEN`` 을 쓸 수 있고 주소에 예전 UI 용
+   ``#token=`` 도 붙는다 (경고 출력).
+3. uvicorn 로깅은 server.incident.uvicorn_log_config: 응용 예외의 traceback·메시지를 쓰지 않고, 접근 로그의 쿼리
+   문자열을 뺀다. 분석과 업로드 읽기는 별도 프로세스 ``python -m server.worker`` 가 한다.
 
 저장 암호화 (T-32): ``ANALYSIS03_KEYSTORE`` 의 키 저장소를 먼저 연다. 쓸 수 없으면 한국어 이유를 출력하고
 종료 코드 2 로 끝난다 (다른 저장소로 넘어가지 않음). 이어서 마이그레이션과 평문 행 암호화 단계를 돌린다.
@@ -10,9 +16,12 @@
 
 from __future__ import annotations
 
+import socket
 import sys
 
 STARTUP_FAILED = 2
+DEV_WARNING = ("경고: 개발 모드 (ANALYSIS03_DEV=1) — 고정 토큰을 쓸 수 있고 접속 주소에 토큰(#token=)이 들어감. "
+               "실제 자료로 쓰지 마세요.")
 
 
 def startup_keystore(settings):
@@ -26,9 +35,57 @@ def startup_keystore(settings):
         raise SystemExit(STARTUP_FAILED) from None
 
 
-def main() -> None:  # pragma: no cover - 프로세스 진입점
+def bind_socket(host: str, port: int) -> socket.socket:
+    """127.0.0.1:<포트> 에 묶고 listen 한 소켓 (실패하면 OSError)."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if sys.platform == "win32":  # 다른 프로그램이 같은 포트를 함께 묶지 못하게
+            sock.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
+        else:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind((host, port))
+        sock.listen(128)
+    except OSError:
+        sock.close()
+        raise
+    sock.set_inheritable(True)
+    return sock
+
+
+def serve(settings, app, *, run=None, out=None, err=None) -> int:
+    """소켓을 묶고 (실패하면 주소 없이 2), 실행 코드를 만들어 주소를 출력한 뒤 run(app, sock) 으로 서버를 돌린다."""
+    out = out or sys.stdout
+    err = err or sys.stderr
+    try:
+        sock = bind_socket(settings.host, settings.port)
+    except OSError as exc:
+        print(f"analysis-03 를 시작하지 않음: 127.0.0.1:{settings.port} 포트를 쓸 수 없음 "
+              f"({type(exc).__name__}; 이미 실행 중인 서버나 다른 프로그램이 쓰고 있는지 확인하거나 "
+              f"ANALYSIS03_PORT 로 다른 포트를 고르세요)", file=err, flush=True)
+        return STARTUP_FAILED
+    try:
+        if settings.dev:
+            print(DEV_WARNING, file=err, flush=True)
+        code = app.state.launch_codes.issue()
+        print(f"analysis-03: {settings.launch_url(code)}", file=out, flush=True)
+        print("이 주소는 한 번만, 5분 안에만 열 수 있습니다 (다시 열려면 서버를 다시 시작).", file=out, flush=True)
+        (run or _run_uvicorn)(app, sock, settings)
+    finally:
+        sock.close()
+    return 0
+
+
+def _run_uvicorn(app, sock, settings) -> None:  # pragma: no cover - 프로세스 진입점
     import uvicorn
 
+    from server.incident import uvicorn_log_config
+
+    config = uvicorn.Config(app, log_config=uvicorn_log_config(), proxy_headers=False, server_header=False,
+                            host=settings.host, port=settings.port)
+    uvicorn.Server(config).run(sockets=[sock])
+
+
+def main() -> None:  # pragma: no cover - 프로세스 진입점
     import store
     from server.app import create_app
     from server.settings import Settings, SettingsError
@@ -43,13 +100,13 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
     keystore = startup_keystore(settings)
     migrate_from_env(keystore=keystore)
     st = store.Store.from_env(keystore=keystore)
-    app = create_app(settings, st)
-    print(f"analysis-03: {settings.launch_url}", flush=True)
     try:
-        uvicorn.run(app, host=settings.host, port=settings.port, log_level="info", proxy_headers=False,
-                    server_header=False)
+        app = create_app(settings, st)
+        code = serve(settings, app)
     finally:
         st.close()
+    if code:
+        raise SystemExit(code)
 
 
 if __name__ == "__main__":  # pragma: no cover

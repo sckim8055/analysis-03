@@ -287,7 +287,7 @@ def test_rows_paging_limits_and_sample_refusal(api):
 def test_cancel_queued_and_running_jobs(api):
     pid = _project(api)
     sid = _ready_snapshot(api, pid)
-    req = {"type": "process", "model": 4, "y": "y1", "x": "xa1", "m": ["m1"], "boot": 200_000}
+    req = {"type": "process", "model": 4, "y": "y1", "x": "xa1", "m": ["m1"], "boot": 100_000}  # T-43: 상한 100,000
     queued = _ok(_submit(api, pid, sid, "q", req), 202)
     c = _ok(api.post(f"{API}/projects/{pid}/jobs/{queued['job_id']}/cancel", json={}))
     assert c["status"] == "cancelled"
@@ -308,7 +308,7 @@ def test_cancel_queued_and_running_jobs(api):
                 break
             assert time.monotonic() < deadline, job
             time.sleep(0.05)
-        assert job["total"] == 200_000
+        assert job["total"] == 100_000
         c = _ok(api.post(f"{API}/projects/{pid}/jobs/{resub['job_id']}/cancel", json={}))
         assert c["cancel_requested"] is True
         while (job := _ok(api.get(f"{API}/projects/{pid}/jobs/{resub['job_id']}")))["status"] == "running":
@@ -348,9 +348,10 @@ def test_worker_thread_engine_error_result_and_handler_failure(api):
     tables = _ok(api.get(f"{API}/projects/{pid}/runs/{err['run_id']}/tables"))
     assert tables["result_status"] == "error" and all(t["rows"] == [] for t in tables["tables"])
     assert any(n.startswith("분석 오류: ") for t in tables["tables"] for n in t["notes"])
-    # 처리기 예외 → 작업 실패 (형식과 메시지만)
+    # 처리기 예외 → 작업 실패 (T-43: 형식과 사고 번호만; 예외 메시지는 기록하지 않음)
     failed = api.store.get_job(ghost.id)
-    assert failed.status == "failed" and set(failed.error) == {"type", "message"}
+    assert failed.status == "failed" and set(failed.error) == {"type", "message", "incident_id"}
+    assert failed.error["message"] == f"내부 오류 (사고 번호 {failed.error['incident_id']})"
     assert "Traceback" not in failed.error["message"]
 
 

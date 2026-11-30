@@ -203,10 +203,18 @@ def fetch_google_sheet(
                 close()
 
 
+def google_sheet_file_name(share_url: str) -> str:
+    """내려받은 CSV 의 파일 이름 ``google-sheet-<시트 id>.csv`` (T-43: 서버는 내려받기만 하고 읽기는 워커가 한다)."""
+    try:
+        csv_url = google_sheet_csv_url(share_url)
+    except ValueError as exc:
+        raise DataprepError("invalid_url", str(exc), {}) from None
+    return f"google-sheet-{_PATH_RE.fullmatch(urlsplit(csv_url).path).group(1)}.csv"
+
+
 def read_google_sheet(share_url: str, opener: Opener | None = None, *, encoding: str | None = None):
     """공유 링크에서 CSV 를 내려받아 (RawUpload, Dataset) 으로 읽는다."""
     from dataprep.readers import read_csv_bytes
 
     data = fetch_google_sheet(share_url, opener)
-    sheet_id = _PATH_RE.fullmatch(urlsplit(google_sheet_csv_url(share_url)).path).group(1)
-    return read_csv_bytes(data, f"google-sheet-{sheet_id}.csv", encoding=encoding)
+    return read_csv_bytes(data, google_sheet_file_name(share_url), encoding=encoding)

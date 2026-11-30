@@ -5,7 +5,9 @@
   소수 자리와 같은 자릿수를 보이는 서식(numformat.number_format)을 붙인다. 그 서식으로 보이는
   문자열이 표의 문자열과 다를 칸(numformat 참고)은 표의 문자열을 텍스트로 쓴다.
   별표·기호가 있는 칸과 이름표·머리글·제목·각주는 텍스트이며, reporting 의 스프레드시트 수식 주입
-  방지 규칙(sanitize_spreadsheet)을 거친다.
+  방지 규칙(formula_like)에 걸리는 문자열은 셀 서식 quotePrefix 를 켠다 (자료에 작은따옴표를 넣지 않음; T-43).
+- T-43: XML 1.0 에 쓸 수 없는 제어 문자는 exporting.textsafe 가 U+FFFD 로 바꾸고, 표마다 바꾼 수를 각주로 적는다
+  (step 내보내기는 meta 시트에 적는다).
   얇은 세 줄: 머리글 위, 머리글 아래, 표 아래.
 - ``step_data_to_xlsx``: dataprep.export.step_export 의 4개 시트 (수는 숫자 셀, 문자열은 주입 방지).
 - 시트 이름은 Excel 규칙(31 자 이하, ``[]:*?/\\`` 없음, 앞뒤 작은따옴표 없음)으로 고치고
@@ -29,10 +31,11 @@ from openpyxl import Workbook
 from openpyxl.packaging.core import DocumentProperties
 from openpyxl.styles import Border, Font, Side
 from openpyxl.writer.excel import ExcelWriter
-from reporting.table import Cell, Table, sanitize_spreadsheet
+from reporting.table import Cell, Table, formula_like
 
 from exporting._common import CREATOR, FIXED_CREATED, repack_zip, utc, write_output
 from exporting.numformat import PLAIN_NUMBER, excel_display, number_format
+from exporting.textsafe import Sanitizer, replaced_note, sanitize_table, xml_safe
 
 SHEET_NAME_MAX = 31
 _SHEET_BAD = re.compile(r"[\[\]:*?/\\]")
@@ -83,15 +86,21 @@ def unique_sheet_names(names: Sequence[str]) -> list[str]:
 
 
 def _set_text(ws, row: int, col: int, text: str):
-    """주입 방지를 거친 문자열을 텍스트 셀로 쓴다 (수식으로 해석되지 않게 형식을 's' 로 고정).
+    """문자열을 텍스트 셀로 쓴다 (형식을 's' 로 고정해 수식으로 해석되지 않게).
 
+    - 수식으로 해석될 수 있는 문자열(reporting.table.formula_like)은 셀 서식 quotePrefix 를 켠다 (Excel 에서 고쳐
+      입력해도 수식이 되지 않음). 자료 자체에는 작은따옴표를 넣지 않는다 (T-43).
+    - XML 에 쓸 수 없는 제어 문자는 U+FFFD 로 바꾼다 (마지막 방어; 각주는 부르는 쪽이 sanitize_table 등으로 적는다).
     빈 문자열은 값 없는 셀로 둔다 (xlsx 에는 빈 문자열 셀이 남지 않음).
     """
     cell = ws.cell(row=row, column=col)
     if text == "":
         return cell
-    cell.value = sanitize_spreadsheet(text)
+    clean, _n = xml_safe(text)
+    cell.value = clean
     cell.data_type = "s"
+    if formula_like(clean):
+        cell.quotePrefix = True
     return cell
 
 
@@ -216,6 +225,7 @@ def tables_to_xlsx(
         if len(raw_names) != len(tables):
             raise ValueError("sheet_names: 표 수와 개수가 같아야 함")
     names = unique_sheet_names(raw_names)
+    tables = [sanitize_table(t) for t in tables]
     wb = _new_workbook(created)
     wb.remove(wb.active)
     for name, table in zip(names, tables, strict=True):
@@ -227,7 +237,7 @@ def tables_to_xlsx(
 STEP_SHEETS = ("data", "codebook", "changelog", "meta")
 
 
-def _write_value(ws, row: int, col: int, value) -> None:
+def _write_value(ws, row: int, col: int, value, san: Sanitizer | None = None) -> None:
     if value is None:
         return
     if isinstance(value, bool):
@@ -237,7 +247,7 @@ def _write_value(ws, row: int, col: int, value) -> None:
             raise ValueError(f"유한하지 않은 수는 쓸 수 없음 ({value!r}, 행 {row}, 열 {col})")
         ws.cell(row=row, column=col).value = value
     elif isinstance(value, str):
-        _set_text(ws, row, col, value)
+        _set_text(ws, row, col, value if san is None else san(value))
     else:
         raise TypeError(f"쓸 수 없는 값 형식: {type(value).__name__} (행 {row}, 열 {col})")
 
@@ -248,17 +258,27 @@ def step_data_to_xlsx(
     """dataprep.export.step_export 의 4개 시트(data, codebook, changelog, meta)를 xlsx 로 쓴다.
 
     수(int, float)는 숫자 셀, bool 은 논리 셀, None 은 빈 셀, 문자열은 주입 방지를 거친 텍스트.
+    T-43: 제어 문자를 바꿨으면 meta 시트 끝에 ``["sanitized_characters", 바꾼 수]`` 와 안내 문구 행을 더한다.
     """
     if list(step_export) != list(STEP_SHEETS):
         raise ValueError(f"step_export: 시트가 {list(STEP_SHEETS)} 순서여야 함 ({list(step_export)})")
     wb = _new_workbook(created)
     wb.remove(wb.active)
+    san = Sanitizer()
+    sheets = {}
     for name in STEP_SHEETS:
-        ws = wb.create_sheet(title=name)
+        ws = sheets[name] = wb.create_sheet(title=name)
         for i, row in enumerate(step_export[name], start=1):
             for j, value in enumerate(row, start=1):
-                _write_value(ws, i, j, value)
+                _write_value(ws, i, j, value, san)
             if i == 1:
                 for j in range(1, len(row) + 1):
                     ws.cell(row=1, column=j).font = BOLD
+    if san.count:
+        meta = sheets["meta"]
+        r = len(step_export["meta"]) + 1
+        _set_text(meta, r, 1, "sanitized_characters")
+        meta.cell(row=r, column=2).value = san.count
+        _set_text(meta, r + 1, 1, "note")
+        _set_text(meta, r + 1, 2, replaced_note(san.count))
     _save(wb, path_or_buffer, created)

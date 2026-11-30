@@ -33,6 +33,7 @@ class UploadInfo:
     sha256: str
     size_bytes: int
     created_at: datetime
+    meta: dict[str, Any] | None = None  # T-43: 업로드 요청의 부가 정보 (암호화 저장)
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ class Upload:
     size_bytes: int
     content: bytes
     created_at: datetime
+    meta: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)

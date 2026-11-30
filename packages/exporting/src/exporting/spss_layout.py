@@ -30,6 +30,7 @@ from openpyxl.utils import get_column_letter
 from reporting.table import Table, address, table_rows
 
 from exporting._common import FIXED_CREATED
+from exporting.textsafe import replaced_note, sanitize_table, xml_safe
 from exporting.xlsx import (
     BOLD,
     THIN,
@@ -372,10 +373,18 @@ def spss_layout_to_xlsx(
         if not isinstance(t, Table):
             raise TypeError(f"tables: reporting.table.Table 이어야 함 ({type(t).__name__})")
     names = unique_sheet_names([layout.sheet_name or layout.title, MAPPING_SHEET])
+    # T-43: 제어 문자는 _set_text 가 U+FFFD 로 바꾼다. 바꾼 수를 시트 아래에 적는다.
+    texts = [layout.title, *layout.label_headers, *(h for hs in layout.column_headers for h in hs),
+             *(lab for row in layout.rows for lab in row.labels)]
+    replaced = sum(xml_safe(t)[1] for t in texts if isinstance(t, str))
+    tables = [sanitize_table(t) for t in tables]
     wb = _new_workbook(created)
     ws = wb.active
     ws.title = names[0]
     _write_layout_sheet(ws, result, layout)
+    if replaced:
+        depth, _nlab = layout_geometry(layout)
+        _set_text(ws, 3 + depth + len(layout.rows), 1, replaced_note(replaced))
     _write_mapping_sheet(wb.create_sheet(title=names[1]), layout, tables)
     _save(wb, path_or_buffer, created)
     return names

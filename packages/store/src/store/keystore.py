@@ -249,6 +249,9 @@ def _is_windows_backend(backend: object) -> bool:
     return mod == "keyring.backends.Windows" and type(backend).__name__ == "WinVaultKeyring"
 
 
+PERSIST = "local machine"  # keyring WinVaultKeyring.persist → win32cred.CRED_PERSIST_LOCAL_MACHINE (T-43)
+
+
 class WindowsCredentialKeyStore(KeyStore):
     """``keyring`` 의 Windows 자격 증명 관리자 백엔드 (WinVaultKeyring) 만 쓴다.
 
@@ -278,6 +281,13 @@ class WindowsCredentialKeyStore(KeyStore):
         for name in ("get_password", "set_password", "delete_password"):
             if not callable(getattr(backend, name, None)):
                 raise KeyStoreUnavailable("keyring 백엔드에 필요한 메서드가 없음")
+        # T-43: 자격 증명을 이 PC 에만 둔다 (CRED_PERSIST_LOCAL_MACHINE). keyring 의 기본값은 로밍
+        # (CRED_PERSIST_ENTERPRISE: 도메인 계정이면 다른 PC 로 복사될 수 있음). 이미 있는 항목은 다시 쓸 때 바뀐다.
+        if hasattr(backend, "persist"):
+            try:
+                backend.persist = PERSIST
+            except Exception:
+                raise KeyStoreUnavailable("Windows 자격 증명 관리자의 저장 범위(로컬 컴퓨터)를 정할 수 없음") from None
         self._backend = backend
         self._service = service
         self._lock = threading.Lock()

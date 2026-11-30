@@ -13,6 +13,7 @@ from collections.abc import Mapping
 import numpy as np
 from scipy import special
 
+from statcore import limits
 from statcore._checks import check_min_cases, check_variables
 from statcore.result import ResultBuilder
 
@@ -56,6 +57,7 @@ def frequencies(ctx: dict, name: str, values) -> dict:
     행 이름은 ``_value_label`` 의 정규 키 (정수는 '.0' 없는 문자열, 정수가 아니면 ``v=2p5`` 꼴).
     정수가 아닌 값이 하나라도 있으면 모든 값 행에 수치 ``value`` 셀(kind other)을 더하고,
     검증 갈래는 ``values=non_integer`` (골든 FREQUENCIES 는 정수 코드만 있어 미검증)이다.
+    서로 다른 값이 ``limits.MAX_FREQUENCY_CATEGORIES`` 를 넘으면 ``too_many_categories`` 오류 결과 (T-43).
     """
     builder = ResultBuilder(
         "frequencies", ctx["engine"], ctx["inputs"], options={"variable": name}
@@ -69,6 +71,10 @@ def frequencies(ctx: dict, name: str, values) -> dict:
         return builder.build()
 
     distinct, counts = np.unique(x, return_counts=True)  # 오름차순
+    if distinct.shape[0] > limits.MAX_FREQUENCY_CATEGORIES:  # T-43: 표를 만들기 전에 거부
+        builder.fail(limits.TOO_MANY_CATEGORIES, limits.categories_detail(
+            name, int(distinct.shape[0]), limits.MAX_FREQUENCY_CATEGORIES, "빈도분석"))
+        return builder.build()
     labels = [_value_label(v) for v in distinct]
     non_integer = any(not float(v).is_integer() for v in distinct)
 

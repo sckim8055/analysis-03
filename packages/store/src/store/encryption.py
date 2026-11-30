@@ -8,6 +8,10 @@
 - 이미 봉투 형식(버전 바이트 + 이 프로젝트의 키 id)인 값은 건너뛴다.
 - JSON 열의 평문은 0002 가 jsonb 텍스트 표현으로 바꾼 바이트이므로 다시 읽어 정규 JSON 으로 만든 뒤 암호화한다.
 - 이 단계 뒤에는 암호화 열에 평문 값이 남지 않는다.
+- T-43 (마이그레이션 0003 다음): 프로젝트 이름을 암호화하고, ``*_sealed IS NULL`` 인 업로드·스냅숏·분석 실행 행의
+  평문 해시를 봉인 열로 옮기고 원래 열은 HMAC (DataKey.mac) 으로 바꾼다. audit.detail 의 평문 해시(``sha256``,
+  ``sample_hash``)는 ``sha256_hmac``·``sample_hash_hmac`` 으로 바꾸고, upload.ingest 기록의 시트 이름은 그 업로드의
+  암호화한 meta 로 옮긴 뒤 detail 에서 지운다. 바꾼 행은 다시 바꾸지 않는다 (봉인 열이 있음 / 평문 키가 없음).
 
 키 바이트는 로그·오류·반환값에 넣지 않는다. 반환값은 개수만.
 """
@@ -22,7 +26,7 @@ from typing import Any
 import psycopg
 
 from store.canonical import canonical_json
-from store.crypto import DataKey, aad, doc_row_id, is_envelope, new_key_bytes
+from store.crypto import MAC_CONTENT, MAC_SAMPLE, DataKey, aad, doc_row_id, is_envelope, new_key_bytes
 from store.errors import IntegrityError, KeyUnavailable, StoreError
 from store.keystore import KeyStore
 
@@ -33,6 +37,10 @@ _PROJECT_SET_KEY = "UPDATE project SET key_id = %s WHERE id = %s AND key_id IS N
 
 # (표, 열, 평문 형식, 행 id 목록 SQL, 값 SQL, 바꾸기 SQL). 모두 고정 문자열.
 _COLUMNS: tuple[tuple[str, str, str, str, str, str], ...] = (
+    ("project", "name", "text",
+     "SELECT id FROM project WHERE id = %s",
+     "SELECT name FROM project WHERE id = %s",
+     "UPDATE project SET name = %s WHERE id = %s"),
     ("upload", "original_name", "text",
      "SELECT id FROM upload WHERE project_id = %s ORDER BY id",
      "SELECT original_name FROM upload WHERE id = %s",
@@ -71,6 +79,24 @@ _COLUMNS: tuple[tuple[str, str, str, str, str, str], ...] = (
      "UPDATE job SET error = %s WHERE id = %s"),
 )
 _DOC_KEYS = "SELECT kind, version FROM doc WHERE project_id = %s ORDER BY kind, version"
+# T-43: (표, 평문 해시 행 SQL, 바꾸기 SQL, 봉인 열, HMAC 용도)
+_HASH_COLUMNS: tuple[tuple[str, str, str, str, str], ...] = (
+    ("upload",
+     "SELECT id, sha256 FROM upload WHERE project_id = %s AND sha256_sealed IS NULL ORDER BY id",
+     "UPDATE upload SET sha256 = %s, sha256_sealed = %s WHERE id = %s", "sha256_sealed", MAC_CONTENT),
+    ("snapshot",
+     "SELECT id, sha256 FROM snapshot WHERE project_id = %s AND sha256_sealed IS NULL ORDER BY id",
+     "UPDATE snapshot SET sha256 = %s, sha256_sealed = %s WHERE id = %s", "sha256_sealed", MAC_CONTENT),
+    ("analysis_run",
+     "SELECT id, sample_sha256 FROM analysis_run WHERE project_id = %s AND sample_sha256_sealed IS NULL ORDER BY id",
+     "UPDATE analysis_run SET sample_sha256 = %s, sample_sha256_sealed = %s WHERE id = %s",
+     "sample_sha256_sealed", MAC_SAMPLE),
+)
+_AUDIT_OF_PROJECT = "SELECT id, action, detail FROM audit WHERE project_id = %s ORDER BY at, id"
+_AUDIT_SET_DETAIL = "UPDATE audit SET detail = %s::jsonb WHERE id = %s"
+_UPLOAD_SET_META = "UPDATE upload SET meta = %s WHERE id = %s AND project_id = %s AND meta IS NULL"
+# audit.detail 의 평문 해시 키 → (새 키, HMAC 용도)
+_AUDIT_HASH_KEYS = {"sha256": ("sha256_hmac", MAC_CONTENT), "sample_hash": ("sample_hash_hmac", MAC_SAMPLE)}
 _DOC_VALUE = "SELECT body FROM doc WHERE project_id = %s AND kind = %s AND version = %s"
 _DOC_UPDATE = "UPDATE doc SET body = %s WHERE project_id = %s AND kind = %s AND version = %s"
 
@@ -132,14 +158,51 @@ def _encrypt_project(cur: psycopg.Cursor, key: DataKey, report: dict) -> None:
         plain = _plaintext(value, "json", f"doc.body {rid}")
         cur.execute(_DOC_UPDATE, (key.seal(plain, aad(pid, "doc", rid, "body")), pid, kind, version))
         report["values_encrypted"] += 1
+    _protect_hashes(cur, key, report)
+
+
+def _protect_hashes(cur: psycopg.Cursor, key: DataKey, report: dict) -> None:
+    """T-43: 평문 해시 → HMAC + 봉인, audit.detail 의 평문 해시·시트 이름 정리."""
+    pid = key.project_id
+    for table, select_sql, update_sql, sealed_col, label in _HASH_COLUMNS:
+        cur.execute(select_sql, (pid,))
+        for row_id, plain in cur.fetchall():
+            if not isinstance(plain, str) or len(plain) != 64:
+                raise IntegrityError(f"{table} {row_id}: 해시 형식이 아님 (HMAC 으로 바꾸지 않음)")
+            sealed = key.seal(plain.encode("ascii"), aad(pid, table, row_id, sealed_col))
+            cur.execute(update_sql, (key.mac(label, plain), sealed, row_id))
+            report["hashes_protected"] += 1
+    cur.execute(_AUDIT_OF_PROJECT, (pid,))
+    for audit_id, action, detail in cur.fetchall():
+        if not isinstance(detail, dict):
+            continue
+        new = dict(detail)
+        for old_key, (new_key, label) in _AUDIT_HASH_KEYS.items():
+            if isinstance(new.get(old_key), str):
+                new[new_key] = key.mac(label, new.pop(old_key))
+        if action == "upload.ingest" and "sheet" in new:
+            sheet = new.pop("sheet")
+            upload_id = new.get("upload_id")
+            if sheet is not None and isinstance(upload_id, str):
+                try:
+                    uid = uuid.UUID(upload_id)
+                except ValueError:
+                    uid = None
+                if uid is not None:
+                    meta = canonical_json({"sheet": sheet, "encoding": new.get("encoding")}).encode("utf-8")
+                    cur.execute(_UPLOAD_SET_META, (key.seal(meta, aad(pid, "upload", uid, "meta")), uid, pid))
+        if new != detail:
+            cur.execute(_AUDIT_SET_DETAIL, (canonical_json(new), audit_id))
+            report["audit_rewritten"] += 1
 
 
 def encrypt_existing(conn: psycopg.Connection, keystore: KeyStore, schema: str | None = None) -> dict[str, int]:
     """모든 프로젝트의 평문 값을 암호화한다. 반환: 개수 {"projects", "keys_created", "values_encrypted",
-    "values_skipped"}. 실패하면 그 프로젝트의 트랜잭션만 되돌리고 예외를 올린다 (앞 프로젝트는 커밋됨)."""
+    "values_skipped", "hashes_protected", "audit_rewritten"}. 실패하면 그 프로젝트의 트랜잭션만 되돌리고 예외를 올린다 (앞 프로젝트는 커밋됨)."""
     if not isinstance(keystore, KeyStore):
         raise StoreError("keystore (store.keystore.KeyStore) 가 필요함")
-    report = {"projects": 0, "keys_created": 0, "values_encrypted": 0, "values_skipped": 0}
+    report = {"projects": 0, "keys_created": 0, "values_encrypted": 0, "values_skipped": 0,
+              "hashes_protected": 0, "audit_rewritten": 0}
     with conn.transaction():
         with conn.cursor() as cur:
             if schema is not None:

@@ -251,7 +251,7 @@ def test_keystore_setting_parsing(tmp_path):
 
 def test_key_bundle_roundtrip_wrong_passphrase_and_tamper():
     keys = {PID: new_key_bytes(), OTHER: new_key_bytes()}
-    data = wrap_keys(keys, "correct horse battery", dump_sha256="d" * 64, scrypt_n=2**12)
+    data = wrap_keys(keys, "correct horse battery", dump_sha256="d" * 64)  # T-43: v2, n = 2**17
     assert_no_key_material(list(keys.values()), [data.decode("utf-8")], [data])
     header = read_header(data)
     assert header["dump_sha256"] == "d" * 64 and header["project_count"] == 2 and "ciphertext" not in header

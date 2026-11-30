@@ -8,11 +8,23 @@
   저장된 해시와 다르면 거부한다. 스냅숏의 ``parent_id`` 는 바로 앞 스냅숏이다.
 - 같은 내용의 스냅숏은 store 가 하나로 합치므로 (프로젝트 안 같은 해시), 한 스냅숏에 변경 기록이
   여럿일 수 있다 — 가장 나중 것을 쓴다 (어느 것이든 같은 자료를 만든다).
+
+스냅숏 캐시 (T-43; 보안 검토: 스냅숏 GET 마다 다시 풀어 31 초)
+- ``SnapshotCache``: 프로세스 메모리 안의 작은 LRU. 키 = (프로젝트 id, 스냅숏 id, 평문 스냅숏 해시), 값 = 다시 만든
+  SnapshotState. 평문 자료는 메모리에만 있고 디스크·데이터베이스에 쓰지 않는다. 항목 수와 (압축을 푼 스냅숏 바이트
+  기준) 크기 합계로 제한하며, 프로젝트를 지우면 그 프로젝트의 항목을 버린다.
+- ``load_snapshot(st, pid, sid, cache)`` 는 먼저 스냅숏 메타데이터(봉인한 평문 해시)만 읽어 캐시를 찾고, 없을 때만
+  복호화·압축 해제·변경 기록 재적용을 한다. 한 요청 안에서 같은 스냅숏을 여러 번 불러도 한 번만 푼다.
+
+업로드 읽기 (T-43): API 프로세스는 업로드를 읽지(파싱하지) 않는다. 원본을 암호화해 저장하고 작업 ``ingest`` 를
+넣으면 워커가 ``ingest_upload`` 로 읽어 원자료 스냅숏을 만든다.
 """
 
 from __future__ import annotations
 
+import threading
 import uuid
+from collections import OrderedDict
 from dataclasses import dataclass
 
 import dataprep
@@ -44,7 +56,73 @@ def _latest_log(st, project_id: uuid.UUID, snapshot_id: uuid.UUID):
     return max(logs, key=lambda c: c.created_at) if logs else None
 
 
-def load_snapshot(st, project_id: uuid.UUID, snapshot_id: uuid.UUID) -> SnapshotState:
+DEFAULT_CACHE_ENTRIES = 4
+DEFAULT_CACHE_BYTES = 256 * 1024 * 1024
+
+
+class SnapshotCache:
+    """다시 만든 스냅숏 상태의 작은 LRU (프로세스 메모리 안; 스레드 안전)."""
+
+    def __init__(self, max_entries: int = DEFAULT_CACHE_ENTRIES, max_bytes: int = DEFAULT_CACHE_BYTES) -> None:
+        self.max_entries = max_entries
+        self.max_bytes = max_bytes
+        self._items: OrderedDict[tuple, tuple[SnapshotState, int]] = OrderedDict()
+        self._bytes = 0
+        self._lock = threading.Lock()
+        self.hits = 0
+        self.misses = 0
+
+    def get(self, key: tuple) -> SnapshotState | None:
+        with self._lock:
+            item = self._items.get(key)
+            if item is None:
+                self.misses += 1
+                return None
+            self._items.move_to_end(key)
+            self.hits += 1
+            return item[0]
+
+    def put(self, key: tuple, state: SnapshotState, size: int) -> None:
+        if size > self.max_bytes or self.max_entries < 1:
+            return
+        with self._lock:
+            old = self._items.pop(key, None)
+            if old is not None:
+                self._bytes -= old[1]
+            self._items[key] = (state, size)
+            self._bytes += size
+            while self._items and (len(self._items) > self.max_entries or self._bytes > self.max_bytes):
+                _k, (_s, n) = self._items.popitem(last=False)
+                self._bytes -= n
+
+    def drop_project(self, project_id: uuid.UUID) -> None:
+        with self._lock:
+            for key in [k for k in self._items if k[0] == project_id]:
+                self._bytes -= self._items.pop(key)[1]
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+            self._bytes = 0
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._items)
+
+    @property
+    def size_bytes(self) -> int:
+        with self._lock:
+            return self._bytes
+
+
+def load_snapshot(st, project_id: uuid.UUID, snapshot_id: uuid.UUID,
+                  cache: SnapshotCache | None = None) -> SnapshotState:
+    meta = require_owned(st.get_snapshot_info(snapshot_id), project_id, "스냅숏")
+    key = (project_id, meta.id, meta.sha256)
+    if cache is not None:
+        hit = cache.get(key)
+        if hit is not None:
+            return hit
     info = require_owned(st.get_snapshot(snapshot_id), project_id, "스냅숏")
     log = _latest_log(st, project_id, snapshot_id)
     if log is None:
@@ -52,11 +130,16 @@ def load_snapshot(st, project_id: uuid.UUID, snapshot_id: uuid.UUID) -> Snapshot
     else:
         base = require_owned(st.get_snapshot(log.from_snapshot), project_id, "스냅숏")
         base_id, base_payload, entries = base.id, base.payload, list(log.entries)
+    size = len(base_payload) + (0 if log is None else len(info.payload))
     raw = dataset_from_bytes(base_payload)
+    del base_payload
     snap = dataprep.apply(raw, entries)
     if snap.snapshot_hash != info.sha256:
         raise ApiError(500, "integrity_error", "변경 기록을 다시 적용한 자료가 저장된 스냅숏과 다름")
-    return SnapshotState(info, base_id, raw, entries, snap)
+    state = SnapshotState(meta, base_id, raw, entries, snap)  # 평문 바이트(payload)는 두지 않는다
+    if cache is not None:
+        cache.put(key, state, size)
+    return state
 
 
 def store_raw_snapshot(st, project_id: uuid.UUID, dataset: dataprep.Dataset):
@@ -197,17 +280,64 @@ def check_mapping(body: dict, sample) -> list[dict]:
     return scores
 
 
-def first_sheet_name(data: bytes) -> str | None:
-    """T-41: xlsx 에서 시트를 고르지 않았을 때 읽은 첫 시트의 이름 (dataprep 의 기본과 같음). 읽을 수 없으면 None."""
-    import io
+# ---------------------------------------------------------------------------
+# 작업 상태 문서 (workspace) — API 와 워커(업로드 읽기)가 함께 쓴다 (T-43)
+# ---------------------------------------------------------------------------
+WORKSPACE_DOC = "workspace"
+WORKSPACE_FORMAT = "server.workspace.v1"
 
-    import openpyxl
+
+def workspace_body(st, project_id: uuid.UUID) -> dict:
+    import json
+
+    import store as store_pkg
 
     try:
-        wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True)
-        try:
-            return wb.sheetnames[0] if wb.sheetnames else None
-        finally:
-            wb.close()
-    except Exception:  # noqa: BLE001 — 이미 dataprep 이 읽은 파일; 이름만 못 얻으면 None
-        return None
+        doc = st.get_doc(project_id, WORKSPACE_DOC)
+    except store_pkg.NotFound:
+        return {"format": WORKSPACE_FORMAT, "current_snapshot_id": None, "upload_id": None,
+                "snapshot_uploads": {}, "steps": {}, "confirmed_sample": None}
+    return json.loads(json.dumps(doc.body))
+
+
+def save_workspace(st, project_id: uuid.UUID, body: dict):
+    return st.put_doc(project_id, WORKSPACE_DOC, body)
+
+
+# ---------------------------------------------------------------------------
+# 업로드 읽기 (워커 프로세스에서만; T-43)
+# ---------------------------------------------------------------------------
+INGEST_JOB = "ingest"
+
+
+def read_upload_bytes(kind: str, data: bytes, sheet: str | None, encoding: str | None):
+    """업로드 종류에 맞는 dataprep 리더 (구글 시트는 내려받은 CSV)."""
+    name = f"upload.{'csv' if kind == 'gsheet' else kind}"
+    if kind in ("csv", "gsheet"):
+        return dataprep.read_csv_bytes(data, name, encoding=encoding)
+    if kind == "xlsx":
+        return dataprep.read_xlsx_bytes(data, name, sheet=sheet)
+    if kind == "sav":
+        return dataprep.read_sav_bytes(data, name, encoding=encoding)
+    raise ApiError(415, "unsupported_file_type", "csv, xlsx, sav 파일만 받음")
+
+
+def ingest_upload(st, upload_id: uuid.UUID) -> dict:
+    """저장된 업로드를 읽어 원자료 스냅숏·감사 기록·작업 상태를 만든다. 반환은 작업 결과 (id·인코딩·시트).
+
+    감사 기록 ``upload.ingest`` 에는 시트 이름을 넣지 않는다 (시트 이름은 암호화한 작업 결과와 upload.meta 에만).
+    """
+    up = st.get_upload(upload_id)
+    project_id, kind, meta = up.project_id, up.kind, (up.meta or {})
+    raw, dataset = read_upload_bytes(kind, up.content, meta.get("sheet"), meta.get("encoding"))
+    del up
+    info, created = store_raw_snapshot(st, project_id, dataset)
+    del dataset
+    st.append_audit("upload.ingest", {"upload_id": str(upload_id), "snapshot_id": str(info.id), "kind": kind,
+                                      "encoding": raw.encoding}, project_id=project_id)
+    ws = workspace_body(st, project_id)
+    ws["snapshot_uploads"] = {**ws.get("snapshot_uploads", {}), str(info.id): str(upload_id)}
+    ws["current_snapshot_id"], ws["upload_id"] = str(info.id), str(upload_id)
+    save_workspace(st, project_id, ws)
+    return {"upload_id": str(upload_id), "snapshot_id": str(info.id), "snapshot_created": created,
+            "encoding": raw.encoding, "sheet": raw.sheet}

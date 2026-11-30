@@ -33,6 +33,7 @@ import math
 import numpy as np
 from scipy import stats
 
+from statcore import limits
 from statcore._checks import check_min_cases, check_variables
 from statcore.result import ResultBuilder
 
@@ -73,7 +74,10 @@ def crosstab(ctx: dict, row_values, col_values, row_name: str, col_name: str) ->
 
     오류 결과 코드: 공통 입력 검사 코드 (``invalid_name``, ``not_1d``, ``length_mismatch``,
     ``n_mismatch``, ``missing_values``, ``non_finite``), ``too_few_cases`` (N < 1),
-    ``non_integer_code`` (정수가 아닌 코드), ``single_category`` (한쪽 범주가 하나뿐).
+    ``non_integer_code`` (정수가 아닌 코드), ``single_category`` (한쪽 범주가 하나뿐),
+    ``too_many_categories`` (한쪽 변수의 서로 다른 값이 ``limits.MAX_CROSSTAB_CATEGORIES`` 초과),
+    ``too_many_cells`` (행 범주 × 열 범주가 ``limits.MAX_CROSSTAB_CELLS`` 초과). 한도는 빈도 배열을
+    만들기 전에 검사한다 (T-43).
     """
     builder = ResultBuilder(
         "crosstabs",
@@ -99,12 +103,31 @@ def crosstab(ctx: dict, row_values, col_values, row_name: str, col_name: str) ->
     if not check_min_cases(builder, n, 1):
         return builder.build()
 
+    # T-43: 범주 수 한도는 빈도 배열을 만들기 전에 검사한다 (정수가 아닌 코드 검사가 먼저 — 연속 변수는
+    # non_integer_code 로 알린다).
+    uniques = {}
+    for name, arr in ((row_name, x), (col_name, y)):
+        codes = np.unique(arr)
+        if not bool(np.all(codes == np.floor(codes))):
+            bad = [float(v) for v in codes[codes != np.floor(codes)][:10]]
+            builder.fail("non_integer_code", {"variable": name, "values": bad})
+            return builder.build()
+        if codes.shape[0] > limits.MAX_CROSSTAB_CATEGORIES:
+            builder.fail(limits.TOO_MANY_CATEGORIES, limits.categories_detail(
+                name, int(codes.shape[0]), limits.MAX_CROSSTAB_CATEGORIES, "교차분석"))
+            return builder.build()
+        uniques[name] = codes
+    if uniques[row_name].shape[0] * uniques[col_name].shape[0] > limits.MAX_CROSSTAB_CELLS:
+        builder.fail(limits.TOO_MANY_CELLS, limits.cells_detail(
+            row_name, int(uniques[row_name].shape[0]), col_name, int(uniques[col_name].shape[0]),
+            limits.MAX_CROSSTAB_CELLS))
+        return builder.build()
+
     labelled = {}
     for name, arr in ((row_name, x), (col_name, y)):
         out = _code_labels(arr)
-        if out is None:
-            bad = [float(v) for v in np.unique(arr) if not float(v).is_integer()]
-            builder.fail("non_integer_code", {"variable": name, "values": bad[:10]})
+        if out is None:  # pragma: no cover - 위에서 정수 코드임을 확인함
+            builder.fail("non_integer_code", {"variable": name, "values": []})
             return builder.build()
         if len(out[0]) < 2:
             builder.fail(

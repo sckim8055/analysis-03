@@ -38,6 +38,7 @@ from reporting.table import (
     Row,
     Table,
     TableSpec,
+    formula_like,
     render,
     sanitize_spreadsheet,
 )
@@ -54,9 +55,10 @@ def _bits(x: float) -> bytes:
 
 
 def _text_ok(c, text: str) -> bool:
+    """T-43: 자료에는 작은따옴표를 넣지 않고, 수식으로 해석될 수 있는 문자열은 셀 서식 quotePrefix 를 켠다."""
     if text == "":
         return c.value is None
-    return c.value == sanitize_spreadsheet(text) and c.data_type == "s"
+    return c.value == text and c.data_type == "s" and bool(c.quotePrefix) == formula_like(text)
 
 
 def _check_sheet(ws, table: Table, result: dict | None) -> dict[str, int]:
@@ -90,7 +92,7 @@ def _check_sheet(ws, table: Table, result: dict | None) -> dict[str, int]:
                     counts["fallback"] += 1
                 counts["text"] += 1
                 assert c.data_type == "s", (i, j, item, c.value)
-                assert c.value == sanitize_spreadsheet(item.text)
+                assert _text_ok(c, item.text), (i, j, item)
     r = 3 + len(table.rows)
     for k, note in enumerate(table.notes):
         assert _text_ok(ws.cell(row=r + k, column=1), note)
@@ -189,12 +191,12 @@ def test_injection_strings_neutralized():
     data = _write([table])
     ws = load_xlsx(data).worksheets[0]
     _check_sheet(ws, table, None)
-    texts = [c.value for row in ws.iter_rows() for c in row if c.data_type == "s"]
+    texts = {c.value: c for row in ws.iter_rows() for c in row if c.data_type == "s"}
     for evil in INJECTIONS:
-        assert sanitize_spreadsheet(evil) == "'" + evil
-        assert "'" + evil in texts
-    assert ws["A3"].value == "'" + INJECTIONS[0]
-    assert ws["B4"].value == "'-3.210***"
+        assert sanitize_spreadsheet(evil) == "'" + evil  # 글자 목록(CSV)용 규칙은 그대로
+        assert evil in texts and texts[evil].quotePrefix  # xlsx: 자료 그대로 + quotePrefix (T-43)
+    assert ws["A3"].value == INJECTIONS[0] and ws["A3"].quotePrefix
+    assert ws["B4"].value == "-3.210***" and ws["B4"].quotePrefix
     assert ws["C3"].data_type == "n" and ws["C3"].value == -0.0624  # -.062 는 숫자 셀
     # 수식 셀이 하나도 없다 (xml 에 <f> 요소 없음)
     for name, part in zip_parts(data).items():
@@ -216,7 +218,8 @@ def test_injection_in_real_result_labels():
     table = render(res, specs.descriptives_spec(res))
     ws = load_xlsx(_write([table])).worksheets[0]
     _check_sheet(ws, table, res)
-    assert [ws.cell(r, 1).value for r in (3, 4, 5)] == ["'" + e for e in names]
+    assert [ws.cell(r, 1).value for r in (3, 4, 5)] == list(names)
+    assert all(ws.cell(r, 1).quotePrefix for r in (3, 4, 5))
 
 
 def test_fallback_to_text_when_excel_would_differ():

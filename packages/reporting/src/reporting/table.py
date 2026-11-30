@@ -18,6 +18,8 @@
 - p_mode C 에서 p 칸이 ``.000`` 으로 나오면 각주 ``.000은 p < .001을 뜻함``.
 - status 가 error 인 결과는 행 없이 오류 코드 각주만 낸다 (0 으로 채운 표를 내지 않음).
 - verification.level 이 verified 가 아니면 미검증 각주를 붙인다.
+- T-43: 렌더링할 칸 수(행 × 열)가 ``MAX_RENDER_CELLS`` 를 넘으면 칸 문자열을 만들기 전에 렌더링하지 않고
+  ``TableTooLarge`` (code ``table_too_large``) 를 던진다 (큰 표를 문자열로 만들며 메모리를 쓰지 않게).
 """
 
 from __future__ import annotations
@@ -36,6 +38,20 @@ NOTE_P000 = ".000은 p < .001을 뜻함"
 NOTE_UNVERIFIED = "미검증: 이 분석·옵션 조합은 SPSS 대조를 거치지 않았습니다."
 NOTE_ERROR_PREFIX = "분석 오류: "
 NOTE_NULL_PREFIX = "빈 칸: "
+
+MAX_RENDER_CELLS = 20_000  # 표 하나의 칸 수 한도 (T-43; /api/v1/meta 가 알림)
+
+
+class TableTooLarge(ValueError):
+    """렌더링 한도를 넘는 표 (code, detail: 표 id, 칸 수, 한도)."""
+
+    code = "table_too_large"
+
+    def __init__(self, table_id: str, cells: int, maximum: int) -> None:
+        super().__init__(f"표 {table_id!r} 의 칸 {cells}개가 렌더링 한도 {maximum}개를 넘음")
+        self.detail = {"table_id": table_id, "cells": int(cells), "max": int(maximum),
+                       "message": f"표 '{table_id}' 의 칸이 {cells}개라 표로 만들 수 있는 한도 {maximum}개를 넘음"}
+
 
 _KINDS = frozenset(
     {"estimate", "se", "statistic", "p", "df", "ci_low", "ci_high", "n", "count", "percent", "other"}
@@ -268,6 +284,8 @@ def render(result: dict, spec: TableSpec, settings: DisplaySettings | None = Non
             row_specs.append(RowSpec(key, key))
     else:
         row_specs = list(spec.rows)
+    if len(row_specs) * len(columns) > MAX_RENDER_CELLS:
+        raise TableTooLarge(spec.table_id, len(row_specs) * len(columns), MAX_RENDER_CELLS)
 
     beta_mode = settings.star_target == "beta" and any(cs.beta for cs in spec.columns)
     null_reasons: dict[str, None] = {}
@@ -390,18 +408,36 @@ def to_html(table: Table) -> str:
     return "\n".join(out) + "\n"
 
 
-# 스프레드시트 수식 주입 방지 규칙 (to_rows):
-# 문자열이 '=', '+', '-', '@' 로 시작하고 아래 '평범한 수' 형식이 아니면 앞에 작은따옴표(')를 붙인다.
-# 평범한 수 = 부호(+/-) 선택, 숫자와 소수점만 (예: -.062, -1.234, 20.561). 별표가 붙은 통계량
-# (20.561***) 은 '=' 등으로 시작하지 않으므로 그대로다. 음수 통계량에 별표가 붙은
-# '-3.210***' 은 평범한 수가 아니므로 작은따옴표가 붙는다 (수식으로 해석될 여지를 없앤다).
-_FORMULA_START = ("=", "+", "-", "@")
+# 스프레드시트 수식 주입 방지 규칙:
+# 앞의 공백·제어 문자(유니코드 공백, 탭, 줄바꿈, 그 밖의 Cc 문자)를 뺀 문자열이 '=', '+', '-', '@' 또는 전각
+# '＝', '＋', '－', '＠' 로 시작하고, 아래 '평범한 수' 형식이 아니면 수식으로 해석될 수 있는 문자열이다
+# (``formula_like``). 평범한 수 = 부호(+/-) 선택, 숫자와 소수점만 (예: -.062, -1.234, 20.561). 별표가 붙은 통계량
+# (20.561***) 은 그대로다. 음수 통계량에 별표가 붙은 '-3.210***' 은 평범한 수가 아니므로 수식으로 본다.
+# - 글자 목록(CSV 등, ``to_rows``)에는 ``sanitize_spreadsheet`` 가 앞에 작은따옴표(')를 붙인다.
+# - xlsx 작성기(exporting.xlsx)는 자료에 작은따옴표를 넣지 않고 셀 서식 quotePrefix 를 켠다 (T-43).
+_FORMULA_START = ("=", "+", "-", "@", "\uff1d", "\uff0b", "\uff0d", "\uff20")
 _PLAIN_NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
 
 
+def _lead_stripped(text: str) -> str:
+    i = 0
+    while i < len(text) and (text[i].isspace() or unicodedata.category(text[i]) in ("Cc", "Cf", "Zs")):
+        i += 1
+    return text[i:]
+
+
+def formula_like(text: str) -> bool:
+    """스프레드시트가 수식으로 해석할 수 있는 문자열인지 (앞 공백·제어 문자를 뺀 뒤 검사; 평범한 수는 아님)."""
+    if not isinstance(text, str) or text == "":
+        return False
+    if _PLAIN_NUMBER.fullmatch(text):
+        return False
+    return _lead_stripped(text).startswith(_FORMULA_START)
+
+
 def sanitize_spreadsheet(text: str) -> str:
-    """수식으로 해석될 수 있는 문자열 앞에 ``'`` 를 붙인다 (평범한 수는 그대로)."""
-    if text.startswith(_FORMULA_START) and not _PLAIN_NUMBER.fullmatch(text):
+    """수식으로 해석될 수 있는 문자열 앞에 ``'`` 를 붙인다 (평범한 수는 그대로). 글자 목록(CSV)용."""
+    if formula_like(text):
         return "'" + text
     return text
 

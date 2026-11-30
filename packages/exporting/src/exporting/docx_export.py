@@ -7,6 +7,8 @@
 - 아래에 각주 (본문보다 1pt 작은 글꼴)
 - 호출자가 준 해석 문단 (문자열 그대로 넣고 해석하지 않음)
 문서 속성: 작성자·마지막 수정자 "analysis-03", 시각은 created (기본 고정 시각).
+T-43: XML 에 쓸 수 없는 제어 문자는 U+FFFD 로 바꾸고 (exporting.textsafe), 표마다(그 표의 해석 문단 포함)
+바꾼 수를 각주로 적는다.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from docx.shared import Pt
 from reporting.table import Table
 
 from exporting._common import CREATOR, FIXED_CREATED, repack_zip, utc, write_output
+from exporting.textsafe import Sanitizer, sanitize_table, xml_safe
 
 # 선 굵기 (1/8 pt 단위): 표 위·아래 1pt, 머리글 아래 0.5pt
 RULE_OUTER = 8
@@ -54,7 +57,7 @@ def _add_paragraph(container, text: str, font_name: str, size_pt: float, *, bold
     p = container.add_paragraph()
     if align is not None:
         p.alignment = align
-    run = p.add_run(text)
+    run = p.add_run(xml_safe(text)[0])
     _set_run_font(run, font_name, size_pt, bold)
     return p
 
@@ -102,7 +105,7 @@ def _set_header_rule(cell) -> None:
 def _set_cell_text(cell, text: str, font_name: str, size_pt: float, align, bold=False) -> None:
     p = cell.paragraphs[0]
     p.alignment = align
-    run = p.add_run(text)
+    run = p.add_run(xml_safe(text)[0])
     _set_run_font(run, font_name, size_pt, bold)
 
 
@@ -164,6 +167,9 @@ def tables_to_docx(
     rfonts.set(qn("w:eastAsia"), font_name)
 
     for index, (table, extra) in enumerate(zip(tables, paras, strict=True), start=1):
+        san = Sanitizer()
+        extra = [san(t) for t in extra]
+        table = sanitize_table(table, extra=san.count)
         _add_paragraph(
             doc, caption_text(index, table.title, heading_prefix, chapter), font_name, font_size_pt,
             bold=True,

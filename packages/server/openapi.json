@@ -2958,6 +2958,17 @@
             "title": "Google Sheet",
             "type": "boolean"
           },
+          "limits": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Limits",
+            "type": "object"
+          },
+          "max_cells": {
+            "title": "Max Cells",
+            "type": "integer"
+          },
           "max_columns": {
             "title": "Max Columns",
             "type": "integer"
@@ -3020,7 +3031,9 @@
           "efa_thresholds",
           "encryption",
           "report_sections",
-          "settings_defaults"
+          "settings_defaults",
+          "max_cells",
+          "limits"
         ],
         "title": "Meta",
         "type": "object"
@@ -4624,6 +4637,43 @@
         "title": "RunTables",
         "type": "object"
       },
+      "SessionRequest": {
+        "additionalProperties": false,
+        "description": "T-43: 일회용 실행 코드 (접속 주소의 ``#launch=``).",
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "SessionRequest",
+        "type": "object"
+      },
+      "SessionToken": {
+        "additionalProperties": true,
+        "description": "T-43: POST /session 의 응답 (이 토큰을 Authorization: Bearer 로 쓴다).",
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "token_type": {
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "token_type"
+        ],
+        "title": "SessionToken",
+        "type": "object"
+      },
       "SnapshotDetail": {
         "additionalProperties": true,
         "properties": {
@@ -5323,70 +5373,39 @@
         "title": "Thresholds",
         "type": "object"
       },
-      "UploadDetail": {
+      "UploadAccepted": {
         "additionalProperties": true,
+        "description": "T-43: POST uploads 의 202 — 읽기 작업이 아직 끝나지 않음 (GET status_url 로 상태 확인).",
         "properties": {
-          "snapshot": {
-            "$ref": "#/components/schemas/SnapshotInfo"
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
           },
-          "structure": {
-            "$ref": "#/components/schemas/Structure"
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
           },
           "upload": {
-            "$ref": "#/components/schemas/UploadInfo"
+            "$ref": "#/components/schemas/UploadListItem"
           }
         },
         "required": [
           "upload",
-          "snapshot",
-          "structure"
+          "job_id",
+          "status",
+          "status_url"
         ],
-        "title": "UploadDetail",
+        "title": "UploadAccepted",
         "type": "object"
       },
-      "UploadInfo": {
+      "UploadDetail": {
         "additionalProperties": true,
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "original_name": {
-            "title": "Original Name",
-            "type": "string"
-          },
-          "sha256": {
-            "title": "Sha256",
-            "type": "string"
-          },
-          "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "original_name",
-          "sha256",
-          "size_bytes",
-          "created_at"
-        ],
-        "title": "UploadInfo",
-        "type": "object"
-      },
-      "UploadIngest": {
-        "additionalProperties": true,
+        "description": "T-43: 읽기 상태. done 이면 snapshot·structure 가 있고, failed 이면 error.",
         "properties": {
           "encoding": {
             "anyOf": [
@@ -5399,18 +5418,131 @@
             ],
             "title": "Encoding"
           },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "snapshot_created": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Created"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Structure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadListItem"
+          }
+        },
+        "required": [
+          "upload",
+          "status",
+          "job_id",
+          "error",
+          "snapshot",
+          "snapshot_created",
+          "encoding",
+          "structure"
+        ],
+        "title": "UploadDetail",
+        "type": "object"
+      },
+      "UploadIngest": {
+        "additionalProperties": true,
+        "description": "POST uploads 의 201 (읽기가 기다림 시간 안에 끝남) 과 같은 필드.",
+        "properties": {
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "snapshot": {
             "$ref": "#/components/schemas/SnapshotInfo"
           },
           "snapshot_created": {
-            "title": "Snapshot Created",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Created"
+          },
+          "status": {
+            "default": "done",
+            "title": "Status",
+            "type": "string"
           },
           "structure": {
             "$ref": "#/components/schemas/Structure"
           },
           "upload": {
-            "$ref": "#/components/schemas/UploadInfo"
+            "$ref": "#/components/schemas/UploadListItem"
           }
         },
         "required": [
@@ -5464,6 +5596,18 @@
             "title": "Id",
             "type": "string"
           },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -5502,6 +5646,11 @@
               }
             ],
             "title": "Snapshot Id"
+          },
+          "status": {
+            "default": "done",
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
@@ -8537,6 +8686,7 @@
         ]
       },
       "post": {
+        "description": "업로드 (T-43: 읽기는 워커의 작업 ``ingest``). 모듈 문서의 \"업로드 흐름\" 참고.",
         "operationId": "upload_api_v1_projects__project_id__uploads_post",
         "parameters": [
           {
@@ -8547,6 +8697,24 @@
               "format": "uuid",
               "title": "Project Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "wait",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 60.0,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Wait"
             }
           }
         ],
@@ -8598,14 +8766,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UploadIngest",
-                  "additionalProperties": true,
-                  "title": "Response Upload Api V1 Projects  Project Id  Uploads Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/UploadIngest"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadAccepted"
+                }
+              }
+            },
+            "description": "Accepted"
           },
           "default": {
             "content": {
@@ -8626,7 +8801,7 @@
     },
     "/api/v1/projects/{project_id}/uploads/{upload_id}": {
       "get": {
-        "description": "업로드 정보와 업로드 때의 구조 (원자료 스냅숏에서 dataprep 으로 다시 계산; 파생 자료는 저장하지 않음).",
+        "description": "업로드 정보와 읽기 상태 (T-43). 읽기가 끝났으면 업로드 때의 구조 (원자료 스냅숏에서 dataprep 으로 다시 계산;\n파생 자료는 저장하지 않음) — 예전 POST 201 본문과 같은 필드. 실패했으면 error {code, message, detail}.",
         "operationId": "get_upload_api_v1_projects__project_id__uploads__upload_id__get",
         "parameters": [
           {
@@ -8779,6 +8954,51 @@
         "summary": "Put Workspace",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/session": {
+      "post": {
+        "description": "T-43: 일회용 실행 코드 → 세션 토큰 (토큰 없이 부름; server.session). 코드는 한 번만, 5분 안에만 쓸 수 있다.",
+        "operationId": "session_api_v1_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionToken",
+                  "additionalProperties": true,
+                  "title": "Response Session Api V1 Session Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Session",
+        "tags": [
+          "system"
         ]
       }
     },

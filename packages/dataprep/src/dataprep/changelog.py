@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import copy
 import math
+import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
@@ -65,6 +66,14 @@ def _name(value, what: str = "column") -> str:
     if not isinstance(value, str) or value.strip() == "":
         raise _bad(f"{what} 는 비어 있지 않은 문자열", {what: repr(value)})
     return nfc(value)
+
+
+def _new_name(value) -> str:
+    """새 열 이름: 비어 있지 않고 제어 문자(Cc)가 없어야 한다 (T-43; 업로드 머리글과 같은 규칙)."""
+    name = _name(value, "new_name")
+    if any(unicodedata.category(ch) == "Cc" for ch in name):
+        raise _bad("new_name 에 제어 문자(탭·줄바꿈 등)를 쓸 수 없음", {"new_name": repr(value)})
+    return name
 
 
 def _cell(value, what: str):
@@ -159,7 +168,7 @@ def normalize_params(op: str, params: Mapping) -> dict:
         source, new_name, mapping, labels = take("source", "new_name", "mapping", "labels")
         return {
             "source": _name(source, "source"),
-            "new_name": _name(new_name, "new_name"),
+            "new_name": _new_name(new_name),
             "mapping": _mapping(mapping),
             "labels": _labels(labels),
         }

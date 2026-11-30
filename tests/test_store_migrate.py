@@ -62,14 +62,14 @@ def test_crlf_checksum_equals_lf(tmp_path):
 
 def test_migrate_then_rerun_is_noop(pg_dsn, pg_schema):
     with psycopg.connect(pg_dsn) as conn:
-        assert migrate(conn, pg_schema) == [1, 2]  # 0002 = 저장 암호화 (T-32)
+        assert migrate(conn, pg_schema) == [1, 2, 3]  # 0002 = 저장 암호화 (T-32), 0003 = 메타데이터 (T-43)
     assert _tables(pg_dsn, pg_schema) == EXPECTED_TABLES
     with psycopg.connect(pg_dsn) as conn:
         assert migrate(conn, pg_schema) == []
         conn.execute("SELECT set_config('search_path', %s, false)", (pg_schema,))
         rows = conn.execute("SELECT version, name, checksum FROM schema_migrations").fetchall()
     assert sorted(rows) == [(m.version, m.name, m.checksum) for m in load_migrations()]
-    assert [m.name for m in load_migrations()] == ["0001_init.sql", "0002_encryption.sql"]
+    assert [m.name for m in load_migrations()] == ["0001_init.sql", "0002_encryption.sql", "0003_metadata.sql"]
 
 
 def test_checksum_mismatch_in_db_raises(pg_dsn, pg_schema):
@@ -158,7 +158,7 @@ def test_concurrent_migrate_is_serialized(pg_dsn, pg_schema):
     for t in threads:
         t.join(60)
     assert errors == []
-    assert sorted(results) == [[], [], [], [1, 2]]
+    assert sorted(results) == [[], [], [], [1, 2, 3]]
 
 
 def test_package_ships_migrations_dir():

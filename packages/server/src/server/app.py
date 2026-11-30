@@ -5,6 +5,21 @@ repro, modelspec, planner, interpret, reporting, exporting)를 부르고, 그 �
 가설 ↔ 분석 결과의 연결은 planner 의 계획(links) 하나로 한다 (판정·표의 verdict_inputs 모두).
 ``web_dist`` 폴더가 있으면 정적 UI 를 ``/`` 에서 낸다 (server.static).
 분석은 API 프로세스에서 실행하지 않는다 (작업 큐에 넣고 ``python -m server.worker`` 가 실행한다).
+T-43: 업로드 파일도 API 프로세스에서 읽지(파싱하지) 않는다. 원본을 암호화해 저장하고 작업 ``ingest`` 를 넣는다
+(아래 "업로드 흐름"). 스냅숏은 요청마다 한 번만 풀고 작은 메모리 캐시(server.data.SnapshotCache)에 둔다.
+범주 수 한도(statcore.limits)는 분석을 큐에 넣기 전에 검사한다 (runner.limits.check_request).
+``create_app`` 은 가장 바깥에 server.incident.ErrorShield 를 두른 앱을 돌려준다 (처리하지 못한 예외 → 500 + 사고 번호).
+
+업로드 흐름 (T-43)
+1. ``POST /projects/{id}/uploads`` (multipart ``file`` [+ ``sheet``, ``encoding``] 또는 JSON ``google_sheet_url``):
+   본문은 메모리에만 받는다 (크기 한도 안; 디스크에 평문을 쓰지 않음). 원본·파일 이름·요청 옵션을 암호화해 저장하고
+   작업 ``ingest`` 를 넣는다. 구글 시트는 API 가 CSV 를 내려받기만 하고 읽기는 워커가 한다.
+2. 쿼리 ``wait`` (초, 0~60) 동안 작업이 끝나기를 기다린다. 주지 않으면 작은 파일(``SMALL_UPLOAD_BYTES`` 이하)은
+   ``DEFAULT_UPLOAD_WAIT_S`` 초, 큰 파일은 0 초. 그 안에 끝나면 예전과 같은 ``201`` 본문 (upload, snapshot,
+   snapshot_created, encoding, structure + status, job_id), 읽기 오류면 예전과 같은 ``422`` (dataprep 오류 코드).
+3. 시간 안에 끝나지 않으면 ``202`` {upload, job_id, status, status_url}. 클라이언트는 ``GET /projects/{id}/uploads/{upload_id}``
+   (또는 ``GET /projects/{id}/jobs/{job_id}``) 로 상태를 본다: status ∈ queued | running | done | failed | cancelled.
+   done 이면 201 과 같은 필드, failed 이면 ``error`` {code, message, detail}.
 
 T-41: 다중 X·Y 모형, 열 변수(인구통계), 수동 판정·판정 기준은 문서 종류 ``verdicts`` (실행을 낡게 하지 않음),
 낡음은 계획한 요청 해시로 판단 (server.planning), 가설 표시 순서·번호(display_number), 실행 기록·비교, 선택 분석만
@@ -15,6 +30,7 @@ T-41: 다중 X·Y 모형, 열 변수(인구통계), 수동 판정·판정 기준
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import uuid
@@ -24,9 +40,10 @@ from typing import Any
 from fastapi import APIRouter, FastAPI, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 import dataprep
 import exporting
@@ -36,7 +53,7 @@ import planner
 import repro
 import statcore
 import store as store_pkg
-from dataprep.snapshot_io import codebook_dict, dataset_from_bytes, rows_page
+from dataprep.snapshot_io import codebook_dict, rows_page
 from interpret import catalog as interpret_catalog
 from interpret import hypotheses as interpret_hypotheses
 from interpret import report as interpret_report
@@ -47,6 +64,7 @@ from reporting.numfmt import DisplaySettings, fmt_stat
 from reporting.table import render
 from reporting import groups as report_groups
 from runner import request_hash
+from runner.limits import check_request as check_category_limits
 from runner.seed import needs_seed, request_seed
 from statcore import serialize
 
@@ -56,21 +74,24 @@ from server import responses as R
 from server import static as static_ui
 from server import steps as step_rules
 from server.data import (
+    INGEST_JOB,
+    SnapshotCache,
     SnapshotState,
     apply_changes,
     check_mapping,
     confirm,
     confirmed_sample,
-    first_sheet_name,
     load_snapshot,
     mapping_labels,
     mapping_scores,
     mapping_sub_factors,
     require_owned,
-    store_raw_snapshot,
 )
+from server.data import save_workspace as _save_workspace
+from server.data import workspace_body as _workspace_body
+from server.incident import ErrorShield
 from server.errors import ApiError, install as install_errors, not_found
-from server.middleware import SecurityMiddleware
+from server.middleware import SECURITY_HEADERS, SecurityMiddleware
 from server.schemas import (
     DOC_KINDS,
     REPORT_SECTIONS as REPORT_SECTION_KEYS,
@@ -98,14 +119,20 @@ from server.schemas import (
     ProjectCreate,
     ProjectRename,
     RunIds,
+    SessionRequest,
     SettingsDoc,
 )
-from server.settings import LOCAL_HOST, Settings
+from server.session import LaunchCodes
+from server.settings import LOCAL_HOST, MULTIPART_OVERHEAD_BYTES, Settings
 
 API_PREFIX = "/api/v1"
 MEASUREMENT_DOC = "measurement"
 WORKSPACE_DOC = "workspace"
-WORKSPACE_FORMAT = "server.workspace.v1"
+SMALL_UPLOAD_BYTES = 5 * 1024 * 1024  # 이 크기 이하 업로드는 기본으로 읽기가 끝나기를 기다린다 (T-43)
+DEFAULT_UPLOAD_WAIT_S = 20.0
+MAX_UPLOAD_WAIT_S = 60.0
+UPLOAD_POLL_S = 0.1
+UPLOAD_STATUSES = ("queued", "running", "done", "failed", "cancelled", "missing")
 SMALL_GROUP_DEFAULT = 30
 SMALL_GROUP_MAX = 10_000
 STEPS = ("1", "2", "3", "4", "5", "6", "7", "8", "9")
@@ -143,6 +170,7 @@ def _snapshot(info) -> dict:
 
 
 def _upload(u) -> dict:
+    """sha256 은 복호화한 평문 내용 해시 (재현성 확인용; 저장소에는 HMAC 만 평문으로 남음 — T-43)."""
     return {"id": u.id, "kind": u.kind, "original_name": u.original_name, "sha256": u.sha256,
             "size_bytes": u.size_bytes, "created_at": u.created_at}
 
@@ -184,8 +212,20 @@ def _stamp() -> str:
 # ---------------------------------------------------------------------------
 
 
-def create_app(settings: Settings, store, *, gsheet_opener=None) -> FastAPI:
-    """앱을 만든다. settings.host 가 127.0.0.1 이 아니면 만들지 않는다 (0.0.0.0 전환 없음)."""
+class ShieldedApp(ErrorShield):
+    """create_app 이 돌려주는 ASGI 앱: FastAPI 앱 + 가장 바깥의 ErrorShield (속성은 FastAPI 앱의 것)."""
+
+    @property
+    def fastapi(self) -> FastAPI:
+        return self.app
+
+
+def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache: SnapshotCache | None = None):
+    """앱을 만든다. settings.host 가 127.0.0.1 이 아니면 만들지 않는다 (0.0.0.0 전환 없음).
+
+    T-43: 가장 바깥에 ErrorShield 를 두른 앱(ShieldedApp)을 돌려준다. ``app.state``, ``app.routes`` 등은 안쪽
+    FastAPI 앱의 것이다.
+    """
     if not isinstance(settings, Settings):
         raise TypeError("settings 는 server.settings.Settings 여야 함")
     if settings.host != LOCAL_HOST:
@@ -195,27 +235,34 @@ def create_app(settings: Settings, store, *, gsheet_opener=None) -> FastAPI:
                   openapi_url=None)
     app.state.settings = settings
     app.state.store = store
+    cache = snapshot_cache if snapshot_cache is not None else SnapshotCache()
+    app.state.snapshot_cache = cache
+    app.state.launch_codes = LaunchCodes()  # T-43: 일회용 실행 코드 (server.session)
     install_errors(app)
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_credentials=False,
                            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                            allow_headers=["Authorization", "Content-Type"])
     app.add_middleware(SecurityMiddleware, settings=settings)
-    app.include_router(_router(settings, store, gsheet_opener))
+    app.include_router(_router(settings, store, gsheet_opener, cache, app.state.launch_codes))
     static_ui.install(app, settings.web_dist)  # API 경로 뒤 (폴더가 없으면 API 만)
-    return app
+    return ShieldedApp(app, extra_headers=SECURITY_HEADERS)
 
 
-def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
+def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_codes: LaunchCodes) -> APIRouter:
     r = APIRouter(prefix=API_PREFIX, responses={"default": {"model": R.ErrorResponse,
                                                             "description": "오류 (한 가지 형식)"}})
 
     def project_of(project_id: uuid.UUID):
         return st.get_project(project_id)
 
+    def load(project_id: uuid.UUID, snapshot_id: uuid.UUID) -> SnapshotState:
+        """스냅숏 상태 (캐시; 요청 안에서 여러 번 불러도 한 번만 푼다)."""
+        return load_snapshot(st, project_id, snapshot_id, cache)
+
     def snapshot_state(project_id: uuid.UUID, snapshot_id: uuid.UUID) -> SnapshotState:
         project_of(project_id)
-        return load_snapshot(st, project_id, snapshot_id)
+        return load(project_id, snapshot_id)
 
     def latest_doc(project_id: uuid.UUID, kind: str):
         try:
@@ -231,14 +278,10 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         return out
 
     def workspace_body(project_id: uuid.UUID) -> dict:
-        doc = latest_doc(project_id, WORKSPACE_DOC)
-        if doc is None:
-            return {"format": WORKSPACE_FORMAT, "current_snapshot_id": None, "upload_id": None,
-                    "snapshot_uploads": {}, "steps": {}, "confirmed_sample": None}
-        return json.loads(json.dumps(doc.body))
+        return _workspace_body(st, project_id)
 
     def save_workspace(project_id: uuid.UUID, body: dict):
-        return st.put_doc(project_id, WORKSPACE_DOC, body)
+        return _save_workspace(st, project_id, body)
 
     def project_settings(project_id: uuid.UUID) -> SettingsDoc:
         """T-41: 저장된 프로젝트 설정 (없으면 기본값). 요청이 값을 주지 않을 때 모든 소비자가 쓴다."""
@@ -299,6 +342,14 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
     def health() -> dict:
         return {"status": "ok", "version": __version__}
 
+    @r.post("/session", tags=["system"], responses={200: {"model": R.SessionToken}})
+    def session(body: SessionRequest) -> dict:
+        """T-43: 일회용 실행 코드 → 세션 토큰 (토큰 없이 부름; server.session). 코드는 한 번만, 5분 안에만 쓸 수 있다."""
+        if not launch_codes.redeem(body.code):
+            raise ApiError(401, "invalid_launch_code",
+                           "실행 코드가 맞지 않거나 이미 썼거나 만료됨 — 서버를 다시 시작해 새 주소로 여세요")
+        return {"token": settings.token, "token_type": "Bearer"}
+
     # ---- 프로젝트 --------------------------------------------------------
     @r.get("/projects", tags=["projects"], responses={200: {"model": R.ProjectList}})
     def list_projects() -> dict:
@@ -318,7 +369,10 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
 
     @r.delete("/projects/{project_id}", tags=["projects"], responses={200: {"model": R.ProjectDeleted}})
     def delete_project(project_id: uuid.UUID) -> dict:
-        return {"deleted": st.delete_project(project_id)}
+        try:
+            return {"deleted": st.delete_project(project_id)}
+        finally:
+            cache.drop_project(project_id)  # T-43: 지운 프로젝트의 평문을 메모리에 남기지 않음
 
     # ---- 자료 단계 -------------------------------------------------------
     def _structure(dataset: dataprep.Dataset, threshold: int = SMALL_GROUP_DEFAULT) -> dict:
@@ -328,34 +382,91 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 "small_group_threshold": threshold,
                 "codebook": codebook_dict(dataset)}
 
-    def _ingest(project_id: uuid.UUID, kind: str, original_name: str, raw_upload, dataset, sheet=None) -> dict:
-        up = st.add_upload(project_id, kind, original_name[:MAX_NAME_LEN] or "upload", raw_upload.data)
-        info, created = store_raw_snapshot(st, project_id, dataset)
-        st.append_audit("upload.ingest", {"upload_id": str(up.id), "snapshot_id": str(info.id), "kind": kind,
-                                          "encoding": raw_upload.encoding,
-                                          "sheet": sheet},
-                        project_id=project_id)
-        ws = workspace_body(project_id)
-        ws["snapshot_uploads"] = {**ws.get("snapshot_uploads", {}), str(info.id): str(up.id)}
-        ws["current_snapshot_id"], ws["upload_id"] = str(info.id), str(up.id)
-        save_workspace(project_id, ws)
-        return {"upload": {**_upload(up), "encoding": raw_upload.encoding,
-                           "sheet": sheet},
-                "snapshot": _snapshot(info), "snapshot_created": created,
-                "encoding": raw_upload.encoding,
-                "structure": _structure(dataset, small_group_threshold(project_id, None))}
+    async def read_multipart(request: Request):
+        """multipart 본문을 메모리에만 받는다 (T-43: 디스크에 평문 임시 파일을 만들지 않음). 크기는 미들웨어가 막는다."""
+        parser = MultiPartParser(request.headers, request.stream(), max_files=1, max_fields=len(UPLOAD_FIELDS))
+        parser.spool_max_size = settings.max_upload_bytes + MULTIPART_OVERHEAD_BYTES + 1
+        try:
+            return await parser.parse()
+        except MultiPartException:
+            raise ApiError(400, "bad_request", "multipart 본문 형식이 올바르지 않음") from None
 
-    def _read_file(kind: str, data: bytes, sheet: str | None, encoding: str | None):
-        name = f"upload.{kind}"
-        if kind == "csv":
-            return dataprep.read_csv_bytes(data, name, encoding=encoding)
-        if kind == "xlsx":
-            return dataprep.read_xlsx_bytes(data, name, sheet=sheet)
-        return dataprep.read_sav_bytes(data, name, encoding=encoding)
+    def ingest_job_of(project_id: uuid.UUID, upload_id: uuid.UUID, jobs=None):
+        found = None
+        for j in jobs if jobs is not None else st.list_jobs(project_id):
+            if j.kind == INGEST_JOB and isinstance(j.payload, dict) and j.payload.get("upload_id") == str(upload_id):
+                found = j  # 나중 작업이 앞선다 (created_at 순 목록)
+        return found
+
+    def _upload_record(project_id: uuid.UUID, upload_id: uuid.UUID, audits=None) -> dict | None:
+        """T-43 이전 업로드의 읽기 기록 (감사 기록 upload.ingest)."""
+        for entry in audits if audits is not None else st.list_audit(project_id):
+            d = entry.detail or {}
+            if entry.action == "upload.ingest" and d.get("upload_id") == str(upload_id):
+                return d
+        return None
+
+    def upload_state(project_id: uuid.UUID, u, jobs=None, audits=None) -> dict:
+        """업로드의 읽기 상태 {status, job_id, error, snapshot_id, snapshot_created, encoding, sheet}."""
+        meta = u.meta or {}
+        job = ingest_job_of(project_id, u.id, jobs)
+        out = {"status": "missing", "job_id": None, "error": None, "snapshot_id": None, "snapshot_created": None,
+               "encoding": meta.get("encoding"), "sheet": meta.get("sheet")}
+        if job is not None:
+            out.update(status=job.status, job_id=job.id)
+            if job.status == "done" and isinstance(job.result, dict):
+                res = job.result
+                out.update(snapshot_id=uuid.UUID(res["snapshot_id"]), snapshot_created=res.get("snapshot_created"),
+                           encoding=res.get("encoding"), sheet=res.get("sheet"))
+            elif job.status == "failed":
+                e = job.error or {}
+                if "code" in e:
+                    out["error"] = {"code": e["code"], "message": e.get("message", ""), "detail": e.get("detail") or {}}
+                else:
+                    out["error"] = {"code": "internal_error", "message": e.get("message", "내부 오류"),
+                                    "detail": {"incident_id": e["incident_id"]} if "incident_id" in e else {}}
+            elif job.status == "cancelled":
+                out["error"] = {"code": "cancelled", "message": "업로드 읽기가 취소됨", "detail": {}}
+            return out
+        d = _upload_record(project_id, u.id, audits)
+        if d is not None:  # T-43 이전 업로드 (그때는 API 가 바로 읽었음)
+            out.update(status="done", snapshot_id=None if d.get("snapshot_id") is None else uuid.UUID(d["snapshot_id"]),
+                       encoding=d.get("encoding"))
+        return out
+
+    def _upload_view(project_id: uuid.UUID, u, state: dict | None = None) -> dict:
+        """업로드 정보 + 읽기 상태·판별한 인코딩·시트·원자료 스냅숏 id."""
+        state = state or upload_state(project_id, u)
+        return {**_upload(u), "encoding": state["encoding"], "sheet": state["sheet"],
+                "snapshot_id": state["snapshot_id"], "status": state["status"], "job_id": state["job_id"]}
+
+    def upload_result(project_id: uuid.UUID, u, state: dict) -> dict:
+        """읽기가 끝난 업로드의 본문 (예전 POST 201 과 같은 필드 + status, job_id, error)."""
+        body = {"upload": _upload_view(project_id, u, state), "status": state["status"], "job_id": state["job_id"],
+                "error": state["error"], "snapshot": None, "snapshot_created": state["snapshot_created"],
+                "encoding": state["encoding"], "structure": None}
+        if state["status"] == "done" and state["snapshot_id"] is not None:
+            snap_state = load(project_id, state["snapshot_id"])
+            body["snapshot"] = _snapshot(snap_state.info)
+            body["structure"] = _structure(snap_state.snapshot.dataset, small_group_threshold(project_id, None))
+        return body
+
+    def store_upload(project_id: uuid.UUID, kind: str, original: str, data: bytes, meta: dict):
+        up = st.add_upload(project_id, kind, original[:MAX_NAME_LEN] or "upload", data, meta)
+        job = st.enqueue(project_id, INGEST_JOB, {"upload_id": str(up.id)}, max_attempts=1)
+        return up, job
+
+    async def wait_for_job(job_id: uuid.UUID, seconds: float):
+        loop_deadline = datetime.now(UTC).timestamp() + seconds
+        job = await run_in_threadpool(st.get_job, job_id)
+        while job.status in ("queued", "running") and datetime.now(UTC).timestamp() < loop_deadline:
+            await asyncio.sleep(UPLOAD_POLL_S)
+            job = await run_in_threadpool(st.get_job, job_id)
+        return job
 
     @r.post(
         "/projects/{project_id}/uploads", status_code=201, tags=["data"],
-        responses={201: {"model": R.UploadIngest}},
+        responses={201: {"model": R.UploadIngest}, 202: {"model": R.UploadAccepted}},
         openapi_extra={"requestBody": {"required": True, "content": {
             "multipart/form-data": {"schema": {"type": "object", "required": ["file"], "properties": {
                 "file": {"type": "string", "format": "binary"}, "sheet": {"type": "string"},
@@ -363,41 +474,68 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             "application/json": {"schema": GoogleSheetUpload.model_json_schema()},
         }}},
     )
-    async def upload(project_id: uuid.UUID, request: Request) -> dict:
+    async def upload(project_id: uuid.UUID, request: Request,
+                     wait: float | None = Query(None, ge=0, le=MAX_UPLOAD_WAIT_S)):
+        """업로드 (T-43: 읽기는 워커의 작업 ``ingest``). 모듈 문서의 "업로드 흐름" 참고."""
         await run_in_threadpool(project_of, project_id)
         ctype = (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
         if ctype == "multipart/form-data":
-            form = await request.form(max_files=1, max_fields=len(UPLOAD_FIELDS))
-            unknown = sorted(set(form.keys()) - UPLOAD_FIELDS)
-            if unknown:
-                raise ApiError(422, "invalid_request", "모르는 양식 필드", {"fields": unknown})
-            f = form.get("file")
-            if not isinstance(f, UploadFile):
-                raise ApiError(422, "missing_file", "file 필드가 없음")
-            sheet, encoding = form.get("sheet"), form.get("encoding")
-            if (sheet is not None and not isinstance(sheet, str)) or (encoding is not None and not isinstance(encoding, str)):
-                raise ApiError(422, "invalid_request", "sheet, encoding 은 문자열")
-            data = await f.read(settings.max_upload_bytes + 1)
+            form = await read_multipart(request)
+            try:
+                unknown = sorted(set(form.keys()) - UPLOAD_FIELDS)
+                if unknown:
+                    raise ApiError(422, "invalid_request", "모르는 양식 필드", {"fields": unknown})
+                f = form.get("file")
+                if not isinstance(f, UploadFile):
+                    raise ApiError(422, "missing_file", "file 필드가 없음")
+                sheet, encoding = form.get("sheet"), form.get("encoding")
+                if (sheet is not None and not isinstance(sheet, str)) or (encoding is not None and not isinstance(encoding, str)):
+                    raise ApiError(422, "invalid_request", "sheet, encoding 은 문자열")
+                data = await f.read(settings.max_upload_bytes + 1)
+                original = f.filename or ""
+            finally:
+                await form.close()
             if len(data) > settings.max_upload_bytes:
                 raise ApiError(413, "payload_too_large", "업로드 파일이 크기 한도를 넘음",
                                {"max_bytes": settings.max_upload_bytes})
-            original = f.filename or ""
             ext = original.rsplit(".", 1)[-1].lower() if "." in original else ""
             if ext not in UPLOAD_KINDS:
                 raise ApiError(415, "unsupported_file_type", "csv, xlsx, sav 파일만 받음", {"allowed": sorted(UPLOAD_KINDS)})
             kind = UPLOAD_KINDS[ext]
-            raw, dataset = await run_in_threadpool(_read_file, kind, data, sheet or None, encoding or None)
-            used_sheet = (sheet or None) if kind != "xlsx" else (sheet or await run_in_threadpool(first_sheet_name, data))
-            return await run_in_threadpool(_ingest, project_id, kind, original, raw, dataset, used_sheet)
-        try:
-            payload = json.loads(await request.body())
-            body = GoogleSheetUpload.model_validate(payload)
-        except (ValueError, ValidationError) as exc:
-            detail = [{"loc": [str(x) for x in e["loc"]], "type": e["type"], "msg": e["msg"]}
-                      for e in exc.errors()] if isinstance(exc, ValidationError) else []
-            raise ApiError(422, "invalid_request", "요청 형식이 올바르지 않음", detail) from None
-        raw, dataset = await run_in_threadpool(dataprep.read_google_sheet, body.google_sheet_url, gsheet_opener)
-        return await run_in_threadpool(_ingest, project_id, "gsheet", raw.file_name, raw, dataset)
+            if kind == "xlsx" and encoding:
+                encoding = None  # xlsx 에는 인코딩이 없다
+            meta = {"sheet": (sheet or None) if kind == "xlsx" else None, "encoding": encoding or None}
+        else:
+            try:
+                payload = json.loads(await request.body())
+                body = GoogleSheetUpload.model_validate(payload)
+            except (ValueError, ValidationError) as exc:
+                detail = [{"loc": [str(x) for x in e["loc"]], "type": e["type"], "msg": e["msg"]}
+                          for e in exc.errors()] if isinstance(exc, ValidationError) else []
+                raise ApiError(422, "invalid_request", "요청 형식이 올바르지 않음", detail) from None
+            # 내려받기만 API 에서 한다 (읽기는 워커)
+            data = await run_in_threadpool(dataprep.fetch_google_sheet, body.google_sheet_url, gsheet_opener)
+            kind, original = "gsheet", dataprep.google_sheet_file_name(body.google_sheet_url)
+            meta = {"sheet": None, "encoding": None}
+        up, job = await run_in_threadpool(store_upload, project_id, kind, original, data, meta)
+        size = len(data)
+        del data
+        seconds = (DEFAULT_UPLOAD_WAIT_S if size <= SMALL_UPLOAD_BYTES else 0.0) if wait is None else float(wait)
+        job = await wait_for_job(job.id, seconds)
+        state = await run_in_threadpool(upload_state, project_id, up, [job])
+        if job.status == "done":
+            return JSONResponse(jsonable(await run_in_threadpool(upload_result, project_id, up, state)),
+                                status_code=201)
+        if job.status == "failed" and state["error"] is not None:
+            e = state["error"]
+            if e["code"] == "internal_error":
+                raise ApiError(500, "internal_error", e["message"], e["detail"])
+            status = (job.error or {}).get("status", 422)
+            raise ApiError(status if isinstance(status, int) else 422, e["code"], e["message"], e["detail"])
+        return JSONResponse(jsonable({"upload": _upload_view(project_id, up, state), "job_id": job.id,
+                                      "status": job.status,
+                                      "status_url": f"{API_PREFIX}/projects/{project_id}/uploads/{up.id}"}),
+                            status_code=202)
 
     @r.get("/projects/{project_id}/snapshots", tags=["data"], responses={200: {"model": R.SnapshotList}})
     def list_snapshots(project_id: uuid.UUID) -> dict:
@@ -423,9 +561,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
     @r.get("/projects/{project_id}/snapshots/{snapshot_id}/rows", tags=["data"], responses={200: {"model": R.RowsPage}})
     def get_rows(project_id: uuid.UUID, snapshot_id: uuid.UUID, offset: int = Query(0, ge=0),
                  limit: int = Query(100, ge=1, le=500)) -> dict:
-        project_of(project_id)
-        info = require_owned(st.get_snapshot(snapshot_id), project_id, "스냅숏")
-        return rows_page(dataset_from_bytes(info.payload), offset, limit)
+        return rows_page(snapshot_state(project_id, snapshot_id).snapshot.dataset, offset, limit)
 
     @r.post("/projects/{project_id}/snapshots/{snapshot_id}/changes", status_code=201, tags=["data"], responses={201: {"model": R.ChangesResult}})
     def post_changes(project_id: uuid.UUID, snapshot_id: uuid.UUID, body: ChangeRequest) -> dict:
@@ -463,40 +599,20 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                 "confirmed_at": confirmed["confirmed_at"], "workspace_version": doc.version}
 
     # ---- T-40: 업로드 목록, 변수 프로파일, 범주 빈도, 코드 제안 ------------
-    def _upload_record(project_id: uuid.UUID, upload_id: uuid.UUID) -> dict | None:
-        for entry in st.list_audit(project_id):
-            d = entry.detail or {}
-            if entry.action == "upload.ingest" and d.get("upload_id") == str(upload_id):
-                return d
-        return None
-
-    def _upload_snapshot(project_id: uuid.UUID, upload_id: uuid.UUID):
-        d = _upload_record(project_id, upload_id)
-        return None if d is None else uuid.UUID(d["snapshot_id"])
-
-    def _upload_view(project_id: uuid.UUID, u) -> dict:
-        """T-41: 업로드 정보 + 판별한 인코딩·시트 (업로드 때 기록; 그 전 업로드는 None)."""
-        d = _upload_record(project_id, u.id) or {}
-        return {**_upload(u), "encoding": d.get("encoding"), "sheet": d.get("sheet"),
-                "snapshot_id": None if d.get("snapshot_id") is None else uuid.UUID(d["snapshot_id"])}
-
     @r.get("/projects/{project_id}/uploads", tags=["data"], responses={200: {"model": R.UploadList}})
     def list_uploads(project_id: uuid.UUID) -> dict:
         project_of(project_id)
-        return {"uploads": [_upload_view(project_id, u) for u in st.list_uploads(project_id)]}
+        ups = st.list_uploads(project_id)
+        jobs, audits = st.list_jobs(project_id), st.list_audit(project_id)
+        return {"uploads": [_upload_view(project_id, u, upload_state(project_id, u, jobs, audits)) for u in ups]}
 
     @r.get("/projects/{project_id}/uploads/{upload_id}", tags=["data"], responses={200: {"model": R.UploadDetail}})
     def get_upload(project_id: uuid.UUID, upload_id: uuid.UUID) -> dict:
-        """업로드 정보와 업로드 때의 구조 (원자료 스냅숏에서 dataprep 으로 다시 계산; 파생 자료는 저장하지 않음)."""
+        """업로드 정보와 읽기 상태 (T-43). 읽기가 끝났으면 업로드 때의 구조 (원자료 스냅숏에서 dataprep 으로 다시 계산;
+        파생 자료는 저장하지 않음) — 예전 POST 201 본문과 같은 필드. 실패했으면 error {code, message, detail}."""
         project_of(project_id)
         up = require_owned(st.get_upload(upload_id), project_id, "업로드")
-        sid = _upload_snapshot(project_id, up.id)
-        if sid is None:
-            raise ApiError(404, "not_found", "업로드의 원자료 스냅숏 기록이 없음")
-        info = require_owned(st.get_snapshot(sid), project_id, "스냅숏")
-        ds = dataset_from_bytes(info.payload)
-        return {"upload": _upload_view(project_id, up), "snapshot": _snapshot(info),
-                "structure": _structure(ds, small_group_threshold(project_id, None))}
+        return upload_result(project_id, up, upload_state(project_id, up))
 
     def _dataset(project_id: uuid.UUID, snapshot_id: uuid.UUID):
         return snapshot_state(project_id, snapshot_id).snapshot.dataset
@@ -734,6 +850,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         normalized = repro.normalize_request(req)
         request_hash(normalized, group)  # group 검사 (runner 규칙)
         scores = [] if mapping is None else mapping_scores(effective_body(mapping, measurement))
+        # T-43: 범주 수 한도 (큐에 넣기 전에; 엔진도 스스로 다시 검사한다)
+        check_category_limits(sample, scores, {"request": normalized, "group": group})
         stored_request = {
             "format": RUN_REQUEST_FORMAT,
             "sample_snapshot_id": str(snapshot_id),
@@ -754,7 +872,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
     @r.post("/projects/{project_id}/analyses", status_code=202, tags=["analyses"], responses={202: {"model": R.SubmitResult}})
     def submit_analysis(project_id: uuid.UUID, body: AnalysisSubmit) -> dict:
         project = project_of(project_id)
-        state = load_snapshot(st, project_id, body.sample_snapshot_id)
+        state = load(project_id, body.sample_snapshot_id)
         sample = confirmed_sample(state)
         a = body.analysis
         group = None if a.group is None else {"variable": a.group.variable, "value": float(a.group.value)}
@@ -966,7 +1084,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             raise ApiError(422, "invalid_plan_settings", "계획 설정이 올바르지 않음", {"problem": str(exc)}) from None
         standard = None
         if with_standard:
-            sample = confirmed_sample(load_snapshot(st, project.id, uuid.UUID(str(mapping.body["sample_snapshot_id"]))))
+            sample = confirmed_sample(load(project.id, uuid.UUID(str(mapping.body["sample_snapshot_id"]))))
             g = s.get("comparison_group")
             if g is not None and g in sample.names and sample.meta(g).role == "demographic":
                 if not s.get("comparison_codes"):
@@ -1040,7 +1158,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             if unknown:
                 raise ApiError(422, "unknown_analysis", "계획에 없는 분석 id", {"analysis_ids": unknown})
             wanted = set(body.analysis_ids)
-        state = load_snapshot(st, project_id, body.sample_snapshot_id)
+        state = load(project_id, body.sample_snapshot_id)
         sample = confirmed_sample(state)
         mapping = docs["mapping"]
         measurement = docs["measurement"]
@@ -1288,7 +1406,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         ids = [run.request["analysis"]["id"] for run in runs]
         if len(set(ids)) != len(ids):
             raise ApiError(409, "duplicate_analysis_id", "재현 패키지의 분석 id 가 겹침")
-        state = load_snapshot(st, runs[0].project_id, uuid.UUID(snapshots.pop()))
+        state = load(runs[0].project_id, uuid.UUID(snapshots.pop()))
         sample = confirmed_sample(state)
         if any(run.sample_sha256 != sample.sample_hash for run in runs):
             raise ApiError(500, "integrity_error", "실행의 표본 해시가 스냅숏의 표본과 다름")
@@ -1310,6 +1428,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
     def meta() -> dict:
         """업로드·자료 한도, 받는 파일 종류, 버전, 저장 암호화 상태 (비밀 정보·경로 없음)."""
         from dataprep import limits as dp_limits
+        from reporting.table import MAX_RENDER_CELLS as render_limit
+        from statcore import limits as category_limits
 
         return {"app_version": __version__, "engine_version": ENGINE_VERSION,
                 "max_upload_bytes": settings.max_upload_bytes, "max_json_bytes": settings.max_json_bytes,
@@ -1321,7 +1441,10 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
                                    for k, (d, lo, hi) in planner.efa.THRESHOLDS.items()},
                 "report_sections": list(REPORT_SECTION_KEYS),
                 "settings_defaults": settings_defaults(),
-                "encryption": st.encryption_info()}
+                "encryption": st.encryption_info(),
+                # T-43: 셀 예산과 범주·표 한도 (statcore.limits, reporting.table)
+                "max_cells": dp_limits.MAX_CELLS,
+                "limits": {**category_limits.as_dict(), "render_cells": render_limit}}
 
     @r.post("/projects/{project_id}/efa/suggest", tags=["analyses"], responses={200: {"model": R.EfaSuggestion}})
     def efa_suggest(project_id: uuid.UUID, body: EfaSuggestRequest) -> dict:
@@ -1350,7 +1473,7 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         cur = ws.get("current_snapshot_id")
         upload_id = None
         if cur is not None:
-            base = str(load_snapshot(st, project_id, uuid.UUID(cur)).base_id)
+            base = str(load(project_id, uuid.UUID(cur)).base_id)
             upload_id = ws.get("snapshot_uploads", {}).get(base)
         conf = ws.get("confirmed_sample")
         docs = current_docs(project_id)
@@ -1372,8 +1495,8 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
             changed2 = m2.get("snapshot_id") != cur
             if changed2 and m2.get("snapshot_id") and cur:
                 try:
-                    changed2 = step_rules.cleansing_changed(load_snapshot(st, project_id, uuid.UUID(m2["snapshot_id"])),
-                                                            load_snapshot(st, project_id, uuid.UUID(cur)))
+                    changed2 = step_rules.cleansing_changed(load(project_id, uuid.UUID(m2["snapshot_id"])),
+                                                            load(project_id, uuid.UUID(cur)))
                 except (ApiError, store_pkg.NotFound):
                     changed2 = True
             put("2", "stale" if changed2 else "done", ["cleansing_changed"] if changed2 else [])
@@ -1540,6 +1663,13 @@ def _router(settings: Settings, st, gsheet_opener) -> APIRouter:
         return resp
 
     return r
+
+
+def jsonable(obj):
+    """JSONResponse 용 (uuid·datetime → 문자열; FastAPI 의 기본 변환과 같음)."""
+    from fastapi.encoders import jsonable_encoder
+
+    return jsonable_encoder(obj)
 
 
 def _code_text(v) -> str:

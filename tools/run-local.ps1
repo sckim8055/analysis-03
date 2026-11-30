@@ -32,5 +32,5 @@ if (-not (Test-Path (Join-Path $root "web\dist\index.html"))) {
 # 워커 (분석을 실제로 계산하는 별도 프로세스). 환경 변수는 이 창에서 물려받는다.
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "uv run python -m server.worker" -WorkingDirectory $root
 
-# 서버 (127.0.0.1 전용). 출력되는 http://127.0.0.1:8765/#token=... 주소를 그대로 브라우저에 붙여 넣는다.
+# 서버 (127.0.0.1 전용). 출력되는 http://127.0.0.1:8765/#launch=... 주소(일회용, 5분)를 그대로 브라우저에 붙여 넣는다.
 uv run python -m server

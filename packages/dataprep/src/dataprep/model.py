@@ -30,6 +30,7 @@ class RawUpload:
     file_name: str
     kind: str  # "csv" | "xlsx" | "sav"
     encoding: str | None  # 감지(또는 지정)한 인코딩. xlsx 는 None
+    sheet: str | None = None  # xlsx 에서 읽은 시트 이름 (T-43; 그 밖은 None)
 
     def __post_init__(self) -> None:
         if not isinstance(self.data, bytes):

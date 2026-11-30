@@ -9,7 +9,7 @@ from dataprep.changelog import ChangeLog, Snapshot, apply
 from dataprep.detect import detect_issues, small_groups
 from dataprep.errors import DataprepError
 from dataprep.export import step_export
-from dataprep.gsheet import fetch_google_sheet, google_sheet_csv_url, read_google_sheet
+from dataprep.gsheet import fetch_google_sheet, google_sheet_csv_url, google_sheet_file_name, read_google_sheet
 from dataprep.model import ColumnMeta, Dataset, RawUpload
 from dataprep.profile import category_frequencies, column_profile, suggest_codes
 from dataprep.readers import (
@@ -41,6 +41,7 @@ __all__ = [
     "detect_issues",
     "fetch_google_sheet",
     "google_sheet_csv_url",
+    "google_sheet_file_name",
     "read_csv",
     "read_csv_bytes",
     "read_google_sheet",

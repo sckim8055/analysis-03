@@ -26,29 +26,26 @@ SNAPSHOT_FORMAT = "dataprep.snapshot.v1"
 SAMPLE_FORMAT = "dataprep.sample.v1"
 
 
-def _encode(obj, out: list[str]) -> None:
+def _encode(obj) -> str:
+    """정규 JSON 문자열. 리스트·dict 는 한 단계마다 조각을 이어 붙인다 (T-43: 자료 전체의 셀 문자열을 한 목록에 모으지
+    않으므로 큰 스냅숏의 최대 메모리가 열 하나 분량으로 줄어든다; 바이트는 예전 구현과 같다)."""
     if obj is None:
-        out.append("null")
-    elif obj is True:
-        out.append("true")
-    elif obj is False:
-        out.append("false")
-    elif isinstance(obj, int):
-        out.append(str(obj))
-    elif isinstance(obj, float):
+        return "null"
+    if obj is True:
+        return "true"
+    if obj is False:
+        return "false"
+    if isinstance(obj, int):
+        return str(obj)
+    if isinstance(obj, float):
         if not math.isfinite(obj):
             raise ValueError(f"정규 직렬화에 쓸 수 없는 숫자: {obj!r}")
-        out.append(format_number(obj))
-    elif isinstance(obj, str):
-        out.append(json.dumps(nfc(obj), ensure_ascii=False))
-    elif isinstance(obj, (list, tuple)):
-        out.append("[")
-        for i, item in enumerate(obj):
-            if i:
-                out.append(",")
-            _encode(item, out)
-        out.append("]")
-    elif isinstance(obj, dict):
+        return format_number(obj)
+    if isinstance(obj, str):
+        return json.dumps(nfc(obj), ensure_ascii=False)
+    if isinstance(obj, (list, tuple)):
+        return "[" + ",".join([_encode(item) for item in obj]) + "]"
+    if isinstance(obj, dict):
         keys = []
         for k in obj:
             if not isinstance(k, str):
@@ -57,22 +54,12 @@ def _encode(obj, out: list[str]) -> None:
         keys.sort()
         if len({k for k, _ in keys}) != len(keys):
             raise ValueError("NFC 정규화 후 dict 키가 겹침")
-        out.append("{")
-        for i, (nk, k) in enumerate(keys):
-            if i:
-                out.append(",")
-            out.append(json.dumps(nk, ensure_ascii=False))
-            out.append(":")
-            _encode(obj[k], out)
-        out.append("}")
-    else:
-        raise ValueError(f"정규 직렬화에 쓸 수 없는 타입: {type(obj).__name__}")
+        return "{" + ",".join([json.dumps(nk, ensure_ascii=False) + ":" + _encode(obj[k]) for nk, k in keys]) + "}"
+    raise ValueError(f"정규 직렬화에 쓸 수 없는 타입: {type(obj).__name__}")
 
 
 def canonical_bytes(obj) -> bytes:
-    out: list[str] = []
-    _encode(obj, out)
-    return "".join(out).encode("utf-8")
+    return _encode(obj).encode("utf-8")
 
 
 def sha256_hex(data: bytes) -> str:

@@ -11,6 +11,10 @@
   (``ENCRYPTED_COLUMNS``; store.crypto 의 봉투 형식, AAD = project_id|표|행 id|열). 키는 데이터베이스 밖의
   키 저장소(store.keystore)에만 있다. 해시 열은 평문 정규 바이트의 해시이며 복호화 뒤에 검증한다.
   키가 없거나 맞지 않으면 KeyUnavailable (프로젝트 id 만).
+- T-43: 프로젝트 이름도 암호화한다. 업로드·스냅숏의 sha256 과 분석 실행의 sample_sha256 열에는 평문 SHA-256 대신
+  프로젝트 키의 HMAC (``DataKey.mac``) 을 두고, 평문 해시는 ``*_sealed`` 열에 봉인한다. 반환하는 데이터 클래스의
+  sha256·sample_sha256 은 언제나 복호화한 평문 해시이며, 읽을 때 HMAC·내용과 대조한다. audit.detail 에는 평문 해시를
+  두지 않는다 (``sha256_hmac`` 등).
 """
 
 from __future__ import annotations
@@ -34,7 +38,7 @@ from psycopg.rows import class_row
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 from store.canonical import canonical_json, sha256_hex
-from store.crypto import DataKey, aad, doc_row_id, new_key_bytes
+from store.crypto import MAC_CONTENT, MAC_SAMPLE, DataKey, aad, doc_row_id, new_key_bytes
 from store.errors import (
     IllegalTransition,
     ImmutableError,
@@ -76,13 +80,17 @@ _MAX_NAME_LEN = 1024
 # 암호화하는 열: 표 → [(열, 평문 형식)]. "bytes" = 바이트 그대로, "text" = UTF-8 문자열, "json" = 정규 JSON.
 # 스냅숏 payload 의 평문은 zlib 압축본이다 (압축 → 암호화). doc 의 행 id 는 "kind/version".
 ENCRYPTED_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
-    "upload": (("content", "bytes"), ("original_name", "text")),
-    "snapshot": (("payload", "bytes"),),
+    "project": (("name", "text"),),
+    "upload": (("content", "bytes"), ("original_name", "text"), ("sha256_sealed", "text"), ("meta", "json")),
+    "snapshot": (("payload", "bytes"), ("sha256_sealed", "text")),
     "change_log": (("entries", "json"),),
     "doc": (("body", "json"),),
-    "analysis_run": (("result", "bytes"), ("request", "json"), ("error", "json")),
+    "analysis_run": (("result", "bytes"), ("request", "json"), ("error", "json"), ("sample_sha256_sealed", "text")),
     "job": (("result", "json"), ("error", "json")),
 }
+# audit.detail 의 평문 해시 키 → (HMAC 키, 용도) (T-43; store.encryption 의 데이터 단계와 같은 규칙)
+_AUDIT_HASH_KEYS = {"sha256": ("sha256_hmac", MAC_CONTENT), "sample_hash": ("sample_hash_hmac", MAC_SAMPLE)}
+KEY_UNAVAILABLE_NAME = "(암호 키를 찾을 수 없음)"  # 목록에서 이름을 복호화할 수 없는 프로젝트
 
 # ---------------------------------------------------------------------------
 # SQL (고정 문자열)
@@ -136,39 +144,43 @@ WHERE table_schema = current_schema() AND column_name = 'project_id'
 """
 
 _UPLOAD_INSERT = """
-INSERT INTO upload (id, project_id, kind, original_name, sha256, size_bytes, content)
-VALUES (%s, %s, %s, %s, %s, %s, %s)
+INSERT INTO upload (id, project_id, kind, original_name, sha256, size_bytes, content, sha256_sealed, meta)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
 RETURNING created_at
 """
 _UPLOAD_GET = """
-SELECT id, project_id, kind, original_name, sha256, size_bytes, content, created_at
+SELECT id, project_id, kind, original_name, sha256, size_bytes, content, created_at, sha256_sealed, meta
 FROM upload WHERE id = %s
 """
 _UPLOAD_LIST = """
-SELECT id, project_id, kind, original_name, sha256, size_bytes, created_at
+SELECT id, project_id, kind, original_name, sha256, size_bytes, created_at, sha256_sealed, meta
 FROM upload WHERE project_id = %s ORDER BY created_at, id
 """
 
 _SNAPSHOT_INSERT = """
-INSERT INTO snapshot (id, project_id, step, parent_id, sha256, payload, n_rows, n_cols)
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+INSERT INTO snapshot (id, project_id, step, parent_id, sha256, payload, n_rows, n_cols, sha256_sealed)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
 ON CONFLICT (project_id, sha256) DO NOTHING
-RETURNING id, project_id, step, parent_id, sha256, n_rows, n_cols, created_at
+RETURNING id, project_id, step, parent_id, sha256, n_rows, n_cols, created_at, sha256_sealed
 """
 _SNAPSHOT_INFO_BY_SHA = """
-SELECT id, project_id, step, parent_id, sha256, n_rows, n_cols, created_at
+SELECT id, project_id, step, parent_id, sha256, n_rows, n_cols, created_at, sha256_sealed
 FROM snapshot WHERE project_id = %s AND sha256 = %s
 """
+_SNAPSHOT_INFO = """
+SELECT id, project_id, step, parent_id, sha256, n_rows, n_cols, created_at, sha256_sealed
+FROM snapshot WHERE id = %s
+"""
 _SNAPSHOT_GET = """
-SELECT id, project_id, step, parent_id, sha256, payload, n_rows, n_cols, created_at
+SELECT id, project_id, step, parent_id, sha256, payload, n_rows, n_cols, created_at, sha256_sealed
 FROM snapshot WHERE id = %s
 """
 _SNAPSHOT_GET_BY_SHA = """
-SELECT id, project_id, step, parent_id, sha256, payload, n_rows, n_cols, created_at
+SELECT id, project_id, step, parent_id, sha256, payload, n_rows, n_cols, created_at, sha256_sealed
 FROM snapshot WHERE project_id = %s AND sha256 = %s
 """
 _SNAPSHOT_LIST = """
-SELECT id, project_id, step, parent_id, sha256, n_rows, n_cols, created_at
+SELECT id, project_id, step, parent_id, sha256, n_rows, n_cols, created_at, sha256_sealed
 FROM snapshot WHERE project_id = %s ORDER BY created_at, step, id
 """
 _SNAPSHOT_IN_PROJECT = "SELECT id FROM snapshot WHERE id = %s AND project_id = %s"
@@ -203,8 +215,8 @@ RETURNING created_at
 
 _RUN_INSERT = """
 INSERT INTO analysis_run
-    (id, project_id, sample_sha256, request, request_sha256, seed, engine_version)
-VALUES (%s, %s, %s, %s, %s, %s, %s)
+    (id, project_id, sample_sha256, request, request_sha256, seed, engine_version, sample_sha256_sealed)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
 ON CONFLICT (project_id, sample_sha256, request_sha256, engine_version, seed_key) DO NOTHING
 RETURNING id
 """
@@ -215,7 +227,7 @@ WHERE project_id = %s AND sample_sha256 = %s AND request_sha256 = %s AND engine_
 """
 _RUN_GET = """
 SELECT id, project_id, sample_sha256, request, request_sha256, seed, engine_version, status,
-       result, result_sha256, error, created_at, finished_at
+       result, result_sha256, error, created_at, finished_at, sample_sha256_sealed
 FROM analysis_run WHERE id = %s
 """
 _RUN_STATUS = "SELECT status FROM analysis_run WHERE id = %s"
@@ -259,7 +271,7 @@ UPDATE job
 SET status = 'running', locked_by = %s, locked_at = now(), heartbeat_at = now(),
     started_at = COALESCE(started_at, now())
 WHERE id = (
-    SELECT id FROM job WHERE status = 'queued'
+    SELECT id FROM job WHERE status = 'queued' AND (%s::text[] IS NULL OR kind = ANY(%s::text[]))
     ORDER BY created_at, id
     FOR UPDATE SKIP LOCKED
     LIMIT 1
@@ -557,6 +569,27 @@ class Store:
         except UnicodeDecodeError:
             raise IntegrityError(f"{table}.{column} {row_id}: 복호화한 값이 UTF-8 이 아님 (손상)") from None
 
+    def _open_sha(self, key: DataKey, table: str, row_id: Any, column: str, envelope: Any, stored_mac: str,
+                  label: str) -> str:
+        """봉인한 평문 해시를 풀고 저장된 HMAC 와 대조한다 (T-43). 다르면 IntegrityError."""
+        if envelope is None:
+            raise IntegrityError(f"{table}.{column} {row_id}: 평문 해시가 봉인되지 않음 (encrypt_existing 을 돌리지 않음)")
+        plain = self._open_text(key, table, row_id, column, envelope)
+        if _SHA_RE.match(plain) is None or not hmac.compare_digest(key.mac(label, plain), stored_mac):
+            raise IntegrityError(f"{table}.{column} {row_id}: 해시 HMAC 이 맞지 않음 (손상)")
+        return plain
+
+    def _project_from_row(self, cur: psycopg.Cursor, row: tuple, *, tolerant: bool = False) -> Project:
+        """프로젝트 행 → Project (이름 복호화). tolerant=True 이면 키를 쓸 수 없을 때 이름 대신 안내 문구."""
+        pid = row[0]
+        try:
+            name = self._open_text(self._key(cur, pid), "project", pid, "name", row[1])
+        except KeyUnavailable:
+            if not tolerant:
+                raise
+            name = KEY_UNAVAILABLE_NAME
+        return Project(pid, name, row[2], row[3], row[4], row[5])
+
     @staticmethod
     def _audit(cur: psycopg.Cursor, project_id: uuid.UUID | None, action: str, detail: dict) -> None:
         cur.execute(_AUDIT_INSERT, (uuid.uuid4(), project_id, action, canonical_json(detail)))
@@ -598,9 +631,10 @@ class Store:
         key_written = False
         try:
             with self._tx() as cur:
-                cur.row_factory = class_row(Project)
-                cur.execute(_PROJECT_INSERT, (pid, name, settings_json, project_seed, key.key_id))
-                project = cur.fetchone()
+                sealed = self._seal(key, "project", pid, "name", name.encode("utf-8"))
+                cur.execute(_PROJECT_INSERT, (pid, sealed, settings_json, project_seed, key.key_id))
+                row = cur.fetchone()
+                project = Project(row[0], name, row[2], row[3], row[4], row[5])
                 self._audit(cur, pid, "project.create", {})
                 self.keystore.create(pid, key.raw())
                 key_written = True
@@ -616,20 +650,21 @@ class Store:
         return project
 
     def get_project(self, project_id: Any) -> Project:
+        """프로젝트 하나 (이름 복호화; 키를 쓸 수 없으면 KeyUnavailable)."""
         pid = _as_uuid(project_id, "project_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(Project)
             cur.execute(_PROJECT_GET, (pid,))
             row = cur.fetchone()
-        if row is None:
-            raise NotFound(f"프로젝트 없음: {pid}")
-        return row
+            if row is None:
+                raise NotFound(f"프로젝트 없음: {pid}")
+            return self._project_from_row(cur, row)
 
     def list_projects(self) -> list[Project]:
+        """모든 프로젝트. 키를 쓸 수 없는 프로젝트는 이름 대신 ``KEY_UNAVAILABLE_NAME`` (목록 전체가 실패하지 않게)."""
         with self._tx() as cur:
-            cur.row_factory = class_row(Project)
             cur.execute(_PROJECT_LIST)
-            return cur.fetchall()
+            rows = cur.fetchall()
+            return [self._project_from_row(cur, r, tolerant=True) for r in rows]
 
     def update_project(
         self, project_id: Any, *, name: str | None = None, settings: dict[str, Any] | None = None
@@ -643,13 +678,16 @@ class Store:
                 raise InvalidArgument("settings 는 dict 여야 함")
             settings_json = self._json(settings, "settings")
         with self._tx() as cur:
-            cur.row_factory = class_row(Project)
-            cur.execute(_PROJECT_UPDATE, (name, settings_json, pid))
+            self._require_project(cur, pid)
+            sealed = None
+            if name is not None:
+                sealed = self._seal(self._key(cur, pid), "project", pid, "name", name.encode("utf-8"))
+            cur.execute(_PROJECT_UPDATE, (sealed, settings_json, pid))
             row = cur.fetchone()
             if row is None:
                 raise NotFound(f"프로젝트 없음: {pid}")
             self._audit(cur, pid, "project.update", {"name": name is not None, "settings": settings is not None})
-        return row
+            return self._project_from_row(cur, row)
 
     def delete_project(self, project_id: Any) -> dict[str, int]:
         """프로젝트와 딸린 행을 모두 지우고 (트랜잭션 하나) 이어서 데이터 키를 지운다 (crypto-shredding).
@@ -733,13 +771,20 @@ class Store:
 
     # -- 업로드 ----------------------------------------------------------------
 
-    def add_upload(self, project_id: Any, kind: str, original_name: str, content: bytes) -> UploadInfo:
-        """원본 파일 바이트를 저장한다 (내용·파일 이름 암호화). original_name 은 저장만 하고 경로에 쓰지 않는다."""
+    def add_upload(self, project_id: Any, kind: str, original_name: str, content: bytes,
+                   meta: dict[str, Any] | None = None) -> UploadInfo:
+        """원본 파일 바이트를 저장한다 (내용·파일 이름·meta 암호화). original_name 은 저장만 하고 경로에 쓰지 않는다.
+
+        meta (T-43): 업로드 요청의 부가 정보 (예: {"sheet", "encoding"}; 시트 이름은 감사 기록에 두지 않는다).
+        """
         pid = _as_uuid(project_id, "project_id")
         if kind not in UPLOAD_KINDS:
             raise InvalidArgument(f"kind 는 {UPLOAD_KINDS} 중 하나여야 함")
         _check_text(original_name, "original_name")
         data = self._check_bytes(content, "content")
+        if meta is not None and not isinstance(meta, dict):
+            raise InvalidArgument("meta 는 dict 여야 함")
+        meta_json = None if meta is None else self._json(meta, "meta")
         digest = sha256_hex(data)
         uid = uuid.uuid4()
         with self._tx() as cur:
@@ -747,13 +792,17 @@ class Store:
             key = self._key(cur, pid)
             name_env = self._seal(key, "upload", uid, "original_name", original_name.encode("utf-8"))
             content_env = self._seal(key, "upload", uid, "content", data)
-            cur.execute(_UPLOAD_INSERT, (uid, pid, kind, name_env, digest, len(data), content_env))
+            sha_env = self._seal(key, "upload", uid, "sha256_sealed", digest.encode("ascii"))
+            meta_env = None if meta_json is None else self._seal(key, "upload", uid, "meta", meta_json.encode("utf-8"))
+            mac = key.mac(MAC_CONTENT, digest)
+            cur.execute(_UPLOAD_INSERT, (uid, pid, kind, name_env, mac, len(data), content_env, sha_env, meta_env))
             created_at = cur.fetchone()[0]
             self._audit(
                 cur, pid, "upload.add",
-                {"upload_id": str(uid), "kind": kind, "size_bytes": len(data), "sha256": digest},
+                {"upload_id": str(uid), "kind": kind, "size_bytes": len(data), "sha256_hmac": mac},
             )
-        return UploadInfo(uid, pid, kind, original_name, digest, len(data), created_at)
+        return UploadInfo(uid, pid, kind, original_name, digest, len(data), created_at,
+                          None if meta_json is None else json.loads(meta_json))
 
     def get_upload(self, upload_id: Any) -> Upload:
         uid = _as_uuid(upload_id, "upload_id")
@@ -765,9 +814,11 @@ class Store:
             key = self._key(cur, row[1])
             name = self._open_text(key, "upload", uid, "original_name", row[3])
             content = self._open(key, "upload", uid, "content", row[6])
-        if sha256_hex(content) != row[4] or len(content) != row[5]:
+            sha = self._open_sha(key, "upload", uid, "sha256_sealed", row[8], row[4], MAC_CONTENT)
+            meta = self._open_json(key, "upload", uid, "meta", row[9])
+        if sha256_hex(content) != sha or len(content) != row[5]:
             raise IntegrityError(f"업로드 {uid} 의 내용이 기록된 해시와 다름 (손상)")
-        return Upload(row[0], row[1], row[2], name, row[4], row[5], content, row[7])
+        return Upload(row[0], row[1], row[2], name, sha, row[5], content, row[7], meta)
 
     def list_uploads(self, project_id: Any) -> list[UploadInfo]:
         pid = _as_uuid(project_id, "project_id")
@@ -779,7 +830,8 @@ class Store:
             key = self._key(cur, pid)
             return [
                 UploadInfo(r[0], r[1], r[2], self._open_text(key, "upload", r[0], "original_name", r[3]),
-                           r[4], r[5], r[6])
+                           self._open_sha(key, "upload", r[0], "sha256_sealed", r[7], r[4], MAC_CONTENT),
+                           r[5], r[6], self._open_json(key, "upload", r[0], "meta", r[8]))
                 for r in rows
             ]
 
@@ -814,23 +866,43 @@ class Store:
                 self._require_snapshot(cur, parent, pid)
             key = self._key(cur, pid)
             sealed = self._seal(key, "snapshot", sid, "payload", compressed)
-            cur.row_factory = class_row(SnapshotInfo)
-            cur.execute(_SNAPSHOT_INSERT, (sid, pid, step, parent, digest, sealed, n_rows, n_cols))
-            info = cur.fetchone()
-            created = info is not None
-            if info is None:
-                cur.execute(_SNAPSHOT_INFO_BY_SHA, (pid, digest))
-                info = cur.fetchone()
+            del compressed
+            sha_env = self._seal(key, "snapshot", sid, "sha256_sealed", digest.encode("ascii"))
+            mac = key.mac(MAC_CONTENT, digest)
+            cur.execute(_SNAPSHOT_INSERT, (sid, pid, step, parent, mac, sealed, n_rows, n_cols, sha_env))
+            row = cur.fetchone()
+            created = row is not None
+            if row is None:
+                cur.execute(_SNAPSHOT_INFO_BY_SHA, (pid, mac))
+                row = cur.fetchone()
             else:
                 self._audit(
                     cur, pid, "snapshot.put",
-                    {"snapshot_id": str(sid), "sha256": digest, "step": step, "n_rows": n_rows, "n_cols": n_cols},
+                    {"snapshot_id": str(sid), "sha256_hmac": mac, "step": step, "n_rows": n_rows, "n_cols": n_cols},
                 )
+            info = self._snapshot_info(key, row)
         return info, created
 
+    def _snapshot_info(self, key: DataKey, row: tuple) -> SnapshotInfo:
+        """(id, project_id, step, parent_id, sha256(HMAC), n_rows, n_cols, created_at, sha256_sealed) → 평문 해시."""
+        sha = self._open_sha(key, "snapshot", row[0], "sha256_sealed", row[8], row[4], MAC_CONTENT)
+        return SnapshotInfo(row[0], row[1], row[2], row[3], sha, row[5], row[6], row[7])
+
+    def get_snapshot_info(self, snapshot_id: Any) -> SnapshotInfo:
+        """스냅숏 메타데이터만 (내용을 풀지 않음; 평문 해시는 봉인 열에서). 캐시 조회용 (T-43)."""
+        sid = _as_uuid(snapshot_id, "snapshot_id")
+        with self._tx() as cur:
+            cur.execute(_SNAPSHOT_INFO, (sid,))
+            row = cur.fetchone()
+            if row is None:
+                raise NotFound(f"스냅숏 없음: {sid}")
+            return self._snapshot_info(self._key(cur, row[1]), row)
+
     def _decode_snapshot(self, cur: psycopg.Cursor, row: tuple) -> Snapshot:
-        sid, sha = row[0], row[4]
-        compressed = self._open(self._key(cur, row[1]), "snapshot", sid, "payload", row[5])
+        sid = row[0]
+        key = self._key(cur, row[1])
+        sha = self._open_sha(key, "snapshot", sid, "sha256_sealed", row[9], row[4], MAC_CONTENT)
+        compressed = self._open(key, "snapshot", sid, "payload", row[5])
         try:
             d = zlib.decompressobj()
             data = d.decompress(compressed, self.max_payload_bytes + 1)
@@ -859,7 +931,8 @@ class Store:
         pid = _as_uuid(project_id, "project_id")
         _check_sha(sha256, "sha256")
         with self._tx() as cur:
-            cur.execute(_SNAPSHOT_GET_BY_SHA, (pid, sha256))
+            self._require_project(cur, pid)
+            cur.execute(_SNAPSHOT_GET_BY_SHA, (pid, self._key(cur, pid).mac(MAC_CONTENT, sha256)))
             row = cur.fetchone()
             if row is None:
                 raise NotFound("이 프로젝트에 해당 해시의 스냅숏 없음")
@@ -868,9 +941,12 @@ class Store:
     def list_snapshots(self, project_id: Any) -> list[SnapshotInfo]:
         pid = _as_uuid(project_id, "project_id")
         with self._tx() as cur:
-            cur.row_factory = class_row(SnapshotInfo)
             cur.execute(_SNAPSHOT_LIST, (pid,))
-            return cur.fetchall()
+            rows = cur.fetchall()
+            if not rows:
+                return []
+            key = self._key(cur, pid)
+            return [self._snapshot_info(key, r) for r in rows]
 
     # -- 변경 기록 -------------------------------------------------------------
 
@@ -989,11 +1065,13 @@ class Store:
             self._require_project(cur, pid)
             key = self._key(cur, pid)
             sealed = self._seal(key, "analysis_run", rid, "request", request_json.encode("utf-8"))
-            cur.execute(_RUN_INSERT, (rid, pid, sample_sha256, sealed, request_sha, seed, engine_version))
+            sample_env = self._seal(key, "analysis_run", rid, "sample_sha256_sealed", sample_sha256.encode("ascii"))
+            sample_mac = key.mac(MAC_SAMPLE, sample_sha256)
+            cur.execute(_RUN_INSERT, (rid, pid, sample_mac, sealed, request_sha, seed, engine_version, sample_env))
             row = cur.fetchone()
             created = row is not None
             if row is None:
-                cur.execute(_RUN_FIND, (pid, sample_sha256, request_sha, engine_version, seed))
+                cur.execute(_RUN_FIND, (pid, sample_mac, request_sha, engine_version, seed))
                 row = cur.fetchone()
                 if row is None:  # pragma: no cover - ON CONFLICT 뒤에는 항상 보인다
                     raise StoreError("분석 실행 행을 찾지 못함")
@@ -1009,7 +1087,8 @@ class Store:
         if result is not None and sha256_hex(result) != row[9]:
             raise IntegrityError(f"분석 실행 {rid} 의 결과가 기록된 해시와 다름 (손상)")
         error = self._open_json(key, "analysis_run", rid, "error", row[10])
-        return AnalysisRun(row[0], row[1], row[2], request, row[4], row[5], row[6], row[7], result, row[9], error,
+        sample = self._open_sha(key, "analysis_run", rid, "sample_sha256_sealed", row[13], row[2], MAC_SAMPLE)
+        return AnalysisRun(row[0], row[1], sample, request, row[4], row[5], row[6], row[7], result, row[9], error,
                            row[11], row[12])
 
     def get_run(self, run_id: Any) -> AnalysisRun:
@@ -1114,11 +1193,19 @@ class Store:
             cur.execute(_JOB_LIST, (pid,))
             return [self._decode_job(cur, r) for r in cur.fetchall()]
 
-    def claim(self, worker_id: str) -> Job | None:
-        """가장 오래된 queued 작업 하나를 running 으로 바꿔 반환한다 (없으면 None)."""
+    def claim(self, worker_id: str, kinds: tuple[str, ...] | list[str] | None = None) -> Job | None:
+        """가장 오래된 queued 작업 하나를 running 으로 바꿔 반환한다 (없으면 None).
+
+        kinds (T-43): 주면 그 종류의 작업만 가져온다 (예: 업로드 읽기 전용 워커).
+        """
         _check_text(worker_id, "worker_id", max_len=200)
+        kind_list = None
+        if kinds is not None:
+            kind_list = list(kinds)
+            if not kind_list or any(not isinstance(k, str) or _JOB_KIND_RE.match(k) is None for k in kind_list):
+                raise InvalidArgument("kinds 는 작업 종류 식별자 목록이어야 함")
         with self._tx() as cur:
-            cur.execute(_JOB_CLAIM, (worker_id,))
+            cur.execute(_JOB_CLAIM, (worker_id, kind_list, kind_list))
             return self._decode_job(cur, cur.fetchone())
 
     def heartbeat(self, job_id: Any, worker_id: str, progress: int, total: int | None = None) -> bool:
@@ -1219,15 +1306,27 @@ class Store:
     # -- 감사 기록 -------------------------------------------------------------
 
     def append_audit(self, action: str, detail: dict[str, Any] | None = None, project_id: Any = None) -> None:
-        """감사 기록을 추가한다. detail 에 자료 값을 넣지 말 것 (호출자 책임)."""
+        """감사 기록을 추가한다. detail 에 자료 값을 넣지 말 것 (호출자 책임).
+
+        T-43: detail 의 ``sha256``·``sample_hash`` 는 프로젝트 키의 HMAC (``sha256_hmac``·``sample_hash_hmac``) 으로 바꿔 쓴다.
+        """
         if not isinstance(action, str) or _ACTION_RE.match(action) is None:
             raise InvalidArgument("action 은 소문자·숫자·밑줄·점 식별자여야 함")
         detail = {} if detail is None else detail
         if not isinstance(detail, dict):
             raise InvalidArgument("detail 은 dict 여야 함")
-        detail_json = self._json(detail, "detail")
         pid = _opt_uuid(project_id, "project_id")
+        hashed = [k for k in _AUDIT_HASH_KEYS if isinstance(detail.get(k), str)]
+        if hashed and pid is None:
+            raise InvalidArgument("평문 해시가 든 감사 기록에는 project_id 가 필요함 (HMAC 으로 바꿈)")
         with self._tx() as cur:
+            if hashed:  # T-43: 감사 기록에 평문 해시를 두지 않는다 (프로젝트 키의 HMAC 으로)
+                key = self._key(cur, pid)
+                detail = dict(detail)
+                for k in hashed:
+                    new_key, label = _AUDIT_HASH_KEYS[k]
+                    detail[new_key] = key.mac(label, detail.pop(k))
+            detail_json = self._json(detail, "detail")
             cur.execute(_AUDIT_INSERT, (uuid.uuid4(), pid, action, detail_json))
 
     def list_audit(self, project_id: Any = None) -> list[AuditEntry]:

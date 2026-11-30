@@ -88,7 +88,9 @@ def _assert_no_plaintext(conn, markers: list[str], key_ids: dict) -> None:
                 assert m.encode().hex() not in text, (table, "평문 표지 (bytea)")
     for table, cols in ENCRYPTED_COLUMNS.items():
         for col, _form in cols:
-            q = sql.SQL("SELECT project_id, {} FROM {}").format(sql.Identifier(col), sql.Identifier(table))
+            owner = "id" if table == "project" else "project_id"  # T-43: project.name
+            q = sql.SQL("SELECT {}, {} FROM {}").format(sql.Identifier(owner), sql.Identifier(col),
+                                                        sql.Identifier(table))
             for pid, value in conn.execute(q).fetchall():
                 if value is not None:
                     assert is_envelope(value, key_ids[pid]), (table, col)
@@ -143,6 +145,7 @@ def test_ciphertext_moved_to_another_row_fails_authentication(store, raw_conn, t
     p, up, a, b, run, run2, job, job2 = _fill(store, "m")
     q, *_ = _fill(store, "other")
     getters = {
+        "project": (lambda i: store.get_project(i), p.id),
         "upload": (lambda i: store.get_upload(i), up.id),
         "snapshot": (lambda i: store.get_snapshot(i), a.id),
         "analysis_run": (lambda i: store.get_run(i), run.id),
@@ -165,9 +168,11 @@ def test_ciphertext_moved_to_another_row_fails_authentication(store, raw_conn, t
     get, target = getters[table]
     if column == "error":  # error 는 실패한 실행·작업에만 있다 (CHECK 제약)
         target = run2.id if table == "analysis_run" else job2.id
+    owner = "id" if table == "project" else "project_id"
     src = raw_conn.execute(
-        sql.SQL("SELECT {} FROM {} WHERE project_id = %s AND {} IS NOT NULL LIMIT 1").format(
-            sql.Identifier(column), sql.Identifier(table), sql.Identifier(column)), (q.id,)).fetchone()
+        sql.SQL("SELECT {} FROM {} WHERE {} = %s AND {} IS NOT NULL LIMIT 1").format(
+            sql.Identifier(column), sql.Identifier(table), sql.Identifier(owner), sql.Identifier(column)),
+        (q.id,)).fetchone()
     if src is None:
         pytest.skip("다른 프로젝트에 이 열의 값이 없음")
     # 다른 프로젝트의 암호문을 옮겨 옴 → 이 프로젝트의 키가 아님
@@ -378,16 +383,19 @@ def test_encrypt_existing_plaintext_rows(pg_dsn, pg_schema, tmp_path):
     ks = recording_keystore()
     with capture_logs() as logs:
         with psycopg.connect(pg_dsn) as conn:
-            assert migrate(conn, pg_schema) == [2]
+            assert migrate(conn, pg_schema) == [2, 3]  # 0003 = 메타데이터 (T-43)
             report = encrypt_existing(conn, ks, pg_schema)
-        assert report == {"projects": 3, "keys_created": 3, "values_encrypted": 3 * 10, "values_skipped": 0}
+        # 값 11 개 = 10 + 프로젝트 이름 (T-43), 해시 4 개 = 업로드 1 + 스냅숏 2 + 실행 1 (T-43)
+        assert report == {"projects": 3, "keys_created": 3, "values_encrypted": 3 * 11, "values_skipped": 0,
+                          "hashes_protected": 3 * 4, "audit_rewritten": 0}
         markers = [o["marker"] for o in olds]
         with connect_raw(pg_dsn, pg_schema) as raw:
             _assert_no_plaintext(raw, markers + [MARK], _key_ids(raw))
         # 다시 실행: 아무것도 바꾸지 않음 (멱등)
         with psycopg.connect(pg_dsn) as conn:
             again = encrypt_existing(conn, ks, pg_schema)
-        assert again == {"projects": 3, "keys_created": 0, "values_encrypted": 0, "values_skipped": 30}
+        assert again == {"projects": 3, "keys_created": 0, "values_encrypted": 0, "values_skipped": 33,
+                         "hashes_protected": 0, "audit_rewritten": 0}
         with Store(pg_dsn, schema=pg_schema, keystore=ks) as s:
             assert verify_store(s)["problems"] == []
             o = olds[0]
@@ -438,7 +446,7 @@ def test_encrypt_existing_is_resumable_per_project(pg_dsn, pg_schema, tmp_path, 
     with psycopg.connect(pg_dsn) as conn:
         report = encrypt_existing(conn, ks, pg_schema)
     # 두 번째 프로젝트는 남은 키를 다시 쓴다 (새로 만들지 않음)
-    assert report["keys_created"] == 1 and report["values_encrypted"] == 20 and report["values_skipped"] == 10
+    assert report["keys_created"] == 1 and report["values_encrypted"] == 22 and report["values_skipped"] == 11
     with Store(pg_dsn, schema=pg_schema, keystore=ks) as s:
         assert verify_store(s)["problems"] == []
     with connect_raw(pg_dsn, pg_schema) as raw:
@@ -464,6 +472,6 @@ def test_migrate_dsn_runs_encryption_step(pg_dsn, pg_schema, tmp_path):
     with connect_raw(pg_dsn, pg_schema) as raw:
         old = _insert_v1_project(raw, "setup")
     ks = MemoryKeyStore()
-    assert migrate_dsn(pg_dsn, pg_schema, keystore=ks) == [2]
+    assert migrate_dsn(pg_dsn, pg_schema, keystore=ks) == [2, 3]
     with connect_raw(pg_dsn, pg_schema) as raw:
         _assert_no_plaintext(raw, [old["marker"]], _key_ids(raw))

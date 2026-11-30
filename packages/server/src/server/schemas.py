@@ -26,6 +26,12 @@ class ProjectRename(Strict):
 
 
 # ---- 자료 ----
+class SessionRequest(Strict):
+    """T-43: 일회용 실행 코드 (접속 주소의 ``#launch=``)."""
+
+    code: StrictStr = Field(min_length=1, max_length=200)
+
+
 class GoogleSheetUpload(Strict):
     google_sheet_url: StrictStr = Field(min_length=1, max_length=2000)
 

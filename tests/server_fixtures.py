@@ -7,11 +7,16 @@
   오류 본문 검사(경로·SQL·DSN 이 없음)에 쓴다.
 - ``fake_opener``: 구글 시트 내려받기 대신 부르는 가짜 opener (불린 URL 을 기록).
 - T-32: ``store`` 는 MemoryKeyStore 로 연다 (store_fixtures). ``api`` 는 끝날 때 모든 응답에 데이터 키가 없는지도 본다.
+- T-43: 업로드 읽기는 워커의 작업 ``ingest`` 다. ``api`` 는 업로드 읽기만 하는 워커 스레드(``ingest_worker``)를 함께
+  돌린다 (분석 작업은 건드리지 않음 — 테스트가 run_once 로 직접 돌린다). 그래서 작은 파일의 POST uploads 는 예전처럼
+  201 을 받는다.
 """
 
 from __future__ import annotations
 
+import contextlib
 import secrets
+import threading
 from pathlib import Path
 
 import pytest
@@ -113,11 +118,37 @@ def assert_clean_responses(responses, secrets_: tuple[str, ...] = (), error_mark
     return errors
 
 
+@contextlib.contextmanager
+def ingest_worker(st, poll_interval: float = 0.02):
+    """업로드 읽기(ingest) 작업만 처리하는 워커 스레드 (T-43)."""
+    from server.worker import INGEST_JOB, make_worker
+
+    worker = make_worker(st, worker_id="test-ingest-worker", kinds=(INGEST_JOB,))
+    stop = threading.Event()
+
+    def loop():
+        while not stop.is_set():
+            try:
+                job = worker.run_once()
+            except Exception:  # noqa: BLE001 — 저장소가 닫히는 중 등
+                job = None
+            if job is None:
+                stop.wait(poll_interval)
+
+    thread = threading.Thread(target=loop, daemon=True)
+    thread.start()
+    try:
+        yield worker
+    finally:
+        stop.set()
+        thread.join(5)
+
+
 @pytest.fixture
 def api(store, fake_opener, pg_dsn, migrated_schema):  # noqa: F811
     client = make_client(store, opener=fake_opener)
     client.store = store
-    with client:
+    with client, ingest_worker(store):
         yield client
     # T-32: 데이터 키 (16진수·base64 모양) 도 어떤 응답에도 나오면 안 된다
     key_texts = tuple(f for k in all_keys(store.keystore) for f in key_forms(k) if isinstance(f, str))

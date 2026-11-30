@@ -85,7 +85,10 @@ def test_settings_checks():
             _settings(cors_origins=(origin,))
     s = _settings(cors_origins=("http://localhost:5173",))
     assert s.allowed_hosts == {"127.0.0.1:8765", "localhost:8765"}
-    assert s.launch_url.startswith("http://127.0.0.1:8765/#token=")
+    # T-43: 접속 주소는 일회용 실행 코드만 (토큰 없음); 개발 모드에서만 예전 UI 용 #token= 도
+    assert s.launch_url("CODE") == "http://127.0.0.1:8765/#launch=CODE" and s.token not in s.launch_url("CODE")
+    dev = _settings(dev=True)
+    assert dev.launch_url("CODE") == f"http://127.0.0.1:8765/#token={dev.token}&launch=CODE"
     assert s.token not in repr(s)
 
 

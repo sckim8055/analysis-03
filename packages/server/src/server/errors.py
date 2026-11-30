@@ -2,6 +2,8 @@
 
 응답과 로그에는 stack trace, SQL, 파일 경로, DSN, 키를 넣지 않는다. 패키지 오류는 코드와 (패키지가
 사용자에게 보이려고 만든) 메시지·상세만 옮기고, 저장소·내부 오류는 고정 문구만 낸다.
+T-43: 처리하지 못한 예외는 사고 번호(``detail.incident_id``)를 응답에 주고 로그에는 예외 형식과 그 번호만 쓴다
+(server.incident). 렌더링 한도를 넘는 표는 422 ``table_too_large``.
 """
 
 from __future__ import annotations
@@ -17,7 +19,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 import store
 from dataprep import DataprepError
 from repro import ReproError
+from reporting.table import TableTooLarge
 from runner.resolve import RunnerError
+from server.incident import internal_body, log_incident
 
 log = logging.getLogger("server")
 
@@ -122,7 +126,13 @@ def install(app: FastAPI) -> None:
         code = _HTTP_CODES.get(exc.status_code, "http_error")
         return error_response(exc.status_code, code, "요청을 처리할 수 없음")
 
+    @app.exception_handler(TableTooLarge)
+    async def _table_too_large(_req: Request, exc: TableTooLarge):
+        return error_response(422, exc.code, "표가 너무 커서 만들 수 없음", exc.detail)
+
     @app.exception_handler(Exception)
     async def _internal(_req: Request, exc: Exception):
-        log.warning("내부 오류: %s", type(exc).__name__)
-        return error_response(500, "internal_error", "내부 오류")
+        # T-43: 형식과 사고 번호만 기록 (메시지·traceback 없음). 같은 번호를 응답에 준다.
+        incident = log_incident(exc, "api")
+        body = internal_body(incident)["error"]
+        return error_response(500, body["code"], body["message"], body["detail"])

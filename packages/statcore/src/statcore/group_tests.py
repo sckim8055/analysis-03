@@ -23,6 +23,7 @@ from __future__ import annotations
 import numpy as np
 from scipy import stats
 
+from statcore import limits
 from statcore._checks import check_min_cases, check_variables
 from statcore.descriptives import _pearson_p
 from statcore.result import ResultBuilder
@@ -69,11 +70,18 @@ def _t_crit(df: float) -> float:
 
 
 def _group_codes(builder: ResultBuilder, groups: np.ndarray) -> list[int] | None:
-    """집단 코드(오름차순 정수 목록). 정수가 아니면 non_integer_group 으로 실패."""
+    """집단 코드(오름차순 정수 목록). 정수가 아니면 non_integer_group 으로 실패.
+
+    서로 다른 코드가 ``limits.MAX_GROUP_CATEGORIES`` 를 넘으면 목록을 만들기 전에 too_many_groups (T-43).
+    """
     distinct = np.unique(groups)
-    bad = [float(v) for v in distinct if not float(v).is_integer()]
-    if bad:
-        builder.fail("non_integer_group", {"values": bad[:10]})
+    if not bool(np.all(distinct == np.floor(distinct))):
+        bad = [float(v) for v in distinct[distinct != np.floor(distinct)][:10]]
+        builder.fail("non_integer_group", {"values": bad})
+        return None
+    if distinct.shape[0] > limits.MAX_GROUP_CATEGORIES:
+        builder.fail(limits.TOO_MANY_GROUPS, limits.categories_detail(
+            "groups", int(distinct.shape[0]), limits.MAX_GROUP_CATEGORIES, "집단 비교"))
         return None
     return [int(v) for v in distinct]
 
@@ -369,6 +377,10 @@ def oneway_anova(ctx: dict, values, groups) -> dict:
     k = len(codes)
     if k < 2:
         builder.fail("too_few_groups", {"count": k, "min_count": 2})
+        return builder.build()
+    if k > limits.MAX_ANOVA_GROUPS:  # T-43: 집단 배열·사후검정 쌍(k²)을 만들기 전에 거부
+        builder.fail(limits.TOO_MANY_GROUPS, limits.categories_detail("groups", k, limits.MAX_ANOVA_GROUPS,
+                                                                      "일원분산분석"))
         return builder.build()
     parts = [y[g == c] for c in codes]
     sizes = [p.shape[0] for p in parts]

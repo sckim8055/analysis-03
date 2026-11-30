@@ -3,7 +3,7 @@
 요청마다 순서대로
 1. Host 머리글 허용 목록 (``127.0.0.1:<포트>``, ``localhost:<포트>``) — 아니면 400 (DNS 재바인딩 방어)
 2. ``/api/`` 요청의 로컬 토큰 (``Authorization: Bearer <토큰>``, ``hmac.compare_digest``) — 아니면 401.
-   ``/api/v1/health`` 만 토큰 없이 받는다. 교차 출처 사전 요청(OPTIONS)은 CORS 미들웨어가 답하도록
+   ``/api/v1/health`` 와 ``/api/v1/session`` (일회용 실행 코드를 토큰으로 바꿈; T-43) 만 토큰 없이 받는다. 교차 출처 사전 요청(OPTIONS)은 CORS 미들웨어가 답하도록
    토큰 검사 없이 넘긴다 (실제 요청은 다시 토큰이 필요하다).
 3. 상태를 바꾸는 요청(POST, PUT, PATCH, DELETE)은 ``Content-Type`` 이 ``application/json`` 또는
    ``multipart/form-data`` 여야 함 — 아니면 415 (단순 양식 CSRF 차단)
@@ -24,7 +24,7 @@ from server.settings import MULTIPART_OVERHEAD_BYTES, Settings
 
 STATE_CHANGING = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 ALLOWED_CONTENT_TYPES = frozenset({"application/json", "multipart/form-data"})
-PUBLIC_PATHS = frozenset({"/api/v1/health"})
+PUBLIC_PATHS = frozenset({"/api/v1/health", "/api/v1/session"})  # session: 일회용 실행 코드 → 토큰 (T-43)
 SECURITY_HEADERS = (
     (b"x-content-type-options", b"nosniff"),
     (b"cache-control", b"no-store"),

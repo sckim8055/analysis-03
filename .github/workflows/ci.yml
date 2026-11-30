@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# T-43: 작업 토큰은 읽기 권한만 (저장소 내용 읽기 외의 권한 없음)
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -14,6 +18,8 @@ jobs:
     # 저장소(store) 테스트용 PostgreSQL 16. 서비스 컨테이너는 Linux 러너에서만 돌므로
     # windows 작업에서는 image 를 빈 문자열로 두어 시작하지 않는다 (store 테스트는 건너뜀).
     # 비밀번호 없이 trust 인증만 쓴다 (일회용 컨테이너).
+    # TODO(T-43): postgres:16 을 digest(postgres:16@sha256:…)로 고정할 것 — 이 작업 환경에서는 Docker 레지스트리에
+    # 접속할 수 없어 digest 를 확인하지 못했다 (확인하지 않은 값을 적지 않음).
     services:
       postgres:
         image: ${{ matrix.os == 'ubuntu-latest' && 'postgres:16' || '' }}
@@ -27,10 +33,10 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: uv 설치
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
         with:
           python-version: "3.14"
 
@@ -65,17 +71,19 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Node 22 설치
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: 의존성 설치 (lock 파일 고정)
-        run: npm ci
+      # T-43: 패키지 설치 스크립트를 돌리지 않는다 (esbuild 는 플랫폼 바이너리 패키지로 동작, fsevents 는 macOS 전용,
+      # msw 의 postinstall 은 쓰지 않음 — 이 설정으로 빌드·단위 시험이 통과함을 확인)
+      - name: 의존성 설치 (lock 파일 고정, 설치 스크립트 없음)
+        run: npm ci --ignore-scripts
 
       - name: API 타입이 openapi.json 과 같은지 확인
         run: npm run check:api

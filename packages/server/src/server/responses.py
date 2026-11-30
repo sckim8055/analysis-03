@@ -320,6 +320,13 @@ class Health(Out):
     version: str
 
 
+class SessionToken(Out):
+    """T-43: POST /session 의 응답 (이 토큰을 Authorization: Bearer 로 쓴다)."""
+
+    token: str
+    token_type: str
+
+
 class Encryption(Out):
     """저장 암호화 상태 (T-32). keystore: "windows" | "file" (테스트는 "memory"). 경로·키 없음."""
 
@@ -343,6 +350,8 @@ class Meta(Out):
     encryption: Encryption
     report_sections: list[str]
     settings_defaults: dict[str, Any]
+    max_cells: int  # T-43: 업로드 셀 예산 (행 × 열)
+    limits: dict[str, int]  # T-43: 범주 수·표 칸 한도 (statcore.limits + reporting.table.MAX_RENDER_CELLS)
 
 
 # ---- 프로젝트 ----
@@ -386,6 +395,8 @@ class UploadListItem(UploadInfo):
     snapshot_id: uuid.UUID | None
     encoding: str | None = None
     sheet: str | None = None
+    status: str = "done"  # T-43: queued | running | done | failed | cancelled | missing (읽기 작업 상태)
+    job_id: uuid.UUID | None = None  # T-43: 읽기 작업 (작업 종류 ingest)
 
 
 class UploadList(Out):
@@ -402,17 +413,37 @@ class Structure(Out):
 
 
 class UploadIngest(Out):
-    upload: UploadInfo
+    """POST uploads 의 201 (읽기가 기다림 시간 안에 끝남) 과 같은 필드."""
+
+    upload: UploadListItem
     snapshot: SnapshotInfo
-    snapshot_created: bool
+    snapshot_created: bool | None
     encoding: str | None
     structure: Structure
+    status: str = "done"
+    job_id: uuid.UUID | None = None
+
+
+class UploadAccepted(Out):
+    """T-43: POST uploads 의 202 — 읽기 작업이 아직 끝나지 않음 (GET status_url 로 상태 확인)."""
+
+    upload: UploadListItem
+    job_id: uuid.UUID
+    status: str
+    status_url: str
 
 
 class UploadDetail(Out):
-    upload: UploadInfo
-    snapshot: SnapshotInfo
-    structure: Structure
+    """T-43: 읽기 상태. done 이면 snapshot·structure 가 있고, failed 이면 error."""
+
+    upload: UploadListItem
+    status: str
+    job_id: uuid.UUID | None
+    error: ErrorBody | None
+    snapshot: SnapshotInfo | None
+    snapshot_created: bool | None
+    encoding: str | None
+    structure: Structure | None
 
 
 class SnapshotList(Out):

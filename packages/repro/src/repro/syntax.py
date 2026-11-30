@@ -55,6 +55,7 @@ from repro.literals import quote, spss_number
 
 WRAP_BYTES = 100
 MAX_LINE_BYTES = 256
+MAX_BOOT = 100_000  # T-43: 부트스트랩 재표본 수 상한 (서버 설정 문서의 boot 상한과 같음; 요청 정규화에서도 거부)
 
 FIELDS: dict[str, dict[str, object]] = {
     "frequencies": {"variables": None},
@@ -274,7 +275,7 @@ def _normalize_process(r: dict) -> None:
     if has_m:
         if boot is None:
             raise _bad("boot", "매개 모형은 boot 를 명시해야 함 (끄려면 0)")
-        r["boot"] = _int(boot, "boot", 0, 10_000_000)
+        r["boot"] = _int(boot, "boot", 0, MAX_BOOT)
         if r["boot"] > 0:
             if seed is None:
                 raise _bad("seed", "boot > 0 이면 seed 가 필요함")
