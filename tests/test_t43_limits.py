@@ -111,7 +111,7 @@ def test_group_factor_limit_in_t_test():
 
 def test_limits_exposed_values():
     assert limits.as_dict() == {"crosstab_categories": 50, "crosstab_cells": 2500, "frequency_categories": 200,
-                                "group_categories": 200, "anova_groups": 50}
+                                "group_categories": 200, "anova_groups": 20}
     assert MAX_RENDER_CELLS == 20_000
 
 

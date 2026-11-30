@@ -14,7 +14,7 @@
 - 교차표: 행·열 변수 각각 ≤ ``MAX_CROSSTAB_CATEGORIES`` (50), 칸 수 (행 범주 × 열 범주) ≤ ``MAX_CROSSTAB_CELLS`` (2,500)
 - 빈도표: 변수 ≤ ``MAX_FREQUENCY_CATEGORIES`` (200)
 - 집단 변수 (탐색 BY, 집단 비교의 집단 변수): ≤ ``MAX_GROUP_CATEGORIES`` (200).
-  독립표본 t 검정은 집단 코드 두 개만 쓴다 (두 코드 밖의 사례는 뺌). 일원분산분석은 집단 ≤ ``MAX_ANOVA_GROUPS`` (50).
+  독립표본 t 검정은 집단 코드 두 개만 쓴다 (두 코드 밖의 사례는 뺌). 일원분산분석은 집단 ≤ ``MAX_ANOVA_GROUPS`` (20; Games-Howell 이 쌍마다 스튜던트화 범위 분포를 계산해 50 집단이면 200초쯤 걸림).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ MAX_CROSSTAB_CATEGORIES = 50
 MAX_CROSSTAB_CELLS = 2_500
 MAX_FREQUENCY_CATEGORIES = 200
 MAX_GROUP_CATEGORIES = 200
-MAX_ANOVA_GROUPS = 50
+MAX_ANOVA_GROUPS = 20
 
 # 오류 코드
 TOO_MANY_CATEGORIES = "too_many_categories"
