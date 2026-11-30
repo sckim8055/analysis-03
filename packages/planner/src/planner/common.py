@@ -25,6 +25,16 @@
 - ``comparison_group_unknown`` (error): 비교 집단 변수가 표본의 인구통계 열이 아님.
 - ``comparison_group_excluded`` (info): 비교 집단 모드에서 그 분석을 집단별로 계획하지 않음
   (detail.reason: own_variable / moderator / measurement_model).
+- ``comparison_group_blocked`` (warning): 비교 집단 변수를 그 분석의 조절변수(W·Z, 조절 회귀의 W)로 씀 —
+  같은 변수로 나누고 또 조절할 수 없어 집단별 분석을 만들지 않는다 (실행 전 차단; 전체 표본 분석은 남음.
+  detail: analysis, role). ``comparison_group_excluded`` (reason moderator) 와 함께 나온다.
+- ``comparison_group_not_replicated`` (info): 비교 집단 변수가 그 분석의 t 검정 집단·분산분석 요인·교차표
+  변수·EXAMINE BY 자신이라 집단별로 복제하지 않음 (의미 없음; detail: analysis, role).
+- ``comparison_sizes_missing`` (warning): 집단 크기를 받지 못해 집단 n 검사를 하지 못함.
+- ``group_small`` (warning): 비교 집단의 사례 수가 30 미만 (detail: variable, value, n, threshold).
+- ``group_too_small`` (warning): 집단 사례 수 ≤ 회귀 예측변수 수 + 1 이라 그 집단의 그 분석을 계획하지 않음
+  (detail: analysis, value, n, predictors; 연결의 groups 에 ``not_planned`` 로 남는다). 다범주 조절변수가
+  있는 PROCESS 모형의 예측변수 수는 더미 하나로 센 하한 (detail.lower_bound = true).
 - ``no_demographics`` (info): 표본에 인구통계 열이 없어 빈도분석을 계획하지 않음.
 - ``too_few_items`` (warning): 신뢰도·요인분석에 쓸 문항이 너무 적음 (그 분석을 계획하지 않음).
 - ``too_few_scores`` (info): 척도 점수가 하나뿐이라 상관분석을 계획하지 않음.
@@ -60,6 +70,11 @@ ISSUE_CODES = (
     "comparison_codes_missing",
     "comparison_group_unknown",
     "comparison_group_excluded",
+    "comparison_group_blocked",
+    "comparison_group_not_replicated",
+    "comparison_sizes_missing",
+    "group_small",
+    "group_too_small",
     "no_demographics",
     "too_few_items",
     "too_few_scores",

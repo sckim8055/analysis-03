@@ -370,3 +370,55 @@ def spss_layout_to_xlsx(
     _write_mapping_sheet(wb.create_sheet(title=names[1]), layout, tables)
     _save(wb, path_or_buffer, created)
     return names
+
+
+# ---------------------------------------------------------------------------
+# 분석 종류 → 배치 (T-40: 서버의 GET runs/{id}/spss-layout)
+# ---------------------------------------------------------------------------
+
+LAYOUT_TYPES = ("reliability", "regression", "moderated_regression", "descriptives")
+
+
+def has_spss_layout(analysis_type: str, result: dict) -> bool:
+    """이 결과에 SPSS 배치가 있는가 (배치 함수가 있는 종류이고, 결과가 ok 이며 그 표가 있음)."""
+    if analysis_type not in LAYOUT_TYPES or result.get("status") != "ok":
+        return False
+    need = {"reliability": "item_total", "descriptives": "descriptives"}.get(analysis_type, "coefficients")
+    return any(t.get("id") == need for t in result.get("tables", []))
+
+
+def layouts_for(analysis_type: str, request: Mapping, result: dict) -> list[SpssLayout]:
+    """분석 종류의 SPSS 배치 목록 (없으면 빈 목록). 회귀의 공선성 열은 요청의 collin 을 따른다."""
+    if not has_spss_layout(analysis_type, result):
+        return []
+    if analysis_type == "reliability":
+        return [item_total_layout(result)]
+    if analysis_type == "descriptives":
+        return [descriptives_layout(result)]
+    return [coefficients_layout(result, collinearity=bool(request.get("collin", True)))]
+
+
+def layout_dict(layout: SpssLayout, result: dict, tables: Sequence[Table] = ()) -> dict:
+    """배치 하나를 JSON 으로: 머리글, 행(이름표·칸마다 주소와 전체 정밀도 값), 논문 표 칸 ↔ 배치 칸 대응."""
+    index = _cell_index(result)
+    depth, _nlab = layout_geometry(layout)
+    rows = []
+    for row in layout.rows:
+        rows.append({"labels": list(row.labels),
+                     "cells": [None if a is None else {"address": a, "value": index[a]["value"]} for a in row.cells]})
+    corr = []
+    for table in tables:
+        for i, row in enumerate(table.rows, start=1):
+            label = _row_label(table, row)
+            for j, cell in enumerate(row.cells):
+                if cell.source is None:
+                    continue
+                pos = layout.positions.get(cell.source)
+                corr.append({"table": table.title, "table_row": i, "row_label": label,
+                             "column": table.columns[j].header, "text": cell.text, "source": cell.source,
+                             "layout_row": None if pos is None else pos[0],
+                             "layout_column": None if pos is None else pos[1],
+                             "layout_cell": NOT_IN_LAYOUT if pos is None else layout_cell_ref(layout, *pos)})
+    return {"title": layout.title, "sheet_name": layout.sheet_name or layout.title,
+            "label_headers": list(layout.label_headers), "column_headers": [list(h) for h in layout.column_headers],
+            "header_depth": depth, "rows": rows, "correspondence": corr}

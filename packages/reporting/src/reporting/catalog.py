@@ -148,9 +148,15 @@ def factor_variance_spec(result: dict) -> TableSpec:
             ColumnSpec("초기 고유값", "initial_total"),
             ColumnSpec("분산 %", "initial_percent"),
             ColumnSpec("누적 %", "initial_cumulative_percent"),
-            ColumnSpec("회전 제곱합", "rotation_total"),
-            ColumnSpec("회전 분산 %", "rotation_percent"),
-            ColumnSpec("회전 누적 %", "rotation_cumulative_percent"),
+        ) + (
+            (ColumnSpec("회전 제곱합", "rotation_total"),
+             ColumnSpec("회전 분산 %", "rotation_percent"),
+             ColumnSpec("회전 누적 %", "rotation_cumulative_percent"))
+            if _has(result, "rotated_component_matrix") else
+            # 요인이 하나면 회전하지 않으므로 (statcore.factor) 추출 제곱합 열을 쓴다 (T-40)
+            (ColumnSpec("추출 제곱합", "extraction_total"),
+             ColumnSpec("추출 분산 %", "extraction_percent"),
+             ColumnSpec("추출 누적 %", "extraction_cumulative_percent"))
         ),
         explain_nulls=False,
     )

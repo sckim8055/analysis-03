@@ -123,7 +123,7 @@ PINNED = {
     ],
     (14, 1): COMMON_1M
     + [
-        ("H5", "moderation:w|m1>y", "moderation", "교사지지는 학습몰입과 학업성취의 관계를 조절할 것이다.", INT("Y", "M1*W")),
+        ("H5", "moderation:w|m1>y", "moderation", "교사지지는 학습몰입과 학업성취의 관계를 조절할 것이다.", INT("Y", "M*W")),
         (
             "H6",
             "moderated_mediation:w|x>m1>y",
@@ -136,7 +136,7 @@ PINNED = {
     + [
         ("H5", "moderation:w|x>m1", "moderation", "교사지지는 자기효능감과 학습몰입의 관계를 조절할 것이다.", INT("M1", "X*W")),
         ("H6", "moderation:w|x>y", "moderation", "교사지지는 자기효능감과 학업성취의 관계를 조절할 것이다.", INT("Y", "X*W")),
-        ("H7", "moderation:w|m1>y", "moderation", "교사지지는 학습몰입과 학업성취의 관계를 조절할 것이다.", INT("Y", "M1*W")),
+        ("H7", "moderation:w|m1>y", "moderation", "교사지지는 학습몰입과 학업성취의 관계를 조절할 것이다.", INT("Y", "M*W")),
         (
             "H8",
             "moderated_mediation:w|x>m1>y",

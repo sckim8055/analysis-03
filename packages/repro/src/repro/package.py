@@ -7,7 +7,9 @@
 
 analyses 항목
 - ``id``: 분석 id (영문·숫자·_·-, 1~32자. 주석에 들어가므로 그 밖의 문자는 거부)
-- ``result_hash``: 우리 엔진 결과의 해시 ``sha256:<64자리 16진수>``
+- ``result_hash``: 우리 엔진 결과의 해시 ``sha256:<64자리 16진수>``. 서버는 T-40 부터 statcore 의 내용 해시
+  (``statcore.serialize.result_hash``: 계산 환경 기록 engine.environment 를 뺀 해시 — 환경과 무관)를 넣는다.
+  저장된 결과 바이트의 해시(store 의 result_sha256)는 환경 기록까지 포함하므로 다를 수 있다 (README 에 설명).
 - ``request``: 분석 요청 (repro.syntax 참고)
 - ``group`` (선택): ``{"variable": 열 이름, "value": 코드}`` — 그 집단만 골라 실행
   (DATASET COPY + SELECT IF)
@@ -175,8 +177,9 @@ def build_files(
     scores: Sequence[Mapping] = (),
     engine_version: str,
     generated_at: str,
+    notice: Sequence[str] = (),
 ) -> dict[str, bytes]:
-    """패키지의 네 파일 {이름: 바이트}."""
+    """패키지의 네 파일 {이름: 바이트}. notice: README 에 적을 '넣지 않은 분석' 줄 (T-40)."""
     _check_header_values(engine_version, generated_at, sample)
     score_defs = _normalize_scores(scores)
     items = _normalize_analyses(analyses)
@@ -275,6 +278,7 @@ def build_files(
     readme = readme_text(
         engine_version=engine_version, generated_at=generated_at, sample_hash=sample.sample_hash, n=sample.n,
         aliases=alias_doc, analyses=analyses_doc, uses_process=any(a["request"]["type"] == "process" for a in items),
+        notice=[clean_text(str(x)) for x in notice],
     )
     readme_bytes = b"\xef\xbb\xbf" + readme.replace("\n", "\r\n").encode("utf-8")
     settings = {

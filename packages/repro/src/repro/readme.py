@@ -32,7 +32,15 @@ def _t(text: object) -> str:
     return "" if text is None else safe_text(str(text), _TEXT_BYTES)
 
 
-def readme_text(*, engine_version, generated_at, sample_hash, n, aliases, analyses, uses_process) -> str:
+RESULT_HASH_NOTE = [
+    "결과 해시: 우리 엔진 결과 JSON 의 내용 해시 (statcore.serialize.result_hash). 계산 환경 기록",
+    "(engine.environment: 파이썬·numpy·scipy 버전, 운영체제)은 빼고 해시하므로, 같은 입력이면 어느 컴퓨터에서",
+    "계산해도 같은 값입니다. 서버에 저장된 결과 바이트의 해시(result_sha256, 환경 기록 포함)와는 다를 수 있습니다.",
+]
+
+
+def readme_text(*, engine_version, generated_at, sample_hash, n, aliases, analyses, uses_process,
+                notice=()) -> str:
     lines = [
         "analysis-03 재현 패키지",
         "=======================",
@@ -99,5 +107,9 @@ def readme_text(*, engine_version, generated_at, sample_hash, n, aliases, analys
         if a["group"] is not None:
             lines.append(f"    집단: {_t(a['group']['variable'])} ({a['group']['alias']}) = {a['group']['value']!r}")
         lines.append(f"    결과 해시: {a['result_hash']}")
+    lines += ["", *RESULT_HASH_NOTE]
+    if notice:
+        lines += ["", "이 패키지에 넣지 않은 분석 (재실행 필요·미실행)", "------------------------------------------"]
+        lines += [f"- {_t(x)}" for x in notice]
     lines.append("")
     return "\n".join(lines)

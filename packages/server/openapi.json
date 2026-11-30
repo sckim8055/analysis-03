@@ -51,6 +51,72 @@
         "title": "AnalysisSubmit",
         "type": "object"
       },
+      "CategoryList": {
+        "additionalProperties": true,
+        "properties": {
+          "snapshot_id": {
+            "format": "uuid",
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryVariable"
+            },
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "threshold",
+          "variables"
+        ],
+        "title": "CategoryList",
+        "type": "object"
+      },
+      "CategoryVariable": {
+        "additionalProperties": true,
+        "properties": {
+          "categories": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "column",
+          "threshold",
+          "n",
+          "missing",
+          "categories"
+        ],
+        "title": "CategoryVariable",
+        "type": "object"
+      },
       "ChangeOperation": {
         "additionalProperties": false,
         "properties": {
@@ -100,6 +166,320 @@
         "title": "ChangeRequest",
         "type": "object"
       },
+      "ChangesResult": {
+        "additionalProperties": true,
+        "properties": {
+          "change_log_id": {
+            "format": "uuid",
+            "title": "Change Log Id",
+            "type": "string"
+          },
+          "issues": {
+            "additionalProperties": true,
+            "title": "Issues",
+            "type": "object"
+          },
+          "n_operations": {
+            "title": "N Operations",
+            "type": "integer"
+          },
+          "small_groups": {
+            "additionalProperties": true,
+            "title": "Small Groups",
+            "type": "object"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotInfo"
+          },
+          "snapshot_created": {
+            "title": "Snapshot Created",
+            "type": "boolean"
+          },
+          "snapshot_id": {
+            "format": "uuid",
+            "title": "Snapshot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "snapshot",
+          "snapshot_created",
+          "change_log_id",
+          "n_operations",
+          "issues",
+          "small_groups"
+        ],
+        "title": "ChangesResult",
+        "type": "object"
+      },
+      "CodeSuggestion": {
+        "additionalProperties": true,
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "numeric_values": {
+            "title": "Numeric Values",
+            "type": "integer"
+          },
+          "snapshot_id": {
+            "format": "uuid",
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "suggestion": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Suggestion",
+            "type": "array"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "column",
+          "basis",
+          "suggestion",
+          "numeric_values",
+          "applied"
+        ],
+        "title": "CodeSuggestion",
+        "type": "object"
+      },
+      "ColumnProfile": {
+        "additionalProperties": true,
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "frequencies": {
+            "items": {
+              "$ref": "#/components/schemas/FrequencyRow"
+            },
+            "title": "Frequencies",
+            "type": "array"
+          },
+          "has_text": {
+            "title": "Has Text",
+            "type": "boolean"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "numeric_count": {
+            "title": "Numeric Count",
+            "type": "integer"
+          },
+          "out_of_range": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Out Of Range",
+            "type": "array"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "text_count": {
+            "title": "Text Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "column",
+          "role",
+          "n",
+          "missing",
+          "numeric_count",
+          "text_count",
+          "has_text",
+          "min",
+          "max",
+          "frequencies",
+          "out_of_range"
+        ],
+        "title": "ColumnProfile",
+        "type": "object"
+      },
+      "ConfirmSample": {
+        "additionalProperties": true,
+        "properties": {
+          "columns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N"
+          },
+          "refusals": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusals"
+          },
+          "sample_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Hash"
+          },
+          "snapshot_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Hash"
+          },
+          "snapshot_id": {
+            "format": "uuid",
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "workspace_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Version"
+          }
+        },
+        "required": [
+          "confirmed",
+          "snapshot_id"
+        ],
+        "title": "ConfirmSample",
+        "type": "object"
+      },
+      "Doc": {
+        "additionalProperties": true,
+        "properties": {
+          "body": {
+            "title": "Body"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "sha256",
+          "created_at",
+          "body"
+        ],
+        "title": "Doc",
+        "type": "object"
+      },
       "DocPut": {
         "additionalProperties": false,
         "properties": {
@@ -111,6 +491,229 @@
           "body"
         ],
         "title": "DocPut",
+        "type": "object"
+      },
+      "DocPutResult": {
+        "additionalProperties": true,
+        "properties": {
+          "body": {
+            "title": "Body"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "sha256",
+          "created_at",
+          "body",
+          "created"
+        ],
+        "title": "DocPutResult",
+        "type": "object"
+      },
+      "DocVersions": {
+        "additionalProperties": true,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "versions"
+        ],
+        "title": "DocVersions",
+        "type": "object"
+      },
+      "EfaSuggestRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "thresholds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Thresholds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "EfaSuggestRequest",
+        "type": "object"
+      },
+      "EfaSuggestion": {
+        "additionalProperties": true,
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "cumulative_variance": {
+            "additionalProperties": true,
+            "title": "Cumulative Variance",
+            "type": "object"
+          },
+          "designed_structure_differs": {
+            "title": "Designed Structure Differs",
+            "type": "boolean"
+          },
+          "factor_assignment": {
+            "additionalProperties": true,
+            "title": "Factor Assignment",
+            "type": "object"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "loading_table": {
+            "title": "Loading Table",
+            "type": "string"
+          },
+          "mapping_version": {
+            "title": "Mapping Version",
+            "type": "integer"
+          },
+          "n_factors": {
+            "title": "N Factors",
+            "type": "integer"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          },
+          "thresholds": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Thresholds",
+            "type": "object"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "mapping_version",
+          "format",
+          "status",
+          "thresholds",
+          "n_factors",
+          "loading_table",
+          "suggestion",
+          "items",
+          "factor_assignment",
+          "designed_structure_differs",
+          "warnings",
+          "cumulative_variance",
+          "applied"
+        ],
+        "title": "EfaSuggestion",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
         "type": "object"
       },
       "EvaluateRequest": {
@@ -136,6 +739,81 @@
           }
         },
         "title": "EvaluateRequest",
+        "type": "object"
+      },
+      "Evaluation": {
+        "additionalProperties": true,
+        "properties": {
+          "hypotheses_version": {
+            "title": "Hypotheses Version",
+            "type": "integer"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "plan_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Version"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hypotheses_version",
+          "plan_version",
+          "plan_hash",
+          "results"
+        ],
+        "title": "Evaluation",
+        "type": "object"
+      },
+      "FrequencyRow": {
+        "additionalProperties": true,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "numeric": {
+            "title": "Numeric",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "count",
+          "numeric",
+          "label"
+        ],
+        "title": "FrequencyRow",
         "type": "object"
       },
       "Group": {
@@ -165,17 +843,23 @@
         "title": "Group",
         "type": "object"
       },
-      "HTTPValidationError": {
+      "Health": {
+        "additionalProperties": true,
         "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "title": "Detail",
-            "type": "array"
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
           }
         },
-        "title": "HTTPValidationError",
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "Health",
         "type": "object"
       },
       "HypothesesRequest": {
@@ -210,6 +894,145 @@
         "title": "HypothesesRequest",
         "type": "object"
       },
+      "HypothesesResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "hypotheses": {
+            "additionalProperties": true,
+            "title": "Hypotheses",
+            "type": "object"
+          },
+          "match": {
+            "additionalProperties": true,
+            "title": "Match",
+            "type": "object"
+          },
+          "merged_with_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged With Version"
+          }
+        },
+        "required": [
+          "hypotheses",
+          "merged_with_version",
+          "match"
+        ],
+        "title": "HypothesesResponse",
+        "type": "object"
+      },
+      "Job": {
+        "additionalProperties": true,
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "cancel_requested": {
+            "title": "Cancel Requested",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "progress",
+          "total",
+          "attempts",
+          "max_attempts",
+          "cancel_requested",
+          "run_id",
+          "error",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
       "MatchRequest": {
         "additionalProperties": false,
         "properties": {
@@ -228,6 +1051,122 @@
           "graph"
         ],
         "title": "MatchRequest",
+        "type": "object"
+      },
+      "MatchResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "expanded": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Expanded",
+            "type": "array"
+          },
+          "match": {
+            "additionalProperties": true,
+            "title": "Match",
+            "type": "object"
+          }
+        },
+        "required": [
+          "match",
+          "expanded"
+        ],
+        "title": "MatchResponse",
+        "type": "object"
+      },
+      "Meta": {
+        "additionalProperties": true,
+        "properties": {
+          "app_version": {
+            "title": "App Version",
+            "type": "string"
+          },
+          "doc_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Doc Kinds",
+            "type": "array"
+          },
+          "efa_thresholds": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "title": "Efa Thresholds",
+            "type": "object"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "google_sheet": {
+            "title": "Google Sheet",
+            "type": "boolean"
+          },
+          "max_columns": {
+            "title": "Max Columns",
+            "type": "integer"
+          },
+          "max_file_bytes": {
+            "title": "Max File Bytes",
+            "type": "integer"
+          },
+          "max_json_bytes": {
+            "title": "Max Json Bytes",
+            "type": "integer"
+          },
+          "max_rows": {
+            "title": "Max Rows",
+            "type": "integer"
+          },
+          "max_upload_bytes": {
+            "title": "Max Upload Bytes",
+            "type": "integer"
+          },
+          "report_sections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Report Sections",
+            "type": "array"
+          },
+          "small_group_threshold": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Small Group Threshold",
+            "type": "object"
+          },
+          "upload_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Upload Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "app_version",
+          "engine_version",
+          "max_upload_bytes",
+          "max_json_bytes",
+          "max_file_bytes",
+          "max_rows",
+          "max_columns",
+          "upload_kinds",
+          "google_sheet",
+          "doc_kinds",
+          "small_group_threshold",
+          "efa_thresholds",
+          "report_sections"
+        ],
+        "title": "Meta",
         "type": "object"
       },
       "OverrideRequest": {
@@ -291,6 +1230,39 @@
           "sample_snapshot_id"
         ],
         "title": "PlanRunRequest",
+        "type": "object"
+      },
+      "PlanRunResult": {
+        "additionalProperties": true,
+        "properties": {
+          "analyses": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Analyses",
+            "type": "object"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          },
+          "which": {
+            "title": "Which",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_version",
+          "plan_hash",
+          "which",
+          "analyses"
+        ],
+        "title": "PlanRunResult",
         "type": "object"
       },
       "PlanSettingsBody": {
@@ -449,6 +1421,192 @@
         "title": "PlanSettingsBody",
         "type": "object"
       },
+      "PlanStatus": {
+        "additionalProperties": true,
+        "properties": {
+          "analyses": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStatusItem"
+            },
+            "title": "Analyses",
+            "type": "array"
+          },
+          "plan_hash": {
+            "title": "Plan Hash",
+            "type": "string"
+          },
+          "plan_outdated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Plan Outdated",
+            "type": "array"
+          },
+          "plan_version": {
+            "title": "Plan Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plan_version",
+          "plan_hash",
+          "plan_outdated",
+          "analyses"
+        ],
+        "title": "PlanStatus",
+        "type": "object"
+      },
+      "PlanStatusItem": {
+        "additionalProperties": true,
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "stale_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stale Reasons",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "section",
+          "purpose",
+          "group",
+          "status",
+          "run_id",
+          "job",
+          "stale",
+          "stale_reasons"
+        ],
+        "title": "PlanStatusItem",
+        "type": "object"
+      },
+      "ProfilePage": {
+        "additionalProperties": true,
+        "properties": {
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnProfile"
+            },
+            "title": "Profiles",
+            "type": "array"
+          },
+          "snapshot_id": {
+            "format": "uuid",
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "total_columns": {
+            "title": "Total Columns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "total_columns",
+          "offset",
+          "profiles"
+        ],
+        "title": "ProfilePage",
+        "type": "object"
+      },
+      "Project": {
+        "additionalProperties": true,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project_seed": {
+            "title": "Project Seed",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "project_seed",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Project",
+        "type": "object"
+      },
       "ProjectCreate": {
         "additionalProperties": false,
         "properties": {
@@ -465,6 +1623,40 @@
         "title": "ProjectCreate",
         "type": "object"
       },
+      "ProjectDeleted": {
+        "additionalProperties": true,
+        "properties": {
+          "deleted": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Deleted",
+            "type": "object"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "ProjectDeleted",
+        "type": "object"
+      },
+      "ProjectList": {
+        "additionalProperties": true,
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            },
+            "title": "Projects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "projects"
+        ],
+        "title": "ProjectList",
+        "type": "object"
+      },
       "ProjectRename": {
         "additionalProperties": false,
         "properties": {
@@ -479,6 +1671,150 @@
           "name"
         ],
         "title": "ProjectRename",
+        "type": "object"
+      },
+      "RenderedTable": {
+        "additionalProperties": true,
+        "properties": {
+          "blocks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verification": {
+            "additionalProperties": true,
+            "title": "Verification",
+            "type": "object"
+          }
+        },
+        "required": [
+          "title",
+          "columns",
+          "rows",
+          "notes",
+          "verification",
+          "blocks"
+        ],
+        "title": "RenderedTable",
+        "type": "object"
+      },
+      "ReportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "chapter": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter"
+          },
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "sample",
+                    "measurement",
+                    "descriptives",
+                    "hypotheses",
+                    "summary"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sections"
+          }
+        },
+        "title": "ReportRequest",
+        "type": "object"
+      },
+      "RowsPage": {
+        "additionalProperties": true,
+        "properties": {},
+        "title": "RowsPage",
+        "type": "object"
+      },
+      "RunDetail": {
+        "additionalProperties": true,
+        "properties": {
+          "display_order": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Order"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunMeta"
+          }
+        },
+        "required": [
+          "run",
+          "result",
+          "display_order"
+        ],
+        "title": "RunDetail",
         "type": "object"
       },
       "RunIds": {
@@ -501,44 +1837,1048 @@
         "title": "RunIds",
         "type": "object"
       },
-      "ValidationError": {
+      "RunMeta": {
+        "additionalProperties": true,
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "title": "Location",
-            "type": "array"
-          },
-          "msg": {
-            "title": "Message",
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
             "type": "string"
           },
-          "type": {
-            "title": "Error Type",
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "request": {
+            "additionalProperties": true,
+            "title": "Request",
+            "type": "object"
+          },
+          "request_sha256": {
+            "title": "Request Sha256",
+            "type": "string"
+          },
+          "result_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Sha256"
+          },
+          "sample_sha256": {
+            "title": "Sample Sha256",
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "status": {
+            "title": "Status",
             "type": "string"
           }
         },
         "required": [
-          "loc",
-          "msg",
-          "type"
+          "id",
+          "status",
+          "sample_sha256",
+          "request_sha256",
+          "seed",
+          "engine_version",
+          "request",
+          "error",
+          "result_sha256",
+          "created_at",
+          "finished_at"
         ],
-        "title": "ValidationError",
+        "title": "RunMeta",
+        "type": "object"
+      },
+      "RunTables": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis_type": {
+            "title": "Analysis Type",
+            "type": "string"
+          },
+          "output_blocks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Output Blocks",
+            "type": "array"
+          },
+          "paragraphs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Paragraphs",
+            "type": "array"
+          },
+          "result_status": {
+            "title": "Result Status",
+            "type": "string"
+          },
+          "result_tables": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Result Tables",
+            "type": "array"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "spss_layout": {
+            "title": "Spss Layout",
+            "type": "boolean"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/RenderedTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "verdict_inputs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Verdict Inputs",
+            "type": "array"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
+          }
+        },
+        "required": [
+          "run_id",
+          "analysis_type",
+          "result_status",
+          "tables",
+          "paragraphs",
+          "verdict_inputs",
+          "verification",
+          "result_tables",
+          "spss_layout",
+          "output_blocks"
+        ],
+        "title": "RunTables",
+        "type": "object"
+      },
+      "SnapshotDetail": {
+        "additionalProperties": true,
+        "properties": {
+          "base_hash": {
+            "title": "Base Hash",
+            "type": "string"
+          },
+          "base_snapshot_id": {
+            "format": "uuid",
+            "title": "Base Snapshot Id",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "codebook": {
+            "additionalProperties": true,
+            "title": "Codebook",
+            "type": "object"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "excluded": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "hash": {
+            "title": "Hash",
+            "type": "string"
+          },
+          "issues": {
+            "additionalProperties": true,
+            "title": "Issues",
+            "type": "object"
+          },
+          "small_group_threshold": {
+            "title": "Small Group Threshold",
+            "type": "integer"
+          },
+          "small_groups": {
+            "additionalProperties": true,
+            "title": "Small Groups",
+            "type": "object"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotInfo"
+          }
+        },
+        "required": [
+          "snapshot",
+          "base_snapshot_id",
+          "hash",
+          "base_hash",
+          "columns",
+          "codebook",
+          "excluded",
+          "changes",
+          "issues",
+          "small_groups",
+          "small_group_threshold"
+        ],
+        "title": "SnapshotDetail",
+        "type": "object"
+      },
+      "SnapshotInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n_cols": {
+            "title": "N Cols",
+            "type": "integer"
+          },
+          "n_rows": {
+            "title": "N Rows",
+            "type": "integer"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "step",
+          "parent_id",
+          "sha256",
+          "n_rows",
+          "n_cols",
+          "created_at"
+        ],
+        "title": "SnapshotInfo",
+        "type": "object"
+      },
+      "SnapshotList": {
+        "additionalProperties": true,
+        "properties": {
+          "snapshots": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotInfo"
+            },
+            "title": "Snapshots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "snapshots"
+        ],
+        "title": "SnapshotList",
+        "type": "object"
+      },
+      "SpssLayoutResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "analysis_type": {
+            "title": "Analysis Type",
+            "type": "string"
+          },
+          "layouts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Layouts",
+            "type": "array"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "analysis_type",
+          "layouts"
+        ],
+        "title": "SpssLayoutResponse",
+        "type": "object"
+      },
+      "StepMark": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "title": "StepMark",
+        "type": "object"
+      },
+      "StepState": {
+        "additionalProperties": true,
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "marked_done": {
+            "title": "Marked Done",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step",
+          "name",
+          "state",
+          "reasons",
+          "marked_done",
+          "label"
+        ],
+        "title": "StepState",
+        "type": "object"
+      },
+      "Structure": {
+        "additionalProperties": true,
+        "properties": {
+          "codebook": {
+            "additionalProperties": true,
+            "title": "Codebook",
+            "type": "object"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "issues": {
+            "additionalProperties": true,
+            "title": "Issues",
+            "type": "object"
+          },
+          "n_rows": {
+            "title": "N Rows",
+            "type": "integer"
+          },
+          "small_groups": {
+            "additionalProperties": true,
+            "title": "Small Groups",
+            "type": "object"
+          },
+          "suggested_roles": {
+            "additionalProperties": true,
+            "title": "Suggested Roles",
+            "type": "object"
+          }
+        },
+        "required": [
+          "columns",
+          "n_rows",
+          "suggested_roles",
+          "issues",
+          "small_groups",
+          "codebook"
+        ],
+        "title": "Structure",
+        "type": "object"
+      },
+      "SubmitResult": {
+        "additionalProperties": true,
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "measurement_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measurement Version"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "seed_derived": {
+            "title": "Seed Derived",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "job_id",
+          "status",
+          "created",
+          "seed",
+          "seed_derived",
+          "measurement_version"
+        ],
+        "title": "SubmitResult",
+        "type": "object"
+      },
+      "TemplateCard": {
+        "additionalProperties": true,
+        "properties": {
+          "choices": {
+            "additionalProperties": true,
+            "title": "Choices",
+            "type": "object"
+          },
+          "default_options": {
+            "additionalProperties": true,
+            "title": "Default Options",
+            "type": "object"
+          },
+          "default_options_text": {
+            "title": "Default Options Text",
+            "type": "string"
+          },
+          "graph": {
+            "additionalProperties": true,
+            "title": "Graph",
+            "type": "object"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "hypothesis_kinds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Hypothesis Kinds",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "additionalProperties": true,
+            "title": "Method",
+            "type": "object"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "shape": {
+            "additionalProperties": true,
+            "title": "Shape",
+            "type": "object"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verification": {
+            "additionalProperties": true,
+            "title": "Verification",
+            "type": "object"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "verified_alternatives": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Verified Alternatives",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "group",
+          "title",
+          "method",
+          "default_options_text",
+          "default_options",
+          "choices",
+          "shape",
+          "graph",
+          "hypothesis_kinds",
+          "verified",
+          "verification",
+          "verified_alternatives"
+        ],
+        "title": "TemplateCard",
+        "type": "object"
+      },
+      "TemplateCatalog": {
+        "additionalProperties": true,
+        "properties": {
+          "blank": {
+            "additionalProperties": true,
+            "title": "Blank",
+            "type": "object"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateCard"
+            },
+            "title": "Templates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "format",
+          "groups",
+          "templates",
+          "blank"
+        ],
+        "title": "TemplateCatalog",
+        "type": "object"
+      },
+      "Thresholds": {
+        "additionalProperties": false,
+        "description": "문항 제거 제안 기준값 (planner.efa.THRESHOLDS; 범위는 계획서 4.5 슬라이더).",
+        "properties": {
+          "communality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Communality"
+          },
+          "cross_loading": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cross Loading"
+          },
+          "cumulative_variance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cumulative Variance"
+          },
+          "hide_below": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hide Below"
+          },
+          "loading": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loading"
+          }
+        },
+        "title": "Thresholds",
+        "type": "object"
+      },
+      "UploadDetail": {
+        "additionalProperties": true,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotInfo"
+          },
+          "structure": {
+            "$ref": "#/components/schemas/Structure"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadInfo"
+          }
+        },
+        "required": [
+          "upload",
+          "snapshot",
+          "structure"
+        ],
+        "title": "UploadDetail",
+        "type": "object"
+      },
+      "UploadInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "original_name": {
+            "title": "Original Name",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "original_name",
+          "sha256",
+          "size_bytes",
+          "created_at"
+        ],
+        "title": "UploadInfo",
+        "type": "object"
+      },
+      "UploadIngest": {
+        "additionalProperties": true,
+        "properties": {
+          "encoding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotInfo"
+          },
+          "snapshot_created": {
+            "title": "Snapshot Created",
+            "type": "boolean"
+          },
+          "structure": {
+            "$ref": "#/components/schemas/Structure"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadInfo"
+          }
+        },
+        "required": [
+          "upload",
+          "snapshot",
+          "snapshot_created",
+          "encoding",
+          "structure"
+        ],
+        "title": "UploadIngest",
+        "type": "object"
+      },
+      "UploadList": {
+        "additionalProperties": true,
+        "properties": {
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/UploadListItem"
+            },
+            "title": "Uploads",
+            "type": "array"
+          }
+        },
+        "required": [
+          "uploads"
+        ],
+        "title": "UploadList",
+        "type": "object"
+      },
+      "UploadListItem": {
+        "additionalProperties": true,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "original_name": {
+            "title": "Original Name",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "original_name",
+          "sha256",
+          "size_bytes",
+          "created_at",
+          "snapshot_id"
+        ],
+        "title": "UploadListItem",
+        "type": "object"
+      },
+      "Workspace": {
+        "additionalProperties": true,
+        "properties": {
+          "confirmed_sample": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Sample"
+          },
+          "current_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Snapshot Id"
+          },
+          "docs": {
+            "additionalProperties": true,
+            "title": "Docs",
+            "type": "object"
+          },
+          "marks": {
+            "additionalProperties": true,
+            "title": "Marks",
+            "type": "object"
+          },
+          "measurement_effective": {
+            "title": "Measurement Effective",
+            "type": "boolean"
+          },
+          "plan_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Version"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepState"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "upload_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "version",
+          "current_snapshot_id",
+          "upload_id",
+          "confirmed_sample",
+          "steps",
+          "marks",
+          "docs",
+          "measurement_effective",
+          "plan_version"
+        ],
+        "title": "Workspace",
+        "type": "object"
+      },
+      "WorkspacePut": {
+        "additionalProperties": false,
+        "description": "사용자가 정하는 부분: 지금 스냅숏, 단계 표시 (\"1\"~\"9\").",
+        "properties": {
+          "current_snapshot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Snapshot Id"
+          },
+          "steps": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StepMark"
+            },
+            "propertyNames": {
+              "enum": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ]
+            },
+            "title": "Steps",
+            "type": "object"
+          }
+        },
+        "title": "WorkspacePut",
         "type": "object"
       }
     }
@@ -557,6 +2897,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Health",
                   "additionalProperties": true,
                   "title": "Response Health Api V1 Health Get",
                   "type": "object"
@@ -564,9 +2905,54 @@
               }
             },
             "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/meta": {
+      "get": {
+        "description": "업로드·자료 한도, 받는 파일 종류, 버전 (비밀 정보 없음).",
+        "operationId": "meta_api_v1_meta_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta",
+                  "additionalProperties": true,
+                  "title": "Response Meta Api V1 Meta Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Meta",
         "tags": [
           "system"
         ]
@@ -580,6 +2966,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/ProjectList",
                   "additionalProperties": true,
                   "title": "Response List Projects Api V1 Projects Get",
                   "type": "object"
@@ -587,6 +2974,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "List Projects",
@@ -611,6 +3008,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Project",
                   "additionalProperties": true,
                   "title": "Response Create Project Api V1 Projects Post",
                   "type": "object"
@@ -619,15 +3017,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Create Project",
@@ -656,6 +3054,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/ProjectDeleted",
                   "additionalProperties": true,
                   "title": "Response Delete Project Api V1 Projects  Project Id  Delete",
                   "type": "object"
@@ -664,15 +3063,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Delete Project",
@@ -699,6 +3098,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Project",
                   "additionalProperties": true,
                   "title": "Response Get Project Api V1 Projects  Project Id  Get",
                   "type": "object"
@@ -707,15 +3107,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Get Project",
@@ -752,6 +3152,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Project",
                   "additionalProperties": true,
                   "title": "Response Rename Project Api V1 Projects  Project Id  Patch",
                   "type": "object"
@@ -760,15 +3161,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Rename Project",
@@ -807,6 +3208,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/SubmitResult",
                   "additionalProperties": true,
                   "title": "Response Submit Analysis Api V1 Projects  Project Id  Analyses Post",
                   "type": "object"
@@ -815,15 +3217,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Submit Analysis",
@@ -855,7 +3257,8 @@
                 "mapping",
                 "model",
                 "hypotheses",
-                "settings"
+                "settings",
+                "measurement"
               ],
               "title": "Kind",
               "type": "string"
@@ -884,6 +3287,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Doc",
                   "additionalProperties": true,
                   "title": "Response Get Doc Api V1 Projects  Project Id  Docs  Kind  Get",
                   "type": "object"
@@ -892,15 +3296,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Get Doc",
@@ -930,7 +3334,8 @@
                 "mapping",
                 "model",
                 "hypotheses",
-                "settings"
+                "settings",
+                "measurement"
               ],
               "title": "Kind",
               "type": "string"
@@ -952,6 +3357,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/DocPutResult",
                   "additionalProperties": true,
                   "title": "Response Put Doc Api V1 Projects  Project Id  Docs  Kind  Put",
                   "type": "object"
@@ -960,15 +3366,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Put Doc",
@@ -1000,7 +3406,8 @@
                 "mapping",
                 "model",
                 "hypotheses",
-                "settings"
+                "settings",
+                "measurement"
               ],
               "title": "Kind",
               "type": "string"
@@ -1012,6 +3419,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/DocVersions",
                   "additionalProperties": true,
                   "title": "Response Doc Versions Api V1 Projects  Project Id  Docs  Kind  Versions Get",
                   "type": "object"
@@ -1020,20 +3428,230 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Doc Versions",
         "tags": [
           "docs"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/efa/suggest": {
+      "post": {
+        "description": "끝난 요인분석 실행의 문항 제거 제안 (planner.efa_suggestion; 적용하지 않음). 설계 구조는 그 실행이\n기록한 mapping 버전의 문서.",
+        "operationId": "efa_suggest_api_v1_projects__project_id__efa_suggest_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EfaSuggestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EfaSuggestion",
+                  "additionalProperties": true,
+                  "title": "Response Efa Suggest Api V1 Projects  Project Id  Efa Suggest Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Efa Suggest",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/exports/plan-repro.zip": {
+      "post": {
+        "description": "저장된 계획의 끝나고 낡지 않은 실행 전부의 재현 패키지. 빠진·낡은 분석은 README 에 적는다.",
+        "operationId": "export_plan_repro_api_v1_projects__project_id__exports_plan_repro_zip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Export Plan Repro",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/exports/report.docx": {
+      "post": {
+        "description": "논문형 전체 보고서 (표본 특성 → 측정도구 → 기술통계·상관 → 가설 검증 → 요약표). 끝나고 낡지 않은\n실행만 넣고, 빠진·낡은 실행은 첫 쪽 안내에 적는다. 머리글 X-Report-Missing 에 빠진 분석 수.",
+        "operationId": "export_report_docx_api_v1_projects__project_id__exports_report_docx_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReportRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Export Report Docx",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/exports/report.xlsx": {
+      "post": {
+        "operationId": "export_report_xlsx_api_v1_projects__project_id__exports_report_xlsx_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReportRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Export Report Xlsx",
+        "tags": [
+          "exports"
         ]
       }
     },
@@ -1069,15 +3687,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Export Repro",
@@ -1118,15 +3736,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Export Tables Docx",
@@ -1167,15 +3785,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Export Tables Xlsx",
@@ -1215,6 +3833,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Evaluation",
                   "additionalProperties": true,
                   "title": "Response Evaluate Api V1 Projects  Project Id  Hypotheses Evaluate Post",
                   "type": "object"
@@ -1223,15 +3842,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Evaluate",
@@ -1279,6 +3898,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/DocPutResult",
                   "additionalProperties": true,
                   "title": "Response Override Api V1 Projects  Project Id  Hypotheses  Hypothesis Id  Override Post",
                   "type": "object"
@@ -1287,15 +3907,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Override",
@@ -1334,6 +3954,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Job",
                   "additionalProperties": true,
                   "title": "Response Get Job Api V1 Projects  Project Id  Jobs  Job Id  Get",
                   "type": "object"
@@ -1342,15 +3963,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Get Job",
@@ -1389,6 +4010,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Job",
                   "additionalProperties": true,
                   "title": "Response Cancel Job Api V1 Projects  Project Id  Jobs  Job Id  Cancel Post",
                   "type": "object"
@@ -1397,15 +4019,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Cancel Job",
@@ -1444,6 +4066,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/HypothesesResponse",
                   "additionalProperties": true,
                   "title": "Response Model Hypotheses Api V1 Projects  Project Id  Model Hypotheses Post",
                   "type": "object"
@@ -1452,15 +4075,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Model Hypotheses",
@@ -1499,6 +4122,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/MatchResponse",
                   "additionalProperties": true,
                   "title": "Response Model Match Api V1 Projects  Project Id  Model Match Post",
                   "type": "object"
@@ -1507,15 +4131,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Model Match",
@@ -1561,6 +4185,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/Doc",
                   "additionalProperties": true,
                   "title": "Response Get Plan Api V1 Projects  Project Id  Plan Get",
                   "type": "object"
@@ -1569,15 +4194,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Get Plan",
@@ -1622,6 +4247,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/DocPutResult",
                   "additionalProperties": true,
                   "title": "Response Make Plan Api V1 Projects  Project Id  Plan Post",
                   "type": "object"
@@ -1630,15 +4256,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Make Plan",
@@ -1678,6 +4304,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/PlanRunResult",
                   "additionalProperties": true,
                   "title": "Response Run Plan Api V1 Projects  Project Id  Plan Run Post",
                   "type": "object"
@@ -1686,15 +4313,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Run Plan",
@@ -1724,6 +4351,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/PlanStatus",
                   "additionalProperties": true,
                   "title": "Response Plan Status Api V1 Projects  Project Id  Plan Status Get",
                   "type": "object"
@@ -1732,15 +4360,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Plan Status",
@@ -1779,6 +4407,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/RunDetail",
                   "additionalProperties": true,
                   "title": "Response Get Run Api V1 Projects  Project Id  Runs  Run Id  Get",
                   "type": "object"
@@ -1787,18 +4416,75 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Get Run",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/spss-layout": {
+      "get": {
+        "description": "SPSS 배치 (exporting.layouts_for) + 논문 표 칸 ↔ 배치 칸 대응. 배치가 없는 종류는 404 no_spss_layout.",
+        "operationId": "get_run_spss_layout_api_v1_projects__project_id__runs__run_id__spss_layout_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpssLayoutResponse",
+                  "additionalProperties": true,
+                  "title": "Response Get Run Spss Layout Api V1 Projects  Project Id  Runs  Run Id  Spss Layout Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Get Run Spss Layout",
         "tags": [
           "analyses"
         ]
@@ -1834,6 +4520,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/RunTables",
                   "additionalProperties": true,
                   "title": "Response Get Run Tables Api V1 Projects  Project Id  Runs  Run Id  Tables Get",
                   "type": "object"
@@ -1842,15 +4529,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Get Run Tables",
@@ -1879,6 +4566,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/SnapshotList",
                   "additionalProperties": true,
                   "title": "Response List Snapshots Api V1 Projects  Project Id  Snapshots Get",
                   "type": "object"
@@ -1887,15 +4575,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "List Snapshots",
@@ -1927,6 +4615,18 @@
               "title": "Snapshot Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "small_group_threshold",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Small Group Threshold",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -1934,6 +4634,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/SnapshotDetail",
                   "additionalProperties": true,
                   "title": "Response Get Snapshot Api V1 Projects  Project Id  Snapshots  Snapshot Id  Get",
                   "type": "object"
@@ -1942,18 +4643,104 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Get Snapshot",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/categories": {
+      "get": {
+        "description": "인구통계 변수(또는 column)의 범주 빈도와 소수 집단 표시 (dataprep.category_frequencies).",
+        "operationId": "snapshot_categories_api_v1_projects__project_id__snapshots__snapshot_id__categories_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "column",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Column"
+            }
+          },
+          {
+            "in": "query",
+            "name": "threshold",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Threshold",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryList",
+                  "additionalProperties": true,
+                  "title": "Response Snapshot Categories Api V1 Projects  Project Id  Snapshots  Snapshot Id  Categories Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Snapshot Categories",
         "tags": [
           "data"
         ]
@@ -1999,6 +4786,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/ChangesResult",
                   "additionalProperties": true,
                   "title": "Response Post Changes Api V1 Projects  Project Id  Snapshots  Snapshot Id  Changes Post",
                   "type": "object"
@@ -2007,18 +4795,85 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Post Changes",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/code-suggestion": {
+      "get": {
+        "description": "문자 범주 → 숫자 코드 제안 (dataprep.suggest_codes; 적용하지 않음).",
+        "operationId": "snapshot_code_suggestion_api_v1_projects__project_id__snapshots__snapshot_id__code_suggestion_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "column",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Column",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSuggestion",
+                  "additionalProperties": true,
+                  "title": "Response Snapshot Code Suggestion Api V1 Projects  Project Id  Snapshots  Snapshot Id  Code Suggestion Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Snapshot Code Suggestion",
         "tags": [
           "data"
         ]
@@ -2054,6 +4909,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/ConfirmSample",
                   "additionalProperties": true,
                   "title": "Response Confirm Sample Api V1 Projects  Project Id  Snapshots  Snapshot Id  Confirm Sample Post",
                   "type": "object"
@@ -2062,15 +4918,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Confirm Sample",
@@ -2111,18 +4967,115 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Export Snapshot",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/profile": {
+      "get": {
+        "description": "변수 프로파일 (dataprep.column_profile). column 을 주면 그 열 하나, 아니면 열 순서로 쪽 나눔.",
+        "operationId": "snapshot_profile_api_v1_projects__project_id__snapshots__snapshot_id__profile_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "column",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Column"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePage",
+                  "additionalProperties": true,
+                  "title": "Response Snapshot Profile Api V1 Projects  Project Id  Snapshots  Snapshot Id  Profile Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Snapshot Profile",
         "tags": [
           "data"
         ]
@@ -2181,6 +5134,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/RowsPage",
                   "additionalProperties": true,
                   "title": "Response Get Rows Api V1 Projects  Project Id  Snapshots  Snapshot Id  Rows Get",
                   "type": "object"
@@ -2189,15 +5143,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Get Rows",
@@ -2207,6 +5161,50 @@
       }
     },
     "/api/v1/projects/{project_id}/uploads": {
+      "get": {
+        "operationId": "list_uploads_api_v1_projects__project_id__uploads_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadList",
+                  "additionalProperties": true,
+                  "title": "Response List Uploads Api V1 Projects  Project Id  Uploads Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "List Uploads",
+        "tags": [
+          "data"
+        ]
+      },
       "post": {
         "operationId": "upload_api_v1_projects__project_id__uploads_post",
         "parameters": [
@@ -2269,6 +5267,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/UploadIngest",
                   "additionalProperties": true,
                   "title": "Response Upload Api V1 Projects  Project Id  Uploads Post",
                   "type": "object"
@@ -2277,20 +5276,213 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "오류 (한 가지 형식)"
           }
         },
         "summary": "Upload",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/uploads/{upload_id}": {
+      "get": {
+        "description": "업로드 정보와 업로드 때의 구조 (원자료 스냅숏에서 dataprep 으로 다시 계산; 파생 자료는 저장하지 않음).",
+        "operationId": "get_upload_api_v1_projects__project_id__uploads__upload_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadDetail",
+                  "additionalProperties": true,
+                  "title": "Response Get Upload Api V1 Projects  Project Id  Uploads  Upload Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Get Upload",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workspace": {
+      "get": {
+        "operationId": "get_workspace_api_v1_projects__project_id__workspace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace",
+                  "additionalProperties": true,
+                  "title": "Response Get Workspace Api V1 Projects  Project Id  Workspace Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Get Workspace",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "description": "사용자가 정하는 부분 (지금 스냅숏, 단계 표시). 스냅숏은 이 프로젝트의 것이어야 한다.",
+        "operationId": "put_workspace_api_v1_projects__project_id__workspace_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspacePut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace",
+                  "additionalProperties": true,
+                  "title": "Response Put Workspace Api V1 Projects  Project Id  Workspace Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Put Workspace",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/templates": {
+      "get": {
+        "description": "템플릿 카드 24개 (네 묶음) + 빈 캔버스 (planner.template_catalog). 그림은 graph 로 UI 가 그린다.",
+        "operationId": "templates_api_v1_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateCatalog",
+                  "additionalProperties": true,
+                  "title": "Response Templates Api V1 Templates Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Templates",
+        "tags": [
+          "model"
         ]
       }
     }

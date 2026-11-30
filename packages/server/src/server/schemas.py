@@ -7,8 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
 
-DOC_KINDS = ("mapping", "model", "hypotheses", "settings")
-DocKind = Literal["mapping", "model", "hypotheses", "settings"]
+DOC_KINDS = ("mapping", "model", "hypotheses", "settings", "measurement")
+DocKind = Literal["mapping", "model", "hypotheses", "settings", "measurement"]
 VARIABLE_TYPES = ("independent", "mediator", "moderator", "dependent", "control", "other")
 
 
@@ -184,3 +184,71 @@ class EvaluateRequest(Strict):
     """run_ids 를 주지 않으면 저장된 계획의 실행 기록에서 찾는다."""
 
     run_ids: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=200)
+
+
+# ---- T-40: 측정 모형, 요인분석 제안, 보고서, 작업 상태 ----
+class MeasurementScope(Strict):
+    mode: Literal["pooled", "variable"]
+    variables: list[StrictStr] | None = Field(default=None, min_length=1)
+
+
+class MeasurementExtraction(Strict):
+    rule: Literal["eigen", "fixed"]
+    min_eigenvalue: StrictInt | StrictFloat | None = None
+    n_factors: StrictInt | None = None
+
+
+class ExcludedItem(Strict):
+    item: StrictStr = Field(min_length=1)
+    reason: StrictStr = Field(min_length=1, max_length=2000)
+
+
+class Thresholds(Strict):
+    """문항 제거 제안 기준값 (planner.efa.THRESHOLDS; 범위는 계획서 4.5 슬라이더)."""
+
+    communality: StrictInt | StrictFloat | None = None
+    loading: StrictInt | StrictFloat | None = None
+    cross_loading: StrictInt | StrictFloat | None = None
+    cumulative_variance: StrictInt | StrictFloat | None = None
+    hide_below: StrictInt | StrictFloat | None = None
+
+    def given(self) -> dict:
+        return {k: v for k, v in self.model_dump().items() if v is not None}
+
+
+class MeasurementDoc(Strict):
+    """측정 모형 (planner.measurement). item_counts 는 서버가 계산해 붙인다 (보내면 거부)."""
+
+    sample_snapshot_id: uuid.UUID
+    mapping_version: StrictInt = Field(ge=1)
+    scope: MeasurementScope
+    extraction: MeasurementExtraction
+    thresholds: Thresholds = Field(default_factory=Thresholds)
+    excluded: list[ExcludedItem] = Field(default_factory=list, max_length=5000)
+    efa_run_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+    reliability_run_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
+
+
+class EfaSuggestRequest(Strict):
+    run_id: uuid.UUID
+    thresholds: Thresholds | None = None
+
+
+REPORT_SECTIONS = ("sample", "measurement", "descriptives", "hypotheses", "summary")
+
+
+class ReportRequest(Strict):
+    sections: list[Literal["sample", "measurement", "descriptives", "hypotheses", "summary"]] | None = Field(
+        default=None, min_length=1, max_length=5)
+    chapter: StrictInt | None = Field(default=None, ge=1, le=99)
+
+
+class StepMark(Strict):
+    done: StrictBool
+
+
+class WorkspacePut(Strict):
+    """사용자가 정하는 부분: 지금 스냅숏, 단계 표시 ("1"~"9")."""
+
+    current_snapshot_id: uuid.UUID | None = None
+    steps: dict[Literal["1", "2", "3", "4", "5", "6", "7", "8", "9"], StepMark] = Field(default_factory=dict)

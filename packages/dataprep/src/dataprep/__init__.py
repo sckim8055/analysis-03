@@ -11,6 +11,7 @@ from dataprep.errors import DataprepError
 from dataprep.export import step_export
 from dataprep.gsheet import fetch_google_sheet, google_sheet_csv_url, read_google_sheet
 from dataprep.model import ColumnMeta, Dataset, RawUpload
+from dataprep.profile import category_frequencies, column_profile, suggest_codes
 from dataprep.readers import (
     read_csv,
     read_csv_bytes,
@@ -35,6 +36,8 @@ __all__ = [
     "SampleRefusal",
     "Snapshot",
     "apply",
+    "category_frequencies",
+    "column_profile",
     "detect_issues",
     "fetch_google_sheet",
     "google_sheet_csv_url",
@@ -47,5 +50,6 @@ __all__ = [
     "read_xlsx_bytes",
     "small_groups",
     "step_export",
+    "suggest_codes",
     "suggest_roles",
 ]

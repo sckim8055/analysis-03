@@ -11,7 +11,10 @@ from exporting.spss_layout import (
     SpssLayout,
     coefficients_layout,
     descriptives_layout,
+    has_spss_layout,
     item_total_layout,
+    layout_dict,
+    layouts_for,
     spss_layout_to_xlsx,
 )
 from exporting.xlsx import (
@@ -32,7 +35,10 @@ __all__ = [
     "coefficients_layout",
     "descriptives_layout",
     "excel_display",
+    "has_spss_layout",
     "item_total_layout",
+    "layout_dict",
+    "layouts_for",
     "number_format",
     "sanitize_sheet_name",
     "spss_layout_to_xlsx",

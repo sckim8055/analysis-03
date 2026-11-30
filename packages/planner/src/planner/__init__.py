@@ -9,9 +9,16 @@
 
 검정 방법 배정은 ``planner.build``, 근거 위치(locator)와 행 키 규칙은 ``planner.locate``,
 계획 문제 코드는 ``planner.common``, 설정은 ``planner.settings`` 문서에 있다.
+
+T-40: ``efa_suggestion`` (문항 제거 제안, planner.efa), 측정 모형 문서와 유효 mapping (planner.measurement),
+템플릿 카드 (``template_catalog``, planner.templates).
 """
 
+from planner import efa, measurement, templates
 from planner.build import PLAN_FORMAT, Plan, build_plan
+from planner.efa import efa_suggestion
+from planner.measurement import check_measurement, effective_mapping
+from planner.templates import template_catalog
 from planner.common import ISSUE_CODES
 from planner.evaluate import NO_MATCHING_RUN, NOT_PLANNED, evaluate, identity, judge_link, match_runs, verdict_inputs
 from planner.locate import READERS, address_matches, read_evidence, row_matches
@@ -31,6 +38,13 @@ __all__ = [
     "PlanSettingsError",
     "address_matches",
     "build_plan",
+    "check_measurement",
+    "efa",
+    "efa_suggestion",
+    "effective_mapping",
+    "measurement",
+    "template_catalog",
+    "templates",
     "evaluate",
     "identity",
     "judge_link",

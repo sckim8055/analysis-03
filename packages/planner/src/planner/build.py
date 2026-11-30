@@ -38,7 +38,7 @@ from statcore.process import models as pm
 
 from planner import locate
 from planner.common import MappingInfo, canonical_json, finish_request, group_dict, issue, sha256
-from planner.settings import normalize_settings
+from planner.settings import code_key, normalize_settings
 
 PLAN_FORMAT = "planner.plan.v1"
 MEDIATION_MODELS = (4, 6)
@@ -478,6 +478,13 @@ class _Builder:
 # ---------------------------------------------------------------------------
 # 비교 집단
 # ---------------------------------------------------------------------------
+# 비교 집단 모드 (계획서 4.8): 분석마다 집단 코드별 복제본 ``<id>-g<코드>`` 을 만든다.
+# - 비교 집단 변수를 W·Z(조절 회귀의 W)로 쓰는 분석: 복제하지 않음 (comparison_group_blocked + excluded)
+# - t 검정 집단·분산분석 요인·교차표·EXAMINE BY 가 그 변수: 복제하지 않음 (not_replicated + excluded)
+# - 요인분석·Harman: group_efa 가 아니면 전체 표본만 (excluded measurement_model)
+# - settings.comparison_sizes 가 있으면: n < 30 → group_small (경고, 계획은 함),
+#   n ≤ 예측변수 수 + 1 (회귀·조절 회귀·Baron–Kenny·PROCESS) → 그 집단의 그 분석은 계획하지 않음
+#   (group_too_small; 가설 연결의 groups 에 {"value", "analysis": None, "not_planned": "group_too_small"})
 
 
 def _exclusion(request: dict, g: str, group_efa: bool) -> str | None:
@@ -499,6 +506,45 @@ def _exclusion(request: dict, g: str, group_efa: bool) -> str | None:
     return None
 
 
+MIN_GROUP_N = 30  # 계획서 4.8: 집단 n < 30 이면 경고
+
+
+def _predictors(request: dict) -> tuple[int | None, bool]:
+    """(회귀식의 예측변수 수 최댓값, 하한인지). 회귀 계열이 아니면 (None, False)."""
+    t = request["type"]
+    if t == "regression":
+        return sum(len(b) for b in request["blocks"]), False
+    if t == "moderated_regression":
+        return 3, False
+    if t == "baron_kenny":
+        return 2 + len(request.get("cov") or []), False
+    if t == "process":
+        n_cov = len(request.get("cov") or [])
+        eqs = pm.equations_for(request["model"], len(request.get("m") or []))
+        return max(len(terms) for _eq, terms in eqs) + n_cov, bool(request.get("mcw"))
+    return None, False
+
+
+def _replicate_role(request: dict, g: str) -> tuple[str | None, str | None]:
+    """비교 집단 변수의 쓰임: ("blocked", 역할) / ("not_replicated", 역할) / (None, None)."""
+    t = request["type"]
+    if t == "process":
+        for role in ("w", "z"):
+            if request.get(role) == g:
+                return "blocked", role
+    if t == "moderated_regression" and request.get("w") == g:
+        return "blocked", "w"
+    if t == "ttest_independent" and request["group"] == g:
+        return "not_replicated", "group"
+    if t == "oneway" and request["factor"] == g:
+        return "not_replicated", "factor"
+    if t == "crosstabs" and g in request["rows"] + request["columns"]:
+        return "not_replicated", "crosstabs"
+    if t == "examine" and request.get("by") == g:
+        return "not_replicated", "by"
+    return None, None
+
+
 def _code_suffix(code, i: int) -> str:
     return f"g{int(code)}" if float(code).is_integer() and code >= 0 else f"g{i}"
 
@@ -510,9 +556,23 @@ def _group_copies(analyses: list[dict], s: dict, issues: list[dict]) -> list[dic
     if not codes:
         issues.append(issue("comparison_codes_missing", "error", variable=g))
         return []
+    sizes = s.get("comparison_sizes")
+    if sizes is None:
+        issues.append(issue("comparison_sizes_missing", "warning", variable=g))
+    else:
+        for code in codes:
+            n = sizes[code_key(code)]
+            if n < MIN_GROUP_N:
+                issues.append(issue("group_small", "warning", variable=g, value=code, n=n, threshold=MIN_GROUP_N))
     out = []
     for a in analyses:
         req = dict(a["request"])
+        kind, role = _replicate_role(req, g)
+        if kind == "blocked":
+            issues.append(issue("comparison_group_blocked", "warning", analysis=a["id"], role=role, variable=g))
+        elif kind == "not_replicated":
+            issues.append(issue("comparison_group_not_replicated", "info", analysis=a["id"], role=role,
+                                variable=g))
         if req["type"] == "frequencies" and g in req["variables"]:
             issues.append(issue("comparison_group_excluded", "info", analysis=a["id"], reason="own_variable",
                                 variable=g))
@@ -525,10 +585,19 @@ def _group_copies(analyses: list[dict], s: dict, issues: list[dict]) -> list[dic
             continue
         if req.get("type") == "process":
             req.pop("seed", None)
+        n_pred, lower = _predictors(req)
         for i, code in enumerate(codes, start=1):
+            n = None if sizes is None else sizes[code_key(code)]
+            if n is not None and n_pred is not None and n <= n_pred + 1:
+                issues.append(issue("group_too_small", "warning", analysis=a["id"], variable=g, value=code, n=n,
+                                    predictors=n_pred, lower_bound=lower))
+                a.setdefault("_skipped_groups", []).append({"value": float(code), "analysis": None,
+                                                             "not_planned": "group_too_small"})
+                continue
             grp = group_dict(g, code)
             norm, h = finish_request(req, s["project_seed"], grp)
-            out.append({**a, "id": f"{a['id']}-{_code_suffix(code, i)}", "request": norm, "group": grp,
+            base = {k: v for k, v in a.items() if k != "_skipped_groups"}
+            out.append({**base, "id": f"{a['id']}-{_code_suffix(code, i)}", "request": norm, "group": grp,
                         "request_hash": h, "base": a["id"], "used_by": list(a["used_by"])})
     return out
 
@@ -567,9 +636,12 @@ def build_plan(graph, hypotheses, mapping: Mapping | None, settings: Mapping | N
     by_base: dict[str, list[dict]] = {}
     for c in copies:
         by_base.setdefault(c["base"], []).append(c)
+    skipped = {a["id"]: a.pop("_skipped_groups") for a in b.analyses if "_skipped_groups" in a}
     links = []
     for link in b.links:
         groups = [{"value": c["group"]["value"], "analysis": c["id"]} for c in by_base.get(link["analysis"], [])]
+        groups += skipped.get(link["analysis"], [])
+        groups.sort(key=lambda x: x["value"])
         links.append({**link, "groups": groups})
     analyses = []
     for a in b.analyses:

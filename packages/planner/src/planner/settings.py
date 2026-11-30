@@ -17,6 +17,9 @@
 - ``efa_extraction`` ("eigen"): 요인 수 ("eigen" = 고유값 기준 ``efa_mineigen``, "designed" = 설계한 하위요인 수).
 - ``efa_mineigen`` (1.0), ``group_efa`` (False): 비교 집단별 요인분석·Harman 도 계획할지.
 - ``multicategorical`` ({}): 다범주 조절변수 → PROCESS mcw 코드 (1 지시, 2 순차, 3 Helmert, 4 효과).
+- ``comparison_sizes`` (None): 비교 집단 코드 → 표본의 그 집단 사례 수 (서버가 표본에서 채운다; 키는
+  ``comparison_codes`` 의 코드를 문자열로 쓴 것, 예: ``{"1": 250, "2": 258}``). 주면 집단 n 검사를 한다
+  (planner.build 의 비교 집단 문서). None 이면 검사하지 않고 ``comparison_sizes_missing`` (warning) 을 남긴다.
 - ``project_seed`` (None): 부트스트랩 시드를 파생할 프로젝트 시드. None 이면 시드 없이 계획한다
   (서버는 언제나 프로젝트 시드를 준다).
 """
@@ -48,8 +51,15 @@ DEFAULTS: dict = {
     "efa_mineigen": 1.0,
     "group_efa": False,
     "multicategorical": {},
+    "comparison_sizes": None,
     "project_seed": None,
 }
+
+
+def code_key(code) -> str:
+    """집단 코드 → comparison_sizes 의 키 (정수 값은 정수 표기: 1.0 → "1")."""
+    v = float(code)
+    return str(int(v)) if v.is_integer() else repr(v)
 
 
 class PlanSettingsError(ValueError):
@@ -102,6 +112,14 @@ def normalize_settings(settings: Mapping | None) -> dict:
         s["comparison_codes"] = [int(c) if c.is_integer() else c for c in normalized]
     if g is None and codes is not None:
         raise PlanSettingsError("comparison_codes 는 comparison_group 과 함께 씀")
+    sizes = s["comparison_sizes"]
+    if sizes is not None:
+        if not isinstance(sizes, Mapping) or any(not isinstance(k, str) or not _is_int(v) or v < 0
+                                                 for k, v in sizes.items()):
+            raise PlanSettingsError("comparison_sizes: {코드 문자열: 0 이상의 정수}")
+        if codes is None or sorted(sizes) != sorted(code_key(c) for c in s["comparison_codes"]):
+            raise PlanSettingsError("comparison_sizes: comparison_codes 의 코드마다 하나씩")
+        s["comparison_sizes"] = dict(sorted(sizes.items()))
     seed = s["project_seed"]
     if seed is not None and (not _is_int(seed) or seed < 0):
         raise PlanSettingsError("project_seed: 0 이상의 정수 또는 None")

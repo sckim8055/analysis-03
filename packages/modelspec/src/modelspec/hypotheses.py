@@ -18,7 +18,10 @@ id 는 ``H1``, ``H2`` … (자식 ``H1-1`` …). 구조가 같으면 다시 만�
 분석 참조 (``analysis["read"]``, 기호 참조 — 결과 표 id 는 statcore.process.engine 문서)
 - ``{"output": "coefficient", "equation": <결과 역할>, "term": <예측 역할>}`` (eq_<eq>_coefficients)
 - ``{"output": "indirect", "path": "ind1"}`` (indirect)
-- ``{"output": "interaction", "equation": <결과 역할>, "term": "X*W"}`` (eq_<eq>_interactions; 엔진 항 문자열)
+- ``{"output": "interaction", "equation": <결과 역할>, "term": "X*W"}`` (eq_<eq>_interactions 의 행 이름:
+  엔진 항 문자열, 단 매개변수가 하나인 모형은 ``M1`` 을 ``M`` 으로 — ``M*W``. planner.locate 와 같은 규칙.
+  T-40 이전에 만든 문서에는 ``M1*W`` 가 남아 있을 수 있다: 읽기는 그대로 되고, 판정·표는 이 참조를 쓰지
+  않으며 (연결은 planner 계획의 locator 하나), 가설 목록을 다시 만들면 ``merge`` 가 새 참조로 바꾼다)
 - ``{"output": "index_modmed", "path": "ind1"}`` — 간접효과가 W 에 대해 선형인 모형이 아니면
   (엔진 LINEAR_INDEX_MODELS 밖: 58, 59, 92) 지수는 W 가 이분형·다범주일 때만 있으므로
   ``"w_kind": ["dichotomous", "multicategorical"]`` 조건을 달고, 조건부 간접효과
@@ -273,7 +276,8 @@ def _relations(graph: Graph, match: MatchResult):
             "moderation:" + "+".join(ids(m.moderators)) + f"|{amap[m.source]}>{amap[m.target]}",
             roles,
             ids(roles),
-            proc([{"output": "interaction", "equation": m.target, "term": m.term}]),
+            proc([{"output": "interaction", "equation": m.target,
+                   "term": engine_interaction_label(m.term, match.n_mediators)}]),
         )
     for p in c.indirect:
         if not p.moderated:
@@ -295,6 +299,13 @@ def _relations(graph: Graph, match: MatchResult):
             ids(roles),
             proc(read),
         )
+
+
+def engine_interaction_label(term: str, n_mediators: int | None) -> str:
+    """곱항 문자열 → 엔진 상호작용 행 이름 (매개변수가 하나인 모형은 ``M1`` → ``M``; planner.locate 와 같음)."""
+    if n_mediators == 1:
+        return "*".join("M" if f == "M1" else f for f in term.split("*"))
+    return term
 
 
 def _substitute(analysis: dict, graph: Graph, nodes, variables) -> dict:
