@@ -7,6 +7,7 @@ import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { planWithout } from '../../../lib/history';
 import { useWorkspace } from '../../../state/WorkspaceContext';
+import { remergeOpTitle } from '../demographics/history';
 
 /** 작업 매개변수를 한 줄 글자로 (JSON 그대로; 수를 다시 쓰지 않음). */
 export function paramsText(params: Record<string, unknown>): string {
@@ -46,7 +47,7 @@ export function HistoryPanel() {
           {[...entries].reverse().map((e) => (
             <li key={e.seq}>
               <span className="history-seq">{e.seq}</span>
-              <strong>{ko.cleansing.opNames[e.op] ?? e.op}</strong>{' '}
+              <strong>{remergeOpTitle(e, entries) ?? ko.cleansing.opNames[e.op] ?? e.op}</strong>{' '}
               <code className="history-params">{paramsText(e.params)}</code>
               {e.reason ? (
                 <span className="muted">
@@ -70,7 +71,7 @@ export function HistoryPanel() {
         {target ? (
           <p>
             <span className="history-seq">{target.seq}</span>{' '}
-            <strong>{ko.cleansing.opNames[target.op] ?? target.op}</strong>{' '}
+            <strong>{remergeOpTitle(target, entries) ?? ko.cleansing.opNames[target.op] ?? target.op}</strong>{' '}
             <code>{paramsText(target.params)}</code>
           </p>
         ) : null}

@@ -3,7 +3,14 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEven
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import { qk, useCodeSuggestion } from '../../api/hooks';
-import type { Cell, ChangeOperation, ColumnMeta, ConfirmResult, Refusal } from '../../api/types';
+import type {
+  Cell,
+  ChangeOperation,
+  ColumnMeta,
+  ConfirmResult,
+  DerivedDefinition,
+  Refusal,
+} from '../../api/types';
 import type { Category, CategoryVariable } from '../../api/types-workspace';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
@@ -17,6 +24,8 @@ import { stepPath } from '../../routes';
 import { useWorkspace } from '../../state/WorkspaceContext';
 import { useChangeRunner } from './useChangeRunner';
 import { CategoryLimitBadges, CategoryLimitsNote } from './limits/CategoryLimits';
+import { MergeControls } from './demographics/MergeControls';
+import { groupsOf, type PlanInput } from './demographics/remerge';
 import './f7/demographics.css';
 
 function freqKey(v: Cell): string {
@@ -84,6 +93,11 @@ interface CardProps {
   existingColumns: string[];
   /** 이 열이 3단계 병합으로 만든 열이면 원래 열 이름 (서버 derived_columns) */
   derivedFrom: string | undefined;
+  /** F8: 이 열로 만든 병합 열(변수명_r)의 지금 정의 (서버 derived_definitions; 없으면 undefined) */
+  definition: DerivedDefinition | undefined;
+  /** F8: 병합 열의 값 라벨과 범주 빈도 (서버) */
+  derivedMeta: ColumnMeta | undefined;
+  derivedVariable: CategoryVariable | undefined;
 }
 
 /** 글자 범주 → 숫자 코드 (값을 코드로 바꾸고 글자를 라벨로). 이미 숫자인 범주는 그 숫자가 코드다. */
@@ -261,19 +275,44 @@ function LabelCell({
   );
 }
 
-function DemographicCard({ column, meta, variable, snapshotId, existingColumns, derivedFrom }: CardProps) {
+function DemographicCard({
+  column,
+  meta,
+  variable,
+  snapshotId,
+  existingColumns,
+  derivedFrom,
+  definition,
+  derivedMeta,
+  derivedVariable,
+}: CardProps) {
   const { meta: limitsMeta } = useWorkspace();
   const categories = useMemo(() => byValueOrder(variable.categories), [variable]);
   const hasText = categories.some((c) => !c.numeric);
   const [labels, setLabels] = useState<Record<string, string>>(() => ({ ...meta.value_labels }));
   const [picked, setPicked] = useState<Record<string, boolean>>({});
-  const [mergeLabel, setMergeLabel] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
   const labelRunner = useChangeRunner();
-  const mergeRunner = useChangeRunner();
   const newName = `${column}_r`;
   const exists = existingColumns.includes(newName);
-  const chosen = categories.filter((f) => picked[freqKey(f.value)]);
+  // F8: 병합 열이 있으면 지금 정의를 서버에서 받아 다시 정의한다 (정의를 모르면 병합을 막고 알림)
+  const known = !exists || definition !== undefined;
+  const showPick = derivedFrom === undefined; // 병합으로 만든 열 자신은 고르지 않음 (원래 열 카드에서 바꿈)
+  const canMerge = showPick && known;
+  const chosen = canMerge ? categories.filter((f) => picked[freqKey(f.value)]) : [];
+  const planInput: PlanInput = {
+    source: column,
+    column: newName,
+    sourceCodes: categories.map((c) => c.value),
+    sourceLabels: meta.value_labels,
+    derivedLabels: derivedMeta?.value_labels ?? {},
+    current: definition?.mapping ?? [],
+    nextCode: variable.next_code,
+    exists,
+  };
+  const afterOf = new Map<string, Cell>();
+  if (exists && definition)
+    for (const g of groupsOf(planInput.sourceCodes, definition.mapping))
+      for (const src of g.sources) afterOf.set(codeKey(src), g.code);
 
   // 서버 라벨이 바뀌면 (저장·되돌리기) 그 코드의 입력칸만 맞춘다 — 다른 칸에 쓰던 글자는 지키기
   const prevLabels = useRef(meta.value_labels);
@@ -307,37 +346,6 @@ function DemographicCard({ column, meta, variable, snapshotId, existingColumns, 
     );
   }
 
-  async function merge(e: FormEvent) {
-    e.preventDefault();
-    setProblem(null);
-    if (chosen.length < 2) return setProblem(ko.demographics.mergeNeedTwo);
-    if (mergeLabel.trim() === '') return setProblem(ko.demographics.mergeNeedName);
-    const code = variable.next_code; // 서버가 정한 다음 빈 코드
-    const chosenKeys = new Set(chosen.map((f) => codeKey(f.value)));
-    const newLabels: Record<string, string> = {};
-    for (const [k, v] of Object.entries(meta.value_labels)) if (!chosenKeys.has(k)) newLabels[k] = v;
-    newLabels[String(code)] = mergeLabel.trim();
-    const ok = await mergeRunner.run(
-      [
-        {
-          op: 'recode_to_new_column',
-          params: {
-            source: column,
-            new_name: newName,
-            mapping: chosen.map((f) => [f.value, code]),
-            labels: newLabels,
-          },
-          reason: '',
-        },
-      ],
-      ko.demographics.merged(newName),
-    );
-    if (ok) {
-      setPicked({});
-      setMergeLabel('');
-    }
-  }
-
   return (
     <article className="panel demo-card" aria-labelledby={`demo-${column}`}>
       <header className="demo-card-head">
@@ -353,7 +361,7 @@ function DemographicCard({ column, meta, variable, snapshotId, existingColumns, 
       </header>
       {derivedFrom !== undefined ? (
         <p className="muted small" data-testid="demo-derived">
-          {ko.demographics.derivedFrom(derivedFrom)}
+          {ko.demographics.derivedFrom(derivedFrom)} {ko.remerge.derivedHint(derivedFrom)}
         </p>
       ) : null}
       {hasText ? (
@@ -362,36 +370,45 @@ function DemographicCard({ column, meta, variable, snapshotId, existingColumns, 
         <>
           <table className="simple-table compact demo-cats">
             <colgroup>
-              <col className="col-pick" />
+              {showPick ? <col className="col-pick" /> : null}
               <col className="col-code" />
               <col className="col-count" />
               <col />
+              {afterOf.size > 0 ? <col className="col-after" /> : null}
             </colgroup>
             <thead>
               <tr>
-                <th scope="col">
-                  <span className="visually-hidden">{ko.demographics.mergeColumn}</span>
-                </th>
+                {showPick ? (
+                  <th scope="col">
+                    <span className="visually-hidden">{ko.demographics.mergeColumn}</span>
+                  </th>
+                ) : null}
                 <th scope="col">{ko.demographics.category}</th>
                 <th scope="col">{ko.common.count}</th>
                 <th scope="col">{ko.common.label}</th>
+                {afterOf.size > 0 ? <th scope="col">{ko.remerge.afterColumn}</th> : null}
               </tr>
             </thead>
             <tbody>
               {categories.map((f) => {
                 const k = freqKey(f.value);
                 const code = codeKey(f.value);
+                const after = afterOf.get(code);
+                const afterLabel =
+                  after === undefined ? '' : (derivedMeta?.value_labels[codeKey(after)] ?? '');
                 return (
                   <tr key={k} className={f.small ? 'is-small' : undefined}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label={ko.demographics.mergePick(displayCell(f.value))}
-                        checked={picked[k] ?? false}
-                        disabled={exists}
-                        onChange={(e) => setPicked((p) => ({ ...p, [k]: e.target.checked }))}
-                      />
-                    </td>
+                    {showPick ? (
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={ko.demographics.mergePick(displayCell(f.value))}
+                          checked={picked[k] ?? false}
+                          disabled={!canMerge}
+                          onChange={(e) => setPicked((p) => ({ ...p, [k]: e.target.checked }))}
+                        />
+                      </td>
+                    ) : null}
                     <td className="demo-cat-name">
                       {displayCell(f.value)}{' '}
                       {f.small ? <Badge tone="danger">{ko.demographics.small}</Badge> : null}
@@ -406,44 +423,33 @@ function DemographicCard({ column, meta, variable, snapshotId, existingColumns, 
                         onCommit={() => void commitLabels()}
                       />
                     </td>
+                    {afterOf.size > 0 ? (
+                      <td className="demo-after" data-testid={`after-${code}`}>
+                        {after === undefined
+                          ? ko.remerge.unmerged
+                          : ko.remerge.groupLine(displayCell(after), afterLabel)}
+                      </td>
+                    ) : null}
                   </tr>
                 );
               })}
             </tbody>
           </table>
           <ErrorNotice error={labelRunner.error} />
-          {exists ? (
+          {!known ? (
             <p className="muted small" data-testid="merge-exists">
-              {ko.demographics.mergeExists(newName)}
+              {ko.remerge.unknown(newName)}
             </p>
-          ) : chosen.length > 0 ? (
-            <form onSubmit={merge} className="demo-merge-row" aria-label={ko.demographics.mergeTitle}>
-              <label className="demo-merge-label" htmlFor={`merge-${column}`}>
-                {ko.demographics.mergeLabel}
-              </label>
-              <input
-                id={`merge-${column}`}
-                value={mergeLabel}
-                maxLength={200}
-                placeholder={chosen.map((f) => labels[codeKey(f.value)] || displayCell(f.value)).join('·')}
-                onChange={(e) => setMergeLabel(e.target.value)}
-              />
-              <Button type="submit" variant="primary" busy={mergeRunner.busy}>
-                {ko.demographics.mergeSubmit}
-              </Button>
-              <span className="muted small demo-merge-hint">
-                {ko.demographics.mergeHint(String(chosen.length), newName)}
-              </span>
-            </form>
-          ) : (
-            <p className="muted small">{ko.demographics.mergeIdle}</p>
-          )}
-          {problem ? (
-            <p className="field-error" role="alert">
-              {problem}
-            </p>
+          ) : canMerge ? (
+            <MergeControls
+              key={definition ? `${definition.seq}` : 'new'}
+              input={planInput}
+              chosen={chosen}
+              labelOf={(c) => labels[c] ?? ''}
+              derivedCategories={derivedVariable?.categories}
+              onDone={() => setPicked({})}
+            />
           ) : null}
-          <ErrorNotice error={mergeRunner.error} />
         </>
       )}
     </article>
@@ -568,6 +574,12 @@ export function DemographicsStep() {
   const key = head.snapshot.id;
   const byColumn = new Map((cats.data?.variables ?? []).map((v) => [v.column, v]));
   const derived = new Map(head.derived_columns.map((d) => [d.column, d.source]));
+  // F8: 병합 열의 지금 정의 (원래 열 → 변수명_r 만; 다른 이름으로 만든 열은 다시 정의 대상이 아님)
+  const definitions = new Map(
+    (head.derived_definitions ?? [])
+      .filter((d) => d.column === `${d.source}_r`)
+      .map((d) => [d.column, d] as const),
+  );
   const thresholdError =
     range && threshold === null
       ? ko.demographics.thresholdInvalid(String(range.min), String(range.max))
@@ -615,6 +627,9 @@ export function DemographicsStep() {
                 snapshotId={key}
                 existingColumns={head.columns}
                 derivedFrom={derived.get(c)}
+                definition={definitions.get(`${c}_r`)}
+                derivedMeta={head.codebook[`${c}_r`]}
+                derivedVariable={byColumn.get(`${c}_r`)}
               />
             ) : null;
           })}

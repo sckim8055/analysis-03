@@ -459,6 +459,18 @@ class DerivedColumn(Out):
     seq: int
 
 
+class DerivedDefinition(Out):
+    """F8: 파생 열의 지금 정의 (dataprep 재생기 기준: 다시 정의·병합 풀기·undo 반영). seq = 지금 정의를 만든 작업
+    순번 (recode_to_new_column 또는 redefine_derived_column), mapping = [원래 값, 새 값] 목록 (목록에 없는 값은
+    그대로 옮김), definition = 몇 번째 정의 (만들 때 1, 다시 정의할 때마다 1 씩)."""
+
+    column: str
+    source: str
+    seq: int
+    mapping: list[list[Any]]
+    definition: int
+
+
 class SnapshotDetail(Out):
     snapshot: SnapshotInfo
     base_snapshot_id: uuid.UUID
@@ -472,6 +484,7 @@ class SnapshotDetail(Out):
     small_groups: dict[str, Any]
     small_group_threshold: int
     derived_columns: list[DerivedColumn]  # F7: 범주 병합 등으로 만든 열과 원래 열 (변경 기록에서)
+    derived_definitions: list[DerivedDefinition] = []  # F8: 파생 열의 지금 정의 (병합 다시 정의 화면)
 
 
 class RowsPage(Out):
@@ -486,6 +499,51 @@ class ChangesResult(Out):
     n_operations: int
     issues: dict[str, Any]
     small_groups: dict[str, Any]
+
+
+class ImpactColumn(Out):
+    """F8: 작업으로 값·속성이 달라지는 열. change: added | removed | changed. 코드는 제외되지 않은 행의 값."""
+
+    column: str
+    change: str
+    removed_codes: list[Any]
+    added_codes: list[Any]
+
+
+class ImpactUsage(Out):
+    """F8: 바뀌는 열을 쓰는 저장된 문서·실행. kind: mapping_column | model_node | comparison_group |
+    multicategorical | run. ref: mapping 열 변수의 type, 모형 노드 id, 다범주 코딩, 실행의 분석 id."""
+
+    kind: str
+    column: str
+    doc_kind: str | None
+    doc_version: int | None
+    ref: str | None
+    role: str | None
+    run_id: uuid.UUID | None
+    run_status: str | None
+    removed_codes: list[Any]
+    reference_code_removed: bool
+
+
+class ImpactStep(Out):
+    step: int
+    name: str
+    already: bool  # 이미 재실행 필요인 단계
+
+
+class ChangeImpact(Out):
+    """F8: 변경 작업의 영향 (dry-run; 저장하지 않음). sample_changes 이면 stale_steps 가 "재실행 필요"가 된다."""
+
+    snapshot_id: uuid.UUID
+    changes_data: bool
+    hash_after: str
+    columns: list[ImpactColumn]
+    sample_confirmed: bool
+    sample_changes: bool
+    stale_steps: list[ImpactStep]
+    usages: list[ImpactUsage]
+    finished_runs_on_sample: int  # 확정한 표본으로 끝난 실행 수 (표본이 바뀌면 모두 재실행 필요)
 
 
 class ConfirmSample(Out):

@@ -16,6 +16,13 @@
 - ``recode_to_new_column(source, new_name, mapping, labels)``: 원래 열은 그대로 두고
   새 열(맨 뒤)을 만든다. mapping 에 없는 값은 그대로 옮긴다. 새 열은 원래 열의 라벨·역할·
   척도·역문항 속성을 이어받고, 값 라벨은 labels 로 정한다. 이미 있는 이름이면 오류.
+- ``redefine_derived_column(column, source, mapping, labels)`` (F8): recode_to_new_column 으로 만든 열(파생 열)의
+  정의를 바꾼다 — 원래 열 source 에서 mapping 으로 값을 다시 만들고 값 라벨을 labels 로 바꾼다 (덮어쓰기; 새 열을
+  하나 더 만들지 않음). 열의 다른 속성(변수 라벨·역할·척도·역문항)은 그대로 둔다. 파생 열이 아니거나 (원자료 열,
+  지운 열) source 가 그 열을 만든 원래 열과 다르면 ``not_derived_column`` 오류. 앞의 정의를 고쳐 쓰지 않고
+  덧붙이므로, 기록을 처음부터 재생하면 마지막 정의가 남고, 이 작업을 undo 하면 바로 앞 정의로 돌아간다.
+- ``drop_derived_column(column)`` (F8): 파생 열을 지운다 (병합 풀기). 같은 이름으로 다시 recode_to_new_column 할 수
+  있다. undo 하면 지우기 직전의 열(값·속성·파생 정보)이 돌아온다.
 - ``undo(sequence_no)``: 보정 항목을 덧붙인다 (기록을 고쳐 쓰지 않음). 재생할 때 대상
   작업이 바꾼 칸들이 지금도 그 작업 직후 값이어야 하며, 아니면 ``undo_conflict``.
   undo 항목을 다시 undo 하면 원래 작업을 되살린다. 이미 취소된 작업은 다시 취소할 수 없다.
@@ -30,7 +37,7 @@ import copy
 import math
 import unicodedata
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from dataprep.canonical import snapshot_hash
 from dataprep.errors import DataprepError
@@ -48,6 +55,8 @@ OPS = (
     "set_value_labels",
     "set_label",
     "recode_to_new_column",
+    "redefine_derived_column",
+    "drop_derived_column",
     "undo",
 )
 
@@ -172,6 +181,17 @@ def normalize_params(op: str, params: Mapping) -> dict:
             "mapping": _mapping(mapping),
             "labels": _labels(labels),
         }
+    if op == "redefine_derived_column":
+        column, source, mapping, labels = take("column", "source", "mapping", "labels")
+        return {
+            "column": _name(column),
+            "source": _name(source, "source"),
+            "mapping": _mapping(mapping),
+            "labels": _labels(labels),
+        }
+    if op == "drop_derived_column":
+        (column,) = take("column")
+        return {"column": _name(column)}
     if op == "undo":
         (target,) = take("target")
         if isinstance(target, bool) or not isinstance(target, int) or target < 1:
@@ -264,12 +284,59 @@ def _slot_text(slot: tuple) -> dict:
     return {"kind": slot[0], "target": list(slot[1:])}
 
 
+def _recoded(values: list, mapping: list[list]) -> list:
+    """mapping 에 있는 값은 새 값으로, 없는 값은 그대로 (연쇄 치환 없음)."""
+    out = []
+    for v in values:
+        for old, new in mapping:
+            if cells_equal(v, old):
+                v = new
+                break
+        out.append(v)
+    return out
+
+
 class _Replayer:
     def __init__(self, base: Dataset) -> None:
         self.ds = base.copy()
         self.changes: dict[int, list[tuple]] = {}
         self.entries: dict[int, dict] = {}
         self.undone: set[int] = set()
+        # F8: 파생 열 이름 → 지금 정의 {"source", "seq", "mapping", "definition"} (recode_to_new_column 으로 생기고
+        # redefine 으로 바뀌며 drop 으로 없어짐; 칸 "derived" 로 기록해 undo 가 함께 되돌린다).
+        # definition = 몇 번째 정의인가 (만들 때 1, 다시 정의할 때마다 +1; undo 하면 앞 값으로)
+        self.derived: dict[str, dict] = {}
+
+    def _get(self, slot: tuple):
+        if slot[0] == "derived":
+            return self.derived.get(slot[1])
+        return _get(self.ds, slot)
+
+    def _set(self, slot: tuple, value) -> None:
+        if slot[0] == "derived":
+            if value is None:
+                self.derived.pop(slot[1], None)
+            else:
+                self.derived[slot[1]] = value
+            return
+        _set(self.ds, slot, value)
+
+    def _require_derived(self, column: str, source: str | None, seq: int) -> str:
+        info = self.derived.get(column)
+        if info is None or not self.ds.has_column(column):
+            raise DataprepError(
+                "not_derived_column",
+                f"범주 병합 등으로 만든 열이 아님: {column!r}",
+                {"seq": seq, "column": column},
+            )
+        recorded = info["source"]
+        if source is not None and recorded != source:
+            raise DataprepError(
+                "not_derived_column",
+                f"{column!r} 은 {recorded!r} 에서 만든 열 ({source!r} 가 아님)",
+                {"seq": seq, "column": column, "source": source, "recorded_source": recorded},
+            )
+        return info
 
     def apply(self, entry: dict) -> None:
         """항목 하나를 적용한다. 실패하면 상태를 바꾸지 않고 DataprepError."""
@@ -279,7 +346,7 @@ class _Replayer:
             exc.details.setdefault("seq", entry["seq"])
             raise
         for slot, _before, after in changes:
-            _set(self.ds, slot, copy.deepcopy(after))
+            self._set(slot, copy.deepcopy(after))
         seq = entry["seq"]
         self.changes[seq] = changes
         self.entries[seq] = entry
@@ -342,13 +409,7 @@ class _Replayer:
             values = ds.column(source)
             if ds.has_column(new_name):
                 raise DataprepError("column_exists", f"이미 있는 열 이름: {new_name!r}", {"column": new_name})
-            out = []
-            for v in values:
-                for old, new in p["mapping"]:
-                    if cells_equal(v, old):
-                        v = new
-                        break
-                out.append(v)
+            out = _recoded(values, p["mapping"])
             src = ds.meta(source)
             meta = ColumnMeta(
                 label=src.label,
@@ -358,7 +419,27 @@ class _Replayer:
                 scale_max=src.scale_max,
                 reverse=src.reverse,
             )
-            return [(("column", new_name), None, {"values": out, "meta": meta.to_dict()})]
+            return [
+                (("column", new_name), None, {"values": out, "meta": meta.to_dict()}),
+                (("derived", new_name), self._get(("derived", new_name)),
+                 {"source": source, "seq": seq, "mapping": copy.deepcopy(p["mapping"]), "definition": 1}),
+            ]
+        if op == "redefine_derived_column":
+            column, source = p["column"], p["source"]
+            info = self._require_derived(column, source, seq)
+            slot = ("column", column)
+            current = _get(ds, slot)
+            meta = dict(current["meta"])
+            meta["value_labels"] = dict(p["labels"])
+            after = {"values": _recoded(ds.column(source), p["mapping"]), "meta": meta}
+            new_info = {"source": source, "seq": seq, "mapping": copy.deepcopy(p["mapping"]),
+                        "definition": info["definition"] + 1}
+            return [(slot, current, after), (("derived", column), copy.deepcopy(info), new_info)]
+        if op == "drop_derived_column":
+            column = p["column"]
+            info = self._require_derived(column, None, seq)
+            return [(("column", column), _get(ds, ("column", column)), None),
+                    (("derived", column), copy.deepcopy(info), None)]
         if op == "undo":
             target = p["target"]
             if target not in self.changes:
@@ -367,7 +448,7 @@ class _Replayer:
                 raise DataprepError("already_undone", "이미 취소된 작업", {"target": target})
             planned = []
             for slot, before, after in reversed(self.changes[target]):
-                current = _get(ds, slot)
+                current = self._get(slot)
                 if not _equal(slot, current, after):
                     raise DataprepError(
                         "undo_conflict",
@@ -480,6 +561,19 @@ class ChangeLog:
             operator,
         )
 
+    def redefine_derived_column(
+        self, column, source, mapping, labels=None, *, reason: str = "", operator: str | None = None
+    ) -> dict:
+        return self._append(
+            "redefine_derived_column",
+            {"column": column, "source": source, "mapping": mapping, "labels": labels or {}},
+            reason,
+            operator,
+        )
+
+    def drop_derived_column(self, column, *, reason: str = "", operator: str | None = None) -> dict:
+        return self._append("drop_derived_column", {"column": column}, reason, operator)
+
     def undo(self, sequence_no: int, *, reason: str = "", operator: str | None = None) -> dict:
         return self._append("undo", {"target": sequence_no}, reason, operator)
 
@@ -492,6 +586,9 @@ class Snapshot:
     snapshot_hash: str
     base_hash: str
     n_ops: int
+    # F8: 지금 있는 파생 열 이름 → 지금 정의 {"source": 원래 열, "seq": 정의한 작업 순번, "mapping": [[원래 값, 새 값]…],
+    # "definition": 몇 번째 정의} (recode_to_new_column·redefine_derived_column·drop_derived_column·undo 를 반영)
+    derived: dict = field(default_factory=dict)
 
 
 def apply(raw_dataset: Dataset, changelog: ChangeLog | Iterable[Mapping]) -> Snapshot:
@@ -510,4 +607,5 @@ def apply(raw_dataset: Dataset, changelog: ChangeLog | Iterable[Mapping]) -> Sna
     for i, entry in enumerate(entries, start=1):
         replayer.apply(normalize_entry(entry, expected_seq=i))
     ds = replayer.ds
-    return Snapshot(ds, snapshot_hash(ds), base_hash, len(entries))
+    derived = {n: copy.deepcopy(replayer.derived[n]) for n in ds.names if n in replayer.derived}
+    return Snapshot(ds, snapshot_hash(ds), base_hash, len(entries), derived)

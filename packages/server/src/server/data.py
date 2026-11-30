@@ -100,6 +100,12 @@ class SnapshotCache:
             for key in [k for k in self._items if k[0] == project_id]:
                 self._bytes -= self._items.pop(key)[1]
 
+    def drop_snapshot(self, project_id: uuid.UUID, snapshot_id: uuid.UUID) -> None:
+        """F8: 같은 내용으로 합쳐진 스냅숏에 새 변경 기록이 생기면 앞 기록으로 만든 항목을 버린다 (가장 나중 기록을 쓰게)."""
+        with self._lock:
+            for key in [k for k in self._items if k[0] == project_id and k[1] == snapshot_id]:
+                self._bytes -= self._items.pop(key)[1]
+
     def clear(self) -> None:
         with self._lock:
             self._items.clear()

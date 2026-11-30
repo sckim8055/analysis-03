@@ -14,6 +14,10 @@
   uvicorn 의 "Exception in ASGI application" 같은 응용 예외 메시지를 형식만 남긴 문구로 바꾸며, 접근 로그의 경로에서
   쿼리 문자열(변수 이름 등이 들어갈 수 있음)을 뺀다.
 - 워커의 실패 경로는 server.worker 의 ``error_formatter`` 가 같은 규칙을 쓴다.
+- F8 시작 출력: uvicorn 의 기본 로거 이름이 "uvicorn.error" 여서 "Started server process" 같은 정보(INFO) 줄을 오류로
+  오해했다. uvicorn 자신의 정보 줄(시작·종료 안내)은 내보내지 않고 (``_QuietUvicorn``; 경고·오류는 그대로), 줄에 쓰는
+  로거 이름은 "uvicorn.error" 대신 "uvicorn" 으로 쓴다 (``_NameFormatter``). 시작·종료 안내는 server.__main__ 이
+  한국어로 출력한다.
 """
 
 from __future__ import annotations
@@ -117,6 +121,32 @@ class _NoTraceback(logging.Filter):
         return True
 
 
+class _QuietUvicorn(logging.Filter):
+    """F8: uvicorn 자신의 정보 줄(Started server process, Uvicorn running on, Shutting down 등)은 내보내지 않는다.
+    경고·오류(WARNING 이상)는 그대로 둔다."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not (record.name in ("uvicorn", "uvicorn.error") and record.levelno < logging.WARNING)
+
+
+DISPLAY_NAMES = {"uvicorn.error": "uvicorn"}  # F8: INFO 줄에도 "error" 라는 낱말이 보이지 않게
+
+
+class _NameFormatter(logging.Formatter):
+    """줄에 쓰는 로거 이름을 DISPLAY_NAMES 로 바꾼다 (레코드는 바꾸지 않음)."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        shown = DISPLAY_NAMES.get(record.name)
+        if shown is None:
+            return super().format(record)
+        copy = logging.makeLogRecord(record.__dict__)
+        copy.name = shown
+        return super().format(copy)
+
+
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
+
+
 class _AccessNoQuery(logging.Filter):
     """uvicorn 접근 로그: (client, method, path, http_version, status) 의 path 에서 쿼리 문자열을 뺀다."""
 
@@ -134,13 +164,14 @@ def uvicorn_log_config(level: str = "INFO") -> dict:
         "filters": {
             "no_traceback": {"()": "server.incident._NoTraceback"},
             "access_no_query": {"()": "server.incident._AccessNoQuery"},
+            "quiet_uvicorn": {"()": "server.incident._QuietUvicorn"},
         },
         "formatters": {
-            "default": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+            "default": {"()": "server.incident._NameFormatter", "fmt": LOG_FORMAT},
         },
         "handlers": {
             "default": {"class": "logging.StreamHandler", "formatter": "default", "stream": "ext://sys.stderr",
-                        "filters": ["no_traceback"]},
+                        "filters": ["no_traceback", "quiet_uvicorn"]},
             "access": {"class": "logging.StreamHandler", "formatter": "default", "stream": "ext://sys.stdout",
                        "filters": ["access_no_query"]},
         },
@@ -158,7 +189,7 @@ def uvicorn_log_config(level: str = "INFO") -> dict:
 def install_worker_logging(level: int = logging.INFO) -> None:
     """워커 프로세스 로깅: stderr 하나, 모든 레코드에서 예외 정보를 지운다."""
     handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    handler.setFormatter(_NameFormatter(LOG_FORMAT))
     handler.addFilter(_NoTraceback())
     root = logging.getLogger()
     for h in list(root.handlers):

@@ -1,0 +1,342 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot_id": "66154bef-f47e-465f-9f22-9d5c8254c82f",
+    "changes_data": true,
+    "hash_after": "5e33f5660985fa61c560323eabdfc33be2f39f4f3707f42c3034b4ee62b61184",
+    "columns": [
+      {
+        "column": "region_r",
+        "change": "removed",
+        "removed_codes": [
+          5,
+          6
+        ],
+        "added_codes": []
+      }
+    ],
+    "sample_confirmed": true,
+    "sample_changes": true,
+    "stale_steps": [
+      {
+        "step": 3,
+        "name": "인구통계 처리·분석 표본 확정",
+        "already": true
+      },
+      {
+        "step": 4,
+        "name": "변수 매핑",
+        "already": true
+      },
+      {
+        "step": 6,
+        "name": "연구모형 빌더",
+        "already": true
+      },
+      {
+        "step": 7,
+        "name": "가설 확정",
+        "already": true
+      },
+      {
+        "step": 8,
+        "name": "분석 실행·결과표",
+        "already": true
+      }
+    ],
+    "usages": [
+      {
+        "kind": "mapping_column",
+        "column": "region_r",
+        "doc_kind": "mapping",
+        "doc_version": 1,
+        "ref": "W",
+        "role": null,
+        "run_id": null,
+        "run_status": null,
+        "removed_codes": [
+          5
+        ],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "model_node",
+        "column": "region_r",
+        "doc_kind": "model",
+        "doc_version": 1,
+        "ref": "w",
+        "role": "W",
+        "run_id": null,
+        "run_status": null,
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "comparison_group",
+        "column": "region_r",
+        "doc_kind": "plan",
+        "doc_version": 1,
+        "ref": null,
+        "role": null,
+        "run_id": null,
+        "run_status": null,
+        "removed_codes": [
+          5
+        ],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "A001",
+        "role": null,
+        "run_id": "ab60da4b-b741-4ad7-8fa3-025e6b89ad28",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S001",
+        "role": null,
+        "run_id": "2964d94a-0c41-4ed5-917e-370241862c4c",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S001-g1",
+        "role": null,
+        "run_id": "7505df66-90fb-413d-ac9e-7e909076603a",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S001-g2",
+        "role": null,
+        "run_id": "b0996dc4-cfad-4a32-a9ca-326775ad8be8",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S001-g5",
+        "role": null,
+        "run_id": "9af90fbe-c2ad-4d7a-ab7e-d870892d687f",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S002-g1",
+        "role": null,
+        "run_id": "0c881db5-eeda-43c1-946b-a12aed24aa64",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S002-g2",
+        "role": null,
+        "run_id": "09c4b0db-5672-44d5-a21c-bf288ac74cc4",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S002-g5",
+        "role": null,
+        "run_id": "97088fcc-5b5d-4028-a1a0-bd0daa5d2660",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S003-g1",
+        "role": null,
+        "run_id": "b02ec616-8901-4e81-a613-910bde2aff84",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S003-g2",
+        "role": null,
+        "run_id": "7964c4ba-b70d-4f64-986a-9b1195dffb9f",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S003-g5",
+        "role": null,
+        "run_id": "4591731d-4cf5-4438-8ee3-51e5fc7bc847",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S007-g1",
+        "role": null,
+        "run_id": "60b399c2-f99a-4a99-abf6-edce1c459fb4",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S007-g2",
+        "role": null,
+        "run_id": "8254d7c0-9e5c-4b7a-9ff1-8ae1b23b0ae9",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S007-g5",
+        "role": null,
+        "run_id": "8e37bb1e-79d8-4c03-afcb-8b586f8ee838",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S008-g1",
+        "role": null,
+        "run_id": "6c82143c-f8d6-4d03-9be7-54bc1d315c99",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S008-g2",
+        "role": null,
+        "run_id": "acd7b506-3887-4ac0-8b68-e22531fd51b2",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S008-g5",
+        "role": null,
+        "run_id": "1278ad58-c2f2-4eaa-abea-e299601476f2",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S009-g1",
+        "role": null,
+        "run_id": "f042ec74-85ca-45cb-99cd-567b8ced6d25",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S009-g2",
+        "role": null,
+        "run_id": "6fbc16ac-dadb-45b7-aee1-07d40d5c7653",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      },
+      {
+        "kind": "run",
+        "column": "region_r",
+        "doc_kind": null,
+        "doc_version": null,
+        "ref": "S009-g5",
+        "role": null,
+        "run_id": "cc173bed-6756-4b81-9287-32c2fe21713f",
+        "run_status": "done",
+        "removed_codes": [],
+        "reference_code_removed": false
+      }
+    ],
+    "finished_runs_on_sample": 28
+  },
+  "request": {
+    "operations": [
+      {
+        "op": "drop_derived_column",
+        "params": {
+          "column": "region_r"
+        },
+        "reason": ""
+      }
+    ]
+  }
+}

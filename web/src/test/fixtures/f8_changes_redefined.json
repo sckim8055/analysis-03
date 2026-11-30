@@ -1,0 +1,90 @@
+{
+  "status": 201,
+  "body": {
+    "snapshot_id": "66154bef-f47e-465f-9f22-9d5c8254c82f",
+    "snapshot": {
+      "id": "66154bef-f47e-465f-9f22-9d5c8254c82f",
+      "step": 3,
+      "parent_id": "16f3a462-9d4d-488e-b696-cbdc7da5be32",
+      "sha256": "8a8eece88b662bec0a177b3840ec69d49090b15d39a257c9e7def591de3a0e9c",
+      "n_rows": 320,
+      "n_cols": 33,
+      "created_at": "2026-11-30T09:37:27.142672Z"
+    },
+    "snapshot_created": true,
+    "change_log_id": "98558d58-7f3f-42ee-867b-7f75387b1242",
+    "n_operations": 60,
+    "issues": {
+      "out_of_range": [],
+      "non_numeric": [],
+      "missing": [],
+      "straight_lining": [],
+      "duplicates": [],
+      "reverse_candidates": [
+        {
+          "item": "xa3",
+          "r": -0.5908892848504718,
+          "n": 320,
+          "already_reverse": false,
+          "r_text": "-.591"
+        },
+        {
+          "item": "m4",
+          "r": -0.568922490443642,
+          "n": 320,
+          "already_reverse": false,
+          "r_text": "-.569"
+        }
+      ],
+      "notes": []
+    },
+    "small_groups": {
+      "region": [
+        {
+          "value": 3,
+          "count": 20,
+          "label": "권역3"
+        },
+        {
+          "value": 4,
+          "count": 12,
+          "label": "권역4"
+        }
+      ]
+    }
+  },
+  "request": {
+    "operations": [
+      {
+        "op": "redefine_derived_column",
+        "params": {
+          "column": "region_r",
+          "source": "region",
+          "mapping": [
+            [
+              1,
+              6
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "labels": {
+            "5": "권역3·4",
+            "6": "권역1·2"
+          }
+        },
+        "reason": ""
+      }
+    ]
+  }
+}

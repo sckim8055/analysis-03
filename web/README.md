@@ -81,7 +81,8 @@ API 계약이 바뀌면 `npm run gen:api` 로 `src/api/schema.d.ts` 를 다시 �
 
 - `src/test/fixtures/*.json` 은 실제 로컬 서버(와 워커)에 합성 자료 `golden/synthetic/s1/syn_a.sav` 를 올려 기록한 응답입니다.
   기록 세트는 넷(+ F6 의 업로드 세트 `upload_*`: 따로 만든 프로젝트)이고 프로젝트가 각각 다릅니다: F1(1~3단계, 이름 앞붙이 없음)과 같은 프로젝트에 이어 기록한 6·7단계
-  (`step67_*`), F2(작업 상태·4·5단계, `f2_*`), F4(8·9단계, `f4_*`). 서버(개발 모드 아님)와 워커를 띄운 셸에서
+  (`step67_*`), F2(작업 상태·4·5단계, `f2_*`), F4(8·9단계, `f4_*`), F8(3단계 범주 병합 다시 정의·영향 목록, `f8_*`;
+  `scripts/record-fixtures-f8.mjs` 로 따로도 기록 가능). 서버(개발 모드 아님)와 워커를 띄운 셸에서
   `ANALYSIS03_LAUNCH_URL='<서버가 출력한 주소 전체>' npm run fixtures:record` **한 번**으로 모든 세트를 다시 기록합니다
   (실행 코드를 브라우저처럼 `POST /session` 으로 바꿈 — 서버 시작 뒤 5분 안에, 한 번만; 개발 모드 서버라면
   `ANALYSIS03_TOKEN` 도 됨)

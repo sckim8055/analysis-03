@@ -1,7 +1,7 @@
 """단계 상태 규칙 (T-41 (11)): 변경 기록 작업을 단계별로 나눈다 (통계·SQL 없음).
 
 - 인구통계 처리(3단계) 작업: ``set_value_labels`` (값 레이블), ``recode_to_new_column`` (병합·재코딩 → ``_r`` 새 변수),
-  ``set_label`` (변수 레이블), ``set_role`` 로 role 을 ``demographic`` 으로 정하는 것.
+  ``set_label`` (변수 레이블), F8 의 ``redefine_derived_column``·``drop_derived_column`` (병합 다시 정의·풀기), ``set_role`` 로 role 을 ``demographic`` 으로 정하는 것.
 - 그 밖의 작업은 클린징(2단계) 작업 (값 수정·일괄 치환·행 제외/복원·다른 역할·척도·역문항 표시).
 - ``undo`` 는 되돌린 작업의 분류를 따른다.
 
@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import json
 
-DEMOGRAPHIC_OPS = frozenset({"set_value_labels", "recode_to_new_column", "set_label"})
+DEMOGRAPHIC_OPS = frozenset({"set_value_labels", "recode_to_new_column", "set_label",
+                             "redefine_derived_column", "drop_derived_column"})  # F8: 병합 다시 정의·풀기
 
 
 def step_of(entry: dict, by_seq: dict[int, dict]) -> str:

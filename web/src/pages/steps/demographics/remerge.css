@@ -1,0 +1,51 @@
+/* F8 3단계 범주 병합 다시 정의: 지금 병합 표, 병합 후 열, 영향 확인 목록 */
+.remerge-current {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.remerge-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+.remerge-groups {
+  width: 100%;
+  margin-bottom: var(--space-1);
+}
+.remerge-groups td {
+  vertical-align: middle;
+}
+.remerge-code {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.remerge-ungroup {
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+}
+.remerge-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.demo-cats .col-after {
+  width: 5.5rem;
+}
+.demo-after {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.impact-h {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--font-size-md);
+}
+.impact-list {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-4);
+}
+.impact-list .is-warn {
+  color: var(--color-danger);
+}

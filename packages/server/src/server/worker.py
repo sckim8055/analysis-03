@@ -23,6 +23,11 @@ ANALYSIS03_KEYSTORE — 서버와 같은 키 저장소를 써야 한다; T-32).
 
 실패 경로 (T-43): 예상하지 못한 예외는 메시지 없이 {type, message: "내부 오류 (사고 번호 …)", incident_id} 로
 기록하고, 로그에는 형식과 사고 번호만 쓴다 (server.incident). ``main`` 의 로깅은 모든 레코드에서 예외 정보를 지운다.
+
+콘솔 출력 (F8): 시작하면 ``STARTED_MESSAGE``, 작업마다 시작·끝 한 줄 (``JobConsole``: 작업 종류 + 작업 id 앞 8자 +
+걸린 시간; 자료 값·변수 이름·파일 이름은 쓰지 않음). Ctrl+C 를 누르면 처리 중인 작업이 끝난 뒤 (작업 중이면 그렇다고
+한 줄 알리고, 한 번 더 누르면 바로) traceback 없이 ``STOPPED_MESSAGE`` 한 줄로 끝난다 (종료 코드 0). 바로 끝내 기록되지
+않은 작업은 다른 워커가 ``requeue_stale`` 로 다시 맡는다.
 """
 
 from __future__ import annotations
@@ -49,6 +54,62 @@ JOB_KIND = "analysis"
 KINDS = (JOB_KIND, INGEST_JOB)
 DEFAULT_STALE_TIMEOUT_S = 120.0
 DEFAULT_REQUEUE_EVERY_S = 30.0
+STARTED_MESSAGE = "분석 워커가 시작되었습니다. 이 창은 닫지 마세요."
+STOPPED_MESSAGE = "분석 워커를 끝냈습니다."
+STOP_PENDING_MESSAGE = "지금 작업이 끝나면 워커를 끝냅니다 (바로 끝내려면 Ctrl+C 를 한 번 더 누르세요)."
+KIND_NAMES = {JOB_KIND: "분석", INGEST_JOB: "업로드 읽기"}
+STATUS_NAMES = {"done": "끝남", "failed": "실패", "cancelled": "취소됨"}
+
+
+class JobConsole:
+    """작업 시작·끝을 한 줄씩 출력한다 (종류, 작업 id 앞 8자, 걸린 시간; 자료 값 없음)."""
+
+    def __init__(self, out=None, clock=time.monotonic) -> None:
+        self.out = out
+        self.clock = clock
+        self.current: tuple[str, str, float] | None = None  # (짧은 id, 종류 이름, 시작 시각)
+
+    def _print(self, text: str) -> None:
+        stamp = time.strftime("%H:%M:%S")
+        try:
+            print(f"{stamp} {text}", file=self.out or sys.stdout, flush=True)
+        except (OSError, ValueError):  # 출력 창이 닫힘: 작업은 계속
+            pass
+
+    def started(self, job) -> None:
+        short = str(job.id)[:8]
+        kind = KIND_NAMES.get(job.kind, "작업")
+        self.current = (short, kind, self.clock())
+        self._print(f"작업 시작: {kind} {short}")
+
+    def finished(self, job) -> None:
+        if self.current is None:
+            return
+        short, kind, t0 = self.current
+        self.current = None
+        seconds = max(0.0, self.clock() - t0)
+        if job is None:
+            self._print(f"작업 중단: {kind} {short} ({seconds:.1f}초, 결과를 기록하지 않음)")
+            return
+        status = STATUS_NAMES.get(job.status, job.status)
+        self._print(f"작업 {status}: {kind} {short} ({seconds:.1f}초)")
+
+
+class _ClaimReporter:
+    """store 를 감싸 claim 한 작업을 JobConsole 에 알린다 (그 밖의 호출은 그대로 store 로)."""
+
+    def __init__(self, st, console: JobConsole) -> None:
+        self._st = st
+        self._console = console
+
+    def __getattr__(self, name):
+        return getattr(self._st, name)
+
+    def claim(self, *args, **kwargs):
+        job = self._st.claim(*args, **kwargs)
+        if job is not None:
+            self._console.started(job)
+        return job
 
 
 class SampleMismatch(RuntimeError):
@@ -100,20 +161,23 @@ def error_formatter(exc: BaseException) -> dict:
 
 
 def make_worker(st, *, poll_interval: float = 0.5, worker_id: str | None = None,
-                kinds: tuple[str, ...] | None = None) -> store_pkg.Worker:
-    """kinds 를 주면 그 종류의 작업만 처리한다 (예: ``("ingest",)``)."""
+                kinds: tuple[str, ...] | None = None, console: JobConsole | None = None) -> store_pkg.Worker:
+    """kinds 를 주면 그 종류의 작업만 처리한다 (예: ``("ingest",)``). console 을 주면 작업 시작을 알린다 (F8)."""
     handlers = {JOB_KIND: make_handler(st), INGEST_JOB: make_ingest_handler(st)}
     if kinds is not None:
         handlers = {k: v for k, v in handlers.items() if k in kinds}
-    return store_pkg.Worker(st, handlers, poll_interval=poll_interval, worker_id=worker_id,
+    queue = st if console is None else _ClaimReporter(st, console)
+    return store_pkg.Worker(queue, handlers, poll_interval=poll_interval, worker_id=worker_id,
                             error_formatter=error_formatter, kinds=kinds)
 
 
 def run_worker(st, stop_event: threading.Event, *, poll_interval: float = 0.5,
                stale_timeout_s: float = DEFAULT_STALE_TIMEOUT_S,
-               requeue_every_s: float = DEFAULT_REQUEUE_EVERY_S, kinds: tuple[str, ...] | None = None) -> None:
-    """stop_event 가 켜질 때까지 작업을 처리하고, requeue_every_s 마다 오래된 작업을 되돌린다."""
-    worker = make_worker(st, poll_interval=poll_interval, kinds=kinds)
+               requeue_every_s: float = DEFAULT_REQUEUE_EVERY_S, kinds: tuple[str, ...] | None = None,
+               console: JobConsole | None = None) -> None:
+    """stop_event 가 켜질 때까지 작업을 처리하고, requeue_every_s 마다 오래된 작업을 되돌린다.
+    console 을 주면 작업마다 시작·끝 한 줄을 출력한다 (F8)."""
+    worker = make_worker(st, poll_interval=poll_interval, kinds=kinds, console=console)
     last_requeue = 0.0
     while not stop_event.is_set():
         now = time.monotonic()
@@ -129,13 +193,33 @@ def run_worker(st, stop_event: threading.Event, *, poll_interval: float = 0.5,
             job = worker.run_once()
         except Exception as exc:  # 저장소 일시 오류 등: 형식만 기록하고 잠시 뒤 다시
             log.warning("워커 오류: %s", type(exc).__name__)
+            if console is not None:
+                console.finished(None)
             stop_event.wait(poll_interval)
             continue
+        if console is not None:
+            console.finished(job)
         if job is None:
             stop_event.wait(poll_interval)
 
 
 def main() -> None:  # pragma: no cover - 프로세스 진입점
+    """Ctrl+C 는 traceback 없이 한 줄 안내와 종료 코드 0 (시작 도중이나 두 번째 Ctrl+C 의 KeyboardInterrupt 도)."""
+    try:
+        _main()
+    except KeyboardInterrupt:
+        _say(STOPPED_MESSAGE)
+        raise SystemExit(0) from None
+
+
+def _say(text: str) -> None:
+    try:
+        print(text, flush=True)
+    except (OSError, ValueError):
+        pass
+
+
+def _main() -> None:  # pragma: no cover - 프로세스 진입점
     import signal
 
     from server.incident import install_worker_logging
@@ -163,12 +247,23 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
         print(f"analysis-03 워커를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(STARTUP_FAILED) from None
     stop = threading.Event()
+    console = JobConsole()
+
+    def on_signal(signum, _frame):
+        if stop.is_set() and signum == signal.SIGINT:
+            raise KeyboardInterrupt  # 두 번째 Ctrl+C: 바로 끝냄 (main 이 한 줄로)
+        stop.set()
+        if console.current is not None:
+            _say(STOP_PENDING_MESSAGE)
+
     for sig in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(sig, lambda *_: stop.set())
+        signal.signal(sig, on_signal)
+    _say(STARTED_MESSAGE)
     try:
-        run_worker(st, stop)
+        run_worker(st, stop, console=console)
     finally:
         st.close()
+    _say(STOPPED_MESSAGE)
 
 
 if __name__ == "__main__":  # pragma: no cover

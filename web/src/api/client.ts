@@ -8,6 +8,7 @@ import { formatBytes, MAX_UPLOAD_BYTES } from '../lib/counts';
 import { getToken } from './token';
 import type { components } from './schema';
 import type {
+  ChangeImpact,
   ChangeOperation,
   ChangesResult,
   ConfirmResult,
@@ -301,6 +302,11 @@ export const api = {
     }),
   postChanges: (projectId: string, snapshotId: string, operations: ChangeOperation[]) =>
     requestJson<ChangesResult>('POST', `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/changes`, {
+      json: { operations },
+    }),
+  /** F8: 작업을 적용하면 무엇이 바뀌고 낡는지 (저장하지 않음; 본문은 postChanges 와 같음) */
+  changeImpact: (projectId: string, snapshotId: string, operations: ChangeOperation[]) =>
+    requestJson<ChangeImpact>('POST', `/projects/${p(projectId)}/snapshots/${p(snapshotId)}/changes/impact`, {
       json: { operations },
     }),
   confirmSample: (projectId: string, snapshotId: string) =>

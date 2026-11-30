@@ -11,6 +11,7 @@ import { f4Set } from './f4-handlers';
 import { fx, IDS, PROJECT, type Recorded } from './fixtures';
 import { fx67 } from './fixtures-model';
 import { f2Set } from './handlers-f2';
+import { f8Set } from './handlers-f8';
 import { buildHandlers, route, type RecordedSet } from './routes';
 
 export const API = 'http://localhost:3000/api/v1';
@@ -112,7 +113,7 @@ export const handlers = [
     if (!authorized(request)) return reply(fx.errorUnauthorized);
     return undefined;
   }),
-  ...buildHandlers(API, [f1Set, f2Set, f4Set], notFound),
+  ...buildHandlers(API, [f1Set, f2Set, f4Set, f8Set], notFound),
 ];
 
 export const server = setupServer(...handlers);

@@ -10,6 +10,12 @@
 3. uvicorn 로깅은 server.incident.uvicorn_log_config: 응용 예외의 traceback·메시지를 쓰지 않고, 접근 로그의 쿼리
    문자열을 뺀다. 분석과 업로드 읽기는 별도 프로세스 ``python -m server.worker`` 가 한다.
 
+F8 콘솔 출력: 주소 줄 다음에 (uvicorn 이 요청을 받을 준비를 마치면) ``STARTED_MESSAGE``
+("서버가 시작되었습니다. 이 창은 닫지 마세요 (끝내려면 Ctrl+C).") 를 출력하고, uvicorn 자신의 정보 줄은 내보내지
+않는다 (server.incident). Ctrl+C 로 끝내면 traceback 없이 ``STOPPED_MESSAGE`` ("서버를 끝냈습니다.") 를 출력하고 종료 코드 0 (uvicorn 은 정상 종료 뒤 받은 SIGINT 를 다시 올리므로
+KeyboardInterrupt 를 여기서 받는다; 시작 도중의 Ctrl+C 도 같음. SIGINT 를 무시하도록 시작된 프로세스에서는 uvicorn 이
+그냥 돌아오므로 그때도 같은 한 줄).
+
 저장 암호화 (T-32): ``ANALYSIS03_KEYSTORE`` 의 키 저장소를 먼저 연다. 쓸 수 없으면 한국어 이유를 출력하고
 종료 코드 2 로 끝난다 (다른 저장소로 넘어가지 않음). 이어서 마이그레이션과 평문 행 암호화 단계를 돌린다.
 """
@@ -20,6 +26,8 @@ import socket
 import sys
 
 STARTUP_FAILED = 2
+STARTED_MESSAGE = "서버가 시작되었습니다. 이 창은 닫지 마세요 (끝내려면 Ctrl+C)."
+STOPPED_MESSAGE = "서버를 끝냈습니다."
 DEV_WARNING = ("경고: 개발 모드 (ANALYSIS03_DEV=1) — 고정 토큰을 쓸 수 있고 접속 주소에 토큰(#token=)이 들어감. "
                "실제 자료로 쓰지 마세요.")
 
@@ -80,12 +88,32 @@ def _run_uvicorn(app, sock, settings) -> None:  # pragma: no cover - 프로세�
 
     from server.incident import uvicorn_log_config
 
+    class _Server(uvicorn.Server):
+        """F8: uvicorn 이 요청을 받을 준비를 마친 뒤 (신호 처리기도 설치된 뒤) 시작 안내 한 줄."""
+
+        async def startup(self, sockets=None) -> None:
+            await super().startup(sockets=sockets)
+            if self.started and not self.should_exit:
+                print(STARTED_MESSAGE, flush=True)
+
     config = uvicorn.Config(app, log_config=uvicorn_log_config(), proxy_headers=False, server_header=False,
                             host=settings.host, port=settings.port)
-    uvicorn.Server(config).run(sockets=[sock])
+    _Server(config).run(sockets=[sock])
 
 
 def main() -> None:  # pragma: no cover - 프로세스 진입점
+    """Ctrl+C (KeyboardInterrupt) 는 traceback 없이 한 줄 안내와 종료 코드 0."""
+    try:
+        _main()
+    except KeyboardInterrupt:
+        try:
+            print(STOPPED_MESSAGE, flush=True)
+        except (OSError, ValueError):  # 출력 창이 이미 닫힘
+            pass
+        raise SystemExit(0) from None
+
+
+def _main() -> None:  # pragma: no cover - 프로세스 진입점
     import store
     from server.app import create_app
     from server.settings import Settings, SettingsError
@@ -119,6 +147,8 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
         st.close()
     if code:
         raise SystemExit(code)
+    # uvicorn 이 신호를 받아 정상으로 끝남 (SIGINT 를 무시하도록 시작된 경우 등 KeyboardInterrupt 가 오지 않을 때)
+    print(STOPPED_MESSAGE, flush=True)
 
 
 if __name__ == "__main__":  # pragma: no cover

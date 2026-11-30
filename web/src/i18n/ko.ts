@@ -639,6 +639,61 @@ export const ko = {
     snapshotHash: '스냅숏 해시',
     confirmedAt: '확정 시각',
   },
+  /** F8: 범주 병합 다시 정의 (3단계 카드) · 영향 확인 · 변경 기록 이름 */
+  remerge: {
+    afterColumn: '병합 후',
+    unmerged: '그대로',
+    currentTitle: (name: string) => `지금 병합 (${name})`,
+    groupLine: (code: string, label: string) => (label ? `${code} ${label}` : code),
+    groupFrom: (sources: string) => `← ${sources}`,
+    groupCount: (n: string) => `${n}명`,
+    ungroup: '이 묶음 풀기',
+    ungroupOf: (code: string) => `병합 코드 ${code} 묶음 풀기`,
+    drop: '병합 풀기',
+    dropHint: (name: string) => `${name} 열을 지우고 병합하지 않은 상태로 돌아갑니다.`,
+    idle: (name: string) =>
+      `범주를 두 개 이상 고르고 새 범주 이름을 넣어 병합하면 ${name} 의 정의가 바뀝니다 (열은 언제나 하나).`,
+    hint: (n: string, name: string) => `고른 ${n}개를 한 범주로 → ${name} 의 정의를 바꿈 (원래 열은 그대로)`,
+    unknown: (name: string) =>
+      `${name} 이(가) 있지만 서버가 지금 병합 정의를 알려 주지 않았습니다. 서버를 새 판으로 바꾸세요.`,
+    derivedHint: (source: string) => `병합은 원래 변수 ${source} 카드에서 바꿉니다.`,
+    remerged: (name: string) => `${name} 의 병합을 바꿨습니다.`,
+    dropped: (name: string) => `${name} 병합을 풀었습니다 (열을 지움).`,
+    checking: '바뀌는 것을 서버에 확인하는 중…',
+    dialogTitle: '병합을 바꾸면 다시 해야 하는 것',
+    dialogIntro: (name: string) =>
+      `${name} 의 정의를 바꾸면 분석 표본이 달라집니다. 아래 단계·문서·분석이 "재실행 필요"가 됩니다.`,
+    columnsTitle: '바뀌는 열',
+    columnChange: {
+      added: '새로 생김',
+      removed: '없어짐',
+      changed: '값이 바뀜',
+    } as Record<string, string>,
+    codesRemoved: (codes: string) => `없어지는 코드 ${codes}`,
+    codesAdded: (codes: string) => `새 코드 ${codes}`,
+    stepsTitle: '재실행 필요가 되는 단계',
+    stepLine: (n: string, name: string) => `${n}단계 ${name}`,
+    already: '(이미 재실행 필요)',
+    usagesTitle: '이 열을 쓰는 곳',
+    usage: {
+      mapping_column: (col: string, ref: string, v: string) => `변수 매핑(v${v})의 열 변수 ${col} (${ref})`,
+      model_node: (col: string, role: string, v: string) => `연구모형(v${v})의 ${role} 자리에 ${col}`,
+      comparison_group: (col: string, _ref: string, v: string) => `분석 계획(v${v})의 비교 집단 ${col}`,
+      multicategorical: (col: string, ref: string, v: string) =>
+        `분석 계획(v${v})의 다범주 조절변수 설정 ${col} (코딩 ${ref})`,
+      run: (col: string, ref: string) => `끝난 분석 ${ref} (${col} 사용)`,
+    } as Record<string, (col: string, ref: string, version: string) => string>,
+    runsUsing: (col: string, n: string, ids: string) => `${col} 을(를) 쓴 끝난 분석 ${n}개: ${ids}`,
+    usageCodes: (codes: string) => `이 문서가 가리키는 코드 ${codes} 이(가) 없어집니다`,
+    referenceRemoved: '다범주 조절변수의 기준 집단 코드가 없어집니다',
+    runsOnSample: (n: string) =>
+      `확정한 분석 표본으로 끝난 분석 ${n}개는 표본을 다시 확정하면 모두 재실행 필요가 됩니다.`,
+    apply: '바꾸기',
+    opTitle: {
+      redefine: (col: string, n: string) => `${col} 다시 정의 (${n}번째)`,
+      drop: (col: string) => `${col} 병합 풀기`,
+    },
+  },
   mapping: {
     title: '4단계 · 변수 매핑',
     intro:

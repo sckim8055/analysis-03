@@ -105,7 +105,22 @@ export interface SnapshotDetail {
   small_group_threshold: number;
   /** F7: 범주 병합 등으로 만든 열과 원래 열 (서버가 변경 기록에서 찾음) */
   derived_columns: { column: string; source: string; seq: number }[];
+  /** F8: 파생 열의 지금 정의 (다시 정의·병합 풀기·되돌리기 반영). F8 이전에 기록한 응답에는 없다. */
+  derived_definitions?: DerivedDefinition[];
 }
+
+/** F8: 파생 열(병합 _r)의 지금 정의. mapping = [원래 값, 새 값] (목록에 없는 값은 그대로), definition = 몇 번째 정의 */
+export interface DerivedDefinition {
+  column: string;
+  source: string;
+  seq: number;
+  mapping: [Cell, Cell][];
+  definition: number;
+}
+
+/** F8: POST …/changes/impact (dry-run) 의 응답 — 적용하면 무엇이 "재실행 필요"가 되는지 */
+export type ChangeImpact = KnownFields<components['schemas']['ChangeImpact']>;
+export type ImpactUsage = KnownFields<components['schemas']['ImpactUsage']>;
 
 export type SnapshotList = KnownFields<components['schemas']['SnapshotList']>;
 

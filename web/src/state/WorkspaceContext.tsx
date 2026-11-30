@@ -89,10 +89,12 @@ export function WorkspaceProvider({ project, children }: { project: Project; chi
     async (ops: ChangeOperation[]) => {
       if (headId === undefined) throw new Error('지금 스냅숏이 없음');
       const res = await api.postChanges(pid, headId, ops);
+      // F8: 같은 내용의 스냅숏으로 합쳐지면 (예: 되돌려 앞 정의로) 서버는 방금 기록으로 다시 푼다 — 화면도 다시 읽기
+      if (!res.snapshot_created) await qc.invalidateQueries({ queryKey: qk.snapshot(pid, res.snapshot_id) });
       await afterSnapshotChange();
       return res;
     },
-    [headId, pid, afterSnapshotChange],
+    [headId, pid, afterSnapshotChange, qc],
   );
 
   const replayFromBase = useCallback(
@@ -104,10 +106,11 @@ export function WorkspaceProvider({ project, children }: { project: Project; chi
         setWorkspace(await api.putWorkspace(pid, { current_snapshot_id: base }));
         return;
       }
-      await api.postChanges(pid, base, ops);
+      const res = await api.postChanges(pid, base, ops);
+      if (!res.snapshot_created) await qc.invalidateQueries({ queryKey: qk.snapshot(pid, res.snapshot_id) });
       await afterSnapshotChange();
     },
-    [headQ.data, pid, setWorkspace, afterSnapshotChange],
+    [headQ.data, pid, setWorkspace, afterSnapshotChange, qc],
   );
 
   const adoptUpload = useCallback(() => {

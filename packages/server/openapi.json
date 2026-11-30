@@ -122,6 +122,71 @@
         "title": "CategoryVariable",
         "type": "object"
       },
+      "ChangeImpact": {
+        "additionalProperties": true,
+        "description": "F8: 변경 작업의 영향 (dry-run; 저장하지 않음). sample_changes 이면 stale_steps 가 \"재실행 필요\"가 된다.",
+        "properties": {
+          "changes_data": {
+            "title": "Changes Data",
+            "type": "boolean"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "finished_runs_on_sample": {
+            "title": "Finished Runs On Sample",
+            "type": "integer"
+          },
+          "hash_after": {
+            "title": "Hash After",
+            "type": "string"
+          },
+          "sample_changes": {
+            "title": "Sample Changes",
+            "type": "boolean"
+          },
+          "sample_confirmed": {
+            "title": "Sample Confirmed",
+            "type": "boolean"
+          },
+          "snapshot_id": {
+            "format": "uuid",
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "stale_steps": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactStep"
+            },
+            "title": "Stale Steps",
+            "type": "array"
+          },
+          "usages": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactUsage"
+            },
+            "title": "Usages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "changes_data",
+          "hash_after",
+          "columns",
+          "sample_confirmed",
+          "sample_changes",
+          "stale_steps",
+          "usages",
+          "finished_runs_on_sample"
+        ],
+        "title": "ChangeImpact",
+        "type": "object"
+      },
       "ChangeOperation": {
         "additionalProperties": false,
         "properties": {
@@ -523,6 +588,45 @@
           "seq"
         ],
         "title": "DerivedColumn",
+        "type": "object"
+      },
+      "DerivedDefinition": {
+        "additionalProperties": true,
+        "description": "F8: 파생 열의 지금 정의 (dataprep 재생기 기준: 다시 정의·병합 풀기·undo 반영). seq = 지금 정의를 만든 작업\n순번 (recode_to_new_column 또는 redefine_derived_column), mapping = [원래 값, 새 값] 목록 (목록에 없는 값은\n그대로 옮김), definition = 몇 번째 정의 (만들 때 1, 다시 정의할 때마다 1 씩).",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "integer"
+          },
+          "mapping": {
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Mapping",
+            "type": "array"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "source",
+          "seq",
+          "mapping",
+          "definition"
+        ],
+        "title": "DerivedDefinition",
         "type": "object"
       },
       "Doc": {
@@ -2448,6 +2552,166 @@
           "groups"
         ],
         "title": "HypothesisVerdict",
+        "type": "object"
+      },
+      "ImpactColumn": {
+        "additionalProperties": true,
+        "description": "F8: 작업으로 값·속성이 달라지는 열. change: added | removed | changed. 코드는 제외되지 않은 행의 값.",
+        "properties": {
+          "added_codes": {
+            "items": {},
+            "title": "Added Codes",
+            "type": "array"
+          },
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "removed_codes": {
+            "items": {},
+            "title": "Removed Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "column",
+          "change",
+          "removed_codes",
+          "added_codes"
+        ],
+        "title": "ImpactColumn",
+        "type": "object"
+      },
+      "ImpactStep": {
+        "additionalProperties": true,
+        "properties": {
+          "already": {
+            "title": "Already",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step",
+          "name",
+          "already"
+        ],
+        "title": "ImpactStep",
+        "type": "object"
+      },
+      "ImpactUsage": {
+        "additionalProperties": true,
+        "description": "F8: 바뀌는 열을 쓰는 저장된 문서·실행. kind: mapping_column | model_node | comparison_group |\nmulticategorical | run. ref: mapping 열 변수의 type, 모형 노드 id, 다범주 코딩, 실행의 분석 id.",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "doc_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Kind"
+          },
+          "doc_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Version"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "reference_code_removed": {
+            "title": "Reference Code Removed",
+            "type": "boolean"
+          },
+          "removed_codes": {
+            "items": {},
+            "title": "Removed Codes",
+            "type": "array"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "run_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Status"
+          }
+        },
+        "required": [
+          "kind",
+          "column",
+          "doc_kind",
+          "doc_version",
+          "ref",
+          "role",
+          "run_id",
+          "run_status",
+          "removed_codes",
+          "reference_code_removed"
+        ],
+        "title": "ImpactUsage",
         "type": "object"
       },
       "Job": {
@@ -4784,6 +5048,14 @@
               "$ref": "#/components/schemas/DerivedColumn"
             },
             "title": "Derived Columns",
+            "type": "array"
+          },
+          "derived_definitions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DerivedDefinition"
+            },
+            "title": "Derived Definitions",
             "type": "array"
           },
           "excluded": {
@@ -8368,6 +8640,73 @@
           }
         },
         "summary": "Post Changes",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/changes/impact": {
+      "post": {
+        "description": "F8: 작업을 적용하면 무엇이 바뀌고 낡는지 (저장하지 않는 dry-run; 본문은 …/changes 와 같음).\n잘못된 작업은 …/changes 와 같은 422. 규칙은 server.impact 모듈 문서.",
+        "operationId": "change_impact_api_v1_projects__project_id__snapshots__snapshot_id__changes_impact_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeImpact",
+                  "additionalProperties": true,
+                  "title": "Response Change Impact Api V1 Projects  Project Id  Snapshots  Snapshot Id  Changes Impact Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "오류 (한 가지 형식)"
+          }
+        },
+        "summary": "Change Impact",
         "tags": [
           "data"
         ]

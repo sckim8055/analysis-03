@@ -69,6 +69,7 @@ from runner.seed import needs_seed, request_seed
 from statcore import serialize
 
 from server import __version__
+from server import impact
 from server import planning
 from server import responses as R
 from server import static as static_ui
@@ -557,7 +558,8 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                 "changes": state.entries, "issues": issues_of(ds),
                 "small_groups": dataprep.small_groups(ds, small_group_threshold),
                 "small_group_threshold": small_group_threshold,
-                "derived_columns": derived_columns(state.entries, ds.names)}
+                "derived_columns": derived_columns(state.entries, ds.names),
+                "derived_definitions": derived_definitions(state.snapshot.derived, ds.names)}
 
     @r.get("/projects/{project_id}/snapshots/{snapshot_id}/rows", tags=["data"], responses={200: {"model": R.RowsPage}})
     def get_rows(project_id: uuid.UUID, snapshot_id: uuid.UUID, offset: int = Query(0, ge=0),
@@ -569,6 +571,8 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         state = snapshot_state(project_id, snapshot_id)
         ops = [o.model_dump() for o in body.operations]
         info, created, change, snap = apply_changes(st, project_id, state, ops, body.operator)
+        if not created:
+            cache.drop_snapshot(project_id, info.id)  # F8: 합쳐진 스냅숏은 방금 기록(가장 나중)으로 다시 푼다
         ws = workspace_body(project_id)
         ws["current_snapshot_id"] = str(info.id)
         save_workspace(project_id, ws)
@@ -576,6 +580,51 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                 "change_log_id": change.id, "n_operations": len(change.entries),
                 "issues": issues_of(snap.dataset),
                 "small_groups": dataprep.small_groups(snap.dataset, threshold_of(project_id, None))}
+
+    @r.post("/projects/{project_id}/snapshots/{snapshot_id}/changes/impact", tags=["data"],
+            responses={200: {"model": R.ChangeImpact}})
+    def change_impact(project_id: uuid.UUID, snapshot_id: uuid.UUID, body: ChangeRequest) -> dict:
+        """F8: 작업을 적용하면 무엇이 바뀌고 낡는지 (저장하지 않는 dry-run; 본문은 …/changes 와 같음).
+        잘못된 작업은 …/changes 와 같은 422. 규칙은 server.impact 모듈 문서."""
+        state = snapshot_state(project_id, snapshot_id)
+        ops = [o.model_dump() for o in body.operations]
+        start = len(state.entries)
+        entries = list(state.entries) + [
+            {"seq": start + i, "op": o["op"], "operator": body.operator, "reason": o.get("reason", ""),
+             "params": o.get("params", {})} for i, o in enumerate(ops, start=1)]
+        log = dataprep.ChangeLog.from_list(entries, base=state.raw, operator=body.operator)
+        after = dataprep.apply(state.raw, log)
+        columns = impact.changed_columns(state.snapshot.dataset, after.dataset)
+        ws = workspace_body(project_id)
+        conf = ws.get("confirmed_sample")
+        sample_changes = False
+        if conf is not None:
+            confirmed = load(project_id, uuid.UUID(conf["snapshot_id"]))
+            sample_changes = confirmed.snapshot.snapshot_hash != after.snapshot_hash
+        view = workspace_view(project_id)
+        run_pairs, finished_on_sample = [], 0
+        record = latest_doc(project_id, planning.PLAN_RUN_DOC)
+        ids = [(e.get("analysis_id"), e["run_id"]) for e in ([] if record is None else record.body.get("runs", []))]
+        ids += [(None, str(j.run_id)) for j in st.list_jobs(project_id) if j.run_id is not None]
+        seen = set()
+        for aid, rid in ids:
+            if rid in seen:
+                continue
+            seen.add(rid)
+            run = st.get_run(uuid.UUID(rid))
+            if run.project_id != project_id or run.status != "done":
+                continue
+            run_pairs.append((aid, run))
+            if conf is not None and run.request.get("sample_snapshot_id") == conf["snapshot_id"]:
+                finished_on_sample += 1
+        uses = impact.usages(columns, mapping=latest_doc(project_id, "mapping"),
+                             model=latest_doc(project_id, "model"), plan=latest_doc(project_id, planning.PLAN_DOC),
+                             runs=run_pairs)
+        return {"snapshot_id": snapshot_id, "changes_data": after.snapshot_hash != state.snapshot.snapshot_hash,
+                "hash_after": after.snapshot_hash, "columns": columns, "sample_confirmed": conf is not None,
+                "sample_changes": sample_changes,
+                "stale_steps": impact.stale_steps(view["steps"], sample_changes),
+                "usages": uses, "finished_runs_on_sample": finished_on_sample if sample_changes else 0}
 
     @r.post("/projects/{project_id}/snapshots/{snapshot_id}/confirm-sample", tags=["data"], responses={200: {"model": R.ConfirmSample}})
     def confirm_sample(project_id: uuid.UUID, snapshot_id: uuid.UUID) -> dict:
@@ -1692,6 +1741,14 @@ def derived_columns(entries: list[dict], names: list[str]) -> list[dict]:
         if e.get("op") == "recode_to_new_column" and active.get(e.get("seq")) and p.get("new_name") in present:
             out[p["new_name"]] = {"column": p["new_name"], "source": p["source"], "seq": e["seq"]}
     return [out[n] for n in names if n in out]
+
+
+def derived_definitions(derived: dict, names: list[str]) -> list[dict]:
+    """F7: 범주 병합(recode_to_new_column)으로 만든 열과 원래 열 (지금 있는 열만, 열 순서).
+    F8: dataprep 재생기가 기록한 지금 정의 (다시 정의·병합 풀기·undo 를 반영; dataprep.Snapshot.derived)."""
+    return [{"column": n, "source": derived[n]["source"], "seq": derived[n]["seq"],
+             "mapping": derived[n]["mapping"], "definition": derived[n]["definition"]}
+            for n in names if n in derived]
 
 
 def jsonable(obj):

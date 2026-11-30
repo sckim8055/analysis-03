@@ -699,6 +699,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/changes/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Impact
+         * @description F8: 작업을 적용하면 무엇이 바뀌고 낡는지 (저장하지 않는 dry-run; 본문은 …/changes 와 같음).
+         *     잘못된 작업은 …/changes 와 같은 422. 규칙은 server.impact 모듈 문서.
+         */
+        post: operations["change_impact_api_v1_projects__project_id__snapshots__snapshot_id__changes_impact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/code-suggestion": {
         parameters: {
             query?: never;
@@ -949,6 +970,35 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ChangeImpact
+         * @description F8: 변경 작업의 영향 (dry-run; 저장하지 않음). sample_changes 이면 stale_steps 가 "재실행 필요"가 된다.
+         */
+        ChangeImpact: {
+            /** Changes Data */
+            changes_data: boolean;
+            /** Columns */
+            columns: components["schemas"]["ImpactColumn"][];
+            /** Finished Runs On Sample */
+            finished_runs_on_sample: number;
+            /** Hash After */
+            hash_after: string;
+            /** Sample Changes */
+            sample_changes: boolean;
+            /** Sample Confirmed */
+            sample_confirmed: boolean;
+            /**
+             * Snapshot Id
+             * Format: uuid
+             */
+            snapshot_id: string;
+            /** Stale Steps */
+            stale_steps: components["schemas"]["ImpactStep"][];
+            /** Usages */
+            usages: components["schemas"]["ImpactUsage"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** ChangeOperation */
         ChangeOperation: {
             /** Op */
@@ -1103,6 +1153,26 @@ export interface components {
         DerivedColumn: {
             /** Column */
             column: string;
+            /** Seq */
+            seq: number;
+            /** Source */
+            source: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * DerivedDefinition
+         * @description F8: 파생 열의 지금 정의 (dataprep 재생기 기준: 다시 정의·병합 풀기·undo 반영). seq = 지금 정의를 만든 작업
+         *     순번 (recode_to_new_column 또는 redefine_derived_column), mapping = [원래 값, 새 값] 목록 (목록에 없는 값은
+         *     그대로 옮김), definition = 몇 번째 정의 (만들 때 1, 다시 정의할 때마다 1 씩).
+         */
+        DerivedDefinition: {
+            /** Column */
+            column: string;
+            /** Definition */
+            definition: number;
+            /** Mapping */
+            mapping: unknown[][];
             /** Seq */
             seq: number;
             /** Source */
@@ -1745,6 +1815,62 @@ export interface components {
             /** Text */
             text: string | null;
             verdict: components["schemas"]["Verdict"];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * ImpactColumn
+         * @description F8: 작업으로 값·속성이 달라지는 열. change: added | removed | changed. 코드는 제외되지 않은 행의 값.
+         */
+        ImpactColumn: {
+            /** Added Codes */
+            added_codes: unknown[];
+            /** Change */
+            change: string;
+            /** Column */
+            column: string;
+            /** Removed Codes */
+            removed_codes: unknown[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** ImpactStep */
+        ImpactStep: {
+            /** Already */
+            already: boolean;
+            /** Name */
+            name: string;
+            /** Step */
+            step: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * ImpactUsage
+         * @description F8: 바뀌는 열을 쓰는 저장된 문서·실행. kind: mapping_column | model_node | comparison_group |
+         *     multicategorical | run. ref: mapping 열 변수의 type, 모형 노드 id, 다범주 코딩, 실행의 분석 id.
+         */
+        ImpactUsage: {
+            /** Column */
+            column: string;
+            /** Doc Kind */
+            doc_kind: string | null;
+            /** Doc Version */
+            doc_version: number | null;
+            /** Kind */
+            kind: string;
+            /** Ref */
+            ref: string | null;
+            /** Reference Code Removed */
+            reference_code_removed: boolean;
+            /** Removed Codes */
+            removed_codes: unknown[];
+            /** Role */
+            role: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Run Status */
+            run_status: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -2639,6 +2765,11 @@ export interface components {
             columns: string[];
             /** Derived Columns */
             derived_columns: components["schemas"]["DerivedColumn"][];
+            /**
+             * Derived Definitions
+             * @default []
+             */
+            derived_definitions: components["schemas"]["DerivedDefinition"][];
             /** Excluded */
             excluded: {
                 [key: string]: unknown;
@@ -4478,6 +4609,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangesResult"];
+                };
+            };
+            /** @description 오류 (한 가지 형식) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_impact_api_v1_projects__project_id__snapshots__snapshot_id__changes_impact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeImpact"];
                 };
             };
             /** @description 오류 (한 가지 형식) */

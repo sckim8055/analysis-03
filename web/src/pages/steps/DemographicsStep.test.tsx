@@ -102,18 +102,19 @@ describe('3단계 인구통계·분석 표본', () => {
     ]);
   });
 
-  it('이미 변수명_r 이 있으면 병합을 막고 할 일을 알린다; 라벨은 표 안의 칸에서 바로 (칸을 떠나면 저장)', async () => {
+  it('변수명_r 이 있는데 서버가 지금 정의(F8 derived_definitions)를 주지 않으면 병합을 막고 알린다; 라벨은 표 안의 칸에서 바로 (칸을 떠나면 저장)', async () => {
+    // F2 기록은 F8 이전 서버의 응답이라 derived_definitions 가 없다 (다시 정의 화면은 DemographicsRemerge.test.tsx)
     useF2({ workspace: fx2.wsRemarked });
     renderApp(`/projects/${PROJECT2.id}/demographics`);
     const region = await card('region');
-    expect(within(region).getByTestId('merge-exists').textContent).toBe(
-      ko.demographics.mergeExists('region_r'),
-    );
+    expect(within(region).getByTestId('merge-exists').textContent).toBe(ko.remerge.unknown('region_r'));
+    expect(within(region).getByLabelText('범주 3 병합 대상')).toHaveProperty('disabled', true);
     // 만든 열에는 원래 열 안내 (서버 derived_columns)
     const regionR = await card('region_r');
     expect(within(regionR).getByTestId('demo-derived').textContent).toBe(
-      ko.demographics.derivedFrom('region'),
+      `${ko.demographics.derivedFrom('region')} ${ko.remerge.derivedHint('region')}`,
     );
+    expect(within(regionR).queryByLabelText('범주 3 병합 대상')).toBeNull(); // 만든 열 자신은 고르지 않음
     expect(screen.getByTestId('label-hint').textContent).toBe(ko.demographics.labelHint);
     const gender = await card('gender');
     const l1 = within(gender).getByLabelText('1 라벨') as HTMLInputElement;

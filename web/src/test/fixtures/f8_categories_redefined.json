@@ -1,0 +1,122 @@
+{
+  "status": 200,
+  "body": {
+    "snapshot_id": "66154bef-f47e-465f-9f22-9d5c8254c82f",
+    "threshold": 30,
+    "variables": [
+      {
+        "column": "gender",
+        "threshold": 30,
+        "n": 320,
+        "missing": 0,
+        "categories": [
+          {
+            "value": 1,
+            "count": 150,
+            "numeric": true,
+            "label": null,
+            "small": false
+          },
+          {
+            "value": 2,
+            "count": 170,
+            "numeric": true,
+            "label": null,
+            "small": false
+          }
+        ],
+        "next_code": 3
+      },
+      {
+        "column": "agegrp",
+        "threshold": 30,
+        "n": 320,
+        "missing": 0,
+        "categories": [
+          {
+            "value": 2,
+            "count": 128,
+            "numeric": true,
+            "label": null,
+            "small": false
+          },
+          {
+            "value": 1,
+            "count": 96,
+            "numeric": true,
+            "label": null,
+            "small": false
+          },
+          {
+            "value": 3,
+            "count": 96,
+            "numeric": true,
+            "label": null,
+            "small": false
+          }
+        ],
+        "next_code": 4
+      },
+      {
+        "column": "region",
+        "threshold": 30,
+        "n": 320,
+        "missing": 0,
+        "categories": [
+          {
+            "value": 3,
+            "count": 20,
+            "numeric": true,
+            "label": "권역3",
+            "small": true
+          },
+          {
+            "value": 2,
+            "count": 140,
+            "numeric": true,
+            "label": "권역2",
+            "small": false
+          },
+          {
+            "value": 1,
+            "count": 148,
+            "numeric": true,
+            "label": "권역1",
+            "small": false
+          },
+          {
+            "value": 4,
+            "count": 12,
+            "numeric": true,
+            "label": "권역4",
+            "small": true
+          }
+        ],
+        "next_code": 5
+      },
+      {
+        "column": "region_r",
+        "threshold": 30,
+        "n": 320,
+        "missing": 0,
+        "categories": [
+          {
+            "value": 5,
+            "count": 32,
+            "numeric": true,
+            "label": "권역3·4",
+            "small": false
+          },
+          {
+            "value": 6,
+            "count": 288,
+            "numeric": true,
+            "label": "권역1·2",
+            "small": false
+          }
+        ],
+        "next_code": 7
+      }
+    ]
+  }
+}

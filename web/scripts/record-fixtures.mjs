@@ -211,3 +211,5 @@ await recordUploadFixtures({ call, save, must });
 await import('./record-fixtures-f4.mjs');
 // F2 기록 세트 (작업 상태·프로파일·변수 매핑·요인분석·신뢰도·측정 모형; 파일 이름 f2_*)
 await import('./record-fixtures-f2.mjs');
+// F8 기록 세트 (범주 병합 다시 정의·영향 목록·병합 풀기·되돌리기; 파일 이름 f8_*)
+await import('./record-fixtures-f8.mjs');
