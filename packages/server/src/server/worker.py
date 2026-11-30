@@ -156,8 +156,12 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
     except SettingsError as exc:
         print(f"analysis-03 워커를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(STARTUP_FAILED) from None
-    migrate_from_env(keystore=keystore)
-    st = store_pkg.Store.from_env(keystore=keystore)
+    try:
+        migrate_from_env(keystore=keystore)
+        st = store_pkg.Store.from_env(keystore=keystore)
+    except (store_pkg.StoreConnectionError, store_pkg.StoreConfigError) as exc:
+        print(f"analysis-03 워커를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
+        raise SystemExit(STARTUP_FAILED) from None
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())

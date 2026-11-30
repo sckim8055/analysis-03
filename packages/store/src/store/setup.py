@@ -11,6 +11,7 @@ import logging
 import os
 
 import psycopg
+from psycopg import conninfo
 
 from store.encryption import encrypt_existing
 from store.errors import StoreConfigError, StoreConnectionError
@@ -19,14 +20,20 @@ from store.repository import DSN_ENV
 
 log = logging.getLogger("store.setup")
 
+CONNECT_TIMEOUT_S = 10
+
 
 def migrate_dsn(dsn: str, schema: str | None = None, keystore=None):
     if not isinstance(dsn, str) or not dsn.strip():
         raise StoreConfigError("DSN 이 비어 있음")
     try:
-        conn = psycopg.connect(dsn)
+        # 포트나 주소가 틀리면 응답 없이 오래 멈춰 있을 수 있어, DSN 에 따로 없으면 10초로 끊는다.
+        extra = {} if "connect_timeout" in conninfo.conninfo_to_dict(dsn) else {"connect_timeout": CONNECT_TIMEOUT_S}
+        conn = psycopg.connect(dsn, **extra)
     except psycopg.Error:
-        raise StoreConnectionError("데이터베이스에 연결할 수 없음 (DSN 과 서버 상태를 확인)") from None
+        raise StoreConnectionError(
+            "데이터베이스에 연결할 수 없음 — .env 의 DATABASE_URL (주소·포트·계정·비밀번호·DB 이름)과 "
+            "PostgreSQL 이 켜져 있는지 확인") from None
     with conn:
         applied = migrate(conn, schema)
         if keystore is not None:

@@ -106,8 +106,12 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
         print(f"analysis-03 를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(STARTUP_FAILED) from None
     keystore = startup_keystore(settings)
-    migrate_from_env(keystore=keystore)
-    st = store.Store.from_env(keystore=keystore)
+    try:
+        migrate_from_env(keystore=keystore)
+        st = store.Store.from_env(keystore=keystore)
+    except (store.StoreConnectionError, store.StoreConfigError) as exc:
+        print(f"analysis-03 를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
+        raise SystemExit(STARTUP_FAILED) from None
     try:
         app = create_app(settings, st)
         code = serve(settings, app)
