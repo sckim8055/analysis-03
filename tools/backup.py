@@ -21,6 +21,7 @@ import getpass
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -127,6 +128,31 @@ def tool_version(exe: str) -> str:
     return out.stdout.strip()
 
 
+def tool_major(exe: str) -> int | None:
+    """도구의 주 버전 (예: 'pg_dump (PostgreSQL) 16.4' → 16). 읽을 수 없으면 None."""
+    m = re.search(r"(\d+)(?:\.\d+)?\s*(?:\(|$)", tool_version(exe).replace("(PostgreSQL)", ""))
+    return int(m.group(1)) if m else None
+
+
+def server_major(dsn: str) -> int:
+    import psycopg
+
+    try:
+        with psycopg.connect(dsn) as conn:
+            return int(conn.info.server_version) // 10000
+    except psycopg.Error:
+        raise ToolError("데이터베이스에 연결할 수 없음", EXIT_CONFIG) from None
+
+
+def require_same_major(exe: str, dsn: str, name: str) -> None:
+    """도구와 서버의 주 버전이 다르면 덤프·복원이 조용히 어긋날 수 있어 시작 전에 거부한다."""
+    tool, server = tool_major(exe), server_major(dsn)
+    if tool != server:
+        raise ToolError(
+            f"{name} 의 주 버전({tool})이 데이터베이스 서버({server})와 다름 — "
+            f"--pg-bin 으로 PostgreSQL {server} 의 bin 폴더를 지정", EXIT_CONFIG)
+
+
 def run_pg(args: list[str], env: dict[str, str], what: str) -> None:
     """도구를 실행한다. 실패하면 stderr 대신 고정 문구 (stderr 에 연결 정보가 들어갈 수 있어서)."""
     try:
@@ -188,6 +214,7 @@ def backup(out: Path, keys_out: Path | None, pg_bin: str | None, dsn_env: str = 
 
     dsn = read_dsn(dsn_env)
     pg_dump = find_pg_tool("pg_dump", pg_bin)
+    require_same_major(pg_dump, dsn, "pg_dump")
     out = Path(out).expanduser().resolve()
     keys_dir = None if keys_out is None else Path(keys_out).expanduser().resolve()
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]

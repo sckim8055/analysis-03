@@ -48,6 +48,9 @@ def base_dsn() -> str:
         pytest.skip(SKIP_REASON)
     if shutil.which("pg_dump") is None or shutil.which("pg_restore") is None:
         pytest.skip("pg_dump/pg_restore 가 PATH 에 없음")
+    tool, server = backup_tool.tool_major(shutil.which("pg_dump")), backup_tool.server_major(dsn)
+    if tool != server:
+        pytest.skip(f"pg_dump 주 버전({tool})이 테스트 서버({server})와 달라 백업·복원 테스트를 건너뜀")
     return dsn
 
 
@@ -332,3 +335,14 @@ def test_deleted_project_cannot_be_decrypted_from_old_backup(databases, tmp_path
         with pytest.raises(store.KeyUnavailable):
             st.get_snapshot(data["alpha"]["snapshot"])
         assert st.get_snapshot(data["beta"]["snapshot"]).payload == b"snapshot-beta" * 30
+
+
+def test_tool_major_parsing_and_mismatch_refused(monkeypatch):
+    monkeypatch.setattr(backup_tool, "tool_version", lambda exe: "pg_dump (PostgreSQL) 16.4 (Ubuntu 16.4-1)")
+    assert backup_tool.tool_major("x") == 16
+    monkeypatch.setattr(backup_tool, "tool_version", lambda exe: "pg_restore (PostgreSQL) 17.2")
+    assert backup_tool.tool_major("x") == 17
+    monkeypatch.setattr(backup_tool, "server_major", lambda dsn: 16)
+    with pytest.raises(backup_tool.ToolError) as exc:
+        backup_tool.require_same_major("x", "dbname=unused", "pg_restore")
+    assert "주 버전(17)" in str(exc.value) and "(16)" in str(exc.value)

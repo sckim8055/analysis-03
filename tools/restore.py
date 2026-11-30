@@ -40,6 +40,7 @@ from backup import (  # noqa: E402
     libpq_env,
     read_dsn,
     read_passphrase,
+    require_same_major,
     run_pg,
     say,
     sha256_file,
@@ -151,6 +152,7 @@ def restore(backup_dir: Path, keys_file: Path | None, pg_bin: str | None, dsn_en
     if not dbname:
         raise ToolError("DSN 에 dbname 이 없음 (복원할 데이터베이스를 정해야 함)", EXIT_CONFIG)
     pg_restore = find_pg_tool("pg_restore", pg_bin)
+    require_same_major(pg_restore, dsn, "pg_restore")
     try:
         keystore = store.keystore_from_env()
     except store.KeyStoreUnavailable as exc:
