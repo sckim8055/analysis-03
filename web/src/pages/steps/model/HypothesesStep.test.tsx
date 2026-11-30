@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PROJECT, type Recorded } from '../../../test/fixtures';
+import { ko } from '../../../i18n/ko';
 import { fx67 } from '../../../test/fixtures-model';
 import { renderApp } from '../../../test/render';
 import { API, reply, server } from '../../../test/server';
@@ -19,6 +20,7 @@ interface Opts {
   lists?: Recorded<HypothesesResponse>[];
   plan?: Recorded<unknown>;
   model?: Recorded<unknown>;
+  put?: Recorded<unknown>;
 }
 
 function handlers(opts: Opts = {}) {
@@ -40,7 +42,7 @@ function handlers(opts: Opts = {}) {
     }),
     http.put(`${API}/projects/:pid/docs/hypotheses`, async ({ request }) => {
       puts.push(((await request.json()) as { body: HypothesesDocBody }).body);
-      return r(fx67.putHypotheses);
+      return r(opts.put ?? fx67.putHypotheses);
     }),
     http.get(`${API}/projects/:pid/plan`, () => r(opts.plan ?? fx67.planMissing)),
     http.post(`${API}/projects/:pid/plan`, async ({ request }) => {
@@ -92,8 +94,8 @@ describe('7단계 가설 확정', () => {
     expect(within(text('H2').closest('li')!).getByText('직접 고친 문장')).toBeTruthy();
     expect(select('H4 매개 판정 기준').value).toBe('sobel');
     expect(select('H6 다범주 W 지수 판정').value).toBe('any');
-    // 순서·번호는 바꿀 수 없음을 알린다 (문서에 순서 칸이 없음)
-    expect(within(panel).getByText(/순서는 바꿀 수 없습니다/)).toBeTruthy();
+    // 번호는 서버 표시 번호 (순서 바꾸기·번호 잠그기 안내)
+    expect(within(panel).getByText(ko.hypotheses.orderHint)).toBeTruthy();
     // 저장 문서(방향만 바꾸고 기본 문장)와 병합 결과(방향에 맞춘 문장)가 달라 저장이 필요
     expect(screen.getByText('저장하지 않은 가설 변경이 있습니다.')).toBeTruthy();
   });
@@ -130,6 +132,40 @@ describe('7단계 가설 확정', () => {
     // 두 번째 저장 = 서버가 병합해 다시 만든 목록 (같은 판정 기준)
     expect(puts[1]!.hypotheses).toEqual(fx67.hypothesesM7Merged.body.hypotheses);
     expect(puts[1]!.criteria).toEqual(first.criteria);
+  });
+
+  it('순서 바꾸기(키보드 ↑ 단추)·번호 잠그기 → 문서의 order·numbers 로 저장, 번호는 서버가 다시 매김 (id 는 번호로 안 보임)', async () => {
+    const { puts } = handlers({
+      lists: [fx67.hypothesesM7Merged, fx67.hypothesesM7Reordered],
+      put: fx67.putHypothesesReordered,
+    });
+    const panel = await open();
+    const rows = () =>
+      within(panel)
+        .getAllByTestId(/^hyp-row-/)
+        .map((li) => li.dataset.testid);
+    expect(rows().slice(0, 3)).toEqual(['hyp-row-H1', 'hyp-row-H2', 'hyp-row-H3']);
+    fireEvent.click(within(panel).getByRole('button', { name: ko.hypotheses.moveUp('H2') }));
+    expect(rows().slice(0, 3)).toEqual(['hyp-row-H2', 'hyp-row-H1', 'hyp-row-H3']);
+    expect(within(panel).getByText(ko.hypotheses.numbersStale)).toBeTruthy();
+    fireEvent.click(within(panel).getByLabelText(ko.hypotheses.lockNumber('H3')));
+    fireEvent.change(within(panel).getByLabelText(ko.hypotheses.lockedNumber('H3')), {
+      target: { value: 'H9' },
+    });
+    // 끌기 손잡이도 키보드로 닿는다 (단추)
+    expect(within(panel).getByRole('button', { name: ko.hypotheses.dragHandle('H1') })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '가설 저장' }));
+    await waitFor(() => expect(puts.length).toBeGreaterThan(0));
+    const reordered = fx67.hypothesesM7Reordered.body;
+    expect(puts[0]!.order).toEqual(reordered.order);
+    expect(puts[0]!.numbers).toEqual(reordered.numbers);
+    // 저장 뒤 서버가 매긴 번호: id H2 → H1, id H3 → 잠근 H9
+    await waitFor(() =>
+      expect(within(screen.getByTestId('hyp-row-H2')).getAllByRole('button')[0]!.textContent).toBe(
+        reordered.display_numbers!.H2,
+      ),
+    );
+    expect(within(screen.getByTestId('hyp-row-H3')).getAllByRole('button')[0]!.textContent).toBe('H9');
   });
 
   it('저장된 판정 덮어쓰기(overrides)는 그대로 보낸다; 서버 거부 오류를 보인다', async () => {

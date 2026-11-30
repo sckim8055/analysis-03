@@ -131,6 +131,8 @@ export type SpssLayoutResponse = Omit<Known<S['SpssLayoutResponse']>, 'layouts'>
 
 export interface HypothesisResultChild {
   id: string;
+  /** 서버 표시 번호 (T-41) */
+  display_number?: string | null;
   text: string | null;
   method: string | null;
   verdict: Verdict;
@@ -142,6 +144,8 @@ export interface HypothesisResultChild {
 
 export interface HypothesisResult {
   id: string;
+  /** 서버 표시 번호 (T-41) */
+  display_number?: string | null;
   kind: string;
   text: string | null;
   method: string | null;

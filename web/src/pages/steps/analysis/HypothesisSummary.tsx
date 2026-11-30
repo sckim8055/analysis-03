@@ -95,6 +95,8 @@ interface RowItem {
   separately_estimated: boolean;
   depth: number;
   groups: Verdict[];
+  /** 서버가 정한 표시 번호 (H1, H1-1 …; id 는 내부 키라 번호로 보이지 않음) */
+  number: string;
 }
 
 function rowsOf(results: HypothesisResult[]): RowItem[] {
@@ -112,6 +114,7 @@ function rowsOf(results: HypothesisResult[]): RowItem[] {
       separately_estimated: h.separately_estimated,
       depth: 0,
       groups: h.groups.map((g) => g.verdict),
+      number: h.display_number ?? '',
     });
     h.children.forEach((c: HypothesisResultChild, i) =>
       out.push({
@@ -125,6 +128,7 @@ function rowsOf(results: HypothesisResult[]): RowItem[] {
         separately_estimated: c.separately_estimated,
         depth: 1,
         groups: h.groups.map((g) => g.children[i]?.verdict).filter((v): v is Verdict => v !== undefined),
+        number: c.display_number ?? '',
       }),
     );
   }
@@ -144,7 +148,7 @@ function OverrideDialog({ pid, row, onClose }: { pid: string; row: RowItem; onCl
   const save = useMutation({
     mutationFn: () => api.overrideHypothesis(pid, row.id, status, reason.trim()),
     onSuccess: async () => {
-      toast.show(ko.analysis.overrideSaved(row.id), 'ok');
+      toast.show(ko.analysis.overrideSaved(row.number), 'ok');
       await invalidate();
       onClose();
     },
@@ -153,7 +157,7 @@ function OverrideDialog({ pid, row, onClose }: { pid: string; row: RowItem; onCl
   return (
     <Dialog
       open
-      title={ko.analysis.overrideTitle(row.id)}
+      title={ko.analysis.overrideTitle(row.number)}
       onClose={onClose}
       footer={
         <>
@@ -260,7 +264,7 @@ export function HypothesisSummary({ pid }: { pid: string }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} data-testid={`hyp-${r.id}`} className={r.depth > 0 ? 'hyp-child' : undefined}>
-                <th scope="row">{r.id}</th>
+                <th scope="row">{r.number}</th>
                 <td>{r.text}</td>
                 <td>{autoText(r.verdict)}</td>
                 <td>
@@ -287,7 +291,7 @@ export function HypothesisSummary({ pid }: { pid: string }) {
                 </td>
                 <td>
                   <Button variant="ghost" onClick={() => setEditing(r)}>
-                    {ko.analysis.overrideButton(r.id)}
+                    {ko.analysis.overrideButton(r.number)}
                   </Button>
                 </td>
               </tr>
@@ -305,12 +309,12 @@ export function HypothesisSummary({ pid }: { pid: string }) {
             {pending.map((h) => (
               <article key={h.id} className="need-user-item" data-testid={`need-user-${h.id}`}>
                 <h4>
-                  {h.id} {h.text}
+                  {h.display_number ?? ''} {h.text}
                 </h4>
                 <Paragraphs paragraphs={[h.paragraph]} />
                 <ConditionalTables pid={pid} runId={h.run_id} />
                 <Button variant="primary" onClick={() => setEditing(rows.find((r) => r.id === h.id) ?? null)}>
-                  {ko.analysis.overrideButton(h.id)}
+                  {ko.analysis.overrideButton(h.display_number ?? '')}
                 </Button>
               </article>
             ))}

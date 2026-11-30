@@ -6,6 +6,7 @@
 import { errorText, ko } from '../i18n/ko';
 import { formatBytes, MAX_UPLOAD_BYTES } from '../lib/counts';
 import { getToken } from './token';
+import type { components } from './schema';
 import type {
   ChangeOperation,
   ChangesResult,
@@ -325,6 +326,16 @@ export const api = {
     requestJson<EfaSuggestion>('POST', `/projects/${p(projectId)}/efa/suggest`, {
       json: thresholds === undefined ? { run_id: runId } : { run_id: runId, thresholds },
     }),
+
+  /** 문항 이름 규칙으로 만든 매핑 제안 (서버; 화면은 확인 뒤 적용) */
+  suggestMapping: (projectId: string, items: string[]) =>
+    requestJson<components['schemas']['MappingSuggestion']>(
+      'POST',
+      `/projects/${p(projectId)}/mapping/suggest`,
+      {
+        json: { items },
+      },
+    ),
 
   // ---- 6·7단계: 템플릿, 모형 판정, 가설 목록 ----
   templates: () => requestJson<TemplateCatalog>('GET', '/templates'),

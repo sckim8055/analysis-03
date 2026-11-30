@@ -214,6 +214,20 @@ export async function recordModelFixtures({ call, save: saveAs, must, pid, sampl
   );
   await save('plan_get', await call('GET', `/projects/${pid}/plan`));
   await save('workspace', await call('GET', `/projects/${pid}/workspace`));
+  // 가설 순서·번호 (T-41): 저장된 문서에 둘째 부모를 맨 앞으로 옮긴 순서와 잠근 번호 → 다시 병합한 목록
+  const stored = must(await call('GET', `/projects/${pid}/docs/hypotheses`), 200, 'get hyp').body;
+  const ids = stored.hypotheses.items.map((i) => i.id);
+  const reordered = [ids[1], ids[0], ...ids.slice(2)];
+  await save(
+    'put_hypotheses_reordered',
+    await call('PUT', `/projects/${pid}/docs/hypotheses`, {
+      body: { ...stored, order: reordered, numbers: { [ids[2]]: { number: 'H9', locked: true } } },
+    }),
+  );
+  await save(
+    'hypotheses_m7_reordered',
+    await call('POST', `/projects/${pid}/model/hypotheses`, { graph: GRAPHS.m7 }),
+  );
   // 위 막대(비교 집단 선택기)가 읽는 확정 표본의 범주 빈도 (서버 기본 기준)
   await save(
     'categories_sample',

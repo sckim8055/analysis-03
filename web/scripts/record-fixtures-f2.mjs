@@ -272,6 +272,11 @@ await save(
     ]),
   ),
 );
+// 매핑 자동 제안 (서버 POST P/mapping/suggest; 문항 이름 규칙)
+const itemNames = Object.entries(up.structure.suggested_roles)
+  .filter(([, r]) => r.role === 'item')
+  .map(([c]) => c);
+await save('mapping_suggest', await call('POST', `${P}/mapping/suggest`, { items: itemNames }));
 await save('mapping_put_v1', await call('PUT', `${P}/docs/mapping`, doc([X, M, Y])));
 const mapping = must(await call('PUT', `${P}/docs/mapping`, doc([X, M, W, Y])), 200, 'mapping v2');
 await save('mapping_put', { status: 200, body: mapping });

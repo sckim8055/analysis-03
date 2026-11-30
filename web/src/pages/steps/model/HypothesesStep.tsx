@@ -21,7 +21,11 @@ import {
   criteriaToDoc,
   docBody,
   emptyTexts,
+  moveTo,
+  resolveOrder,
   walk,
+  type Numbers,
+  withoutNumbers,
   type CriteriaByKey,
   type Edits,
 } from './hypothesisEdits';
@@ -96,16 +100,25 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
   const [criteria, setCriteria] = useState<CriteriaByKey>(storedCriteria);
   const [focus, setFocus] = useState<{ kind: 'hyp' | 'el'; id: string } | null>(null);
 
+  // 표시 순서(부모 id)와 잠근 번호: 서버가 병합한 값에서 시작한다 (번호 자체는 서버가 매김)
+  const serverOrder = useMemo(() => resolveOrder(base, response.order), [base, response.order]);
+  const [order, setOrder] = useState<string[]>(serverOrder);
+  const [numbers, setNumbers] = useState<Numbers>(() => ({ ...(response.numbers ?? {}) }));
+
   const list = useMemo(() => applyEdits(base, edits), [base, edits]);
   const criteriaDoc = useMemo(() => criteriaToDoc(list, criteria), [list, criteria]);
   const body = useMemo(
-    () => docBody(list, criteriaDoc, stored?.body.overrides ?? {}),
-    [list, criteriaDoc, stored],
+    () => docBody(list, criteriaDoc, stored?.body.overrides ?? {}, order, numbers),
+    [list, criteriaDoc, stored, order, numbers],
   );
+  const numbersStale =
+    order.join('|') !== serverOrder.join('|') || stableJson(numbers) !== stableJson(response.numbers ?? {});
   const differsFromStored =
     stored === null ||
-    stableJson(stored.body.hypotheses) !== stableJson(list) ||
-    stableJson(stored.body.criteria ?? {}) !== stableJson(criteriaDoc);
+    stableJson(withoutNumbers(stored.body.hypotheses)) !== stableJson(withoutNumbers(list)) ||
+    stableJson(stored.body.criteria ?? {}) !== stableJson(criteriaDoc) ||
+    stableJson(stored.body.order ?? null) !== stableJson(body.order ?? null) ||
+    stableJson(stored.body.numbers ?? {}) !== stableJson(body.numbers ?? {});
   const empty = emptyTexts(list);
 
   const state = useMemo(() => ({ graph, positions: autoLayout(graph) }), [graph]);
@@ -129,11 +142,20 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
       const first = await api.putDoc<HypothesesDocBody>(pid, 'hypotheses', body);
       // 저장한 문서와 다시 병합한 목록: 방향에 맞춘 기본 문장이 바뀌었으면 그 목록을 한 번 더 저장
       const again = await api.modelHypotheses(pid, graph);
-      if (again.hypotheses.status === 'ok' && stableJson(again.hypotheses) !== stableJson(list)) {
+      if (
+        again.hypotheses.status === 'ok' &&
+        stableJson(withoutNumbers(again.hypotheses)) !== stableJson(withoutNumbers(list))
+      ) {
         const second = await api.putDoc<HypothesesDocBody>(
           pid,
           'hypotheses',
-          docBody(again.hypotheses, criteriaToDoc(again.hypotheses, criteria), stored?.body.overrides ?? {}),
+          docBody(
+            again.hypotheses,
+            criteriaToDoc(again.hypotheses, criteria),
+            stored?.body.overrides ?? {},
+            order,
+            numbers,
+          ),
         );
         return { res: second, regenerated: true, again };
       }
@@ -185,6 +207,17 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
         </div>
         <HypothesisPanel
           list={list}
+          order={order}
+          numbers={numbers}
+          numbersStale={numbersStale}
+          onMove={(id, to) => setOrder((o) => moveTo(o, id, to))}
+          onNumber={(id, spec) =>
+            setNumbers((n) =>
+              spec === null
+                ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== id))
+                : { ...n, [id]: spec },
+            )
+          }
           edits={edits}
           criteria={criteria}
           focused={focusedHyps}

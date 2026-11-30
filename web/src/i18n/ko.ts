@@ -484,9 +484,9 @@ export const ko = {
     blockedDuplicate: (items: string) =>
       `한 문항은 한 곳에만 들어갈 수 있습니다. 이미 다른 곳에 있어 넣지 않은 문항: ${items}`,
     suggestOpen: '자동 제안 보기',
-    suggestTitle: '자동 제안 (문항 이름 규칙)',
+    suggestTitle: '자동 제안 (서버, 문항 이름 규칙)',
     suggestHint:
-      '문항 이름의 영문 접두어로 변수를, 이어지는 번호 덩어리로 하위요인 후보를 만들었습니다 (화면에서 이름만 보고 만든 제안이며 자료 값은 보지 않음). 적용해야 보드에 들어갑니다.',
+      '서버가 문항 이름 규칙(영문 접두어 → 변수, 이어지는 번호·접두어 → 하위요인 후보)으로 만든 제안입니다. 변수 종류는 이름 첫 글자로 미리 골랐습니다. 적용해야 보드에 들어갑니다.',
     suggestNone: '이름 규칙에 맞는 문항이 없습니다.',
     suggestSkipped: (names: string) => `규칙에 맞지 않아 제안하지 않은 이름: ${names}`,
     suggestApply: '제안 적용',
@@ -1280,8 +1280,15 @@ export const ko = {
     listTitle: '가설 목록',
     merged: (v: string) => `저장된 가설 문서 ${v}번째 버전과 합쳤습니다.`,
     fresh: '저장된 가설 문서가 없어 새로 만든 목록입니다.',
-    orderReadOnly:
-      '번호는 고정 순서(직접효과 → 매개 → 조절 → 조절된 매개)로 자동으로 매깁니다. 지금 가설 문서에는 순서·번호를 바꿔 저장할 칸이 없어 순서는 바꿀 수 없습니다.',
+    orderHint:
+      '부모 가설의 순서는 손잡이를 끌거나 ↑·↓ 단추(키보드)로 바꿉니다. 번호(H1, H1-1 …)는 저장하면 서버가 순서대로 매기며, 잠근 번호는 그대로 둡니다. 순서·번호만 바꾸면 분석을 다시 할 필요가 없습니다.',
+    numbersStale:
+      '순서나 잠근 번호를 바꿨습니다. 보이는 번호는 저장 전 번호이고, 저장하면 서버가 다시 매깁니다.',
+    dragHandle: (n: string) => `${n} 끌어서 순서 바꾸기`,
+    moveUp: (n: string) => `${n} 위로`,
+    moveDown: (n: string) => `${n} 아래로`,
+    lockNumber: (n: string) => `${n} 번호 잠그기`,
+    lockedNumber: (n: string) => `${n} 잠근 번호`,
     kinds: {
       direct: '직접효과',
       mediation: '매개',

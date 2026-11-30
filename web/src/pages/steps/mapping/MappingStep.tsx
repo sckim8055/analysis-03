@@ -46,7 +46,7 @@ import {
   type Draft,
   type ElementErrors,
 } from './model';
-import { suggestMapping, type MappingSuggestion } from './suggest';
+import { fromServer, type MappingSuggestion } from './suggest';
 import '../steps-f2.css';
 
 export const MAIN_COLUMNS: ColumnDef[] = [
@@ -242,6 +242,19 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
     { id: POOL, label: ko.mapping.targetPool },
   ];
 
+  const [suggesting, setSuggesting] = useState(false);
+  async function openSuggestion() {
+    setSuggesting(true);
+    setSaveError(null);
+    try {
+      setSuggestion(fromServer(await api.suggestMapping(project.id, itemColumns)));
+    } catch (err) {
+      setSaveError(err);
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
   function applySuggestion() {
     if (!suggestion) return;
     let next = draft;
@@ -320,7 +333,9 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
         <Button variant="ghost" onClick={() => setSelection(new Set())} disabled={selection.size === 0}>
           {ko.mapping.clearSelection}
         </Button>
-        <Button onClick={() => setSuggestion(suggestMapping(itemColumns))}>{ko.mapping.suggestOpen}</Button>
+        <Button busy={suggesting} onClick={() => void openSuggestion()}>
+          {ko.mapping.suggestOpen}
+        </Button>
         <span className="muted">{ko.mapping.selectionHint}</span>
       </div>
       {notice ? (

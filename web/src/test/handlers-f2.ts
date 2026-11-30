@@ -232,6 +232,7 @@ const f2Routes = [
   ),
   route.post(`${P}/uploads`, () => reply(fx2.upload)),
   route.get(`${P}/plan`, () => reply(fx2.planMissing)),
+  route.post(`${P}/mapping/suggest`, () => reply(fx2.mappingSuggest)),
   route.get(`${P}/snapshots`, () => reply(fx2.snapshots)),
   route.get(`${P}/snapshots/:sid`, ({ params }) => {
     const s = SNAPSHOTS[String(params.sid)];

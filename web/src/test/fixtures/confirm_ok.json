@@ -2,7 +2,7 @@
   "status": 200,
   "body": {
     "confirmed": true,
-    "snapshot_id": "466d5afc-0e25-4316-90b1-f4fd4041edbc",
+    "snapshot_id": "ce44b92e-c1ac-4c39-b41f-989a0e2fae79",
     "sample_hash": "52954d5f3c6a63fc241bc07a4d687c36b0a46afe6d13c88358e8dcd41c40401f",
     "n": 319,
     "snapshot_hash": "61f08b57861f646bf91cb3c38a36abddf23c4abaae87a018c94f942bf1c1c2f0",
@@ -41,7 +41,7 @@
       "nrm3",
       "region_r"
     ],
-    "confirmed_at": "2026-11-30T01:45:51Z",
+    "confirmed_at": "2026-11-30T02:11:12Z",
     "workspace_version": 6
   }
 }

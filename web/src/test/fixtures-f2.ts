@@ -28,6 +28,7 @@ import type {
   UploadList,
   Workspace,
 } from '../api/types-workspace';
+import type { components } from '../api/schema';
 import type { Recorded } from './fixtures';
 import cancelJobQueued from './fixtures/f2_cancel_job_queued.json';
 import cancelSubmit from './fixtures/f2_cancel_submit.json';
@@ -79,6 +80,7 @@ import harmanSubmit from './fixtures/f2_harman_submit.json';
 import harmanTables from './fixtures/f2_harman_tables.json';
 import jobCancel from './fixtures/f2_job_cancel.json';
 import mappingDoc from './fixtures/f2_mapping_doc.json';
+import mappingSuggest from './fixtures/f2_mapping_suggest.json';
 import planMissing from './fixtures/f2_plan_missing.json';
 import mappingDocV1 from './fixtures/f2_mapping_doc_v1.json';
 import mappingErrorDuplicateScore from './fixtures/f2_mapping_error_duplicate_score.json';
@@ -210,6 +212,7 @@ export const fx2 = {
   mappingErrorNotItem: r<ErrorBody>(mappingErrorNotItem),
   mappingPut: r<DocPutResult<MappingDoc>>(mappingPut),
   mappingPutDuplicateItem: r<ErrorBody>(mappingPutDuplicateItem),
+  mappingSuggest: r<components['schemas']['MappingSuggestion']>(mappingSuggest),
   mappingPutV1: r<DocPutResult<MappingDoc>>(mappingPutV1),
   mappingVersions: r<DocVersionList>(mappingVersions),
   mappingVersionsEmpty: r<DocVersionList>(mappingVersionsEmpty),

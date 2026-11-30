@@ -38,15 +38,15 @@ describe('4단계 변수 매핑', () => {
   it('자동 제안은 제안으로만 보이고, 적용해야 보드에 들어간다 (역문항은 코드북에서)', async () => {
     await openEmpty();
     fireEvent.click(screen.getByRole('button', { name: '자동 제안 보기' }));
-    const panel = screen.getByRole('region', { name: '자동 제안 (문항 이름 규칙)' });
+    const panel = await screen.findByRole('region', { name: '자동 제안 (서버, 문항 이름 규칙)' });
     expect(panel.textContent).toContain('xa');
     expect(count()).toBe('25개'); // 아직 적용 안 함
     fireEvent.click(within(panel).getByRole('button', { name: '제안 적용' }));
     await screen.findByText('제안을 보드에 넣었습니다. 확인한 뒤 저장하세요.');
     expect(count()).toBe('0개');
     const xCol = screen.getByRole('region', { name: '독립변수 (X)' });
-    expect(within(xCol).getByRole('article', { name: '변수 x' })).toBeTruthy();
-    const xa = sub('x › xa');
+    expect(within(xCol).getByRole('article', { name: '변수 xa' })).toBeTruthy();
+    const xa = sub('xa › xa');
     expect((within(xa).getByLabelText('xa3 역문항') as HTMLInputElement).checked).toBe(true);
     expect((within(xa).getByLabelText('xa1 역문항') as HTMLInputElement).checked).toBe(false);
     expect(
@@ -60,12 +60,14 @@ describe('4단계 변수 매핑', () => {
     expect(f2Calls.docPut[0]!.kind).toBe('mapping');
     expect(body.sample_snapshot_id).toBe(IDS2.merged);
     expect(body.variables.map((v) => [v.name, v.type, v.sub_factors.map((s) => s.name)])).toEqual([
-      ['x', 'independent', ['xa', 'xb', 'xc']],
+      ['xa', 'independent', ['xa']],
+      ['xb', 'independent', ['xb']],
+      ['xc', 'independent', ['xc']],
       ['m', 'mediator', ['m']],
       ['w', 'moderator', ['w']],
       ['y', 'dependent', ['y']],
     ]);
-    expect(body.variables[1]!.sub_factors[0]!.items.find((i) => i.name === 'm4')).toEqual({
+    expect(body.variables[3]!.sub_factors[0]!.items.find((i) => i.name === 'm4')).toEqual({
       name: 'm4',
       reverse: true,
     });

@@ -120,6 +120,8 @@ export interface HypothesisItem {
   text_edited: boolean;
   analysis: Record<string, unknown>;
   children: HypothesisItem[];
+  /** 서버 표시 번호 (H1, H1-1 …; T-41). id 는 내부 키라 번호로 보이지 않는다 */
+  display_number?: string | null;
 }
 
 export interface HypothesisList {
@@ -130,10 +132,20 @@ export interface HypothesisList {
   decisions: Record<string, unknown>[];
 }
 
+/** 잠근 표시 번호 (T-41 가설 문서 numbers) */
+export interface NumberSpec {
+  number: string;
+  locked: boolean;
+}
+
 export interface HypothesesResponse {
   hypotheses: HypothesisList;
   merged_with_version: number | null;
   match: MatchResult;
+  /** 사용자가 바꾼 순서 (부모 id 목록; 바꾸지 않았으면 null = 기본 순서) */
+  order?: string[] | null;
+  numbers?: Record<string, NumberSpec>;
+  display_numbers?: Record<string, string>;
 }
 
 export type MediationMethod = 'bootstrap' | 'sobel' | 'baron_kenny';
@@ -149,6 +161,8 @@ export interface HypothesesDocBody {
   hypotheses: HypothesisList;
   criteria: Record<string, Criterion>;
   overrides: Record<string, { status: string; reason: string }>;
+  order?: string[] | null;
+  numbers?: Record<string, NumberSpec>;
 }
 
 // ---- 템플릿 (planner.templates) ----
