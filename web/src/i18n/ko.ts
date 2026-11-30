@@ -653,6 +653,9 @@ export const ko = {
     confirmed: (v: string) => `측정 모형을 확정했습니다 (버전 ${v}).`,
     waitRuns: '모든 요인분석·신뢰도 분석이 끝나야 확정할 수 있습니다.',
     changedSinceConfirm: '확정한 측정 모형과 지금 설정이 다릅니다. 다시 확정해야 바뀐 설정이 적용됩니다.',
+    draftSaved: (v: string) =>
+      `확정 전 작업 상태를 서버에 저장했습니다 (작업 상태 버전 ${v}). 다시 열어도 이어서 할 수 있습니다.`,
+    draftRestored: (v: string) => `서버에 저장된 확정 전 작업 상태(버전 ${v})에서 이어 갑니다.`,
     countsTitle: '최초 → 최종 문항 수',
     countsVariable: '변수',
     countsSub: '하위요인',

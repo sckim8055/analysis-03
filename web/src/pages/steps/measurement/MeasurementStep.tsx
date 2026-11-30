@@ -4,7 +4,7 @@
 // - "분석 확정 및 승인" → PUT P/docs/measurement → 최초→최종 문항 수 표, 그 뒤 Harman 단일요인 검정.
 // 화면은 통계를 계산·판정하지 않는다: 표·문장·제안·경고·검증 표시는 모두 서버 응답 그대로.
 import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api } from '../../../api/client';
 import { qk, useDoc, useRunTables } from '../../../api/hooks';
 import type {
@@ -12,6 +12,7 @@ import type {
   EfaWarning,
   MappingDoc,
   MeasurementDoc,
+  MeasurementDraft,
   StoredDoc,
   Thresholds,
 } from '../../../api/types-analysis';
@@ -39,7 +40,9 @@ import {
   reliabilityRequest,
   reliabilityScales,
   scopeDoc,
+  draftDoc,
   settingsFromDoc,
+  settingsFromDraft,
   type EfaGroup,
   type ReliabilityScale,
   type ScopeChoice,
@@ -64,6 +67,7 @@ const THRESHOLD_STEP: Record<ThresholdKey, number> = {
   cumulative_variance: 1,
   hide_below: 0.05,
 };
+export const DRAFT_DEBOUNCE_MS = 800;
 export const SUGGEST_DEBOUNCE_MS = 300;
 
 function defaultSettings(meta: Meta): Settings {
@@ -639,24 +643,60 @@ function MeasurementWork({
   mapping,
   meta,
   saved,
+  draft,
 }: {
   mapping: StoredDoc<MappingDoc>;
   meta: Meta;
   saved: StoredDoc<MeasurementDoc> | null;
+  /** 확정 전 작업 상태 (서버 measurement_draft) */
+  draft: StoredDoc<MeasurementDraft> | null;
 }) {
   const { project, ws, steps, refreshWorkspace } = useWorkspace();
   const qc = useQueryClient();
   const toast = useToast();
   const savedForThis = saved !== null && saved.body.mapping_version === mapping.version ? saved : null;
-  const [s, setS] = useState<Settings>(() =>
-    savedForThis ? settingsFromDoc(savedForThis.body, defaultSettings(meta)) : defaultSettings(meta),
-  );
+  // 같은 매핑 버전의 작업 상태가 확정한 문서보다 나중이면 작업 상태에서 이어 간다
+  const draftForThis =
+    draft !== null &&
+    draft.body.mapping_version === mapping.version &&
+    (savedForThis === null || draft.created_at > savedForThis.created_at)
+      ? draft
+      : null;
+  const [s, setS] = useState<Settings>(() => {
+    const base = defaultSettings(meta);
+    if (draftForThis) return settingsFromDraft(draftForThis.body, base);
+    return savedForThis ? settingsFromDoc(savedForThis.body, base) : base;
+  });
   const [confirmed, setConfirmed] = useState<StoredDoc<MeasurementDoc> | null>(savedForThis);
   const [confirmError, setConfirmError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<Settings>) => setS((prev) => ({ ...prev, ...patch }));
   const sampleId = ws.sample?.snapshotId;
   const sampleMatches = mapping.body.sample_snapshot_id === sampleId;
+
+  // 작업 상태를 서버에 둔다 (설정이 멈춘 뒤 한 번; 처음 불러온 상태는 다시 보내지 않음)
+  const draftBody = useMemo(
+    () =>
+      draftDoc({
+        sampleSnapshotId: sampleId ?? null,
+        mappingVersion: mapping.version,
+        settings: s,
+        defaultReason: ko.measurement.reasonDefault,
+      }),
+    [sampleId, mapping.version, s],
+  );
+  const debouncedDraft = useDebounced(draftBody, DRAFT_DEBOUNCE_MS);
+  const lastDraft = useRef(stableJson(draftBody));
+  const [draftSaved, setDraftSaved] = useState<number | null>(null);
+  useEffect(() => {
+    const key = stableJson(debouncedDraft);
+    if (key === lastDraft.current || !sampleMatches) return;
+    lastDraft.current = key;
+    void api
+      .putDoc<MeasurementDraft>(project.id, 'measurement_draft', debouncedDraft)
+      .then((r) => setDraftSaved(r.version))
+      .catch(() => setDraftSaved(null));
+  }, [debouncedDraft, project.id, sampleMatches]);
 
   const typeLabel = (t: string) => ko.mapping.typeNames[t] ?? t;
   const groups = useMemo(() => efaGroups(mapping.body, s, typeLabel), [mapping.body, s]);
@@ -806,6 +846,13 @@ function MeasurementWork({
         <h2 id="confirm-measurement-title">{ko.measurement.confirmTitle}</h2>
         <p className="muted">{ko.measurement.confirmHint}</p>
         {!allDone ? <p className="muted">{ko.measurement.waitRuns}</p> : null}
+        {draftForThis !== null || draftSaved !== null ? (
+          <p className="muted small" role="status">
+            {draftSaved !== null
+              ? ko.measurement.draftSaved(String(draftSaved))
+              : ko.measurement.draftRestored(String(draftForThis!.version))}
+          </p>
+        ) : null}
         {changedSinceConfirm ? (
           <p className="notice notice-warn">{ko.measurement.changedSinceConfirm}</p>
         ) : null}
@@ -836,7 +883,8 @@ export function MeasurementStep() {
   const { project, meta } = useWorkspace();
   const mapping = useDoc<MappingDoc>(project.id, 'mapping');
   const measurement = useDoc<MeasurementDoc>(project.id, 'measurement');
-  const loading = mapping.isLoading || measurement.isLoading || meta === undefined;
+  const draft = useDoc<MeasurementDraft>(project.id, 'measurement_draft');
+  const loading = mapping.isLoading || measurement.isLoading || draft.isLoading || meta === undefined;
   return (
     <section className="step step-wide">
       <h1>{ko.measurement.title}</h1>
@@ -851,6 +899,7 @@ export function MeasurementStep() {
           mapping={mapping.data}
           meta={meta}
           saved={measurement.data ?? null}
+          draft={draft.data ?? null}
         />
       ) : null}
     </section>

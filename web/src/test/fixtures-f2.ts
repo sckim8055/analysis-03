@@ -15,6 +15,7 @@ import type {
   Job,
   MappingDoc,
   MeasurementDoc,
+  MeasurementDraft,
   RunTables,
   StoredDoc,
   SubmitResult,
@@ -80,6 +81,9 @@ import harmanSubmit from './fixtures/f2_harman_submit.json';
 import harmanTables from './fixtures/f2_harman_tables.json';
 import jobCancel from './fixtures/f2_job_cancel.json';
 import mappingDoc from './fixtures/f2_mapping_doc.json';
+import measurementDraftDoc from './fixtures/f2_measurement_draft_doc.json';
+import measurementDraftMissing from './fixtures/f2_measurement_draft_missing.json';
+import measurementDraftPut from './fixtures/f2_measurement_draft_put.json';
 import mappingDocColumns from './fixtures/f2_mapping_doc_columns.json';
 import mappingExport from './fixtures/f2_mapping_export.json';
 import mappingPutColumns from './fixtures/f2_mapping_put_columns.json';
@@ -215,6 +219,9 @@ export const fx2 = {
   mappingErrorNotItem: r<ErrorBody>(mappingErrorNotItem),
   mappingPut: r<DocPutResult<MappingDoc>>(mappingPut),
   mappingPutDuplicateItem: r<ErrorBody>(mappingPutDuplicateItem),
+  measurementDraftDoc: r<StoredDoc<MeasurementDraft>>(measurementDraftDoc),
+  measurementDraftMissing: r<ErrorBody>(measurementDraftMissing),
+  measurementDraftPut: r<DocPutResult<MeasurementDraft>>(measurementDraftPut),
   mappingDocColumns: r<StoredDoc<MappingDoc>>(mappingDocColumns),
   mappingPutColumns: r<DocPutResult<MappingDoc>>(mappingPutColumns),
   mappingExport: mappingExport as Recorded<null> & { headers: Record<string, string | null> },

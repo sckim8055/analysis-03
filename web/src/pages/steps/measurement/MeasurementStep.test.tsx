@@ -4,6 +4,7 @@ import type { MeasurementDocIn, SubmitResult } from '../../../api/types-analysis
 import { fx2, IDS2, PROJECT2 } from '../../../test/fixtures-f2';
 import { f2Calls, useF2 } from '../../../test/handlers-f2';
 import { renderApp } from '../../../test/render';
+import { ko } from '../../../i18n/ko';
 
 const url = `/projects/${PROJECT2.id}/measurement`;
 const LONG = { timeout: 6000 };
@@ -20,6 +21,40 @@ async function waitAllTables() {
 }
 
 describe('5단계 요인분석·신뢰도', () => {
+  it('확정 전 작업 상태: 설정을 바꾸면 서버(measurement_draft)에 두고, 다시 열면 이어 간다', async () => {
+    mapped();
+    renderApp(url);
+    await waitAllTables();
+    expect(f2Calls.docPut.filter((p) => p.kind === 'measurement_draft')).toHaveLength(0); // 처음 상태는 보내지 않음
+    const panel = screen.getByRole('region', { name: '문항 제외·복구' });
+    fireEvent.change(within(panel).getByLabelText('제외할 문항'), { target: { value: 'xc3' } });
+    fireEvent.click(within(panel).getByRole('button', { name: '제외하고 다시 분석' }));
+    await waitFor(() => expect(f2Calls.docPut.some((p) => p.kind === 'measurement_draft')).toBe(true), LONG);
+    const sent = f2Calls.docPut.find((p) => p.kind === 'measurement_draft')!.body as {
+      excluded: { item: string }[];
+      mapping_version: number;
+    };
+    expect(sent.excluded.map((e) => e.item)).toEqual(['xc3']);
+    expect(sent.mapping_version).toBe(fx2.mappingDoc.body.version);
+    const v = String((fx2.measurementDraftPut.body as { version: number }).version);
+    expect(await screen.findByText(ko.measurement.draftSaved(v))).toBeTruthy();
+  });
+
+  it('저장된 작업 상태를 불러온다 (최소 고유값·제외 문항)', async () => {
+    useF2({
+      workspace: fx2.wsMapped,
+      mappingDoc: fx2.mappingDoc,
+      mappingVersions: fx2.mappingVersions,
+      draftDoc: fx2.measurementDraftDoc,
+    });
+    renderApp(url);
+    const d = fx2.measurementDraftDoc.body;
+    expect(await screen.findByText(ko.measurement.draftRestored(String(d.version)), {}, LONG)).toBeTruthy();
+    expect((screen.getByLabelText('최소 고유값 직접 입력') as HTMLInputElement).value).toBe('1.2');
+    const panel = screen.getByRole('region', { name: '문항 제외·복구' });
+    expect(within(panel).getByText('xc3')).toBeTruthy();
+  });
+
   it('매핑이 없으면 안내', async () => {
     useF2({ workspace: fx2.wsConfirmed });
     renderApp(url);

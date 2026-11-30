@@ -178,7 +178,8 @@ export type ConfirmResult =
       columns: string[];
     };
 
-export type DocKind = 'mapping' | 'model' | 'hypotheses' | 'settings' | 'measurement';
+export type DocKind =
+  'mapping' | 'model' | 'hypotheses' | 'settings' | 'measurement' | 'verdicts' | 'measurement_draft';
 
 export interface DocVersions {
   kind: DocKind;

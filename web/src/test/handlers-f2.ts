@@ -22,6 +22,8 @@ export interface F2State {
   mappingPut: Recorded<unknown>;
   measurementDoc: Recorded<unknown>;
   measurementPut: Recorded<unknown>;
+  /** 확정 전 작업 상태 (measurement_draft) */
+  draftDoc: Recorded<unknown>;
   /** 같은 요청을 두 번째로 넣을 때의 응답 (작업 없이 끝난 실행) — 기록한 efa_x 만 */
   resubmit: boolean;
 }
@@ -44,6 +46,7 @@ function initialState(): F2State {
     mappingPut: fx2.mappingPut,
     measurementDoc: fx2.docMappingMissing,
     measurementPut: fx2.measurementPut,
+    draftDoc: fx2.measurementDraftMissing,
     resubmit: false,
   };
 }
@@ -289,12 +292,18 @@ const f2Routes = [
         ? reply(fx2.mappingDocV1)
         : reply(f2State.mappingDoc);
     if (kind === 'measurement') return reply(f2State.measurementDoc);
+    if (kind === 'measurement_draft') return reply(f2State.draftDoc);
     return notFound();
   }),
   route.put(`${P}/docs/:kind`, async ({ params, request }) => {
     const kind = String(params.kind);
     f2Calls.docPut.push({ kind, body: ((await request.json()) as { body: unknown }).body });
-    const rec = kind === 'measurement' ? f2State.measurementPut : f2State.mappingPut;
+    const rec =
+      kind === 'measurement'
+        ? f2State.measurementPut
+        : kind === 'measurement_draft'
+          ? fx2.measurementDraftPut
+          : f2State.mappingPut;
     // 저장이 받아들여지면 그 뒤 GET 은 서버처럼 저장된 문서 (기록한 GET 응답)
     if (rec.status === 200 && kind === 'measurement') f2State.measurementDoc = fx2.measurementDoc;
     if (rec.status === 200 && kind === 'mapping' && rec === fx2.mappingPut)

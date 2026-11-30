@@ -8,6 +8,7 @@ import type {
   MappingDoc,
   MeasurementDoc,
   MeasurementDocIn,
+  MeasurementDraft,
   ExtractionRule,
   MeasurementExtraction,
   MeasurementScope,
@@ -289,4 +290,54 @@ export function settingsFromDoc(doc: MeasurementDoc, fallback: Settings): Settin
 /** 분석 id (서버 규칙 ^[A-Za-z0-9_-]{1,32}$). */
 export function analysisId(prefix: string, key: string): string {
   return `${prefix}-${key}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 32);
+}
+
+/** 화면 설정 → 확정 전 작업 상태 문서 (measurement_draft; 실행 id 없음). */
+export function draftDoc(args: {
+  sampleSnapshotId: string | null;
+  mappingVersion: number;
+  settings: Settings;
+  defaultReason: string;
+}): MeasurementDraft {
+  const { settings: s } = args;
+  return {
+    sample_snapshot_id: args.sampleSnapshotId,
+    mapping_version: args.mappingVersion,
+    scope: scopeDoc(s),
+    extraction:
+      s.rule === 'eigen'
+        ? { rule: 'eigen', min_eigenvalue: s.minEigen }
+        : {
+            rule: 'fixed',
+            n_factors: Object.values(s.fixedK).length > 0 ? Math.min(...Object.values(s.fixedK)) : 1,
+            blocks: Object.fromEntries(
+              Object.entries(s.fixedK)
+                .filter(([k]) => k !== ALL_GROUPS)
+                .map(([k, n]) => [k, { rule: 'fixed' as const, n_factors: n }]),
+            ),
+          },
+    thresholds: { ...s.thresholds },
+    excluded: s.excluded.map((e) => ({
+      item: e.item,
+      reason: e.reason.trim() === '' ? args.defaultReason : e.reason.trim(),
+    })),
+  };
+}
+
+/** 작업 상태 문서 → 화면 설정 (없는 칸은 기본값). */
+export function settingsFromDraft(d: MeasurementDraft, fallback: Settings): Settings {
+  return settingsFromDoc(
+    {
+      sample_snapshot_id: d.sample_snapshot_id ?? '',
+      mapping_version: d.mapping_version ?? 0,
+      scope: d.scope ?? scopeDoc(fallback),
+      extraction: d.extraction ?? { rule: 'eigen', min_eigenvalue: fallback.minEigen },
+      thresholds: { ...fallback.thresholds, ...d.thresholds },
+      excluded: d.excluded,
+      efa_run_ids: [],
+      reliability_run_ids: [],
+      item_counts: [],
+    },
+    fallback,
+  );
 }

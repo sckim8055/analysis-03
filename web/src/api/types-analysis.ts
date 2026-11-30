@@ -113,6 +113,16 @@ export interface MeasurementDocIn {
   reliability_run_ids: string[];
 }
 
+/** 확정 전 작업 상태 (T-41 doc 종류 measurement_draft; 분석·계획에는 쓰지 않음) */
+export interface MeasurementDraft {
+  sample_snapshot_id: string | null;
+  mapping_version: number | null;
+  scope: MeasurementScope | null;
+  extraction: MeasurementExtraction | null;
+  thresholds: Partial<Thresholds>;
+  excluded: { item: string; reason: string }[];
+}
+
 export interface MeasurementDoc extends MeasurementDocIn {
   thresholds: Thresholds;
   /** 서버가 계산해 붙인 최초 → 최종 문항 수 */

@@ -430,6 +430,18 @@ await save(
   'measurement_error_run',
   await call('PUT', `${P}/docs/measurement`, measBody({ reliability_run_ids: [efaX.run_id] })),
 );
+// 확정 전 작업 상태 (T-41 measurement_draft): 고정 요인 수와 제외 문항을 저장해 두고 다시 읽는다
+await save('measurement_draft_missing', await call('GET', `${P}/docs/measurement_draft`));
+const draftBody = {
+  sample_snapshot_id: s4,
+  mapping_version: mapping.version,
+  scope: { mode: 'pooled', variables: null },
+  extraction: { rule: 'eigen', min_eigenvalue: 1.2 },
+  thresholds: { communality: 0.4, loading: 0.5, cross_loading: 0.4, cumulative_variance: 60, hide_below: 0.4 },
+  excluded: [{ item: 'xc3', reason: '작업 중' }],
+};
+await save('measurement_draft_put', await call('PUT', `${P}/docs/measurement_draft`, { body: draftBody }));
+await save('measurement_draft_doc', await call('GET', `${P}/docs/measurement_draft`));
 await save('measurement_versions_empty', await call('GET', `${P}/docs/measurement/versions`));
 await save('measurement_put', await call('PUT', `${P}/docs/measurement`, measBody({})));
 await save('measurement_doc', await call('GET', `${P}/docs/measurement`));
