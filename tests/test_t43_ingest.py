@@ -494,7 +494,8 @@ def test_repro_temp_sav_is_private_and_removed(monkeypatch):
     data = savfile.write_sav_bytes([savfile.SavColumn("v1", np.arange(5, dtype=float), "", {}, "scale", "F8.2")])
     assert data[:4] == b"$FL2"
     assert not os.path.exists(seen["path"]) and not os.path.exists(os.path.dirname(seen["path"]))
-    assert seen["mode"] == 0o700
+    if os.name != "nt":  # Windows 는 POSIX 권한 비트가 없다 (폴더 권한은 사용자 프로필의 ACL 을 따름)
+        assert seen["mode"] == 0o700
     if os.path.isdir("/dev/shm") and os.access("/dev/shm", os.W_OK):
         assert seen["path"].startswith("/dev/shm/")  # 메모리 파일 시스템
 
