@@ -30,7 +30,7 @@ export interface paths {
         };
         /**
          * Meta
-         * @description 업로드·자료 한도, 받는 파일 종류, 버전 (비밀 정보 없음).
+         * @description 업로드·자료 한도, 받는 파일 종류, 버전, 저장 암호화 상태 (비밀 정보·경로 없음).
          */
         get: operations["meta_api_v1_meta_get"];
         put?: never;
@@ -1018,6 +1018,18 @@ export interface components {
             run_id: string;
             thresholds?: components["schemas"]["Thresholds"] | null;
         };
+        /**
+         * Encryption
+         * @description 저장 암호화 상태 (T-32). keystore: "windows" | "file" (테스트는 "memory"). 경로·키 없음.
+         */
+        Encryption: {
+            /** Enabled */
+            enabled: boolean;
+            /** Keystore */
+            keystore: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -1187,6 +1199,7 @@ export interface components {
                     [key: string]: number;
                 };
             };
+            encryption: components["schemas"]["Encryption"];
             /** Engine Version */
             engine_version: string;
             /** Google Sheet */
