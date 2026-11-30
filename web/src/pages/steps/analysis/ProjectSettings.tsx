@@ -7,10 +7,11 @@ import { Field } from '../../../components/Field';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { displayCell, parseStrictNumber } from '../../../lib/cells';
-import { f4api } from './api';
-import { f4k, useMeta, useSettingsDoc } from './hooks';
+import { api } from '../../../api/client';
+import { qk, useMeta } from '../../../api/hooks';
+import { useSettingsDoc } from './hooks';
 import { F4Error } from './parts';
-import type { SettingsBody } from './types';
+import type { SettingsBody } from '../../../api/types-results';
 
 const DECIMAL_KINDS = ['estimate', 'se', 'statistic', 'percent', 'df', 'ci', 'other'] as const;
 
@@ -58,14 +59,22 @@ export function ProjectSettings({ pid }: { pid: string }) {
 
   const save = useMutation({
     mutationFn: () =>
-      f4api.putSettings(pid, {
+      api.putDoc<SettingsBody>(pid, 'settings', {
         display: { p_mode: f.p_mode, decimals, star_target: f.star_target },
         alpha: alpha!,
       }),
     onSuccess: async (d) => {
       toast.show(ko.analysis.psSaved(String(d.version)), 'ok');
       // 표·문장·판정은 이 설정으로 서버가 다시 렌더링한다
-      await qc.invalidateQueries({ queryKey: f4k.all(pid) });
+      qc.setQueryData(qk.doc(pid, 'settings', 'latest'), d);
+      const keys = [
+        qk.runTablesAll(pid),
+        qk.spssAll(pid),
+        qk.evaluation(pid),
+        qk.planStatus(pid),
+        qk.workspace(pid),
+      ];
+      await Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey })));
     },
   });
 

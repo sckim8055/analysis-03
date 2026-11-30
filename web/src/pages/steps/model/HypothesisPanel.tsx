@@ -2,7 +2,13 @@
 import { Badge } from '../../../components/Badge';
 import { ko } from '../../../i18n/ko';
 import type { CriteriaByKey, Edits } from './hypothesisEdits';
-import type { Expected, HypothesisItem, HypothesisList, MediationMethod, MultiIndexRule } from './types';
+import type {
+  Expected,
+  HypothesisItem,
+  HypothesisList,
+  MediationMethod,
+  MultiIndexRule,
+} from '../../../api/types-model';
 
 export interface HypothesisPanelProps {
   list: HypothesisList;

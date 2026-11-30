@@ -9,7 +9,7 @@ import type {
   PlanStatus,
   PlanStatusItem,
   RenderedTable,
-} from './types';
+} from '../../../api/types-results';
 
 // ---------------------------------------------------------------------------
 // 상태 읽기 간격 (지수 back-off)
@@ -282,7 +282,8 @@ export function tableVisible(t: Pick<RenderedTable, 'blocks'>, hidden: ReadonlyS
 
 /** 서버가 채우는 키 (요청 본문에 넣으면 거부됨) */
 const SERVER_FILLED = new Set(['project_seed', 'comparison_sizes']);
-const BODY_KEYS = new Set<string>([
+/** POST /plan 본문 settings 의 키 (7·8단계와 위 막대가 함께 씀) */
+export const PLAN_SETTING_KEYS = [
   'unit',
   'sub_factor_entry',
   'mediation_criterion',
@@ -297,7 +298,8 @@ const BODY_KEYS = new Set<string>([
   'efa_mineigen',
   'group_efa',
   'multicategorical',
-]);
+] as const satisfies readonly (keyof PlanSettingsBody)[];
+const BODY_KEYS = new Set<string>(PLAN_SETTING_KEYS);
 
 /** 저장된 계획의 설정 → POST /plan 본문의 settings (서버가 채운 키는 뺀다). */
 export function requestSettings(stored: Record<string, unknown> | undefined): Partial<PlanSettingsBody> {

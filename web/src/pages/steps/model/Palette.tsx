@@ -3,8 +3,8 @@ import type { DragEvent } from 'react';
 import { Button } from '../../../components/Button';
 import { ko } from '../../../i18n/ko';
 import { VARIABLE_MIME } from './FlowCanvas';
-import type { Graph, MappedVariable, VariableType } from './types';
-import { VARIABLE_TYPES } from './types';
+import type { Graph, MappedVariable, VariableType } from '../../../api/types-model';
+import { VARIABLE_TYPES } from '../../../api/types-model';
 
 export interface PaletteProps {
   variables: readonly MappedVariable[];

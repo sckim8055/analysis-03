@@ -4,7 +4,7 @@ import { ko } from '../../../i18n/ko';
 import { displayCell } from '../../../lib/cells';
 import { useSpssLayout } from './hooks';
 import { F4Error } from './parts';
-import type { SpssLayout } from './types';
+import type { SpssLayout } from '../../../api/types-results';
 
 function LayoutGrid({ layout, address }: { layout: SpssLayout; address: string | null }) {
   const depth = Math.max(1, layout.header_depth);

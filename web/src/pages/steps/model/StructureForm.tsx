@@ -6,7 +6,7 @@ import { ko } from '../../../i18n/ko';
 import { moderationId, nodeName, pathId, type Action } from './graphState';
 import { displayName } from './Palette';
 import { roleForType } from './templates';
-import type { Graph, MappedVariable, ModerationEdge, Role } from './types';
+import type { Graph, MappedVariable, ModerationEdge, Role } from '../../../api/types-model';
 
 export interface StructureFormProps {
   graph: Graph;
@@ -56,7 +56,7 @@ export function StructureForm({ graph, variables, dispatch, errors }: StructureF
     if (!chosen) return;
     const role = chosen.type === 'moderator' ? modRole : roleForType(chosen.type, graph.nodes);
     if (role === null) return;
-    dispatch({ type: 'addNode', variable: chosen.name, role, label: chosen.label });
+    dispatch({ type: 'addNode', variable: chosen.name, role, label: chosen.label ?? null });
     setVariable('');
   }
 

@@ -1,24 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { fx, IDS, PROJECT, type Recorded } from '../../../test/fixtures';
+import { PROJECT, type Recorded } from '../../../test/fixtures';
 import { fx67 } from '../../../test/fixtures-model';
-import { renderApp, seedWorkspace } from '../../../test/render';
+import { renderApp } from '../../../test/render';
 import { API, reply, server } from '../../../test/server';
 import { graphKey, normalizeGraph } from './graphState';
 import { bodyGraph, installFlowStubs } from './testSupport';
-import type { Graph } from './types';
+import type { Graph } from '../../../api/types-model';
 
 beforeAll(installFlowStubs);
-
-/** 분석 표본이 확정된 작업 공간 (4~9단계가 열림) */
-function seedSample() {
-  const snap = fx.snapshotMerged.body;
-  seedWorkspace(PROJECT.id, {
-    headSnapshotId: IDS.merged,
-    sample: { snapshotId: IDS.merged, n: 319, sampleHash: 'synthetic', snapshotHash: snap.hash },
-  });
-}
 
 const r = <T extends JsonBodyType>(x: Recorded<T>) => reply(x as Recorded<JsonBodyType>);
 
@@ -40,7 +31,6 @@ function handlers(opts: { model?: Recorded<unknown> } = {}) {
     http.get(`${API}/projects/:pid/docs/model`, () =>
       opts.model ? r(opts.model as Recorded<JsonBodyType>) : r(fx67.docModelMissing),
     ),
-    http.get(`${API}/projects/:pid/workspace`, () => r(fx67.workspace)),
     http.post(`${API}/projects/:pid/model/match`, async ({ request }) => {
       const { graph } = (await request.json()) as { graph: Graph };
       matchCalls.push(graph);
@@ -75,7 +65,6 @@ function placeButton(name: string) {
 
 describe('6단계 연구모형 빌더', () => {
   it('변수 목록은 매핑한 변수를 종류별로, 놓은 변수는 다시 놓을 수 없다; 판정은 디바운스된 POST /model/match', async () => {
-    seedSample();
     const { matchCalls } = handlers();
     await open();
     const palette = await screen.findByRole('navigation', { name: '변수 목록' });
@@ -108,7 +97,6 @@ describe('6단계 연구모형 빌더', () => {
   });
 
   it('템플릿 선택: 네 묶음 카드 24개 + 빈 캔버스, 검증 표시와 썸네일 → 변수 채우기 → 그래프 → 저장', async () => {
-    seedSample();
     const { putCalls } = handlers();
     await open();
     fireEvent.click(await screen.findByRole('button', { name: '템플릿 선택' }));
@@ -177,7 +165,6 @@ describe('6단계 연구모형 빌더', () => {
   });
 
   it('저장된 연구모형을 불러오고, 서버가 저장을 거부하면 구조 오류를 요소 옆에 보인다', async () => {
-    seedSample();
     handlers({ model: fx67.putModelM4 });
     await open();
     await screen.findByText('저장된 연구모형: 1번째 버전');
@@ -196,7 +183,6 @@ describe('6단계 연구모형 빌더', () => {
   });
 
   it('매핑 문서가 없으면 안내', async () => {
-    seedSample();
     handlers();
     server.use(http.get(`${API}/projects/:pid/docs/mapping`, () => r(fx67.docModelMissing)));
     await open();

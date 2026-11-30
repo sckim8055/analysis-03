@@ -2,48 +2,79 @@
   "status": 200,
   "body": {
     "run": {
-      "id": "7140976d-7ea8-4270-9474-73b6f7f737e7",
+      "id": "9f1d29b9-5318-40ed-81af-dc42ab205794",
       "status": "done",
       "sample_sha256": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
-      "request_sha256": "a0693a48e6709751d980131136b512708600766e92439a1f337a89bfb3fb20d2",
-      "seed": 589734680,
+      "request_sha256": "59494b0c12fb0217a27ca62e61e899bcb35137a53b700721d9534f58cdb8376d",
+      "seed": 674366046,
       "engine_version": "0.1.0",
       "request": {
+        "analysis": {
+          "group": null,
+          "id": "A001",
+          "request": {
+            "boot": 1000,
+            "center": 2,
+            "conf": 95,
+            "contrast": 0,
+            "cov": [
+              "xb"
+            ],
+            "jn": false,
+            "m": [
+              "med"
+            ],
+            "mcw": 0,
+            "model": 58,
+            "moments": true,
+            "normal": false,
+            "seed": 674366046,
+            "stand": false,
+            "total": false,
+            "type": "process",
+            "w": "wv",
+            "x": "xa",
+            "y": "yv",
+            "z": null
+          }
+        },
         "format": "server.run_request.v1",
+        "mapping_version": 1,
+        "measurement_version": null,
+        "sample_snapshot_id": "3db9fefc-0e1f-45a6-820a-5c741b35e557",
         "scores": [
           {
-            "name": "xa",
             "items": [
               "xa1",
               "xa2",
               "xa3",
               "xa4"
             ],
+            "name": "xa",
             "reverse": [
               "xa3"
             ]
           },
           {
-            "name": "xb",
             "items": [
               "xb1",
               "xb2",
               "xb3",
               "xb4"
             ],
+            "name": "xb",
             "reverse": []
           },
           {
-            "name": "xc",
             "items": [
               "xc1",
               "xc2",
               "xc3"
             ],
+            "name": "xc",
             "reverse": []
           },
           {
-            "name": "med",
             "items": [
               "m1",
               "m2",
@@ -51,22 +82,22 @@
               "m4",
               "m5"
             ],
+            "name": "med",
             "reverse": [
               "m4"
             ]
           },
           {
-            "name": "wv",
             "items": [
               "w1",
               "w2",
               "w3",
               "w4"
             ],
+            "name": "wv",
             "reverse": []
           },
           {
-            "name": "yv",
             "items": [
               "y1",
               "y2",
@@ -74,46 +105,15 @@
               "y4",
               "y5"
             ],
+            "name": "yv",
             "reverse": []
           }
-        ],
-        "analysis": {
-          "id": "A001",
-          "group": null,
-          "request": {
-            "m": [
-              "med"
-            ],
-            "w": "wv",
-            "x": "xa",
-            "y": "yv",
-            "z": null,
-            "jn": false,
-            "cov": [
-              "xb"
-            ],
-            "mcw": 0,
-            "boot": 1000,
-            "conf": 95,
-            "seed": 589734680,
-            "type": "process",
-            "model": 58,
-            "stand": false,
-            "total": false,
-            "center": 2,
-            "normal": false,
-            "moments": true,
-            "contrast": 0
-          }
-        },
-        "mapping_version": 1,
-        "sample_snapshot_id": "52b05af6-2a88-48fa-b54e-fe70ad0bcb71",
-        "measurement_version": null
+        ]
       },
       "error": null,
-      "result_sha256": "3cda1f74eb9026f31c1e0ce2d174ac4883df0c6800f39490382a95501f45c009",
-      "created_at": "2026-11-30T00:41:10.191123Z",
-      "finished_at": "2026-11-30T00:41:10.618749Z"
+      "result_sha256": "3905af68dd418ebed5dcda606a6c4d29844b7ceb00b1f1858ece1f8d2edd7850",
+      "created_at": "2026-11-30T01:38:20.926994Z",
+      "finished_at": "2026-11-30T01:38:21.023435Z"
     },
     "result": null,
     "display_order": null

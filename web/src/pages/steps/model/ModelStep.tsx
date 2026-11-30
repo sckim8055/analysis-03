@@ -1,13 +1,13 @@
 // 6단계 연구모형 빌더: 변수 목록 · 캔버스(+공변량 칩) · 모형 판정 패널 · 구조 편집 양식.
 // 저장 = PUT /docs/model (버전). 판정 = POST /model/match (디바운스). 모형 상태는 graphState 하나.
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { qk } from '../../../api/hooks';
+import { api } from '../../../api/client';
 import { Button } from '../../../components/Button';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { useWorkspace } from '../../../state/WorkspaceContext';
-import { modelApi, modelKeys, useMappingDoc, useMatch, useModelDoc, useWorkspaceView } from './api';
+import { useAfterDocSaved, useMappingDoc, useMatch, useModelDoc } from './api';
 import { ApiErrorView, graphErrorsOf } from './ApiErrorView';
 import { errorsByElement } from './describe';
 import { FlowCanvas } from './FlowCanvas';
@@ -25,22 +25,15 @@ import { Palette } from './Palette';
 import { StructureForm } from './StructureForm';
 import { TemplatePicker } from './TemplatePicker';
 import { roleForType } from './templates';
-import type { Graph, GraphError, MappedVariable, WorkspaceView } from './types';
+import type { Graph, GraphError, MappedVariable } from '../../../api/types-model';
 import { isTypingTarget, MATCH_DEBOUNCE_MS, useDebounced } from './util';
 import './model.css';
-
-export function staleText(ws: WorkspaceView | undefined, step: number): string | null {
-  const s = ws?.steps.find((x) => x.step === step);
-  if (!s || s.state !== 'stale') return null;
-  return ko.model.stale(s.reasons.join(', '));
-}
 
 export function ModelStep({ debounceMs = MATCH_DEBOUNCE_MS }: { debounceMs?: number }) {
   const { project } = useWorkspace();
   const pid = project.id;
   const mapping = useMappingDoc(pid);
   const modelDoc = useModelDoc(pid);
-  const ws = useWorkspaceView(pid);
   if (mapping.isLoading || modelDoc.isLoading) return <p className="muted">{ko.common.loading}</p>;
   const error = mapping.error ?? modelDoc.error;
   return (
@@ -53,7 +46,6 @@ export function ModelStep({ debounceMs = MATCH_DEBOUNCE_MS }: { debounceMs?: num
           pid={pid}
           variables={mapping.data.body.variables}
           saved={modelDoc.data}
-          ws={ws.data}
           debounceMs={debounceMs}
         />
       ) : null}
@@ -65,12 +57,11 @@ interface EditorProps {
   pid: string;
   variables: MappedVariable[];
   saved: { version: number; body: Graph } | null;
-  ws: WorkspaceView | undefined;
   debounceMs: number;
 }
 
-function ModelEditor({ pid, variables, saved, ws, debounceMs }: EditorProps) {
-  const qc = useQueryClient();
+function ModelEditor({ pid, variables, saved, debounceMs }: EditorProps) {
+  const afterSaved = useAfterDocSaved(pid);
   const toast = useToast();
   const [h, dispatch] = useReducer(historyReducer, saved, (s) =>
     initialHistory(s ? normalizeGraph(s.body) : undefined),
@@ -101,19 +92,13 @@ function ModelEditor({ pid, variables, saved, ws, debounceMs }: EditorProps) {
   }, [match.data, debouncedJson, graphJson, saveErrors, graph]);
 
   const save = useMutation({
-    mutationFn: () => modelApi.putDoc(pid, 'model', apiGraph),
+    mutationFn: () => api.putDoc<Graph>(pid, 'model', apiGraph),
     onSuccess: (res) => {
       setSaveErrors([]);
       setSavedKey(graphKey(normalizeGraph(res.body as Graph)));
       setSavedVersion(res.version);
       toast.show(res.created ? ko.model.saved(String(res.version)) : ko.model.savedSame, 'ok');
-      void qc.invalidateQueries({ queryKey: modelKeys.workspace(pid) });
-      void qc.invalidateQueries({ queryKey: qk.docs(pid) });
-      qc.setQueryData(modelKeys.doc(pid, 'model'), {
-        version: res.version,
-        created_at: res.created_at,
-        body: res.body,
-      });
+      afterSaved('model', res);
     },
     onError: (err) => setSaveErrors(graphErrorsOf(err)),
   });
@@ -122,7 +107,7 @@ function ModelEditor({ pid, variables, saved, ws, debounceMs }: EditorProps) {
     (v: MappedVariable, position?: Pos) => {
       const role = roleForType(v.type, graph.nodes);
       if (role === null) return;
-      dispatch({ type: 'addNode', variable: v.name, role, label: v.label, position });
+      dispatch({ type: 'addNode', variable: v.name, role, label: v.label ?? null, position });
     },
     [graph.nodes],
   );
@@ -154,14 +139,12 @@ function ModelEditor({ pid, variables, saved, ws, debounceMs }: EditorProps) {
   }, [pickerOpen]);
 
   const covariates = graph.nodes.filter((n) => n.role === 'COV');
-  const stale = staleText(ws, 6);
   return (
     <div className="mv-editor">
       <p className="muted">{ko.model.intro}</p>
       <p className="mv-small">
         {savedVersion !== null ? ko.model.savedVersion(String(savedVersion)) : ko.model.notSaved}
         {dirty ? <strong className="mv-dirty">{` ${ko.model.unsaved}`}</strong> : null}
-        {stale ? <span className="mv-stale">{` ${stale}`}</span> : null}
       </p>
       <div className="mv-toolbar" role="toolbar" aria-label={ko.model.toolbar}>
         <Button onClick={() => setPickerOpen(true)}>{ko.model.templates}</Button>

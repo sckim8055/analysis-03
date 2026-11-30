@@ -152,6 +152,9 @@ await save('plan_status_missing', await call('GET', `${P}/plan/status`));
 await save('settings_missing', await call('GET', `${P}/docs/settings`));
 await save('meta', await call('GET', '/meta'));
 await save('categories', await call('GET', `${P}/snapshots/${sid}/categories`));
+// 작업 공간 틀이 읽는 것: 스냅숏 목록과 지금 스냅숏(= 확정 표본)
+await save('snapshots', await call('GET', `${P}/snapshots`));
+await save('snapshot_sample', await call('GET', `${P}/snapshots/${sid}`));
 
 // ---- 계획 v1 --------------------------------------------------------------
 const made = await call('POST', `${P}/plan`, { settings: { boot: 1000 } });

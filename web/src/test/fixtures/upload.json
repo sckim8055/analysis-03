@@ -2,21 +2,21 @@
   "status": 201,
   "body": {
     "upload": {
-      "id": "1e28ab7d-14cd-423c-a16b-11545702aa81",
+      "id": "8e884eda-92b1-48ba-9e25-4c09b2399054",
       "kind": "sav",
       "original_name": "syn_a.sav",
       "sha256": "b3afa4770d192697a97fbe0620db79f58e6dad2b3b46604b2149088f4a582b9b",
       "size_bytes": 83934,
-      "created_at": "2026-11-29T23:14:08.101202Z"
+      "created_at": "2026-11-30T01:38:19.941684Z"
     },
     "snapshot": {
-      "id": "67aa121e-c449-4aa4-bd58-80c253ca7f8b",
+      "id": "fb5132ff-bad2-411b-a22a-4730b7d06cf9",
       "step": 0,
       "parent_id": null,
       "sha256": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
       "n_rows": 320,
       "n_cols": 32,
-      "created_at": "2026-11-29T23:14:08.110466Z"
+      "created_at": "2026-11-30T01:38:19.951426Z"
     },
     "snapshot_created": true,
     "encoding": "UTF-8",

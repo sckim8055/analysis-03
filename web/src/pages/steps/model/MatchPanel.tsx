@@ -6,7 +6,7 @@ import { Badge } from '../../../components/Badge';
 import { ko } from '../../../i18n/ko';
 import { describeDiff, describeError } from './describe';
 import { nodeName } from './graphState';
-import type { Candidate, ExpandedMatch, Graph, MatchResponse, MatchResult } from './types';
+import type { Candidate, ExpandedMatch, Graph, MatchResponse, MatchResult } from '../../../api/types-model';
 
 export interface MatchPanelProps {
   graph: Graph;

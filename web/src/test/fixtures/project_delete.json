@@ -5,11 +5,13 @@
       "upload": 1,
       "snapshot": 5,
       "change_log": 4,
-      "doc": 0,
+      "doc": 14,
       "analysis_run": 0,
       "job": 0,
       "audit": 10,
-      "project": 1
+      "project": 1,
+      "key": 1,
+      "key_delete_failed": 0
     }
   }
 }

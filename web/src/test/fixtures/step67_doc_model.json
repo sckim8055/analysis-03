@@ -4,34 +4,46 @@
     "kind": "model",
     "version": 5,
     "sha256": "0485afd9a9c4ca97e0c829534f7135de4e295404c7f0fa513fea6d80c62f6489",
-    "created_at": "2026-11-30T00:23:01.917765Z",
+    "created_at": "2026-11-30T01:38:20.478104Z",
     "body": {
+      "decisions": [],
+      "moderations": [
+        {
+          "co_moderator": null,
+          "moderator": "wv",
+          "source": "xab",
+          "target": "med1"
+        }
+      ],
       "nodes": [
         {
           "id": "xab",
-          "role": "X",
           "label": "신뢰성",
+          "role": "X",
           "variable": "xab"
         },
         {
           "id": "med1",
-          "role": "M",
           "label": "몰입",
+          "role": "M",
           "variable": "med1"
         },
         {
           "id": "wv",
-          "role": "W",
           "label": "지지",
+          "role": "W",
           "variable": "wv"
         },
         {
           "id": "yv",
-          "role": "Y",
           "label": "성과",
+          "role": "Y",
           "variable": "yv"
         }
       ],
+      "options": {
+        "cov_scope": "all"
+      },
       "paths": [
         {
           "source": "med1",
@@ -44,18 +56,6 @@
         {
           "source": "xab",
           "target": "yv"
-        }
-      ],
-      "options": {
-        "cov_scope": "all"
-      },
-      "decisions": [],
-      "moderations": [
-        {
-          "source": "xab",
-          "target": "med1",
-          "moderator": "wv",
-          "co_moderator": null
         }
       ]
     }

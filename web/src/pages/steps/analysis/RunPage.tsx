@@ -5,11 +5,12 @@ import { Button } from '../../../components/Button';
 import { ko } from '../../../i18n/ko';
 import { shortHash, displayCell } from '../../../lib/cells';
 import { formatCount } from '../../../lib/counts';
-import { usePreviousRun, useRunDetail, useRunTables } from './hooks';
+import { useRunTables } from '../../../api/hooks';
+import { usePreviousRun, useRunDetail } from './hooks';
 import { analysisVariables, changedCells, tableAddresses, tableVisible, type MenuEntry } from './logic';
 import { F4Error, Paragraphs, ThesisTable, VerificationBadge, type LinkState } from './parts';
 import { SpssView } from './SpssView';
-import type { AnalysisGroup, PlanAnalysis, RunTables } from './types';
+import type { AnalysisGroup, PlanAnalysis, RunTables } from '../../../api/types-results';
 
 export interface GroupNaming {
   label: (g: AnalysisGroup) => string;

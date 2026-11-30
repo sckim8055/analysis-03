@@ -59,6 +59,10 @@
       "descriptives",
       "hypotheses",
       "summary"
-    ]
+    ],
+    "encryption": {
+      "enabled": true,
+      "keystore": "file"
+    }
   }
 }

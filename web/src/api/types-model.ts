@@ -1,7 +1,8 @@
 // 6·7단계(연구모형·가설) 자료형.
 // 바깥 응답 모양은 생성 타입(schema.d.ts)을 쓰고, 생성 타입이 `{[key]: unknown}` 으로만 적은 안쪽
 // (그래프·대응 결과·가설 목록·계획 본문)은 서버 패키지(modelspec, planner)의 to_dict 를 옮겨 적는다.
-import type { components } from '../../../api/schema';
+import type { components } from './schema';
+import type { MappingDoc, MappingVariableDoc } from './types-analysis';
 
 type S = components['schemas'];
 
@@ -9,13 +10,8 @@ export type MatchResponseRaw = S['MatchResponse'];
 export type HypothesesResponseRaw = S['HypothesesResponse'];
 export type TemplateCatalogRaw = S['TemplateCatalog'];
 export type TemplateCardRaw = S['TemplateCard'];
-export type WorkspaceView = S['Workspace'];
-export type DocRaw = S['Doc'];
-export type DocPutResult = S['DocPutResult'];
-export type PlanSettingsBody = S['PlanSettingsBody'];
 export type MatchRequest = S['MatchRequest'];
 export type HypothesesRequest = S['HypothesesRequest'];
-export type PlanRequest = S['PlanRequest'];
 
 // ---- 그래프 (modelspec.graph) ----
 export type Role = 'X' | 'M' | 'W' | 'Z' | 'Y' | 'COV';
@@ -175,52 +171,8 @@ export interface TemplateCatalog {
   blank: TemplateCard;
 }
 
-// ---- 계획 (planner.build.Plan.to_dict 중 화면에 쓰는 부분) ----
-export interface PlanIssue {
-  code: string;
-  level: 'error' | 'warning' | 'info';
-  detail: Record<string, unknown>;
-}
-
-export interface PlanLink {
-  hypothesis: string;
-  parent: string | null;
-  kind: HypothesisKind;
-  analysis: string | null;
-  criterion: string | null;
-  multi_index_rule: string;
-  separately_estimated: boolean;
-  method: string | null;
-  model: number | null;
-  decision: Record<string, unknown> | null;
-}
-
-export interface PlanBody {
-  settings: Record<string, unknown>;
-  links: PlanLink[];
-  issues: PlanIssue[];
-  analyses: { id: string; section: string; purpose: string; separately_estimated: boolean }[];
-}
-
-// ---- 매핑 문서 (server.schemas.MappingDoc) ----
-export type VariableType = 'independent' | 'mediator' | 'moderator' | 'dependent' | 'control' | 'other';
-export const VARIABLE_TYPES: readonly VariableType[] = [
-  'independent',
-  'mediator',
-  'moderator',
-  'dependent',
-  'control',
-  'other',
-];
-
-export interface MappedVariable {
-  name: string;
-  label: string | null;
-  type: VariableType;
-  sub_factors: { name: string; label: string | null; items: { name: string; reverse: boolean }[] }[];
-}
-
-export interface MappingDocBody {
-  sample_snapshot_id: string;
-  variables: MappedVariable[];
-}
+// ---- 매핑 문서 (server.schemas.MappingDoc): 4단계와 같은 타입 ----
+export { VARIABLE_TYPES } from './types-analysis';
+export type { VariableType } from './types-analysis';
+export type MappedVariable = MappingVariableDoc;
+export type MappingDocBody = MappingDoc;

@@ -1,26 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { fx, IDS, PROJECT, type Recorded } from '../../../test/fixtures';
+import { PROJECT, type Recorded } from '../../../test/fixtures';
 import { fx67 } from '../../../test/fixtures-model';
-import { renderApp, seedWorkspace } from '../../../test/render';
+import { renderApp } from '../../../test/render';
 import { API, reply, server } from '../../../test/server';
 import { installFlowStubs } from './testSupport';
-import type { HypothesesDocBody, HypothesesResponse, PlanSettingsBody } from './types';
+import type { HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
+import type { PlanSettingsBody } from '../../../api/types-results';
 
 beforeAll(installFlowStubs);
-
-function seedSample() {
-  seedWorkspace(PROJECT.id, {
-    headSnapshotId: IDS.merged,
-    sample: {
-      snapshotId: IDS.merged,
-      n: 319,
-      sampleHash: 'synthetic',
-      snapshotHash: fx.snapshotMerged.body.hash,
-    },
-  });
-}
 
 const r = <T,>(x: Recorded<T>) => reply(x as Recorded<JsonBodyType>);
 const storedDoc = fx67.docHypotheses.body as { version: number; body: HypothesesDocBody };
@@ -38,7 +27,6 @@ function handlers(opts: Opts = {}) {
   let posts = 0;
   const lists = opts.lists ?? [fx67.hypothesesM7Merged];
   server.use(
-    http.get(`${API}/projects/:pid/workspace`, () => r(fx67.workspace)),
     http.get(`${API}/projects/:pid/docs/model`, () => r(opts.model ?? fx67.docModel)),
     http.get(`${API}/projects/:pid/docs/hypotheses`, () =>
       opts.stored === null
@@ -74,7 +62,6 @@ const select = (label: string) => screen.getByRole('combobox', { name: label }) 
 
 describe('7단계 가설 확정', () => {
   it('서버가 저장 문서와 병합한 목록: 고친 문장·방향·판정 기준 유지, 고정 순서, 하위가설', async () => {
-    seedSample();
     handlers();
     const panel = await open();
     expect(screen.getByText('저장된 가설 문서 1번째 버전과 합쳤습니다.')).toBeTruthy();
@@ -112,7 +99,6 @@ describe('7단계 가설 확정', () => {
   });
 
   it('문장 인라인 편집·방향·판정 기준 → 저장; 서버가 문장을 다시 만들면 한 번 더 저장', async () => {
-    seedSample();
     const { puts } = handlers({ stored: null, lists: [fx67.hypothesesM7, fx67.hypothesesM7Merged] });
     await open();
     expect(screen.getByText('저장된 가설 문서가 없어 새로 만든 목록입니다.')).toBeTruthy();
@@ -147,7 +133,6 @@ describe('7단계 가설 확정', () => {
   });
 
   it('저장된 판정 덮어쓰기(overrides)는 그대로 보낸다; 서버 거부 오류를 보인다', async () => {
-    seedSample();
     const stored = {
       ...storedDoc,
       body: { ...storedDoc.body, overrides: { H1: { status: 'accepted', reason: '합성 예시' } } },
@@ -166,7 +151,6 @@ describe('7단계 가설 확정', () => {
   });
 
   it('가설을 누르면 강조 (양방향 연동의 패널 쪽)', async () => {
-    seedSample();
     handlers();
     const panel = await open();
     const b = within(panel).getByRole('button', { name: 'H4 강조' });
@@ -178,7 +162,6 @@ describe('7단계 가설 확정', () => {
   });
 
   it('계획 미리보기: 분석 단위·투입 방식 → POST /plan (나머지 설정은 저장된 계획 값) → 가설별 계획 표', async () => {
-    seedSample();
     // 저장 문서 = 지금 병합 목록 (저장할 것이 없는 상태)
     const merged = fx67.hypothesesM7Merged.body;
     const stored = { ...storedDoc, body: { ...storedDoc.body, hypotheses: merged.hypotheses } };
@@ -211,7 +194,6 @@ describe('7단계 가설 확정', () => {
   });
 
   it('저장할 가설이 있으면 계획을 만들 수 없다', async () => {
-    seedSample();
     handlers({ stored: null, lists: [fx67.hypothesesM7] });
     await open();
     const plan = screen.getByRole('region', { name: '분석 계획 미리보기' });
@@ -222,14 +204,12 @@ describe('7단계 가설 확정', () => {
   });
 
   it('연구모형 문서가 없거나 판정되지 않으면 안내', async () => {
-    seedSample();
     handlers({ model: fx67.docModelMissing });
     renderApp(`/projects/${PROJECT.id}/hypotheses`);
     expect(await screen.findByText(/저장한 연구모형이 없습니다/)).toBeTruthy();
   });
 
   it('대응 없는 구조는 가설을 만들지 않는다', async () => {
-    seedSample();
     handlers({ lists: [fx67.hypothesesNoMatch] });
     renderApp(`/projects/${PROJECT.id}/hypotheses`);
     expect(await screen.findByText(/가설을 만들 수 없습니다/)).toBeTruthy();

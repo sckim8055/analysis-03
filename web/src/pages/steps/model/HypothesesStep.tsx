@@ -4,12 +4,12 @@
 // 문장이 바뀌었으면 그 목록을 한 번 더 저장한다 (문서에 방향과 맞지 않는 문장이 남지 않게).
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { qk } from '../../../api/hooks';
+import { api } from '../../../api/client';
 import { Button } from '../../../components/Button';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { useWorkspace } from '../../../state/WorkspaceContext';
-import { modelApi, modelKeys, useHypotheses, useHypothesesDoc, useModelDoc, useWorkspaceView } from './api';
+import { modelKeys, useAfterDocSaved, useHypotheses, useHypothesesDoc, useModelDoc } from './api';
 import { ApiErrorView } from './ApiErrorView';
 import { describeError, edgeLabels, hypothesisElements } from './describe';
 import { FlowCanvas } from './FlowCanvas';
@@ -25,9 +25,8 @@ import {
   type CriteriaByKey,
   type Edits,
 } from './hypothesisEdits';
-import { staleText } from './ModelStep';
 import { PlanPreview } from './PlanPreview';
-import type { Graph, HypothesesDocBody, HypothesesResponse } from './types';
+import type { Graph, HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
 import { stableJson } from './util';
 import './model.css';
 
@@ -36,11 +35,9 @@ export function HypothesesStep() {
   const pid = project.id;
   const modelDoc = useModelDoc(pid);
   const hypDoc = useHypothesesDoc(pid);
-  const ws = useWorkspaceView(pid);
   const graph = useMemo(() => (modelDoc.data ? normalizeGraph(modelDoc.data.body) : null), [modelDoc.data]);
   const graphJson = useMemo(() => (graph ? JSON.stringify(graph) : ''), [graph]);
   const hyps = useHypotheses(pid, graph, graphJson);
-  const stale = staleText(ws.data, 7);
 
   let body = null;
   if (modelDoc.isLoading || hypDoc.isLoading || (graph !== null && hyps.isLoading)) {
@@ -75,7 +72,6 @@ export function HypothesesStep() {
     <section className="step mv-step">
       <h1>{ko.hypotheses.title}</h1>
       <p className="muted">{ko.hypotheses.intro}</p>
-      {stale ? <p className="mv-stale">{stale}</p> : null}
       <ApiErrorView error={modelDoc.error ?? hypDoc.error ?? hyps.error} />
       {body}
     </section>
@@ -92,6 +88,7 @@ interface EditorProps {
 
 function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorProps) {
   const qc = useQueryClient();
+  const afterSaved = useAfterDocSaved(pid);
   const toast = useToast();
   const base = response.hypotheses;
   const [edits, setEdits] = useState<Edits>({});
@@ -129,11 +126,11 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
 
   const save = useMutation({
     mutationFn: async () => {
-      const first = await modelApi.putDoc(pid, 'hypotheses', body);
+      const first = await api.putDoc<HypothesesDocBody>(pid, 'hypotheses', body);
       // 저장한 문서와 다시 병합한 목록: 방향에 맞춘 기본 문장이 바뀌었으면 그 목록을 한 번 더 저장
-      const again = await modelApi.hypotheses(pid, graph);
+      const again = await api.modelHypotheses(pid, graph);
       if (again.hypotheses.status === 'ok' && stableJson(again.hypotheses) !== stableJson(list)) {
-        const second = await modelApi.putDoc(
+        const second = await api.putDoc<HypothesesDocBody>(
           pid,
           'hypotheses',
           docBody(again.hypotheses, criteriaToDoc(again.hypotheses, criteria), stored?.body.overrides ?? {}),
@@ -150,13 +147,7 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored }: EditorPro
         'ok',
       );
       qc.setQueryData(modelKeys.hypotheses(pid, graphJson), again);
-      qc.setQueryData(modelKeys.doc(pid, 'hypotheses'), {
-        version: res.version,
-        created_at: res.created_at,
-        body: res.body,
-      });
-      void qc.invalidateQueries({ queryKey: modelKeys.workspace(pid) });
-      void qc.invalidateQueries({ queryKey: qk.docs(pid) });
+      afterSaved('hypotheses', res);
     },
   });
 

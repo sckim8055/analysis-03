@@ -34,6 +34,7 @@ import cancelSubmit from './fixtures/f2_cancel_submit.json';
 import categoriesFixed from './fixtures/f2_categories_fixed.json';
 import categoriesMerged from './fixtures/f2_categories_merged.json';
 import categoriesMergedT15 from './fixtures/f2_categories_merged_t15.json';
+import categoriesSample from './fixtures/f2_categories_sample.json';
 import categoriesText from './fixtures/f2_categories_text.json';
 import changesCleansing from './fixtures/f2_changes_cleansing.json';
 import changesFixed from './fixtures/f2_changes_fixed.json';
@@ -78,6 +79,7 @@ import harmanSubmit from './fixtures/f2_harman_submit.json';
 import harmanTables from './fixtures/f2_harman_tables.json';
 import jobCancel from './fixtures/f2_job_cancel.json';
 import mappingDoc from './fixtures/f2_mapping_doc.json';
+import planMissing from './fixtures/f2_plan_missing.json';
 import mappingDocV1 from './fixtures/f2_mapping_doc_v1.json';
 import mappingErrorDuplicateScore from './fixtures/f2_mapping_error_duplicate_score.json';
 import mappingErrorInvalid from './fixtures/f2_mapping_error_invalid.json';
@@ -156,6 +158,8 @@ export const fx2 = {
   categoriesFixed: r<CategoryList>(categoriesFixed),
   categoriesMerged: r<CategoryList>(categoriesMerged),
   categoriesMergedT15: r<CategoryList>(categoriesMergedT15),
+  planMissing: r<{ error: { code: string; message: string; detail: unknown } }>(planMissing),
+  categoriesSample: r<CategoryList>(categoriesSample),
   categoriesText: r<CategoryList>(categoriesText),
   changesCleansing: r<ChangesResult>(changesCleansing),
   changesFixed: r<ChangesResult>(changesFixed),

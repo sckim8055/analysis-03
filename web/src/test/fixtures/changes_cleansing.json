@@ -1,18 +1,18 @@
 {
   "status": 201,
   "body": {
-    "snapshot_id": "349358fb-5132-4385-8dab-5e4c8211eb37",
+    "snapshot_id": "a9eb1d9c-1163-4002-a48f-6c330da43bee",
     "snapshot": {
-      "id": "349358fb-5132-4385-8dab-5e4c8211eb37",
+      "id": "a9eb1d9c-1163-4002-a48f-6c330da43bee",
       "step": 2,
-      "parent_id": "d0d1a134-2817-4ef1-b499-6091d2e17143",
+      "parent_id": "e78ec16b-8478-4278-ad6f-a7745bef286b",
       "sha256": "2af0f331490256ae58bad04cf9d378d5ae9553d73d0e9fab86522ad005d208dc",
       "n_rows": 320,
       "n_cols": 32,
-      "created_at": "2026-11-29T23:14:08.233455Z"
+      "created_at": "2026-11-30T01:38:20.132124Z"
     },
     "snapshot_created": true,
-    "change_log_id": "fafa42a3-3540-4166-b580-95cc64cc8506",
+    "change_log_id": "a5493457-edf7-4900-88ff-1e1713efe1c2",
     "n_operations": 59,
     "issues": {
       "out_of_range": [
@@ -38,13 +38,15 @@
           "item": "xa3",
           "r": -0.5908960789765644,
           "n": 320,
-          "already_reverse": false
+          "already_reverse": false,
+          "r_text": "-.591"
         },
         {
           "item": "m4",
           "r": -0.5689330599381944,
           "n": 320,
-          "already_reverse": false
+          "already_reverse": false,
+          "r_text": "-.569"
         }
       ],
       "notes": []

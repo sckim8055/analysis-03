@@ -211,6 +211,9 @@ await save('confirm_ok', await call('POST', `${P}/snapshots/${s4}/confirm-sample
 await save('ws_confirmed', await call('GET', `${P}/workspace`));
 // 서버는 클린징 완료 표시를 표시한 때의 스냅숏에 묶는다 → 인구통계 작업 뒤 다시 표시
 await save('ws_remarked', await call('PUT', `${P}/workspace`, { steps: { 2: { done: true } } }));
+// 위 막대(비교 집단 선택기)가 읽는 것: 확정 표본의 범주 빈도(서버 기본 기준)와 아직 없는 계획
+await save('categories_sample', await call('GET', `${P}/snapshots/${s4}/categories`));
+await save('plan_missing', await call('GET', `${P}/plan`));
 
 await save('snapshots', await call('GET', `${P}/snapshots`));
 

@@ -2,15 +2,15 @@
   "status": 200,
   "body": {
     "snapshot": {
-      "id": "47f944ed-a803-4328-a0c0-052f961adae5",
+      "id": "73f6a8cc-0668-47c2-9aa9-bd2daa41fa1c",
       "step": 1,
-      "parent_id": "c20ed300-360c-487f-ae70-3b1fa795c1de",
+      "parent_id": "7d70e275-d1b5-41ae-bfbb-738be05debc3",
       "sha256": "1ea606a14a002b243b9dc506f57c2249bab409e08d749c0977684301a8620bfa",
       "n_rows": 320,
       "n_cols": 32,
-      "created_at": "2026-11-30T00:53:05.236297Z"
+      "created_at": "2026-11-30T01:38:27.656312Z"
     },
-    "base_snapshot_id": "c20ed300-360c-487f-ae70-3b1fa795c1de",
+    "base_snapshot_id": "7d70e275-d1b5-41ae-bfbb-738be05debc3",
     "hash": "1ea606a14a002b243b9dc506f57c2249bab409e08d749c0977684301a8620bfa",
     "base_hash": "4d94eb7c29dc0c97cbe92d012f80c307d6ce940a9b1db266ae55913390abf2d7",
     "columns": [
@@ -309,598 +309,598 @@
     "changes": [
       {
         "op": "set_role",
-        "seq": 1,
+        "operator": "",
         "params": {
-          "role": "other",
-          "column": "id"
+          "column": "id",
+          "role": "other"
         },
         "reason": "",
-        "operator": ""
+        "seq": 1
       },
       {
         "op": "set_role",
-        "seq": 2,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xa1"
+          "column": "xa1",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 2
       },
       {
         "op": "set_scale",
-        "seq": 3,
+        "operator": "",
         "params": {
           "column": "xa1",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 3
       },
       {
         "op": "set_role",
-        "seq": 4,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xa2"
+          "column": "xa2",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 4
       },
       {
         "op": "set_scale",
-        "seq": 5,
+        "operator": "",
         "params": {
           "column": "xa2",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 5
       },
       {
         "op": "set_role",
-        "seq": 6,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xa3"
+          "column": "xa3",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 6
       },
       {
         "op": "set_scale",
-        "seq": 7,
+        "operator": "",
         "params": {
           "column": "xa3",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 7
       },
       {
         "op": "set_role",
-        "seq": 8,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xa4"
+          "column": "xa4",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 8
       },
       {
         "op": "set_scale",
-        "seq": 9,
+        "operator": "",
         "params": {
           "column": "xa4",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 9
       },
       {
         "op": "set_role",
-        "seq": 10,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xb1"
+          "column": "xb1",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 10
       },
       {
         "op": "set_scale",
-        "seq": 11,
+        "operator": "",
         "params": {
           "column": "xb1",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 11
       },
       {
         "op": "set_role",
-        "seq": 12,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xb2"
+          "column": "xb2",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 12
       },
       {
         "op": "set_scale",
-        "seq": 13,
+        "operator": "",
         "params": {
           "column": "xb2",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 13
       },
       {
         "op": "set_role",
-        "seq": 14,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xb3"
+          "column": "xb3",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 14
       },
       {
         "op": "set_scale",
-        "seq": 15,
+        "operator": "",
         "params": {
           "column": "xb3",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 15
       },
       {
         "op": "set_role",
-        "seq": 16,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xb4"
+          "column": "xb4",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 16
       },
       {
         "op": "set_scale",
-        "seq": 17,
+        "operator": "",
         "params": {
           "column": "xb4",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 17
       },
       {
         "op": "set_role",
-        "seq": 18,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xc1"
+          "column": "xc1",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 18
       },
       {
         "op": "set_scale",
-        "seq": 19,
+        "operator": "",
         "params": {
           "column": "xc1",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 19
       },
       {
         "op": "set_role",
-        "seq": 20,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xc2"
+          "column": "xc2",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 20
       },
       {
         "op": "set_scale",
-        "seq": 21,
+        "operator": "",
         "params": {
           "column": "xc2",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 21
       },
       {
         "op": "set_role",
-        "seq": 22,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "xc3"
+          "column": "xc3",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 22
       },
       {
         "op": "set_scale",
-        "seq": 23,
+        "operator": "",
         "params": {
           "column": "xc3",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 23
       },
       {
         "op": "set_role",
-        "seq": 24,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "m1"
+          "column": "m1",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 24
       },
       {
         "op": "set_scale",
-        "seq": 25,
+        "operator": "",
         "params": {
           "column": "m1",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 25
       },
       {
         "op": "set_role",
-        "seq": 26,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "m2"
+          "column": "m2",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 26
       },
       {
         "op": "set_scale",
-        "seq": 27,
+        "operator": "",
         "params": {
           "column": "m2",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 27
       },
       {
         "op": "set_role",
-        "seq": 28,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "m3"
+          "column": "m3",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 28
       },
       {
         "op": "set_scale",
-        "seq": 29,
+        "operator": "",
         "params": {
           "column": "m3",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 29
       },
       {
         "op": "set_role",
-        "seq": 30,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "m4"
+          "column": "m4",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 30
       },
       {
         "op": "set_scale",
-        "seq": 31,
+        "operator": "",
         "params": {
           "column": "m4",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 31
       },
       {
         "op": "set_role",
-        "seq": 32,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "m5"
+          "column": "m5",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 32
       },
       {
         "op": "set_scale",
-        "seq": 33,
+        "operator": "",
         "params": {
           "column": "m5",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 33
       },
       {
         "op": "set_role",
-        "seq": 34,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "w1"
+          "column": "w1",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 34
       },
       {
         "op": "set_scale",
-        "seq": 35,
+        "operator": "",
         "params": {
           "column": "w1",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 35
       },
       {
         "op": "set_role",
-        "seq": 36,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "w2"
+          "column": "w2",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 36
       },
       {
         "op": "set_scale",
-        "seq": 37,
+        "operator": "",
         "params": {
           "column": "w2",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 37
       },
       {
         "op": "set_role",
-        "seq": 38,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "w3"
+          "column": "w3",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 38
       },
       {
         "op": "set_scale",
-        "seq": 39,
+        "operator": "",
         "params": {
           "column": "w3",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 39
       },
       {
         "op": "set_role",
-        "seq": 40,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "w4"
+          "column": "w4",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 40
       },
       {
         "op": "set_scale",
-        "seq": 41,
+        "operator": "",
         "params": {
           "column": "w4",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 41
       },
       {
         "op": "set_role",
-        "seq": 42,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "y1"
+          "column": "y1",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 42
       },
       {
         "op": "set_scale",
-        "seq": 43,
+        "operator": "",
         "params": {
           "column": "y1",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 43
       },
       {
         "op": "set_role",
-        "seq": 44,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "y2"
+          "column": "y2",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 44
       },
       {
         "op": "set_scale",
-        "seq": 45,
+        "operator": "",
         "params": {
           "column": "y2",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 45
       },
       {
         "op": "set_role",
-        "seq": 46,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "y3"
+          "column": "y3",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 46
       },
       {
         "op": "set_scale",
-        "seq": 47,
+        "operator": "",
         "params": {
           "column": "y3",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 47
       },
       {
         "op": "set_role",
-        "seq": 48,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "y4"
+          "column": "y4",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 48
       },
       {
         "op": "set_scale",
-        "seq": 49,
+        "operator": "",
         "params": {
           "column": "y4",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 49
       },
       {
         "op": "set_role",
-        "seq": 50,
+        "operator": "",
         "params": {
-          "role": "item",
-          "column": "y5"
+          "column": "y5",
+          "role": "item"
         },
         "reason": "",
-        "operator": ""
+        "seq": 50
       },
       {
         "op": "set_scale",
-        "seq": 51,
+        "operator": "",
         "params": {
           "column": "y5",
           "scale_max": 7,
           "scale_min": 1
         },
         "reason": "",
-        "operator": ""
+        "seq": 51
       },
       {
         "op": "set_role",
-        "seq": 52,
+        "operator": "",
         "params": {
-          "role": "demographic",
-          "column": "gender"
+          "column": "gender",
+          "role": "demographic"
         },
         "reason": "",
-        "operator": ""
+        "seq": 52
       },
       {
         "op": "set_role",
-        "seq": 53,
+        "operator": "",
         "params": {
-          "role": "demographic",
-          "column": "agegrp"
+          "column": "agegrp",
+          "role": "demographic"
         },
         "reason": "",
-        "operator": ""
+        "seq": 53
       },
       {
         "op": "set_role",
-        "seq": 54,
+        "operator": "",
         "params": {
-          "role": "demographic",
-          "column": "region"
+          "column": "region",
+          "role": "demographic"
         },
         "reason": "",
-        "operator": ""
+        "seq": 54
       },
       {
         "op": "set_role",
-        "seq": 55,
+        "operator": "",
         "params": {
-          "role": "other",
-          "column": "nrm1"
+          "column": "nrm1",
+          "role": "other"
         },
         "reason": "",
-        "operator": ""
+        "seq": 55
       },
       {
         "op": "set_role",
-        "seq": 56,
+        "operator": "",
         "params": {
-          "role": "other",
-          "column": "nrm2"
+          "column": "nrm2",
+          "role": "other"
         },
         "reason": "",
-        "operator": ""
+        "seq": 56
       },
       {
         "op": "set_role",
-        "seq": 57,
+        "operator": "",
         "params": {
-          "role": "other",
-          "column": "nrm3"
+          "column": "nrm3",
+          "role": "other"
         },
         "reason": "",
-        "operator": ""
+        "seq": 57
       }
     ],
     "issues": {

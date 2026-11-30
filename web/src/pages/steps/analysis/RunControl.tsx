@@ -9,18 +9,14 @@ import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
 import { displayCell, parseStrictNumber } from '../../../lib/cells';
 import { formatCount, percent } from '../../../lib/counts';
-import { f4api } from './api';
-import {
-  useCategories,
-  useInvalidatePlan,
-  usePlanDoc,
-  usePlanStatus,
-  useRecordRuns,
-  useServerWorkspace,
-} from './hooks';
+import { api } from '../../../api/client';
+import { useCategories, useInvalidatePlan, usePlan } from '../../../api/hooks';
+import { useWorkspace } from '../../../state/WorkspaceContext';
+import { usePlanStatus, useRecordRuns } from './hooks';
 import { analysisVariables, hasActiveJobs, needsRerun, requestSettings } from './logic';
 import { F4Error, f4ErrorText } from './parts';
-import type { CategoryVariable, PlanBody, PlanIssue, PlanSettingsBody, PlanStatusItem } from './types';
+import type { PlanBody, PlanIssue, PlanSettingsBody, PlanStatusItem } from '../../../api/types-results';
+import type { CategoryVariable } from '../../../api/types-workspace';
 
 type Which = 'standard' | 'hypotheses' | 'all';
 
@@ -141,7 +137,7 @@ function SettingsForm({
         group_efa: f.group_efa,
       };
       if (!sameGroup || settings.comparison_group === null) settings.comparison_codes = null;
-      return f4api.makePlan(pid, settings);
+      return api.makePlan(pid, settings);
     },
     onSuccess: async (d) => {
       toast.show(
@@ -337,10 +333,10 @@ function StatusRow({
 export function RunControl({ pid }: { pid: string }) {
   const toast = useToast();
   const invalidate = useInvalidatePlan(pid);
-  const ws = useServerWorkspace(pid);
-  const sampleId = ws.data?.confirmed_sample?.snapshot_id;
+  const { ws, workspace, workspaceError } = useWorkspace();
+  const sampleId = ws.sample?.snapshotId;
   const cats = useCategories(pid, sampleId);
-  const plan = usePlanDoc(pid);
+  const plan = usePlan(pid);
   const status = usePlanStatus(pid, plan.data !== null && plan.data !== undefined);
   useRecordRuns(pid, status.data);
   const body = plan.data?.body;
@@ -351,8 +347,8 @@ export function RunControl({ pid }: { pid: string }) {
   const run = useMutation({
     mutationFn: async ({ which, replan }: { which: Which; replan: boolean }) => {
       if (!sampleId) throw new Error('no sample');
-      if (replan) await f4api.makePlan(pid, requestSettings(body?.settings));
-      return f4api.runPlan(pid, { sample_snapshot_id: sampleId, which });
+      if (replan) await api.makePlan(pid, requestSettings(body?.settings));
+      return api.runPlan(pid, { sample_snapshot_id: sampleId, which });
     },
     onSuccess: async (r) => {
       toast.show(ko.analysis.runSubmitted(formatCount(Object.keys(r.analyses).length)), 'ok');
@@ -361,7 +357,7 @@ export function RunControl({ pid }: { pid: string }) {
     onError: (e) => toast.show(f4ErrorText(e), 'danger'),
   });
   const replan = useMutation({
-    mutationFn: () => f4api.makePlan(pid, requestSettings(body?.settings)),
+    mutationFn: () => api.makePlan(pid, requestSettings(body?.settings)),
     onSuccess: async (d) => {
       toast.show(
         d.created ? ko.analysis.planMade(String(d.version)) : ko.analysis.planSame(String(d.version)),
@@ -372,7 +368,7 @@ export function RunControl({ pid }: { pid: string }) {
     onError: (e) => toast.show(f4ErrorText(e), 'danger'),
   });
   const cancel = useMutation({
-    mutationFn: ({ jobId }: { jobId: string; id: string }) => f4api.cancelJob(pid, jobId),
+    mutationFn: ({ jobId }: { jobId: string; id: string }) => api.cancelJob(pid, jobId),
     onSuccess: async (_j, v) => {
       toast.show(ko.analysis.cancelled(v.id), 'info');
       await invalidate();
@@ -389,10 +385,10 @@ export function RunControl({ pid }: { pid: string }) {
 
   return (
     <div className="run-control">
-      {ws.data && ws.data.confirmed_sample === null ? (
+      {workspace && workspace.confirmed_sample === null ? (
         <p className="notice notice-warn">{ko.analysis.noSample}</p>
       ) : null}
-      {ws.error ? <F4Error error={ws.error} /> : null}
+      {workspaceError ? <F4Error error={workspaceError} /> : null}
       {plan.isLoading ? (
         <p className="muted">{ko.common.loading}</p>
       ) : plan.error ? (

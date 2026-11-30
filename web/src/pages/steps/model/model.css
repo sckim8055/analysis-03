@@ -26,10 +26,6 @@
 .mv-dirty {
   color: var(--color-warn);
 }
-.mv-stale {
-  color: var(--color-danger);
-  font-weight: 600;
-}
 .mv-small {
   font-size: var(--font-size-sm);
 }

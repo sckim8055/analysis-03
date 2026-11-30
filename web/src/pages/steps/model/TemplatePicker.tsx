@@ -12,7 +12,7 @@ import { FlowCanvas } from './FlowCanvas';
 import { autoLayout, emptyGraph } from './graphState';
 import { displayName } from './Palette';
 import { checkFill, fillTemplate, slotsOf, thumbnailGraph, type Fill } from './templates';
-import type { Graph, MappedVariable, TemplateCard } from './types';
+import type { Graph, MappedVariable, TemplateCard } from '../../../api/types-model';
 
 export interface TemplatePickerProps {
   open: boolean;

@@ -1,12 +1,8 @@
 // 6·7단계 고정 응답 (scripts/record-fixtures-model.mjs 가 실제 로컬 서버에서 합성 자료로 기록).
-import type {
-  DocPutResult,
-  DocRaw,
-  HypothesesResponse,
-  MatchResponse,
-  TemplateCatalog,
-  WorkspaceView,
-} from '../pages/steps/model/types';
+import type { DocPutResult, StoredDoc } from '../api/types-analysis';
+import type { HypothesesResponse, MatchResponse, TemplateCatalog } from '../api/types-model';
+import type { CategoryList, Workspace } from '../api/types-workspace';
+import categoriesSample from './fixtures/step67_categories_sample.json';
 import docHypotheses from './fixtures/step67_doc_hypotheses.json';
 import docHypothesesMissing from './fixtures/step67_doc_hypotheses_missing.json';
 import docMapping from './fixtures/step67_doc_mapping.json';
@@ -46,10 +42,11 @@ type ErrorBody = { error: { code: string; message: string; detail: unknown } };
 const r = <T>(x: unknown) => x as Recorded<T>;
 
 export const fx67 = {
-  docHypotheses: r<DocRaw>(docHypotheses),
+  categoriesSample: r<CategoryList>(categoriesSample),
+  docHypotheses: r<StoredDoc>(docHypotheses),
   docHypothesesMissing: r<ErrorBody>(docHypothesesMissing),
   docMapping: r<DocPutResult>(docMapping),
-  docModel: r<DocRaw>(docModel),
+  docModel: r<StoredDoc>(docModel),
   docModelMissing: r<ErrorBody>(docModelMissing),
   hypothesesM59Merged: r<HypothesesResponse>(hypothesesM59Merged),
   hypothesesM7: r<HypothesesResponse>(hypothesesM7),
@@ -65,7 +62,7 @@ export const fx67 = {
   matchMultiX: r<MatchResponse>(matchMultiX),
   matchNoMatch: r<MatchResponse>(matchNoMatch),
   matchRegression: r<MatchResponse>(matchRegression),
-  planGet: r<DocRaw>(planGet),
+  planGet: r<StoredDoc>(planGet),
   planMissing: r<ErrorBody>(planMissing),
   planSubFactor: r<DocPutResult>(planSubFactor),
   putHypotheses: r<DocPutResult>(putHypotheses),
@@ -77,5 +74,5 @@ export const fx67 = {
   putModelM6: r<DocPutResult>(putModelM6),
   putModelM7: r<DocPutResult>(putModelM7),
   templates: r<TemplateCatalog>(templates),
-  workspace: r<WorkspaceView>(workspace),
+  workspace: r<Workspace>(workspace),
 };

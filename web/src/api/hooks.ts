@@ -1,7 +1,14 @@
 // react-query 훅 (서버 상태). 키는 qk 한 곳에서 만든다.
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { ApiError, api } from './client';
 import type { DocKind, RowRecord, RowsPage } from './types';
+import type { DocPutResult } from './types-analysis';
+import type { PlanDoc } from './types-results';
+
+function isNotFound(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 404;
+}
 
 export const qk = {
   projects: ['projects'] as const,
@@ -23,6 +30,15 @@ export const qk = {
   docVersions: (pid: string, kind: DocKind) => ['doc-versions', pid, kind] as const,
   doc: (pid: string, kind: DocKind, version: number | 'latest') => ['doc', pid, kind, version] as const,
   runTables: (pid: string, rid: string) => ['run-tables', pid, rid] as const,
+  runTablesAll: (pid: string) => ['run-tables', pid] as const,
+  // 6~9단계
+  templates: ['templates'] as const,
+  plan: (pid: string) => ['plan', pid] as const,
+  planStatus: (pid: string) => ['plan-status', pid] as const,
+  evaluation: (pid: string) => ['evaluation', pid] as const,
+  run: (pid: string, rid: string) => ['run', pid, rid] as const,
+  spss: (pid: string, rid: string) => ['spss', pid, rid] as const,
+  spssAll: (pid: string) => ['spss', pid] as const,
 };
 
 export const ALL_ROWS_PAGE = 500;
@@ -113,11 +129,14 @@ export function useProfile(pid: string, sid: string | undefined, column: string)
   });
 }
 
-/** 인구통계 범주 빈도와 소수 집단 (서버 dataprep.category_frequencies). */
-export function useCategories(pid: string, sid: string | undefined, threshold: number | null) {
+/**
+ * 인구통계 범주 빈도와 소수 집단 (서버 dataprep.category_frequencies).
+ * threshold: 숫자 = 그 기준, undefined = 서버 기본값, null = 아직 모름 (읽지 않음).
+ */
+export function useCategories(pid: string, sid: string | undefined, threshold?: number | null) {
   return useQuery({
-    queryKey: qk.categories(pid, sid ?? '', threshold ?? 0),
-    queryFn: () => api.getCategories(pid, sid!, threshold!),
+    queryKey: qk.categories(pid, sid ?? '', threshold ?? -1),
+    queryFn: () => api.getCategories(pid, sid!, threshold ?? undefined),
     enabled: sid !== undefined && threshold !== null,
     staleTime: Infinity,
   });
@@ -144,18 +163,55 @@ export function useDoc<B>(pid: string, kind: DocKind, version?: number, enabled 
       try {
         return await api.getDocBody<B>(pid, kind, version);
       } catch (err) {
-        if (err instanceof ApiError && err.status === 404) return null;
+        if (isNotFound(err)) return null;
         throw err;
       }
     },
   });
 }
 
-export function useRunTables(pid: string, rid: string | undefined) {
+/** 실행 결과 표 (서버가 만든 표시 문자열). 설정이 바뀌면 qk.runTablesAll 로 다시 읽는다. */
+export function useRunTables(pid: string, rid: string | null | undefined) {
   return useQuery({
     queryKey: qk.runTables(pid, rid ?? ''),
     queryFn: () => api.getRunTables(pid, rid!),
-    enabled: rid !== undefined,
+    enabled: typeof rid === 'string',
     staleTime: Infinity,
   });
+}
+
+/** 저장된 분석 계획 (없으면 null). 7·8·9단계와 위 막대가 함께 쓴다. */
+export function usePlan(pid: string, enabled = true) {
+  return useQuery({
+    queryKey: qk.plan(pid),
+    enabled,
+    queryFn: async (): Promise<PlanDoc | null> => {
+      try {
+        return await api.getPlan(pid);
+      } catch (err) {
+        if (isNotFound(err)) return null;
+        throw err;
+      }
+    },
+  });
+}
+
+/**
+ * 계획·실행이 바뀐 뒤 다시 읽을 것들 (계획, 계획 상태, 판정, 작업 상태).
+ * made 를 주면 (POST /plan 응답) 계획은 다시 읽지 않고 그 응답을 캐시에 넣는다.
+ */
+export function useInvalidatePlan(pid: string) {
+  const qc = useQueryClient();
+  return useCallback(
+    (made?: DocPutResult & PlanDoc) => {
+      if (made !== undefined) qc.setQueryData(qk.plan(pid), made);
+      return Promise.all([
+        made === undefined ? qc.invalidateQueries({ queryKey: qk.plan(pid) }) : null,
+        qc.invalidateQueries({ queryKey: qk.planStatus(pid) }),
+        qc.invalidateQueries({ queryKey: qk.evaluation(pid) }),
+        qc.invalidateQueries({ queryKey: qk.workspace(pid) }),
+      ]);
+    },
+    [qc, pid],
+  );
 }

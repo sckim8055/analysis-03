@@ -1,6 +1,8 @@
-// 실제 로컬 서버에서 msw 고정 응답(fixtures)을 한 번 기록한다 (합성 자료 golden/synthetic/s1/syn_a.sav 만 사용).
+// 실제 로컬 서버에서 msw 고정 응답(fixtures)을 모두 한 번에 기록하는 단 하나의 입구
+// (합성 자료 golden/synthetic/s1/syn_a.sav 만 사용): F1(1~3단계) → 같은 프로젝트의 6·7단계(step67_*) →
+// F4(8·9단계, f4_*) → F2(작업 상태·4·5단계, f2_*). 분석을 끝까지 돌리므로 워커도 띄워야 한다.
 //
-// 사용: 서버를 띄운 셸에서
+// 사용: 서버(python -m server)와 워커(python -m server.worker)를 띄운 셸에서
 //   ANALYSIS03_TOKEN=<서버 토큰> npm run fixtures:record
 // 주소는 ANALYSIS03_API (기본 http://127.0.0.1:8765). 토큰은 환경 변수로만 받고 파일에 쓰지 않는다.
 // 기록 후 응답 본문에 토큰이 들어 있지 않은지 검사한다.

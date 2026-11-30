@@ -1,7 +1,7 @@
 {
   "status": 200,
   "body": {
-    "run_id": "de06a2b1-4a1e-4b6c-8a7e-80ff43f67836",
+    "run_id": "0fd6fe6d-2407-495e-9429-96afd55a0b80",
     "mapping_version": 2,
     "format": "planner.efa_suggestion.v1",
     "status": "ok",

@@ -1,6 +1,6 @@
 // 가설 요약: POST /hypotheses/evaluate → 판정 표(자동·최종·기준·근거 셀·비고·사용자 판정),
 // "사용자 판정 필요" 목록(조건부 효과 표와 함께), 수동 판정 대화상자 → POST …/override.
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, type BadgeTone } from '../../../components/Badge';
@@ -9,12 +9,18 @@ import { Dialog } from '../../../components/Dialog';
 import { Field } from '../../../components/Field';
 import { useToast } from '../../../components/Toast';
 import { ko } from '../../../i18n/ko';
-import { f4api } from './api';
-import { f4k, useEvaluation, useInvalidatePlan, usePlanDoc, useRunTables } from './hooks';
+import { api } from '../../../api/client';
+import { useInvalidatePlan, usePlan, useRunTables } from '../../../api/hooks';
+import { useEvaluation } from './hooks';
 import { baseIdOf, tableVisible } from './logic';
 import { F4Error, Paragraphs, ThesisTable } from './parts';
 import { useGroupNaming } from './ResultBrowser';
-import type { HypothesisResult, HypothesisResultChild, PlanAnalysis, Verdict } from './types';
+import type {
+  HypothesisResult,
+  HypothesisResultChild,
+  PlanAnalysis,
+  Verdict,
+} from '../../../api/types-results';
 
 const LEAF_STATUSES = ['supported', 'rejected', 'undetermined'];
 const PARENT_STATUSES = ['채택', '기각', '부분채택', '보류'];
@@ -127,7 +133,6 @@ function rowsOf(results: HypothesisResult[]): RowItem[] {
 
 function OverrideDialog({ pid, row, onClose }: { pid: string; row: RowItem; onClose: () => void }) {
   const toast = useToast();
-  const qc = useQueryClient();
   const invalidate = useInvalidatePlan(pid);
   const options = row.verdict.type === 'leaf' ? LEAF_STATUSES : PARENT_STATUSES;
   const [status, setStatus] = useState(
@@ -137,10 +142,10 @@ function OverrideDialog({ pid, row, onClose }: { pid: string; row: RowItem; onCl
   const [tried, setTried] = useState(false);
   const blank = reason.trim().length === 0;
   const save = useMutation({
-    mutationFn: () => f4api.override(pid, row.id, status, reason.trim()),
+    mutationFn: () => api.overrideHypothesis(pid, row.id, status, reason.trim()),
     onSuccess: async () => {
       toast.show(ko.analysis.overrideSaved(row.id), 'ok');
-      await Promise.all([invalidate(), qc.invalidateQueries({ queryKey: f4k.evaluation(pid) })]);
+      await invalidate();
       onClose();
     },
   });
@@ -212,7 +217,7 @@ function ConditionalTables({ pid, runId }: { pid: string; runId: string | null }
 
 export function HypothesisSummary({ pid }: { pid: string }) {
   const ev = useEvaluation(pid);
-  const plan = usePlanDoc(pid);
+  const plan = usePlan(pid);
   const naming = useGroupNaming(pid);
   const [editing, setEditing] = useState<RowItem | null>(null);
   if (ev.isLoading) return <p className="muted">{ko.common.loading}</p>;

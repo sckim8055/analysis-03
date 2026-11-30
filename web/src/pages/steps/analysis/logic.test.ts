@@ -15,7 +15,7 @@ import {
   statusFingerprint,
   tableVisible,
 } from './logic';
-import type { PlanDoc, PlanStatus, RunTables } from './types';
+import type { PlanDoc, PlanStatus, RunTables } from '../../../api/types-results';
 
 const plan = f4body<PlanDoc>('plan_get');
 const planGroup = f4body<PlanDoc>('plan_get_group');

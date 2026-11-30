@@ -2,7 +2,7 @@
 import { ApiError } from '../../../api/client';
 import { ErrorNotice } from '../../../components/ErrorNotice';
 import { ko } from '../../../i18n/ko';
-import type { GraphError } from './types';
+import type { GraphError } from '../../../api/types-model';
 
 export function ApiErrorView({ error }: { error: unknown }) {
   if (error === null || error === undefined) return null;

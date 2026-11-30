@@ -1,10 +1,17 @@
-// msw 처리기: 기록한 응답으로 서버를 흉내 낸다. 시험마다 server.use(...) 로 덮어쓸 수 있다.
+// msw 처리기 한 벌: 기록한 응답으로 서버를 흉내 낸다. 시험마다 server.use(...) 로 덮어쓸 수 있다.
+// 기록 세트 셋 (모두 scripts/record-fixtures.mjs 한 번 실행으로 다시 기록):
+//   F1·F3 = 1~3단계와 6·7단계 (fixtures.ts, fixtures-model.ts; F1 프로젝트)
+//   F2    = 작업 상태·4·5단계 (fixtures-f2.ts, handlers-f2.ts; F2 프로젝트)
+//   F4    = 8·9단계 (f4-handlers.ts; F4 프로젝트)
+// 경로마다 처리기는 하나이고, 요청은 경로의 프로젝트 id 로 그 프로젝트를 기록한 세트에 간다 (routes.ts).
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { setupServer } from 'msw/node';
 import type { RowsPage, SnapshotDetail } from '../api/types';
-import { f4Handlers } from './f4-handlers';
+import { f4Set } from './f4-handlers';
 import { fx, IDS, PROJECT, type Recorded } from './fixtures';
-import { f2Handlers } from './handlers-f2';
+import { fx67 } from './fixtures-model';
+import { f2Set } from './handlers-f2';
+import { buildHandlers, route, type RecordedSet } from './routes';
 
 export const API = 'http://localhost:3000/api/v1';
 
@@ -52,45 +59,60 @@ function authorized(request: Request): boolean {
   return (request.headers.get('Authorization') ?? '').startsWith('Bearer ');
 }
 
+const P = '/projects/:pid';
+
+/** F1·F3 기록 세트 (F1 프로젝트; 6·7단계 기록도 같은 프로젝트에서 이어 기록함) */
+const f1Set: RecordedSet = {
+  name: 'F1·F3',
+  projects: [PROJECT.id],
+  routes: [
+    route.get('/projects', () => reply(fx.projectsList)),
+    route.post('/projects', () => reply(fx.projectCreate)),
+    route.get('/templates', () => reply(fx67.templates as Recorded<JsonBodyType>)),
+    route.get(P, () => HttpResponse.json(PROJECT)),
+    route.patch(P, () => reply(fx.projectRename)),
+    route.delete(P, () => reply(fx.projectDelete)),
+    // 6·7단계 기록이 끝난 때의 작업 상태 (분석 표본 확정; 4~9단계 열림)
+    route.get(`${P}/workspace`, () => reply(fx67.workspace as Recorded<JsonBodyType>)),
+    route.post(`${P}/uploads`, () => reply(fx.upload)),
+    route.get(`${P}/snapshots`, () => reply(fx.snapshotsList)),
+    route.get(`${P}/snapshots/:sid`, ({ params }) => {
+      const s = SNAPSHOTS[String(params.sid)];
+      return s ? HttpResponse.json(s) : notFound();
+    }),
+    route.get(`${P}/snapshots/:sid/rows`, ({ params, request }) => {
+      const all = ROWS[String(params.sid)];
+      if (!all) return notFound();
+      const url = new URL(request.url);
+      const offset = Number(url.searchParams.get('offset') ?? '0');
+      const limit = Number(url.searchParams.get('limit') ?? '100');
+      return HttpResponse.json(slice(all, offset, limit));
+    }),
+    route.post(`${P}/snapshots/:sid/changes`, ({ params }) => {
+      const next = NEXT_CHANGES[String(params.sid)] ?? fx.changesMerged;
+      return reply(next as Recorded<JsonBodyType>);
+    }),
+    route.post(`${P}/snapshots/:sid/confirm-sample`, ({ params }) =>
+      reply(params.sid === IDS.cleansing ? fx.confirmRefused : fx.confirmOk),
+    ),
+    route.get(`${P}/docs/:kind/versions`, ({ params }) =>
+      HttpResponse.json({ ...fx.docVersionsMapping.body, kind: params.kind }),
+    ),
+    route.get(`${P}/docs/:kind`, () => reply(fx.docMappingMissing)),
+    // 위 막대(비교 집단 선택기): 기록 끝의 계획과 확정 표본의 범주 빈도
+    route.get(`${P}/plan`, () => reply(fx67.planGet as Recorded<JsonBodyType>)),
+    route.get(`${P}/snapshots/:sid/categories`, ({ params }) =>
+      params.sid === IDS.merged ? reply(fx67.categoriesSample as Recorded<JsonBodyType>) : notFound(),
+    ),
+  ],
+};
+
 export const handlers = [
   http.all(`${API}/*`, ({ request }) => {
     if (!authorized(request)) return reply(fx.errorUnauthorized);
     return undefined;
   }),
-  ...f2Handlers, // F2 기록 세트 (F2 프로젝트 요청만; 나머지는 아래 F1 처리기로)
-  http.get(`${API}/projects`, () => reply(fx.projectsList)),
-  http.post(`${API}/projects`, () => reply(fx.projectCreate)),
-  http.get(`${API}/projects/:pid`, ({ params }) =>
-    params.pid === PROJECT.id ? HttpResponse.json(PROJECT) : notFound(),
-  ),
-  http.patch(`${API}/projects/:pid`, () => reply(fx.projectRename)),
-  http.delete(`${API}/projects/:pid`, () => reply(fx.projectDelete)),
-  http.post(`${API}/projects/:pid/uploads`, () => reply(fx.upload)),
-  http.get(`${API}/projects/:pid/snapshots`, () => reply(fx.snapshotsList)),
-  http.get(`${API}/projects/:pid/snapshots/:sid`, ({ params }) => {
-    const s = SNAPSHOTS[String(params.sid)];
-    return s ? HttpResponse.json(s) : notFound();
-  }),
-  http.get(`${API}/projects/:pid/snapshots/:sid/rows`, ({ params, request }) => {
-    const all = ROWS[String(params.sid)];
-    if (!all) return notFound();
-    const url = new URL(request.url);
-    const offset = Number(url.searchParams.get('offset') ?? '0');
-    const limit = Number(url.searchParams.get('limit') ?? '100');
-    return HttpResponse.json(slice(all, offset, limit));
-  }),
-  http.post(`${API}/projects/:pid/snapshots/:sid/changes`, ({ params }) => {
-    const next = NEXT_CHANGES[String(params.sid)] ?? fx.changesMerged;
-    return reply(next as Recorded<JsonBodyType>);
-  }),
-  http.post(`${API}/projects/:pid/snapshots/:sid/confirm-sample`, ({ params }) =>
-    reply(params.sid === IDS.cleansing ? fx.confirmRefused : fx.confirmOk),
-  ),
-  http.get(`${API}/projects/:pid/docs/:kind/versions`, ({ params }) =>
-    HttpResponse.json({ ...fx.docVersionsMapping.body, kind: params.kind }),
-  ),
-  ...f4Handlers,
-  http.get(`${API}/projects/:pid/docs/:kind`, () => reply(fx.docMappingMissing)),
+  ...buildHandlers(API, [f1Set, f2Set, f4Set], notFound),
 ];
 
 export const server = setupServer(...handlers);

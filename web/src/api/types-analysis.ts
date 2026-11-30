@@ -40,8 +40,8 @@ export interface MappingDoc {
   variables: MappingVariableDoc[];
 }
 
-export type StoredDoc<B> = S['Doc'] & { body: B };
-export type DocPutResult<B> = S['DocPutResult'] & { body: B };
+export type StoredDoc<B = unknown> = S['Doc'] & { body: B };
+export type DocPutResult<B = unknown> = S['DocPutResult'] & { body: B };
 
 export interface DocVersionInfo {
   version: number;
@@ -103,52 +103,87 @@ export type SubmitResult = S['SubmitResult'];
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 export type Job = S['Job'] & { status: JobStatus };
 
-// ---- 결과 표 (GET P/runs/{rid}/tables) ----
+// ---- 결과 표 (GET P/runs/{rid}/tables; 5·8·9단계가 함께 씀) ----
+/** 생성 타입의 `& { [key: string]: unknown }` (추가 필드 허용) 을 떼어 이름 있는 필드만 남긴다. */
+type KnownFields<T> = {
+  [K in keyof T as string extends K ? never : number extends K ? never : K]: T[K];
+};
+
+/** 검증 표시 (결과·표·칸). status: verified / partial / unverified. */
 export interface VerificationMark {
-  status?: 'verified' | 'partial' | 'unverified' | string;
+  status: string;
+  level?: string;
   reason?: string | null;
   reasons?: (string | null)[];
-  basis?: string;
+  basis?: string | null;
+  golden?: string[];
   n_unverified_cells?: number;
   n_cells?: number;
 }
 
 export interface RenderedCell {
+  /** 서버가 만든 표시 문자열 (그대로 보여 줌) */
   text: string;
-  /** 셀 주소 "<표>/<행>/<열>" (서버가 정한 출처; 이름표 칸은 null) */
+  /** 결과 셀 주소 "표/행/열" (근거 연결용) 또는 null */
   source: string | null;
   verification?: VerificationMark;
 }
 
-export interface RenderedTable {
-  title: string;
-  columns: string[];
+export type RenderedTable = Omit<KnownFields<S['RenderedTable']>, 'rows' | 'verification'> & {
   rows: RenderedCell[][];
-  notes: string[];
   verification: VerificationMark;
-  blocks: string[];
+};
+
+/** 실행 전체의 검증 표시 (5단계 이름) */
+export type RunVerification = VerificationMark;
+
+export interface EvidenceRef {
+  address: string;
+  /** [시작, 끝) 문자(코드 포인트) 위치 */
+  span: [number, number];
+  fmt?: string;
+  source?: string | null;
 }
 
 export interface Paragraph {
   text: string;
   italic: [number, number][];
+  evidence: EvidenceRef[];
+  statements?: { span: [number, number]; role: string; verdict: Verdict }[];
 }
 
-export interface RunVerification {
-  level?: string;
-  status?: string;
-  reason?: string | null;
-  basis?: string;
+export interface OutputBlock {
+  block: string;
+  tables: string[];
 }
 
-export interface RunTables {
-  run_id: string;
-  analysis_type: string;
-  result_status: string;
+export type RunTables = Omit<
+  KnownFields<S['RunTables']>,
+  'tables' | 'paragraphs' | 'output_blocks' | 'verification' | 'result_tables'
+> & {
   tables: RenderedTable[];
   paragraphs: Paragraph[];
-  verification: RunVerification | null;
-  spss_layout: boolean;
+  output_blocks: OutputBlock[];
+  verification: VerificationMark | null;
+  result_tables: { id: string; spss_table: string | null; verification: VerificationMark }[];
+};
+
+/** interpret.catalog.verdict_dict */
+export interface Verdict {
+  claim_id?: string;
+  id?: string;
+  kind?: string;
+  status: string;
+  auto_status: string;
+  reason: string | null;
+  evidence: string[];
+  notes?: string[];
+  override_reason?: string | null;
+  decided_by?: string;
+  decision: string;
+  type: 'leaf' | 'hypothesis';
+  criterion?: string | null;
+  significant_rows?: string[];
 }
 
 // ---- 요인분석 문항 제거 제안 (planner.efa_suggestion) ----

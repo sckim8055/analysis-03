@@ -6,7 +6,7 @@ import { Badge, type BadgeTone } from '../../../components/Badge';
 import { ErrorNotice } from '../../../components/ErrorNotice';
 import { ko } from '../../../i18n/ko';
 import { cellKey, segmentParagraph, segmentText } from './logic';
-import type { Paragraph, RenderedTable, VerificationMark } from './types';
+import type { Paragraph, RenderedTable, VerificationMark } from '../../../api/types-results';
 
 /** 오류 알림: 8·9단계 오류 코드는 이 단계의 문구로, 나머지는 공통 알림으로. */
 export function F4Error({ error }: { error: unknown }) {

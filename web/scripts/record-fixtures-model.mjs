@@ -214,4 +214,9 @@ export async function recordModelFixtures({ call, save: saveAs, must, pid, sampl
   );
   await save('plan_get', await call('GET', `/projects/${pid}/plan`));
   await save('workspace', await call('GET', `/projects/${pid}/workspace`));
+  // 위 막대(비교 집단 선택기)가 읽는 확정 표본의 범주 빈도 (서버 기본 기준)
+  await save(
+    'categories_sample',
+    await call('GET', `/projects/${pid}/snapshots/${sampleSnapshotId}/categories`),
+  );
 }

@@ -6,7 +6,7 @@ import { describeError, edgeLabels, errorsByElement, hypothesisElements } from '
 import { moderationId, pathId } from './graphState';
 import { MatchPanel, needsSplit } from './MatchPanel';
 import { BUILD, build, mod, node, path } from './testSupport';
-import type { Graph, MatchResponse } from './types';
+import type { Graph, MatchResponse } from '../../../api/types-model';
 
 function panel(graph: Graph, data: MatchResponse | undefined, error: unknown = null) {
   render(<MatchPanel graph={graph} data={data} error={error} pending={false} />);

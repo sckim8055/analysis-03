@@ -12,7 +12,7 @@ import {
 } from './graphState';
 import { StructureForm } from './StructureForm';
 import { bodyGraph } from './testSupport';
-import type { MappedVariable, MappingDocBody } from './types';
+import type { MappedVariable, MappingDocBody } from '../../../api/types-model';
 
 const variables = (fx67.docMapping.body.body as MappingDocBody).variables;
 

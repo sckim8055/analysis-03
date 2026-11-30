@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { setTokenForTests } from '../api/token';
-import { fx } from '../test/fixtures';
+import { fx, PROJECT } from '../test/fixtures';
 import { API, reply, server } from '../test/server';
 import { renderApp } from '../test/render';
 
@@ -76,9 +76,12 @@ describe('프로젝트 목록', () => {
       }),
     );
     renderApp('/');
-    const first = fx.projectsList.body.projects[0]!;
+    // 기록한 목록에서 스냅숏까지 기록한 F1 프로젝트의 줄
+    const projects = fx.projectsList.body.projects;
+    const at = projects.findIndex((p) => p.id === PROJECT.id);
+    const first = projects[at]!;
     await screen.findByRole('link', { name: first.name });
-    fireEvent.click(screen.getAllByRole('button', { name: '삭제' })[0]!);
+    fireEvent.click(screen.getAllByRole('button', { name: '삭제' })[at]!);
     const dialog = screen.getByRole('dialog', { name: '프로젝트 삭제' });
     await within(dialog).findByText(
       `지금 이 프로젝트에 있는 스냅숏: ${fx.snapshotsList.body.snapshots.length}개`,

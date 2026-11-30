@@ -1,7 +1,13 @@
 // 가설 목록 편집 (화면 상태). 서버가 만든 목록(POST /model/hypotheses, 저장 문서와 병합됨) 위에
 // 사용자가 고친 문장·기대 방향·판정 기준을 구조 식별자(key)로 얹는다. 구조를 바꿔 목록을 다시 받아도
 // 같은 key 의 편집은 남는다. 기본 문장은 서버가 만든다 (화면에서 문장을 짓지 않음).
-import type { Criterion, Expected, HypothesisItem, HypothesisList, HypothesesDocBody } from './types';
+import type {
+  Criterion,
+  Expected,
+  HypothesisItem,
+  HypothesisList,
+  HypothesesDocBody,
+} from '../../../api/types-model';
 
 export interface ItemEdit {
   text?: string;

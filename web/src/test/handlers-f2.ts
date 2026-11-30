@@ -1,15 +1,16 @@
-// msw 처리기 (F2 기록 세트). 응답은 모두 실제 서버에서 기록한 것이고, 처리기는 요청에 맞는 기록을 고르기만 한다.
-// - F2 프로젝트(IDS2.project)가 아닌 요청은 건드리지 않고 다음 처리기(F1)로 넘긴다.
+// F2 기록 세트의 경로 표 (처리기는 src/test/routes.ts 가 한 벌로 만든다). 응답은 모두 실제 서버에서 기록한
+// 것이고, 여기서는 요청에 맞는 기록을 고르기만 한다.
+// - F2 프로젝트(IDS2.project) 요청만 여기로 온다.
 // - 작업 상태·문서처럼 시험마다 다른 상태는 f2State 로 정하고, 보낸 요청은 f2Calls 에 모은다.
-import { http, HttpResponse, type JsonBodyType } from 'msw';
+import { HttpResponse, type JsonBodyType } from 'msw';
 import type { RowsPage } from '../api/types';
 import type { AnalysisRequest } from '../api/types-analysis';
 import type { Workspace } from '../api/types-workspace';
 import { fx, type Recorded } from './fixtures';
 import { fx2, IDS2 } from './fixtures-f2';
+import { route, type RecordedSet } from './routes';
 
-const API = 'http://localhost:3000/api/v1';
-const P = `${API}/projects/${IDS2.project}`;
+const P = '/projects/:pid';
 
 const reply = (rec: Recorded<unknown>) => HttpResponse.json(rec.body as JsonBodyType, { status: rec.status });
 const notFound = () => reply(fx.errorNotFound);
@@ -103,6 +104,8 @@ const CATEGORIES: Record<string, Recorded<unknown>> = {
   [`${IDS2.merged}|30`]: fx2.categoriesMerged,
   [`${IDS2.merged}|15`]: fx2.categoriesMergedT15,
   [`${IDS2.text}|30`]: fx2.categoriesText,
+  // 기준 없이 (서버 기본값) — 위 막대의 비교 집단 선택기
+  [`${IDS2.merged}|`]: fx2.categoriesSample,
 };
 
 const CODES: Record<string, Recorded<unknown>> = {
@@ -206,11 +209,11 @@ for (const f of Object.values(RUNS)) {
 }
 const jobPolls = new Map<string, number>();
 
-export const f2Handlers = [
-  http.get(`${API}/meta`, () => reply(fx2.meta)),
-  http.get(P, () => reply(fx2.project)),
-  http.get(`${P}/workspace`, () => reply(f2State.workspace)),
-  http.put(`${P}/workspace`, async ({ request }) => {
+const f2Routes = [
+  route.get(`/meta`, () => reply(fx2.meta)),
+  route.get(P, () => reply(fx2.project)),
+  route.get(`${P}/workspace`, () => reply(f2State.workspace)),
+  route.put(`${P}/workspace`, async ({ request }) => {
     const body = (await request.json()) as { current_snapshot_id?: string; steps?: Record<string, unknown> };
     f2Calls.workspacePut.push(body);
     const rec = body.current_snapshot_id
@@ -223,17 +226,18 @@ export const f2Handlers = [
     f2State.workspace = rec;
     return reply(rec);
   }),
-  http.get(`${P}/uploads`, () => reply(fx2.uploads)),
-  http.get(`${P}/uploads/:uid`, ({ params }) =>
+  route.get(`${P}/uploads`, () => reply(fx2.uploads)),
+  route.get(`${P}/uploads/:uid`, ({ params }) =>
     params.uid === IDS2.upload ? reply(fx2.uploadDetail) : notFound(),
   ),
-  http.post(`${P}/uploads`, () => reply(fx2.upload)),
-  http.get(`${P}/snapshots`, () => reply(fx2.snapshots)),
-  http.get(`${P}/snapshots/:sid`, ({ params }) => {
+  route.post(`${P}/uploads`, () => reply(fx2.upload)),
+  route.get(`${P}/plan`, () => reply(fx2.planMissing)),
+  route.get(`${P}/snapshots`, () => reply(fx2.snapshots)),
+  route.get(`${P}/snapshots/:sid`, ({ params }) => {
     const s = SNAPSHOTS[String(params.sid)];
     return s ? reply(s) : notFound();
   }),
-  http.get(`${P}/snapshots/:sid/rows`, ({ params, request }) => {
+  route.get(`${P}/snapshots/:sid/rows`, ({ params, request }) => {
     const all = ROWS2[String(params.sid)];
     if (!all) return notFound();
     const url = new URL(request.url);
@@ -241,40 +245,47 @@ export const f2Handlers = [
     const limit = Number(url.searchParams.get('limit') ?? '100');
     return HttpResponse.json({ ...all, offset, limit, rows: all.rows.slice(offset, offset + limit) });
   }),
-  http.get(`${P}/snapshots/:sid/profile`, ({ params, request }) => {
+  route.get(`${P}/snapshots/:sid/profile`, ({ params, request }) => {
     const col = new URL(request.url).searchParams.get('column');
     const rec = PROFILES[`${String(params.sid)}|${col ?? ''}`];
     return rec ? reply(rec) : notFound();
   }),
-  http.get(`${P}/snapshots/:sid/categories`, ({ params, request }) => {
+  route.get(`${P}/snapshots/:sid/categories`, ({ params, request }) => {
     const t = new URL(request.url).searchParams.get('threshold');
     const rec = CATEGORIES[`${String(params.sid)}|${t ?? ''}`];
     return rec ? reply(rec) : notFound();
   }),
-  http.get(`${P}/snapshots/:sid/code-suggestion`, ({ params, request }) => {
+  route.get(`${P}/snapshots/:sid/code-suggestion`, ({ params, request }) => {
     const col = new URL(request.url).searchParams.get('column');
     const rec = CODES[`${String(params.sid)}|${col ?? ''}`];
     return rec ? reply(rec) : notFound();
   }),
-  http.post(`${P}/snapshots/:sid/changes`, async ({ params, request }) => {
+  route.post(`${P}/snapshots/:sid/changes`, async ({ params, request }) => {
     const sid = String(params.sid);
     f2Calls.changes.push({ sid, body: await request.json() });
     return reply(NEXT_CHANGES[sid] ?? fx2.changesText);
   }),
-  http.post(`${P}/snapshots/:sid/confirm-sample`, ({ params }) =>
+  route.post(`${P}/snapshots/:sid/confirm-sample`, ({ params }) =>
     reply(params.sid === IDS2.cleansing ? fx2.confirmRefused : fx2.confirmOk),
   ),
-  http.get(`${P}/snapshots/:sid/export.xlsx`, () => new HttpResponse(new Blob(['x']), { status: 200 })),
+  route.get(`${P}/snapshots/:sid/export.xlsx`, () => new HttpResponse(new Blob(['x']), { status: 200 })),
   // ---- 문서 ----
-  http.get(`${P}/docs/mapping/versions`, () => reply(f2State.mappingVersions)),
-  http.get(`${P}/docs/measurement/versions`, () => reply(fx2.measurementVersionsEmpty)),
-  http.get(`${P}/docs/mapping`, ({ request }) =>
-    new URL(request.url).searchParams.get('version') === '1'
-      ? reply(fx2.mappingDocV1)
-      : reply(f2State.mappingDoc),
-  ),
-  http.get(`${P}/docs/measurement`, () => reply(f2State.measurementDoc)),
-  http.put(`${P}/docs/:kind`, async ({ params, request }) => {
+  route.get(`${P}/docs/:kind/versions`, ({ params }) => {
+    const kind = String(params.kind);
+    if (kind === 'mapping') return reply(f2State.mappingVersions);
+    if (kind === 'measurement') return reply(fx2.measurementVersionsEmpty);
+    return notFound();
+  }),
+  route.get(`${P}/docs/:kind`, ({ params, request }) => {
+    const kind = String(params.kind);
+    if (kind === 'mapping')
+      return new URL(request.url).searchParams.get('version') === '1'
+        ? reply(fx2.mappingDocV1)
+        : reply(f2State.mappingDoc);
+    if (kind === 'measurement') return reply(f2State.measurementDoc);
+    return notFound();
+  }),
+  route.put(`${P}/docs/:kind`, async ({ params, request }) => {
     const kind = String(params.kind);
     f2Calls.docPut.push({ kind, body: ((await request.json()) as { body: unknown }).body });
     const rec = kind === 'measurement' ? f2State.measurementPut : f2State.mappingPut;
@@ -285,7 +296,7 @@ export const f2Handlers = [
     return reply(rec);
   }),
   // ---- 분석 ----
-  http.post(`${P}/analyses`, async ({ request }) => {
+  route.post(`${P}/analyses`, async ({ request }) => {
     const body = (await request.json()) as { analysis: { id: string; request: AnalysisRequest } };
     f2Calls.analyses.push({ id: body.analysis.id, request: body.analysis.request });
     const name = runNameFor(body.analysis.request);
@@ -293,7 +304,7 @@ export const f2Handlers = [
     if (name === 'efa_x' && f2State.resubmit) return reply(fx2.efaXResubmit);
     return reply(RUNS[name]!.submit);
   }),
-  http.get(`${P}/jobs/:jid`, ({ params }) => {
+  route.get(`${P}/jobs/:jid`, ({ params }) => {
     const jid = String(params.jid);
     f2Calls.jobGets.push(jid);
     const f = byJob.get(jid);
@@ -302,15 +313,15 @@ export const f2Handlers = [
     jobPolls.set(jid, n + 1);
     return reply(f.jobs[Math.min(n, f.jobs.length - 1)]!);
   }),
-  http.post(`${P}/jobs/:jid/cancel`, ({ params }) => {
+  route.post(`${P}/jobs/:jid/cancel`, ({ params }) => {
     f2Calls.cancel.push(String(params.jid));
     return reply(fx2.jobCancel);
   }),
-  http.get(`${P}/runs/:rid/tables`, ({ params }) => {
+  route.get(`${P}/runs/:rid/tables`, ({ params }) => {
     const f = byRun.get(String(params.rid));
     return f ? reply(f.tables) : notFound();
   }),
-  http.post(`${P}/efa/suggest`, async ({ request }) => {
+  route.post(`${P}/efa/suggest`, async ({ request }) => {
     const body = (await request.json()) as { run_id: string; thresholds?: Record<string, number> };
     f2Calls.suggest.push(body);
     const f = byRun.get(body.run_id);
@@ -321,6 +332,9 @@ export const f2Handlers = [
     return reply(f.suggest);
   }),
 ];
+
+/** F2 기록 세트 (F2 프로젝트 하나) */
+export const f2Set: RecordedSet = { name: 'F2', projects: [IDS2.project], routes: f2Routes };
 
 export function resetJobPolls(): void {
   jobPolls.clear();

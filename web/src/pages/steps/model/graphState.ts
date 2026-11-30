@@ -2,7 +2,7 @@
 // 캔버스(끌어 놓기)와 "구조 편집" 양식(키보드)이 같은 reducer 를 쓴다. 통계를 계산하지 않으며,
 // 구조가 맞는지는 서버(POST /model/match)가 판정한다. 여기서는 같은 변수를 두 번 놓거나 같은 간선을
 // 두 번 긋는 것만 막는다.
-import type { Graph, GraphNode, ModerationEdge, PathEdge, Role } from './types';
+import type { Graph, GraphNode, ModerationEdge, PathEdge, Role } from '../../../api/types-model';
 
 export interface Pos {
   x: number;

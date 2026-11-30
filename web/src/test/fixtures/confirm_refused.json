@@ -2,7 +2,7 @@
   "status": 200,
   "body": {
     "confirmed": false,
-    "snapshot_id": "349358fb-5132-4385-8dab-5e4c8211eb37",
+    "snapshot_id": "a9eb1d9c-1163-4002-a48f-6c330da43bee",
     "refusals": [
       {
         "problem": "out_of_range",

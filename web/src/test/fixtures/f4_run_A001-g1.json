@@ -2,48 +2,82 @@
   "status": 200,
   "body": {
     "run": {
-      "id": "9d8a935b-96a9-4d57-af51-ebab28d63535",
+      "id": "e5ddce04-940a-4e49-b7df-d89f1a318635",
       "status": "done",
       "sample_sha256": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
-      "request_sha256": "6aa5a5536082e8033adbe27ae7b487b7a706a73da1df920fdb50de22cbd4e0fb",
-      "seed": 1807297634,
+      "request_sha256": "b0a5e3499cdd296c1c8dc08e81ea649fd76fd06a0df035f1178344665476ae64",
+      "seed": 361754116,
       "engine_version": "0.1.0",
       "request": {
+        "analysis": {
+          "group": {
+            "value": 1,
+            "variable": "gender"
+          },
+          "id": "A001-g1",
+          "request": {
+            "boot": 1000,
+            "center": 2,
+            "conf": 95,
+            "contrast": 0,
+            "cov": [
+              "xb"
+            ],
+            "jn": false,
+            "m": [
+              "med"
+            ],
+            "mcw": 0,
+            "model": 58,
+            "moments": true,
+            "normal": false,
+            "seed": 361754116,
+            "stand": false,
+            "total": false,
+            "type": "process",
+            "w": "wv",
+            "x": "xa",
+            "y": "yv",
+            "z": null
+          }
+        },
         "format": "server.run_request.v1",
+        "mapping_version": 1,
+        "measurement_version": null,
+        "sample_snapshot_id": "3db9fefc-0e1f-45a6-820a-5c741b35e557",
         "scores": [
           {
-            "name": "xa",
             "items": [
               "xa1",
               "xa2",
               "xa3",
               "xa4"
             ],
+            "name": "xa",
             "reverse": [
               "xa3"
             ]
           },
           {
-            "name": "xb",
             "items": [
               "xb1",
               "xb2",
               "xb3",
               "xb4"
             ],
+            "name": "xb",
             "reverse": []
           },
           {
-            "name": "xc",
             "items": [
               "xc1",
               "xc2",
               "xc3"
             ],
+            "name": "xc",
             "reverse": []
           },
           {
-            "name": "med",
             "items": [
               "m1",
               "m2",
@@ -51,22 +85,22 @@
               "m4",
               "m5"
             ],
+            "name": "med",
             "reverse": [
               "m4"
             ]
           },
           {
-            "name": "wv",
             "items": [
               "w1",
               "w2",
               "w3",
               "w4"
             ],
+            "name": "wv",
             "reverse": []
           },
           {
-            "name": "yv",
             "items": [
               "y1",
               "y2",
@@ -74,49 +108,15 @@
               "y4",
               "y5"
             ],
+            "name": "yv",
             "reverse": []
           }
-        ],
-        "analysis": {
-          "id": "A001-g1",
-          "group": {
-            "value": 1,
-            "variable": "gender"
-          },
-          "request": {
-            "m": [
-              "med"
-            ],
-            "w": "wv",
-            "x": "xa",
-            "y": "yv",
-            "z": null,
-            "jn": false,
-            "cov": [
-              "xb"
-            ],
-            "mcw": 0,
-            "boot": 1000,
-            "conf": 95,
-            "seed": 1807297634,
-            "type": "process",
-            "model": 58,
-            "stand": false,
-            "total": false,
-            "center": 2,
-            "normal": false,
-            "moments": true,
-            "contrast": 0
-          }
-        },
-        "mapping_version": 1,
-        "sample_snapshot_id": "52b05af6-2a88-48fa-b54e-fe70ad0bcb71",
-        "measurement_version": null
+        ]
       },
       "error": null,
-      "result_sha256": "efafbff02cf867e89ab0c0e4a245f14269f40559382123fd2fa7ff0892ce3edf",
-      "created_at": "2026-11-30T00:41:13.726109Z",
-      "finished_at": "2026-11-30T00:41:14.172539Z"
+      "result_sha256": "b4734c11c5b6326e0bcd63e63d464e543d11a72d556fe376c964413efdbe7eb4",
+      "created_at": "2026-11-30T01:38:25.249922Z",
+      "finished_at": "2026-11-30T01:38:25.692134Z"
     },
     "result": null,
     "display_order": null

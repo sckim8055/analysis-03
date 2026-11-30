@@ -3,17 +3,16 @@
   "body": {
     "kind": "mapping",
     "version": 3,
-    "sha256": "a428fc7a42553731c211f5195f83e6722b372d3c9e06fbc976112eb557c688c7",
-    "created_at": "2026-11-30T00:53:15.164370Z",
+    "sha256": "a1a62e281b0e5784d0aac9d752ec08c6663818da8536fff221f91cc6f0414964",
+    "created_at": "2026-11-30T01:38:37.007062Z",
     "body": {
+      "sample_snapshot_id": "a4902d71-51e4-40a2-aab8-69821c603ba6",
       "variables": [
         {
-          "name": "X",
-          "type": "independent",
           "label": null,
+          "name": "X",
           "sub_factors": [
             {
-              "name": "xa",
               "items": [
                 {
                   "name": "xa1",
@@ -32,10 +31,10 @@
                   "reverse": false
                 }
               ],
-              "label": null
+              "label": null,
+              "name": "xa"
             },
             {
-              "name": "xb",
               "items": [
                 {
                   "name": "xb1",
@@ -54,10 +53,10 @@
                   "reverse": false
                 }
               ],
-              "label": null
+              "label": null,
+              "name": "xb"
             },
             {
-              "name": "xc",
               "items": [
                 {
                   "name": "xc1",
@@ -72,17 +71,17 @@
                   "reverse": false
                 }
               ],
-              "label": null
+              "label": null,
+              "name": "xc"
             }
-          ]
+          ],
+          "type": "independent"
         },
         {
-          "name": "M",
-          "type": "mediator",
           "label": null,
+          "name": "M",
           "sub_factors": [
             {
-              "name": "M",
               "items": [
                 {
                   "name": "m1",
@@ -105,17 +104,17 @@
                   "reverse": false
                 }
               ],
-              "label": null
+              "label": null,
+              "name": "M"
             }
-          ]
+          ],
+          "type": "mediator"
         },
         {
-          "name": "W",
-          "type": "moderator",
           "label": null,
+          "name": "W",
           "sub_factors": [
             {
-              "name": "W",
               "items": [
                 {
                   "name": "w1",
@@ -134,17 +133,17 @@
                   "reverse": false
                 }
               ],
-              "label": null
+              "label": null,
+              "name": "W"
             }
-          ]
+          ],
+          "type": "moderator"
         },
         {
-          "name": "Y",
-          "type": "dependent",
           "label": null,
+          "name": "Y",
           "sub_factors": [
             {
-              "name": "Y",
               "items": [
                 {
                   "name": "y1",
@@ -167,29 +166,30 @@
                   "reverse": false
                 }
               ],
-              "label": null
+              "label": null,
+              "name": "Y"
             }
-          ]
+          ],
+          "type": "dependent"
         },
         {
-          "name": "X2",
-          "type": "other",
           "label": null,
+          "name": "X2",
           "sub_factors": [
             {
-              "name": "X2",
               "items": [
                 {
                   "name": "xa1",
                   "reverse": false
                 }
               ],
-              "label": null
+              "label": null,
+              "name": "X2"
             }
-          ]
+          ],
+          "type": "other"
         }
-      ],
-      "sample_snapshot_id": "d3869306-4dbf-486e-b8f2-f285f719b048"
+      ]
     },
     "created": true
   }

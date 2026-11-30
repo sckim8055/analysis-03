@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ko } from '../../../i18n/ko';
 import { f4body, setF4 } from '../../../test/f4-handlers';
 import { capture, renderStep, resetF4State, stopCapture } from './f4-test-utils';
-import type { PlanStatus, RunTables, ServerWorkspace } from './types';
+import type { PlanStatus, RunTables } from '../../../api/types-results';
+import type { Workspace } from '../../../api/types-workspace';
 
 beforeEach(() => resetF4State());
 afterEach(() => stopCapture());
@@ -64,7 +65,7 @@ describe('8단계 분석 실행', () => {
     expect(await screen.findByText(/분석 \d+개를 제출했습니다/)).toBeTruthy();
     const post = seen.find((r) => r.method === 'POST' && r.path.endsWith('/plan/run'))!;
     await waitFor(() => expect(post.body).not.toBeNull());
-    const sample = f4body<ServerWorkspace>('workspace_done').confirmed_sample!.snapshot_id;
+    const sample = f4body<Workspace>('workspace_done').confirmed_sample!.snapshot_id;
     expect(post.body).toEqual({ sample_snapshot_id: sample, which: 'all' });
   });
 
