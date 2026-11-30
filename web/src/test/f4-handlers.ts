@@ -108,6 +108,10 @@ const f4Routes = [
   route.post(`${P}/plan/run`, () => reply(f4('plan_run'))),
   route.get(`${P}/plan/status`, () => reply(f4(state.status))),
   route.post(`${P}/jobs/:jid/cancel`, () => reply(f4('job_cancel'))),
+  route.get(`${P}/plan/analyses/:aid/tables`, ({ params }) => {
+    const rec = f4fx[`group_tables_${String(params.aid)}`];
+    return rec ? reply(rec) : notRecorded('F4', `group tables ${String(params.aid)}`);
+  }),
   route.get(`${P}/plan/runs`, ({ request }) => {
     const id = new URL(request.url).searchParams.get('analysis_id') ?? '';
     const rec = f4fx[`plan_runs_${id}`];

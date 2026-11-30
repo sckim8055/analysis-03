@@ -299,6 +299,10 @@ for (const a of doneG.body.analyses) {
   }
 }
 await save('evaluate_group', await call('POST', `${P}/hypotheses/evaluate`, {}));
+// 전체 | 집단 A | 집단 B 를 나란히 (서버 reporting 배치; 넓으면 서버가 차례로 쌓음)
+for (const id of ['A001', 'S014']) {
+  await save(`group_tables_${id}`, await call('GET', `${P}/plan/analyses/${id}/tables?layout=side_by_side`));
+}
 
 // ---- 작은 집단 경고: region (3 번 집단이 작음) — 계획만 만든다 ------------------------
 await save(

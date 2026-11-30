@@ -42,6 +42,7 @@ import type {
 import type {
   Evaluation,
   PlanDoc,
+  GroupTables,
   PlanRunHistory,
   PlanRunRequest,
   PlanRunResult,
@@ -362,6 +363,10 @@ export const api = {
   getRunTablesCompared: (projectId: string, runId: string, compareTo: string) =>
     requestJson<RunTables>('GET', `/projects/${p(projectId)}/runs/${p(runId)}/tables`, {
       query: { compare_to: compareTo },
+    }),
+  groupTables: (projectId: string, analysisId: string, layout: 'side_by_side' | 'stacked') =>
+    requestJson<GroupTables>('GET', `/projects/${p(projectId)}/plan/analyses/${p(analysisId)}/tables`, {
+      query: { layout },
     }),
   planRuns: (projectId: string, analysisId: string) =>
     requestJson<PlanRunHistory>('GET', `/projects/${p(projectId)}/plan/runs`, {

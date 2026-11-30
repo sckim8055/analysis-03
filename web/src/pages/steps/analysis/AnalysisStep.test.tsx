@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ko } from '../../../i18n/ko';
 import { f4body, setF4 } from '../../../test/f4-handlers';
 import { capture, renderStep, resetF4State, stopCapture } from './f4-test-utils';
-import type { PlanStatus, RunTables, SpssLayoutResponse } from '../../../api/types-results';
+import type { GroupTables, PlanStatus, RunTables, SpssLayoutResponse } from '../../../api/types-results';
 import type { Workspace } from '../../../api/types-workspace';
 
 beforeEach(() => resetF4State());
@@ -290,6 +290,24 @@ describe('8단계 결과표', () => {
       await screen.findByRole('region', { name: ko.analysis.groupSection('gender = 2', '170') }),
     ).toBeTruthy();
     expect(screen.getByText(ko.analysis.groupStacked)).toBeTruthy();
+    // 서버 배치 (GET P/plan/analyses/{id}/tables?layout=side_by_side): 넓은 표는 서버가 차례로 쌓음
+    fireEvent.click(screen.getByRole('button', { name: ko.analysis.groupLayoutOn }));
+    const gt = f4body<GroupTables>('group_tables_A001');
+    const box = await screen.findByRole('region', { name: ko.analysis.groupTablesTitle });
+    const first = gt.tables[0]!;
+    expect(within(box).getByRole('heading', { name: first.title })).toBeTruthy();
+    expect(
+      within(box).getAllByText(ko.analysis.groupStackedReason(ko.analysis.stackReasons[first.reason!]!))
+        .length,
+    ).toBe(gt.tables.filter((t) => t.reason === first.reason).length);
+    // 12열 이하로 맞는 표는 나란히 (열 묶음 = 전체 | 집단)
+    expect(within(box).queryAllByTestId('group-side-by-side').length).toBe(
+      gt.tables.filter((t) => t.layout === 'side_by_side').length,
+    );
+    const cell = first.tables![1]!.rows[0]![1]!;
+    const td = box.querySelector(`td[data-source="${cell.source}"][data-run="${cell.run_id}"]`)!;
+    expect(td.textContent).toBe(cell.text);
+    expect(screen.queryByRole('region', { name: ko.analysis.whole })).toBeNull();
   });
 });
 

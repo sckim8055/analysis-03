@@ -34,6 +34,7 @@ export const qk = {
   runTablesCompared: (pid: string, rid: string, to: string) =>
     ['run-tables', pid, rid, 'compare', to] as const,
   planRuns: (pid: string, analysisId: string) => ['plan-runs', pid, analysisId] as const,
+  groupTables: (pid: string, analysisId: string) => ['run-tables', pid, 'group', analysisId] as const,
   // 6~9단계
   templates: ['templates'] as const,
   plan: (pid: string) => ['plan', pid] as const,
@@ -235,5 +236,14 @@ export function useRunTablesCompared(pid: string, rid: string | null, compareTo:
     queryFn: () => api.getRunTablesCompared(pid, rid!, compareTo!),
     enabled: rid !== null && compareTo !== null,
     staleTime: Infinity,
+  });
+}
+
+/** 전체 | 집단별 실행을 서버가 나란히 붙인 표 (넓으면 서버가 차례로 쌓음). */
+export function useGroupTables(pid: string, analysisId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: qk.groupTables(pid, analysisId),
+    queryFn: () => api.groupTables(pid, analysisId, 'side_by_side'),
+    enabled,
   });
 }

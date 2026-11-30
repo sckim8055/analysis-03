@@ -4,7 +4,7 @@
     "hypotheses_version": 1,
     "verdicts_version": 1,
     "plan_version": 4,
-    "plan_hash": "sha256:c0917fd92fd570e4189a8626c0d247a6005deb2ea65163c450dfa509910fffcd",
+    "plan_hash": "sha256:6d03815d151636c6dea35983459d67e5cf3538cba2bfe55cb8aa394e9be1702e",
     "results": [
       {
         "id": "H1",
@@ -39,7 +39,7 @@
           "decision": "기각",
           "type": "leaf"
         },
-        "run_id": "a117d635-278d-44d3-a839-a42d0170b881",
+        "run_id": "b3c61f58-2a75-42b7-be4c-0f921b35eefd",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -139,7 +139,7 @@
               "decision": "기각",
               "type": "leaf"
             },
-            "run_id": "980fc5a7-a74b-4c36-b847-8b8da721607c",
+            "run_id": "792fec08-e4d1-4da1-9aba-e578638c26e1",
             "children": [],
             "analysis_id": "A001-g1",
             "paragraph": {
@@ -213,7 +213,7 @@
               "decision": "기각",
               "type": "leaf"
             },
-            "run_id": "deb2b2c5-1268-4e2e-bb29-faa08453fd8c",
+            "run_id": "6e81ccd8-8aeb-44f5-a03a-681c800e9e0c",
             "children": [],
             "analysis_id": "A001-g2",
             "paragraph": {
@@ -292,7 +292,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "a117d635-278d-44d3-a839-a42d0170b881",
+        "run_id": "b3c61f58-2a75-42b7-be4c-0f921b35eefd",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -388,7 +388,7 @@
               "decision": "채택",
               "type": "leaf"
             },
-            "run_id": "980fc5a7-a74b-4c36-b847-8b8da721607c",
+            "run_id": "792fec08-e4d1-4da1-9aba-e578638c26e1",
             "children": [],
             "analysis_id": "A001-g1",
             "paragraph": {
@@ -458,7 +458,7 @@
               "decision": "채택",
               "type": "leaf"
             },
-            "run_id": "deb2b2c5-1268-4e2e-bb29-faa08453fd8c",
+            "run_id": "6e81ccd8-8aeb-44f5-a03a-681c800e9e0c",
             "children": [],
             "analysis_id": "A001-g2",
             "paragraph": {
@@ -535,7 +535,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "a117d635-278d-44d3-a839-a42d0170b881",
+        "run_id": "b3c61f58-2a75-42b7-be4c-0f921b35eefd",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -631,7 +631,7 @@
               "decision": "채택",
               "type": "leaf"
             },
-            "run_id": "980fc5a7-a74b-4c36-b847-8b8da721607c",
+            "run_id": "792fec08-e4d1-4da1-9aba-e578638c26e1",
             "children": [],
             "analysis_id": "A001-g1",
             "paragraph": {
@@ -701,7 +701,7 @@
               "decision": "채택",
               "type": "leaf"
             },
-            "run_id": "deb2b2c5-1268-4e2e-bb29-faa08453fd8c",
+            "run_id": "6e81ccd8-8aeb-44f5-a03a-681c800e9e0c",
             "children": [],
             "analysis_id": "A001-g2",
             "paragraph": {
@@ -784,7 +784,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "afaaa7fd-4a7e-421c-acca-30ca6bdfc296",
+        "run_id": "15b3cd2b-3f73-4344-9a25-633eb547b22d",
         "analysis_id": "A002",
         "separately_estimated": true,
         "criterion": "bootstrap",
@@ -917,7 +917,7 @@
               "decision": "채택",
               "type": "leaf"
             },
-            "run_id": "8fa9340e-d539-44d0-90eb-702eddb09034",
+            "run_id": "eb725359-cde0-4c72-981a-9e713e947c5b",
             "children": [],
             "analysis_id": "A002-g1",
             "paragraph": {
@@ -1010,7 +1010,7 @@
               "decision": "채택",
               "type": "leaf"
             },
-            "run_id": "8e071e68-9c5f-4586-9420-816b7f379cf4",
+            "run_id": "d0967850-4cb5-4d55-b5b7-b53a9f730f3a",
             "children": [],
             "analysis_id": "A002-g2",
             "paragraph": {
@@ -1104,7 +1104,7 @@
           "decision": "기각",
           "type": "leaf"
         },
-        "run_id": "bd12dd5f-936d-4eea-8501-67bbe1c9c020",
+        "run_id": "9b8ab5dc-8eb3-43ba-9d0a-d9ae3d3e0e22",
         "analysis_id": "A003",
         "separately_estimated": true,
         "criterion": null,
@@ -1219,7 +1219,7 @@
               "decision": "기각",
               "type": "leaf"
             },
-            "run_id": "af19eb67-2fb1-43b8-9319-09e57d28e559",
+            "run_id": "19b9eddc-679c-47f7-91b6-37d4a99602bb",
             "children": [],
             "analysis_id": "A003-g1",
             "paragraph": {
@@ -1289,7 +1289,7 @@
               "decision": "기각",
               "type": "leaf"
             },
-            "run_id": "8f4cde4c-8c3e-4e47-b874-29a46820a96e",
+            "run_id": "9c66ccb0-faab-42a9-83f4-954cc8df3970",
             "children": [],
             "analysis_id": "A003-g2",
             "paragraph": {
@@ -1366,7 +1366,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "77e0c59f-85c7-46b8-b764-be5fdc2886ca",
+        "run_id": "c078012b-8c5c-4c3b-9d12-58ed7fbb4483",
         "analysis_id": "A004",
         "separately_estimated": true,
         "criterion": null,
@@ -1481,7 +1481,7 @@
               "decision": "채택",
               "type": "leaf"
             },
-            "run_id": "c880987b-5d17-4979-b489-334eb1343ac5",
+            "run_id": "ce21cde5-29fd-49c6-b744-2c721fc5d2c7",
             "children": [],
             "analysis_id": "A004-g1",
             "paragraph": {
@@ -1551,7 +1551,7 @@
               "decision": "채택",
               "type": "leaf"
             },
-            "run_id": "02400e4b-4baf-4af0-915d-9bb39bbf7ab1",
+            "run_id": "e04d7513-101a-485f-af67-bd9b8ad35198",
             "children": [],
             "analysis_id": "A004-g2",
             "paragraph": {
@@ -1625,7 +1625,7 @@
           "decision": "채택",
           "type": "leaf"
         },
-        "run_id": "a117d635-278d-44d3-a839-a42d0170b881",
+        "run_id": "b3c61f58-2a75-42b7-be4c-0f921b35eefd",
         "analysis_id": "A001",
         "separately_estimated": false,
         "criterion": null,
@@ -1726,7 +1726,7 @@
               "decision": "보류",
               "type": "leaf"
             },
-            "run_id": "980fc5a7-a74b-4c36-b847-8b8da721607c",
+            "run_id": "792fec08-e4d1-4da1-9aba-e578638c26e1",
             "children": [],
             "analysis_id": "A001-g1",
             "paragraph": {
@@ -1790,7 +1790,7 @@
               "decision": "보류",
               "type": "leaf"
             },
-            "run_id": "deb2b2c5-1268-4e2e-bb29-faa08453fd8c",
+            "run_id": "6e81ccd8-8aeb-44f5-a03a-681c800e9e0c",
             "children": [],
             "analysis_id": "A001-g2",
             "paragraph": {

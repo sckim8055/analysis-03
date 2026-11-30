@@ -16,6 +16,7 @@ import {
   type MenuEntry,
 } from './logic';
 import { F4Error, Paragraphs, ThesisTable, VerificationBadge, type LinkState } from './parts';
+import { GroupTablesView } from './GroupTables';
 import { SpssView } from './SpssView';
 import type { AnalysisGroup, PlanAnalysis, RunTables } from '../../../api/types-results';
 
@@ -179,12 +180,14 @@ export function RunPage({
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [spss, setSpss] = useState(false);
   const [compare, setCompare] = useState(false);
+  const [byServer, setByServer] = useState(false);
   const [blocks, setBlocks] = useState<string[]>([]);
   const [spssAvailable, setSpssAvailable] = useState(false);
   useEffect(() => {
     setHidden(new Set());
     setSpss(false);
     setCompare(false);
+    setByServer(false);
     setBlocks([]);
     setSpssAvailable(false);
   }, [entry.id]);
@@ -244,10 +247,16 @@ export function RunPage({
           <Button onClick={() => setCompare((x) => !x)} aria-pressed={compare}>
             {compare ? ko.analysis.compareOff : ko.analysis.compareOn}
           </Button>
+          {entry.groups.length > 0 ? (
+            <Button onClick={() => setByServer((x) => !x)} aria-pressed={byServer}>
+              {byServer ? ko.analysis.groupLayoutOff : ko.analysis.groupLayoutOn}
+            </Button>
+          ) : null}
         </div>
       </div>
-      {entry.groups.length > 0 ? <p className="muted">{ko.analysis.groupStacked}</p> : null}
-      {mainRun !== null ? (
+      {byServer ? <GroupTablesView pid={pid} analysisId={entry.analysis.id} /> : null}
+      {entry.groups.length > 0 && !byServer ? <p className="muted">{ko.analysis.groupStacked}</p> : null}
+      {byServer ? null : mainRun !== null ? (
         <RunSection
           pid={pid}
           analysis={entry.analysis}
@@ -260,7 +269,7 @@ export function RunPage({
           onTables={onTables}
         />
       ) : null}
-      {entry.groups.map(({ analysis, status }) => {
+      {(byServer ? [] : entry.groups).map(({ analysis, status }) => {
         const g = analysis.group!;
         const title = ko.analysis.groupSection(naming.label(g), naming.size(g));
         if (!status || status.status !== 'done' || status.run_id === null) {
