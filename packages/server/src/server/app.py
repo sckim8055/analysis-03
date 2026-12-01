@@ -835,6 +835,8 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
     def check_history(state: SnapshotState, body: ChangeRequest) -> None:
         """T-54 (N1(3)): 누적 변경 기록 길이 한도. 넘으면 422 ``change_history_full`` — 지금 자료를 확정하거나 내려받아
         새로 올리면 (원자료가 되어 기록이 0부터) 계속할 수 있다."""
+        if quotas() is None:  # 계정 모드에서만 — 로컬(launch·local)은 한 사람이 자기 PC 에서 쓰므로 묶지 않는다
+            return
         total = len(state.entries) + len(body.operations)
         rows = sum(1 for e in state.entries if e.get("op") in ROW_SCAN_OPS) + sum(
             1 for o in body.operations if o.op in ROW_SCAN_OPS)
