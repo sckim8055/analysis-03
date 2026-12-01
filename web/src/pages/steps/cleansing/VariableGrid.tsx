@@ -14,8 +14,9 @@ export const CARD_MANY_VALUES = 12;
 function MiniBars({ profile }: { profile: ColumnProfile }) {
   const freqs = profile.frequencies;
   if (freqs.length === 0) return <p className="muted vcard-note">{ko.cleansingF7.noValues}</p>;
-  if (freqs.length > CARD_MANY_VALUES)
-    return <p className="muted vcard-note">{ko.cleansingF7.manyValues(formatCount(freqs.length))}</p>;
+  // T-55: 서버는 상위 50개만 보내므로 서로 다른 값 수는 distinct (서버 값)
+  if (profile.distinct > CARD_MANY_VALUES)
+    return <p className="muted vcard-note">{ko.cleansingF7.manyValues(formatCount(profile.distinct))}</p>;
   const ordered = byValueOrder(freqs);
   const shown = ordered.slice(0, CARD_BARS);
   let max = 0;
@@ -54,7 +55,7 @@ const VariableCard = memo(function VariableCard({
   onSelect: (column: string) => void;
 }) {
   const t = ko.cleansingF7;
-  const out = profile ? profile.out_of_range.length : 0;
+  const out = profile ? profile.out_of_range_count : 0;
   return (
     <li className="vcard-cell">
       <button

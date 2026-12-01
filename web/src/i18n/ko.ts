@@ -370,6 +370,8 @@ export const ko = {
   },
   cleansing: {
     title: '2단계 · 클린징',
+    profileTruncated: (shown: string, total: string) =>
+      `서로 다른 값이 ${total}개라 많이 나온 ${shown}개만 보입니다 (서버가 응답 크기를 묶음).`,
     profilesTitle: '변수별 프로파일',
     profileSelect: '변수 고르기',
     profileMissing: '결측',

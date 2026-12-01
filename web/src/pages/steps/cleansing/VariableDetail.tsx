@@ -127,6 +127,14 @@ export function VariableDetail({
                 ))}
               </tbody>
             </table>
+            {profile.truncated ? (
+              <p className="muted" role="note">
+                {ko.cleansing.profileTruncated(
+                  formatCount(profile.frequencies.length),
+                  formatCount(profile.distinct),
+                )}
+              </p>
+            ) : null}
           </div>
         </article>
       ) : (

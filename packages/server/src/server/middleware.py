@@ -65,6 +65,15 @@ T-54 (네 번째 보안 검토)
   GET /auth/* 는 빼고 셈 — 그 몫은 늘 남음)가 차면 기다리지 않고 429.
 - 무거운 계산 자리 (HeavyGate): 사용자마다 FIFO 줄, 자리는 사용자 사이를 돌아가며 (폴링 경쟁 없음); 기다리는 수는 사용자마다
   4·전체 16. 계산을 죽인 사용자는 5분 안에 두 번째일 때만 쉬고, 쉬는 동안의 429 는 실제 남은 시간을 알린다.
+T-55 (다섯 번째 보안 검토; F2) — 읽지 않는 클라이언트가 응답을 부모 메모리에 붙잡던 일
+- 계정 모드의 모든 응답은 ``_Pacer`` 를 거친다: 본문을 64 KiB 조각으로 나눠 하나씩 보내고 (uvicorn 의 쓰기 흐름 제어로
+  클라이언트가 읽는 만큼만 — 연결마다 부모 메모리는 조각 몇 개), 응답 전체 보내기 시간 한도 (JSON ``json_send_s`` 60초,
+  내려받기 ``download_send_s`` 300초) 가 지나면 나머지를 버리고 연결을 닫는다 (uvicorn 이 끝나지 않은 응답을 닫음).
+- 처리 중 수(클라이언트·사용자·전체)는 본문을 **다 보낸 뒤**(또는 시간 한도·끊김) 에야 돌려준다. 내려받기(.xlsx·.docx·
+  .zip)는 사용자마다 동시에 ``user_downloads`` (2) 개 — 넘으면 바로 429 busy.
+- 무거운 계산 하위 프로세스의 큰 응답(> 256 KiB)은 암호화한 임시 파일로 받아 조각씩 풀어 보낸다 (server.heavy).
+- 모든 JSON 응답은 ``MAX_JSON_RESPONSE_BYTES`` (8 MiB) 까지 (``ResponseCap``; 모든 모드) — 넘으면 413
+  ``response_too_large`` (쪽을 나누거나 범위를 좁히라는 안내).
 uvicorn ``limit_concurrency`` (python -m server; 400) 는 연결·작업 수 전체의 마지막 안전망이다 — 위 한도로 한 클라이언트는
 16 개 (인증 4 개) 를 넘게 붙잡을 수 없으므로 25 개가 넘는 서로 다른 /64 가 동시에 꽉 채워야 닿는다 (그 규모는 Cloudflare
 WAF 의 몫; docs/accounts.md).
@@ -94,6 +103,10 @@ HSTS = (b"strict-transport-security", b"max-age=31536000")
 BODY_CHUNK_TIMEOUT_S = 30.0
 MIB = 1024 * 1024
 LIGHT_JSON_BYTES = MIB  # T-55 (F1)
+# T-55 (F2): 응답 보내기
+MAX_JSON_RESPONSE_BYTES = 8 * MIB
+SEND_CHUNK = 64 * 1024
+DOWNLOAD_SUFFIXES = (".xlsx", ".docx", ".zip")
 # T-53: 인증 한도(클라이언트별·전체)에서 빼는 가벼운 인증 요청 (화면이 그리는 데 쓰는 것)
 AUTH_CAP_EXEMPT = frozenset({("GET", "/api/v1/auth/config"), ("GET", "/api/v1/auth/me")})
 # T-52·T-53: launch·local 모드에서 거부하는 프록시·터널 머리글
@@ -287,6 +300,108 @@ def _header(scope, name: bytes) -> str | None:
     return None
 
 
+class _Pacer:
+    """T-55 (F2): 응답 보내기 — 64 KiB 조각, 응답 전체 시간 한도 (지나면 나머지를 버림 → uvicorn 이 연결을 닫음)."""
+
+    def __init__(self, send, limit_s: float) -> None:
+        self.send = send
+        self.limit_s = limit_s
+        self.deadline: float | None = None
+        self.closed = False  # 시간 한도가 지나 더 보내지 않음
+        self.finished = False  # 마지막 조각까지 넘김
+        self.sent = 0
+
+    async def __call__(self, message) -> None:
+        if self.closed:
+            return
+        kind = message["type"]
+        loop = asyncio.get_running_loop()
+        if kind == "http.response.start":
+            self.deadline = loop.time() + self.limit_s
+            await self._timed(message)
+            return
+        if kind != "http.response.body":
+            await self.send(message)
+            return
+        body = message.get("body", b"") or b""
+        more = bool(message.get("more_body", False))
+        if len(body) <= SEND_CHUNK:
+            await self._timed(message)
+        else:
+            view = memoryview(body)
+            n = len(body)
+            for i in range(0, n, SEND_CHUNK):
+                if self.closed:
+                    return
+                await self._timed({"type": "http.response.body", "body": bytes(view[i:i + SEND_CHUNK]),
+                                   "more_body": more or i + SEND_CHUNK < n})
+        if not more and not self.closed:
+            self.finished = True
+
+    async def _timed(self, message) -> None:
+        loop = asyncio.get_running_loop()
+        remaining = None if self.deadline is None else self.deadline - loop.time()
+        if remaining is not None and remaining <= 0:
+            self.closed = True
+            return
+        try:
+            await asyncio.wait_for(self.send(message), remaining)
+        except TimeoutError:
+            self.closed = True
+            return
+        self.sent += len(message.get("body", b"") or b"")
+
+
+class ResponseCap:
+    """T-55 (F2): JSON 응답 크기 한도 (모든 모드; 앱 안쪽 미들웨어). 넘으면 본문 대신 413 ``response_too_large``."""
+
+    def __init__(self, app, max_bytes: int = MAX_JSON_RESPONSE_BYTES) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        blocked = False
+        streamed = 0
+        is_json = False
+
+        async def capped(message):
+            nonlocal blocked, streamed, is_json
+            if message["type"] == "http.response.start":
+                ctype = clen = None
+                for k, v in message.get("headers", []):
+                    name = bytes(k).lower()
+                    if name == b"content-type":
+                        ctype = bytes(v).decode("latin-1").lower()
+                    elif name == b"content-length":
+                        clen = bytes(v).decode("latin-1")
+                is_json = ctype is not None and "json" in ctype
+                if is_json and clen is not None and clen.isdigit() and int(clen) > self.max_bytes:
+                    blocked = True
+                    body = json.dumps(error_body(
+                        "response_too_large",
+                        f"응답이 너무 큽니다 ({self.max_bytes // MIB} MiB 까지). 쪽을 나누거나 범위를 좁혀 다시 요청하세요",
+                        {"max_bytes": self.max_bytes, "bytes": int(clen)}), ensure_ascii=False).encode("utf-8")
+                    await send({"type": "http.response.start", "status": 413,
+                                "headers": [(b"content-type", b"application/json"),
+                                            (b"content-length", str(len(body)).encode())]})
+                    await send({"type": "http.response.body", "body": body})
+                    return
+            elif message["type"] == "http.response.body":
+                if blocked:
+                    return
+                if is_json:
+                    streamed += len(message.get("body", b"") or b"")
+                    if streamed > self.max_bytes:  # 길이를 알리지 않은 JSON: 더 보내지 않음 (연결을 닫게 됨)
+                        blocked = True
+                        return
+            await send(message)
+
+        await self.app(scope, receive, capped)
+
+
 class SecurityMiddleware:
     def __init__(self, app, settings: Settings, auth_service=None, heavy_pool=None) -> None:
         self.app = app
@@ -311,6 +426,8 @@ class SecurityMiddleware:
         self.peak_waiting = 0
         self.user_active: dict[str, int] = {}
         self.auth_client_active: dict[str, int] = {}
+        self.user_downloads: dict[str, int] = {}  # T-55 (F2): 사용자마다 보내는 중인 내려받기 수
+        self.send_timeouts = 0  # 시험·감시용: 보내기 시간 한도로 닫은 응답 수
 
     def limit_for(self, path: str, method: str = "POST") -> int:
         if is_upload_path(path):
@@ -408,6 +525,12 @@ class SecurityMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        pacer = None
+        if self.settings.accounts_mode and self.auth is not None:  # T-55 (F2): 조각·시간 한도
+            cfg0 = self.settings.accounts
+            download = scope.get("path", "").endswith(DOWNLOAD_SUFFIXES)
+            pacer = _Pacer(send, cfg0.download_send_s if download else cfg0.json_send_s)
+            send = pacer
 
         async def send_secure(message):
             if message["type"] == "http.response.start":
@@ -593,6 +716,12 @@ class SecurityMiddleware:
                 if user_key is not None:
                     _dec(self.user_waiting, user_key)
                 self.waiting_total -= 1
+        download_user = user_key if user_key is not None and path.endswith(DOWNLOAD_SUFFIXES) else None
+        if download_user is not None and self.user_downloads.get(download_user, 0) >= cfg.user_downloads:
+            await self._busy(send, extra, "내려받기")  # T-55 (F2): 사용자마다 동시 내려받기 2
+            return
+        if download_user is not None:
+            _inc(self.user_downloads, download_user)
         if not exempt:
             self.global_active += 1
         if body_deadline is not None:  # 본문 시간 한도는 받아들인 때부터
@@ -647,9 +776,19 @@ class SecurityMiddleware:
             if not await self.heavy.acquire(heavy_user):
                 await self._busy(send, extra, "계산")
                 return
+            released = False
+
+            def release_slot() -> None:
+                nonlocal released
+                if not released:
+                    released = True
+                    self.heavy.release(heavy_user)
+
             try:
                 if self.heavy_pool is not None:
-                    await self._run_heavy(scope, body, found, ip, send, extra, heavy_user)
+                    # T-55 (F2): 계산 자리는 하위 프로세스가 답을 낸 때 돌려준다 (본문을 보내는 동안 잡지 않음 — 읽지
+                    # 않는 클라이언트가 계산 자리를 붙잡지 못하게). 처리 중 수는 다 보낼 때까지 그대로.
+                    await self._run_heavy(scope, body, found, ip, send, extra, heavy_user, release_slot)
                     return
                 task = asyncio.ensure_future(run_app(receive_fn))
                 task.add_done_callback(lambda t, u=heavy_user: (self.heavy.release(u),
@@ -667,8 +806,12 @@ class SecurityMiddleware:
                                        [*extra, (b"retry-after", str(max(1, int(rest))).encode())])
             finally:
                 if self.heavy_pool is not None:
-                    self.heavy.release(heavy_user)
+                    release_slot()
         finally:
+            if pacer is not None and pacer.closed:
+                self.send_timeouts += 1
+            if download_user is not None:
+                _dec(self.user_downloads, download_user)
             if counted_auth:
                 self.auth_inflight -= 1
             _dec(self.client_active, bucket)
@@ -681,7 +824,7 @@ class SecurityMiddleware:
             account_context.reset_principal(p_token)
             account_context.reset_client_ip(ip_token)
 
-    async def _run_heavy(self, scope, body: bytes, found, ip, send, extra, user: str) -> bool:
+    async def _run_heavy(self, scope, body: bytes, found, ip, send, extra, user: str, release=None) -> bool:
         """T-53: 무거운 요청을 하위 프로세스에서 (server.heavy). 시간 한도를 넘으면 그 프로세스를 죽인다. 계산을 죽였거나
         프로세스가 죽었으면 False. T-54 (N2): 그 사용자는 5분 안에 두 번째일 때만 쉰다 (HeavyGate.penalize) — 응답의
         retry_after 는 실제로 쉬는 시간 (쉬지 않으면 1)."""
@@ -697,7 +840,11 @@ class SecurityMiddleware:
                            scope.get("query_string") or b"", list(scope.get("headers") or []), body, found, ip,
                            scope.get("scheme", "http"), scope.get("server"), scope.get("http_version", "1.1"))
         try:
-            resp = await self.heavy_pool.run(req, timeout_s=cfg.heavy_timeout_s, wait_s=cfg.heavy_wait_s)
+            try:
+                resp = await self.heavy_pool.run(req, timeout_s=cfg.heavy_timeout_s, wait_s=cfg.heavy_wait_s)
+            finally:
+                if release is not None:
+                    release()
         except HeavyUnavailable:
             await self._busy(send, extra, "계산")
             return True
@@ -715,8 +862,26 @@ class SecurityMiddleware:
             return False
         names = {k.lower() for k, _ in resp.headers}
         headers = list(resp.headers) + [(k, v) for k, v in SECURITY_HEADERS if k not in names] + list(extra)
-        await send({"type": "http.response.start", "status": resp.status, "headers": headers})
-        await send({"type": "http.response.body", "body": resp.body})
+        if resp.spool is None:
+            await send({"type": "http.response.start", "status": resp.status, "headers": headers})
+            await send({"type": "http.response.body", "body": resp.body})
+            return True
+        # T-55 (F2): 암호화한 임시 파일을 조각씩 풀어 보낸다 (부모 메모리에는 조각 몇 개; 다 보내거나 시간 한도 뒤 지움)
+        from server.heavy import _unlink, read_spool
+
+        path, key, _size = resp.spool
+        try:
+            await send({"type": "http.response.start", "status": resp.status, "headers": headers})
+            prev = None
+            for part in read_spool(path, key):
+                if prev is not None:
+                    await send({"type": "http.response.body", "body": prev, "more_body": True})
+                    if getattr(send, "closed", False):
+                        return True
+                prev = part
+            await send({"type": "http.response.body", "body": prev or b"", "more_body": False})
+        finally:
+            _unlink(path)
         return True
 
     async def _busy(self, send, extra, what: str) -> None:

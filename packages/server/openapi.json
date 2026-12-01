@@ -414,6 +414,10 @@
             "title": "Column",
             "type": "string"
           },
+          "distinct": {
+            "title": "Distinct",
+            "type": "integer"
+          },
           "frequencies": {
             "items": {
               "$ref": "#/components/schemas/FrequencyRow"
@@ -467,6 +471,10 @@
             "title": "Out Of Range",
             "type": "array"
           },
+          "out_of_range_count": {
+            "title": "Out Of Range Count",
+            "type": "integer"
+          },
           "reverse_preview": {
             "anyOf": [
               {
@@ -488,6 +496,10 @@
           "text_count": {
             "title": "Text Count",
             "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -502,7 +514,10 @@
           "max",
           "frequencies",
           "out_of_range",
-          "reverse_preview"
+          "reverse_preview",
+          "distinct",
+          "truncated",
+          "out_of_range_count"
         ],
         "title": "ColumnProfile",
         "type": "object"
@@ -10442,7 +10457,7 @@
     },
     "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/profile": {
       "get": {
-        "description": "변수 프로파일 (dataprep.column_profile). column 을 주면 그 열 하나, 아니면 열 순서로 쪽 나눔.",
+        "description": "변수 프로파일 (dataprep.column_profile). column 을 주면 그 열 하나, 아니면 열 순서로 쪽 나눔 (한 쪽 최대\nPROFILE_MAX_COLUMNS 열). T-55 (F2): 변수마다 빈도는 많은 순 상위 PROFILE_TOP_K (50) 개만 (``truncated``,\n``distinct`` = 서로 다른 값 수), 척도 밖 셀은 앞 50 개 (``out_of_range_count`` = 전체 수) — 응답이 자료 크기에\n비례해 커지지 않게.",
         "operationId": "snapshot_profile_api_v1_projects__project_id__snapshots__snapshot_id__profile_get",
         "parameters": [
           {
@@ -10499,7 +10514,7 @@
             "required": false,
             "schema": {
               "default": 20,
-              "maximum": 200,
+              "maximum": 50,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"

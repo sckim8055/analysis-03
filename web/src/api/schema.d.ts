@@ -1255,7 +1255,10 @@ export interface paths {
         };
         /**
          * Snapshot Profile
-         * @description 변수 프로파일 (dataprep.column_profile). column 을 주면 그 열 하나, 아니면 열 순서로 쪽 나눔.
+         * @description 변수 프로파일 (dataprep.column_profile). column 을 주면 그 열 하나, 아니면 열 순서로 쪽 나눔 (한 쪽 최대
+         *     PROFILE_MAX_COLUMNS 열). T-55 (F2): 변수마다 빈도는 많은 순 상위 PROFILE_TOP_K (50) 개만 (``truncated``,
+         *     ``distinct`` = 서로 다른 값 수), 척도 밖 셀은 앞 50 개 (``out_of_range_count`` = 전체 수) — 응답이 자료 크기에
+         *     비례해 커지지 않게.
          */
         get: operations["snapshot_profile_api_v1_projects__project_id__snapshots__snapshot_id__profile_get"];
         put?: never;
@@ -1573,6 +1576,8 @@ export interface components {
         ColumnProfile: {
             /** Column */
             column: string;
+            /** Distinct */
+            distinct: number;
             /** Frequencies */
             frequencies: components["schemas"]["FrequencyRow"][];
             /** Has Text */
@@ -1591,12 +1596,16 @@ export interface components {
             out_of_range: {
                 [key: string]: unknown;
             }[];
+            /** Out Of Range Count */
+            out_of_range_count: number;
             /** Reverse Preview */
             reverse_preview: components["schemas"]["ReversePair"][] | null;
             /** Role */
             role: string;
             /** Text Count */
             text_count: number;
+            /** Truncated */
+            truncated: boolean;
         } & {
             [key: string]: unknown;
         };

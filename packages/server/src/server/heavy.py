@@ -16,6 +16,12 @@
   BLAS 스레드는 하나 (OPENBLAS_NUM_THREADS 등 = 1).
 - 하위 프로세스가 죽으면 (메모리 부족 등) 그 요청은 503 ``heavy_crashed`` 이고 새 프로세스를 띄운다.
 - 시험은 ``app_factory`` (모듈 수준 함수 — spawn 이 이름으로 불러옴) 로 느린 끝점 등을 넣는다.
+- T-55 (F2): 응답 본문이 ``SPOOL_MIN_BYTES`` (256 KiB) 보다 크면 하위 프로세스가 본문을 파이프로 통째로 보내지 않고
+  묶음의 임시 폴더(``spool_dir``; 0700)에 **암호화해** 쓴다 — 응답마다 새 AES-256-GCM 키 (메모리에만; 파이프로 부모에게),
+  64 KiB 조각마다 따로 봉인. 부모(server.middleware)는 조각을 하나씩 읽어 풀고 보내며 (클라이언트가 읽는 만큼만 —
+  uvicorn 의 쓰기 흐름 제어), 다 보냈거나 보내기 시간 한도가 지나면 파일을 지운다. 그래서 읽지 않는 연결이 많아도 부모
+  메모리는 연결마다 조각 몇 개뿐이고, 하위 프로세스(계산 자리)는 본문을 다 쓰자마자 다음 요청을 받는다. 평문 본문은
+  디스크에 남지 않는다 (키 없이는 읽을 수 없음; 서버가 죽어 남은 파일은 다음 시작 때 지움).
 """
 
 from __future__ import annotations
@@ -59,6 +65,94 @@ class HeavyResponse:
     status: int
     headers: list
     body: bytes = field(repr=False)
+    spool: tuple | None = field(default=None, repr=False)  # T-55: (경로, 키, 평문 크기) — 큰 본문은 암호화한 임시 파일
+
+
+SPOOL_MIN_BYTES = 256 * 1024
+SPOOL_CHUNK = 64 * 1024
+SPOOL_PREFIX = "a03-spool-"
+_SPOOL_STALE_S = 86400.0
+
+
+def write_spool(spool_dir: str, body: bytes) -> tuple[str, bytes, int]:
+    """본문을 암호화해 spool_dir 의 새 파일에 쓴다. 반환 (경로, 키, 평문 크기). 조각 = 4 바이트 길이 + AES-GCM 봉투
+    (nonce = 0 네 바이트 + 조각 번호 8 바이트; 키가 응답마다 새것이므로 겹치지 않음, AAD = 조각 번호·마지막 표시)."""
+    import tempfile
+
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    key = AESGCM.generate_key(bit_length=256)
+    aes = AESGCM(key)
+    fd, path = tempfile.mkstemp(prefix="r-", dir=spool_dir)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            n = len(body)
+            view = memoryview(body)
+            count = max(1, (n + SPOOL_CHUNK - 1) // SPOOL_CHUNK)
+            for i in range(count):
+                part = bytes(view[i * SPOOL_CHUNK:(i + 1) * SPOOL_CHUNK])
+                aad = i.to_bytes(8, "big") + (b"\x01" if i == count - 1 else b"\x00")
+                env = aes.encrypt(b"\x00" * 4 + i.to_bytes(8, "big"), part, aad)
+                fh.write(len(env).to_bytes(4, "big"))
+                fh.write(env)
+    except BaseException:
+        _unlink(path)
+        raise
+    return path, key, len(body)
+
+
+def read_spool(path: str, key: bytes):
+    """write_spool 의 파일을 조각씩 풀어 돌려주는 생성기 (끝 표시 없이 끝나면 ValueError, 손상이면 InvalidTag)."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    aes = AESGCM(key)
+    with open(path, "rb") as fh:
+        i = 0
+        while True:
+            head = fh.read(4)
+            if not head:
+                raise ValueError("임시 응답 파일이 끝나지 않음")
+            env = fh.read(int.from_bytes(head, "big"))
+            nonce = b"\x00" * 4 + i.to_bytes(8, "big")
+            try:
+                part = aes.decrypt(nonce, env, i.to_bytes(8, "big") + b"\x01")
+                last = True
+            except InvalidTag:  # 마지막 조각이 아님 (또는 손상: 아래에서 다시 확인 — 그때는 InvalidTag)
+                part = aes.decrypt(nonce, env, i.to_bytes(8, "big") + b"\x00")
+                last = False
+            yield part
+            if last:
+                return
+            i += 1
+
+
+def _unlink(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+def make_spool_dir() -> str:
+    """새 임시 폴더 (0700). 같은 이름표의 하루 넘은 폴더(죽은 서버가 남긴 것; 키가 없어 읽을 수 없음)는 지운다."""
+    import shutil
+    import tempfile
+
+    base = tempfile.gettempdir()
+    now = time.time()
+    try:
+        for name in os.listdir(base):
+            if name.startswith(SPOOL_PREFIX):
+                full = os.path.join(base, name)
+                try:
+                    if now - os.path.getmtime(full) > _SPOOL_STALE_S:
+                        shutil.rmtree(full, ignore_errors=True)
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    return tempfile.mkdtemp(prefix=SPOOL_PREFIX)
 
 
 class HeavyTimeout(Exception):
@@ -107,7 +201,8 @@ def _limit_memory(memory_mb: int | None) -> int | None:
     return cap
 
 
-def _child_main(conn, settings, store_factory, app_factory, legal_dir, memory_mb) -> None:  # pragma: no cover - 하위 프로세스
+def _child_main(conn, settings, store_factory, app_factory, legal_dir, memory_mb,
+                spool_dir=None) -> None:  # pragma: no cover - 하위 프로세스
     import signal
 
     try:
@@ -139,7 +234,7 @@ def _child_main(conn, settings, store_factory, app_factory, legal_dir, memory_mb
             if msg is None:
                 return
             try:
-                resp = loop.run_until_complete(_call(app, msg))
+                resp = loop.run_until_complete(_call(app, msg, spool_dir))
                 conn.send(("ok", resp))
             except Exception as exc:  # noqa: BLE001 — 형식만 (ErrorShield 가 앱 안의 오류를 이미 응답으로 바꿈)
                 conn.send(("error", type(exc).__name__))
@@ -151,7 +246,7 @@ def _child_main(conn, settings, store_factory, app_factory, legal_dir, memory_mb
             conn.close()
 
 
-async def _call(app, req: HeavyRequest) -> HeavyResponse:
+async def _call(app, req: HeavyRequest, spool_dir: str | None = None) -> HeavyResponse:
     from server.accounts import context as account_context
 
     scope = {"type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"}, "http_version": req.http_version,
@@ -186,7 +281,11 @@ async def _call(app, req: HeavyRequest) -> HeavyResponse:
     finally:
         account_context.reset_principal(p_token)
         account_context.reset_client_ip(ip_token)
-    return HeavyResponse(status, headers, b"".join(chunks))
+    body = b"".join(chunks)
+    del chunks
+    if spool_dir is not None and len(body) > SPOOL_MIN_BYTES:  # T-55 (F2): 큰 본문은 암호화한 임시 파일로
+        return HeavyResponse(status, headers, b"", write_spool(spool_dir, body))
+    return HeavyResponse(status, headers, body)
 
 
 class _Child:
@@ -211,7 +310,7 @@ class HeavyPool:
     """미리 띄운 하위 프로세스 ``size`` 개. 이벤트 루프에 묶이지 않는다 (여러 루프·스레드에서 써도 됨)."""
 
     def __init__(self, settings, store_factory, *, size: int, memory_mb: int | None = None, app_factory=None,
-                 legal_dir=None, mp_context=None, poll_s: float = 0.02) -> None:
+                 legal_dir=None, mp_context=None, poll_s: float = 0.02, spool: bool = True) -> None:
         if size < 1:
             raise ValueError("size")
         self.settings = settings
@@ -235,6 +334,8 @@ class HeavyPool:
         self.crashes = 0
         self.pids: set[int] = set()
         self.caps: list = []  # (건 상한 MiB, 시작 뒤 가상 크기 MiB) — 감시·시험용
+        self.spool_dir: str | None = None  # T-55 (F2): 큰 응답 본문의 암호화 임시 폴더 (start 때 만듦)
+        self.spool = spool  # False: 예전처럼 본문을 파이프로 통째로 (시험의 비교용)
 
     def __repr__(self) -> str:
         return f"<HeavyPool size={self.size}>"
@@ -245,6 +346,11 @@ class HeavyPool:
             if self._started or self._closed:
                 return
             self._started = True
+            if self.spool_dir is None and self.spool:
+                try:
+                    self.spool_dir = make_spool_dir()
+                except OSError:
+                    log.warning("응답 임시 폴더를 만들지 못함 — 큰 응답도 메모리로 보냄")
             n = self.size - len(self._idle) - len(self._busy) - self._spawning
             self._spawning += max(0, n)
         for _ in range(max(0, n)):
@@ -260,7 +366,7 @@ class HeavyPool:
                 try:
                     proc = self.ctx.Process(target=_child_main, name="heavy", daemon=True,
                                             args=(child_conn, self.settings, self.store_factory, self.app_factory,
-                                                  self.legal_dir, self.memory_mb))
+                                                  self.legal_dir, self.memory_mb, self.spool_dir))
                     proc.start()
                 finally:
                     for k, v in env_backup.items():
@@ -388,6 +494,10 @@ class HeavyPool:
                 pass
             c.kill()
         self._io.shutdown(wait=False, cancel_futures=True)
+        if self.spool_dir is not None:
+            import shutil
+
+            shutil.rmtree(self.spool_dir, ignore_errors=True)
 
     def status(self) -> str:
         """T-54 (N10): "ok" | "degraded" (띄우기가 잇달아 실패했고 쓸 수 있는 하위 프로세스가 없음)."""

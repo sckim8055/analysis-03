@@ -130,7 +130,7 @@ await save('ws_cleansing', await call('GET', `${P}/workspace`));
 await save('profile_xa1', await call('GET', `${P}/snapshots/${s2}/profile?column=xa1`));
 await save('profile_gender_cleansing', await call('GET', `${P}/snapshots/${s2}/profile?column=gender`));
 // F7: 클린징 카드 격자는 프로파일을 쪽으로 읽는다 (offset·limit; 화면의 PROFILE_PAGE = 60)
-await save('profile_page_cleansing', await call('GET', `${P}/snapshots/${s2}/profile?offset=0&limit=60`));
+await save('profile_page_cleansing', await call('GET', `${P}/snapshots/${s2}/profile?offset=0&limit=50`));
 await save('confirm_refused', await call('POST', `${P}/snapshots/${s2}/confirm-sample`));
 
 const fixed = must(
@@ -151,7 +151,7 @@ await save('changes_fixed', { status: 201, body: fixed });
 const s3 = fixed.snapshot_id;
 await save('snapshot_fixed', await call('GET', `${P}/snapshots/${s3}`));
 // F7: 역코딩 표시(xa3) 뒤의 프로파일 쪽 — reverse_preview (원값 → 분석 때 값, 서버 문자열)
-await save('profile_page_fixed', await call('GET', `${P}/snapshots/${s3}/profile?offset=0&limit=60`));
+await save('profile_page_fixed', await call('GET', `${P}/snapshots/${s3}/profile?offset=0&limit=50`));
 await save('ws_put_step2', await call('PUT', `${P}/workspace`, { steps: { 2: { done: true } } }));
 
 // ---- 3. 인구통계 (F1 과 같은 작업: 값 라벨 + region 3·4 병합) ----
@@ -183,7 +183,7 @@ await save('categories_fixed', await call('GET', `${P}/snapshots/${s3}/categorie
 await save('categories_merged', await call('GET', `${P}/snapshots/${s4}/categories?threshold=30`));
 await save('categories_merged_t15', await call('GET', `${P}/snapshots/${s4}/categories?threshold=15`));
 await save('profile_gender', await call('GET', `${P}/snapshots/${s4}/profile?column=gender`));
-await save('profile_page_merged', await call('GET', `${P}/snapshots/${s4}/profile?offset=0&limit=60`));
+await save('profile_page_merged', await call('GET', `${P}/snapshots/${s4}/profile?offset=0&limit=50`));
 
 // 글자 범주 예시 (곁가지 스냅숏: gender 를 글자로 바꿈) → 코드 제안, 범주 빈도
 const text = must(

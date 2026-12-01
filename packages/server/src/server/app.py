@@ -100,7 +100,7 @@ from server.data import save_workspace as _save_workspace
 from server.data import workspace_body as _workspace_body
 from server.incident import ErrorShield
 from server.errors import ApiError, install as install_errors, not_found
-from server.middleware import SECURITY_HEADERS, SecurityMiddleware
+from server.middleware import SECURITY_HEADERS, ResponseCap, SecurityMiddleware
 from server.schemas import (
     DOC_KINDS,
     MAX_DOC_BYTES,
@@ -252,6 +252,7 @@ def build_heavy_app(settings: Settings, st, *, legal_dir=None) -> ShieldedApp:
 
         service = AuthService(settings, st, None, turnstile=None, legal=legal_texts.load(legal_dir))
     app.state.auth_service = service
+    app.add_middleware(ResponseCap)  # T-55 (F2): JSON 응답 8 MiB
     app.include_router(_router(settings, st, None, cache, LaunchCodes(), lambda: "external", lambda: service,
                                legal_dir))
     return ShieldedApp(app, extra_headers=SECURITY_HEADERS)
@@ -308,6 +309,7 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
     elif settings.accounts_mode and heavy_pool is not None:
         pool = heavy_pool
     app.state.heavy_pool = pool
+    app.add_middleware(ResponseCap)  # T-55 (F2): JSON 응답 8 MiB (모든 모드; 보안 미들웨어 안쪽)
     app.add_middleware(SecurityMiddleware, settings=settings, auth_service=service, heavy_pool=pool)
     app.include_router(_router(settings, store, gsheet_opener, cache, app.state.launch_codes,
                                app.state.worker_status, lambda: app.state.auth_service, legal_dir))
@@ -978,12 +980,16 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
     @r.get("/projects/{project_id}/snapshots/{snapshot_id}/profile", tags=["data"],
            responses={200: {"model": R.ProfilePage}})
     def snapshot_profile(project_id: uuid.UUID, snapshot_id: uuid.UUID, column: str | None = Query(None, min_length=1),
-                         offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=200)) -> dict:
-        """변수 프로파일 (dataprep.column_profile). column 을 주면 그 열 하나, 아니면 열 순서로 쪽 나눔."""
+                         offset: int = Query(0, ge=0),
+                         limit: int = Query(20, ge=1, le=PROFILE_MAX_COLUMNS)) -> dict:
+        """변수 프로파일 (dataprep.column_profile). column 을 주면 그 열 하나, 아니면 열 순서로 쪽 나눔 (한 쪽 최대
+        PROFILE_MAX_COLUMNS 열). T-55 (F2): 변수마다 빈도는 많은 순 상위 PROFILE_TOP_K (50) 개만 (``truncated``,
+        ``distinct`` = 서로 다른 값 수), 척도 밖 셀은 앞 50 개 (``out_of_range_count`` = 전체 수) — 응답이 자료 크기에
+        비례해 커지지 않게."""
         ds = _dataset(project_id, snapshot_id)
         names = [column] if column is not None else ds.names[offset:offset + limit]
         return {"snapshot_id": snapshot_id, "total_columns": len(ds.names), "offset": 0 if column else offset,
-                "profiles": [dataprep.column_profile(ds, n) for n in names]}
+                "profiles": [profile_view(dataprep.column_profile(ds, n)) for n in names]}
 
     @r.get("/projects/{project_id}/snapshots/{snapshot_id}/categories", tags=["data"],
            responses={200: {"model": R.CategoryList}})
@@ -2067,6 +2073,24 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         return resp
 
     return r
+
+
+PROFILE_TOP_K = 50
+PROFILE_MAX_COLUMNS = 50
+
+
+def profile_view(p: dict) -> dict:
+    """T-55 (F2): 변수 프로파일을 응답 크기로 묶는다 (값·빈도는 그대로; 고르기만). 빈도는 많은 순 상위 PROFILE_TOP_K 개
+    (같으면 먼저 나온 것) 를 원래 순서로, 척도 밖 셀은 앞 PROFILE_TOP_K 개."""
+    freqs = p["frequencies"]
+    distinct = len(freqs)
+    truncated = distinct > PROFILE_TOP_K
+    if truncated:
+        keep = sorted(sorted(range(distinct), key=lambda i: (-freqs[i]["count"], i))[:PROFILE_TOP_K])
+        freqs = [freqs[i] for i in keep]
+    oor = p["out_of_range"]
+    return {**p, "frequencies": freqs, "distinct": distinct, "truncated": truncated,
+            "out_of_range": oor[:PROFILE_TOP_K], "out_of_range_count": len(oor)}
 
 
 def derived_columns(entries: list[dict], names: list[str]) -> list[dict]:

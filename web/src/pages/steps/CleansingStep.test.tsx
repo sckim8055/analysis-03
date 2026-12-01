@@ -90,8 +90,15 @@ describe('2단계 클린징', () => {
     expect(rows.at(-1)!.lastElementChild?.textContent).toBe('1');
     // 문항 열의 상세에는 라벨 칸이 없다 (라벨 편집은 "고급")
     expect(within(card).queryByRole('columnheader', { name: '라벨' })).toBeNull();
+    expect(within(card).queryByRole('note')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: ko.cleansingF7.closeDetail }));
     expect(screen.queryByRole('article', { name: 'xa1' })).toBeNull();
+    // T-55: 서로 다른 값이 많은 열은 서버가 상위 50개만 보냄 → 상세에 그 사실을 알림 (키보드로도 열림)
+    id.focus();
+    fireEvent.click(id);
+    const idCard = await screen.findByRole('article', { name: 'id' });
+    expect(within(idCard).getAllByRole('row')).toHaveLength(51);
+    expect(within(idCard).getByRole('note').textContent).toBe(ko.cleansing.profileTruncated('50', '320'));
   });
 
   it('값 수정: 탐지 목록에서 칸을 고르면 그 변수 상세가 열리고 현재 값이 채워져 set_value 로 보낸다', async () => {

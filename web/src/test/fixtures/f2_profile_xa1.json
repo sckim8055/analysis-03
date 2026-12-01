@@ -112,7 +112,10 @@
             "from": "7",
             "to": "1"
           }
-        ]
+        ],
+        "distinct": 8,
+        "truncated": false,
+        "out_of_range_count": 1
       }
     ]
   }

@@ -36,7 +36,10 @@
           }
         ],
         "out_of_range": [],
-        "reverse_preview": null
+        "reverse_preview": null,
+        "distinct": 2,
+        "truncated": false,
+        "out_of_range_count": 0
       }
     ]
   }

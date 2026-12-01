@@ -272,6 +272,10 @@ class AccountSettings:
     user_waiters: int = 4
     global_waiters: int = 32
     global_inflight: int = 150
+    # T-55 (F2): 응답 보내기 — 사용자마다 동시 내려받기 수, 응답 전체 보내기 시간 한도 (JSON·내려받기; 지나면 연결을 닫음)
+    user_downloads: int = 2
+    json_send_s: float = 60.0
+    download_send_s: float = 300.0
     # T-53: 본문 전체 시간 한도 (조각마다가 아니라 전체): 인증 끝점 5초 (본문 최대 16 KiB), 그 밖은 선언한 길이(없으면
     # 한도)의 MiB 마다 60초, 적어도 10초.
     auth_body_s: float = 5.0
@@ -364,6 +368,7 @@ class AccountSettings:
                      "requests_per_minute_48", "auth_per_minute_48", "pending_per_client_day", "pending_per_48_day",
                      "client_inflight", "user_inflight", "auth_client_inflight", "auth_body_bytes", "max_sessions",
                      "client_waiters", "user_waiters", "global_waiters", "global_inflight", "mail_auth_rcpt_net_day",
+                     "user_downloads",
                      "known_device_mail_day",
                      "max_users", "max_pending", "heavy_memory_mb",
                      "site_storage_bytes", "site_min_free_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
@@ -379,7 +384,7 @@ class AccountSettings:
         if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v < self.mail_auth_day:
             raise SettingsError("MAIL_AUTH_ADMIN_RESERVE 는 0 이상, MAIL_AUTH_DAY 보다 작은 정수")
         for name in ("auth_body_s", "body_s_per_mib", "body_min_s", "login_wait_s", "heavy_cooldown_s",
-                     "inflight_wait_s"):
+                     "inflight_wait_s", "json_send_s", "download_send_s"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.1 <= v <= 600:
                 raise SettingsError(f"{name} 는 0.1~600 초")
@@ -459,6 +464,7 @@ class AccountSettings:
                    known_device_mail_day=get_int("MAIL_KNOWN_DEVICE_DAY", 5),
                    client_waiters=get_int("CLIENT_WAITERS", 4), user_waiters=get_int("USER_WAITERS", 4),
                    global_waiters=get_int("GLOBAL_WAITERS", 32), global_inflight=get_int("GLOBAL_INFLIGHT", 150),
+                   user_downloads=get_int("USER_DOWNLOADS", 2),
                    signup_mode=(get("SIGNUP_MODE") or "open").lower(),
                    mail_signup_per_client_day=get_int("MAIL_SIGNUP_PER_CLIENT_DAY", 5),
                    turnstile_site_key=get("TURNSTILE_SITE_KEY"), turnstile_secret=get("TURNSTILE_SECRET"),

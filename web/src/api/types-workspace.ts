@@ -108,8 +108,16 @@ export interface ColumnProfile {
   reverse: boolean;
   min: number | null;
   max: number | null;
+  /** T-55: 많은 순 상위 50개 (truncated 이면 일부) */
   frequencies: FrequencyRow[];
+  /** T-55: 앞 50개 (전체 수는 out_of_range_count) */
   out_of_range: { row_id: number; value: Cell }[];
+  /** T-55: 서로 다른 값 수 (서버) */
+  distinct: number;
+  /** T-55: frequencies 가 상위 50개만인지 */
+  truncated: boolean;
+  /** T-55: 척도 밖 셀 전체 수 */
+  out_of_range_count: number;
   /** F7: 역문항 계산 미리보기 (원값 → 분석 때 값; 서버 문자열). 정수 척도 문항만, 아니면 null */
   reverse_preview: { from: string; to: string }[] | null;
 }

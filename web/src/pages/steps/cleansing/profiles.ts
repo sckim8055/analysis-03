@@ -5,7 +5,8 @@ import { useMemo } from 'react';
 import { requestJson } from '../../../api/client';
 import type { ColumnProfile, ProfilePage } from '../../../api/types-workspace';
 
-export const PROFILE_PAGE = 60;
+// T-55: 서버의 한 쪽 최대 열 수 (PROFILE_MAX_COLUMNS) 와 같게
+export const PROFILE_PAGE = 50;
 
 function fetchPage(pid: string, sid: string, offset: number): Promise<ProfilePage> {
   return requestJson<ProfilePage>(

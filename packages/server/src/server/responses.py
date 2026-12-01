@@ -585,9 +585,12 @@ class ColumnProfile(Out):
     has_text: bool
     min: float | None
     max: float | None
-    frequencies: list[FrequencyRow]
-    out_of_range: list[dict[str, Any]]
+    frequencies: list[FrequencyRow]  # T-55: 많은 순 상위 50 개 (truncated 이면 일부)
+    out_of_range: list[dict[str, Any]]  # T-55: 앞 50 개 (전체 수는 out_of_range_count)
     reverse_preview: list[ReversePair] | None  # F7: 역문항 계산 미리보기 (정수 척도 문항만)
+    distinct: int  # T-55 (F2): 서로 다른 값 수
+    truncated: bool  # T-55 (F2): frequencies 가 상위 50 개만인지
+    out_of_range_count: int  # T-55 (F2)
 
 
 class ProfilePage(Out):
