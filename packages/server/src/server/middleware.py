@@ -93,6 +93,7 @@ CREDENTIAL_PATHS = frozenset({"/api/v1/auth/reauth", "/api/v1/auth/password/chan
 HSTS = (b"strict-transport-security", b"max-age=31536000")
 BODY_CHUNK_TIMEOUT_S = 30.0
 MIB = 1024 * 1024
+LIGHT_JSON_BYTES = MIB  # T-55 (F1)
 # T-53: 인증 한도(클라이언트별·전체)에서 빼는 가벼운 인증 요청 (화면이 그리는 데 쓰는 것)
 AUTH_CAP_EXEMPT = frozenset({("GET", "/api/v1/auth/config"), ("GET", "/api/v1/auth/me")})
 # T-52·T-53: launch·local 모드에서 거부하는 프록시·터널 머리글
@@ -311,9 +312,11 @@ class SecurityMiddleware:
         self.user_active: dict[str, int] = {}
         self.auth_client_active: dict[str, int] = {}
 
-    def limit_for(self, path: str) -> int:
+    def limit_for(self, path: str, method: str = "POST") -> int:
         if is_upload_path(path):
             return self.settings.max_upload_bytes + MULTIPART_OVERHEAD_BYTES
+        if not is_heavy_path(path, method):  # T-55 (F1): light 경로의 JSON 본문은 1 MiB 까지 (모든 모드)
+            return min(self.settings.max_json_bytes, LIGHT_JSON_BYTES)
         return self.settings.max_json_bytes
 
     async def _reject(self, send, status: int, code: str, message: str, detail=None, extra=()) -> None:
@@ -445,7 +448,7 @@ class SecurityMiddleware:
                 await self._reject(send, 415, "unsupported_media_type",
                                    "Content-Type 은 application/json 또는 multipart/form-data 여야 함", extra=extra)
                 return
-        limit = self.limit_for(path)
+        limit = self.limit_for(path, method)
         length = _header(scope, b"content-length")
         if length is not None:
             try:

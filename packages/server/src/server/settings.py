@@ -284,7 +284,11 @@ class AccountSettings:
     login_wait_s: float = 3.0
     max_users: int = 500  # T-52: 확인한(verified) 계정만 센다
     max_pending: int = 200  # T-52: 확인하지 않은 가입 수 한도 (넘으면 202 로 답하되 아무것도 만들지·보내지 않음 + 관리자 알림)
-    site_storage_bytes: int = 20 * 1024 * 1024 * 1024
+    site_storage_bytes: int = 20 * 1024 * 1024 * 1024  # T-55: SITE_MAX_STORED_GB (기본 20) 로 정함
+    # T-55 (F1): DB 볼륨의 여유 공간이 이보다 작으면 모든 쓰기를 507 site_storage_low (SITE_MIN_FREE_GB, 기본 5).
+    # 볼륨 = SITE_DB_VOLUME (DB 데이터 폴더가 있는 경로) 또는 데이터베이스가 알려 주는 data_directory (권한이 있으면).
+    site_min_free_bytes: int = 5 * 1024 * 1024 * 1024
+    site_db_volume: str | None = None
     max_queue: int = 3000  # T-52: 사이트 전체 대기열 — 받아들이는 규칙이 아니라 관리자 알림 기준일 뿐
     new_quotas: dict = field(default_factory=lambda: dict(DEFAULT_NEW_QUOTAS))
     new_account_s: int = 24 * 3600
@@ -362,7 +366,7 @@ class AccountSettings:
                      "client_waiters", "user_waiters", "global_waiters", "global_inflight", "mail_auth_rcpt_net_day",
                      "known_device_mail_day",
                      "max_users", "max_pending", "heavy_memory_mb",
-                     "site_storage_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
+                     "site_storage_bytes", "site_min_free_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
                      "unverified_purge_s", "new_account_s", "heavy_per_user", "heavy_global", "auth_inflight",
                      "hash_concurrency", "hash_queue"):
             v = getattr(self, name)
@@ -460,7 +464,9 @@ class AccountSettings:
                    turnstile_site_key=get("TURNSTILE_SITE_KEY"), turnstile_secret=get("TURNSTILE_SECRET"),
                    quotas=quotas, new_quotas=new_quotas, new_account_s=get_int("NEW_ACCOUNT_HOURS", 24) * 3600,
                    max_users=get_int("SITE_MAX_USERS", 500), max_pending=get_int("SITE_MAX_PENDING", 200),
-                   site_storage_bytes=get_int("SITE_STORAGE_BYTES", 20 * 1024 * 1024 * 1024),
+                   site_storage_bytes=get_int("SITE_STORAGE_BYTES", 0) or get_int("SITE_MAX_STORED_GB", 20) * 1024 ** 3,
+                   site_min_free_bytes=get_int("SITE_MIN_FREE_GB", 5) * 1024 ** 3,
+                   site_db_volume=get("SITE_DB_VOLUME"),
                    max_queue=get_int("SITE_MAX_QUEUE", 3000),
                    heavy_per_user=get_int("HEAVY_PER_USER", 1),
                    heavy_global=get_int("HEAVY_GLOBAL", default_heavy_global()),

@@ -2,8 +2,10 @@
 
 스냅숏과 변경 기록의 저장 규칙
 - 업로드한 원자료 = 단계 0 스냅숏 (부모 없음, 변경 기록 없음).
-- 변경 요청마다 새 스냅숏을 만든다 (제자리 수정 없음). 저장하는 변경 기록 행은
-  ``from_snapshot`` = 그 계통의 원자료 스냅숏, ``entries`` = 원자료부터의 전체 작업 목록이다.
+- 변경 요청마다 새 스냅숏을 만든다 (제자리 수정 없음). 변경 기록은 ``from_snapshot`` = 그 계통의 원자료 스냅숏,
+  ``entries`` = 원자료부터의 전체 작업 목록이다. T-55: 저장은 덧붙여서 — 새 행에는 이번에 붙인 작업만 두고 바로 앞
+  변경 기록 행(``prev_id``)을 가리킨다 (store.Store.latest_change_log 가 사슬을 이어 전체 목록을 돌려줌; 저장 바이트가
+  작업 수에 비례).
   그래서 스냅숏 하나는 ``apply(원자료, entries)`` 로 언제든 다시 만들 수 있고, 다시 만든 해시가
   저장된 해시와 다르면 거부한다. 스냅숏의 ``parent_id`` 는 바로 앞 스냅숏이다.
 - 같은 내용의 스냅숏은 store 가 하나로 합치므로 (프로젝트 안 같은 해시), 한 스냅숏에 변경 기록이
@@ -32,6 +34,7 @@ import dataprep
 from dataprep.canonical import dataset_canonical_bytes
 from dataprep.snapshot_io import dataset_from_bytes
 from runner.resolve import normalize_scores
+from store.canonical import canonical_json
 
 from server.errors import ApiError, not_found
 
@@ -67,6 +70,7 @@ class SnapshotState:
     raw: dataprep.Dataset
     entries: list
     snapshot: dataprep.Snapshot
+    log_id: uuid.UUID | None = None  # T-55: 이 상태를 만든 변경 기록 행 (원자료면 None)
 
 
 def require_owned(obj, project_id: uuid.UUID, what: str):
@@ -77,8 +81,8 @@ def require_owned(obj, project_id: uuid.UUID, what: str):
 
 
 def _latest_log(st, project_id: uuid.UUID, snapshot_id: uuid.UUID):
-    logs = [c for c in st.list_change_logs(project_id) if c.to_snapshot == snapshot_id]
-    return max(logs, key=lambda c: c.created_at) if logs else None
+    """T-55: 가장 나중 변경 기록 행 하나와 그 사슬만 읽는다 (예전: 프로젝트의 모든 기록을 풀었음)."""
+    return st.latest_change_log(project_id, snapshot_id)
 
 
 DEFAULT_CACHE_ENTRIES = 4
@@ -168,7 +172,8 @@ def load_snapshot(st, project_id: uuid.UUID, snapshot_id: uuid.UUID,
     snap = dataprep.apply(raw, entries)
     if snap.snapshot_hash != info.sha256:
         raise ApiError(500, "integrity_error", "변경 기록을 다시 적용한 자료가 저장된 스냅숏과 다름")
-    state = SnapshotState(meta, base_id, raw, entries, snap)  # 평문 바이트(payload)는 두지 않는다
+    state = SnapshotState(meta, base_id, raw, entries, snap,
+                          None if log is None else log.id)  # 평문 바이트(payload)는 두지 않는다
     if cache is not None:
         cache.put(key, state, size)
     return state
@@ -191,10 +196,17 @@ def apply_changes(st, project_id: uuid.UUID, state: SnapshotState, operations: l
     log = dataprep.ChangeLog.from_list(entries, base=state.raw, operator=operator)
     snap = dataprep.apply(state.raw, log)
     payload = dataset_canonical_bytes(snap.dataset)
+    full = log.to_list()
+    # T-55: 덧붙여 저장 — 앞 상태의 기록 행 사슬이 이미 가진 앞부분은 다시 저장하지 않는다 (앞부분이 정확히 같을 때만;
+    # 아니면 예전처럼 전체 목록 한 행)
+    prev = None
+    if state.log_id is not None and canonical_json(full[:start]) == canonical_json(list(state.entries)):
+        prev = (state.log_id, start)
     # T-54 (N10): 스냅숏과 변경 기록을 한 트랜잭션에서 (하나만 남지 않게)
     info, created, change = st.put_snapshot(project_id, payload, step=state.info.step + 1, n_rows=snap.dataset.n_rows,
                                             n_cols=len(snap.dataset.names), parent_id=state.info.id,
-                                            change_log=(log.to_list(), state.base_id))
+                                            change_log=(full, state.base_id) if prev is None
+                                            else (full, state.base_id, prev))
     return info, created, change, snap
 
 

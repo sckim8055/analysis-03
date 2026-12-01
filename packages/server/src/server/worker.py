@@ -184,6 +184,11 @@ def error_formatter(exc: BaseException) -> dict:
     if isinstance(exc, ApiError):
         return {"type": "ApiError", "code": exc.code, "message": exc.message, "detail": exc.detail,
                 "status": exc.status}
+    if isinstance(exc, store_pkg.QuotaExceeded):  # T-55 (F1): 결과를 저장할 용량이 없음 — 사용자에게 보이는 오류
+        from server.errors import QUOTA_STATUS
+
+        status, message = QUOTA_STATUS.get(exc.code, (429, "한도를 넘음"))
+        return {"type": "QuotaExceeded", "code": exc.code, "message": message, "detail": exc.detail, "status": status}
     incident = log_incident(exc, "worker")
     return {"type": type(exc).__name__, "message": internal_message(incident), "incident_id": incident}
 

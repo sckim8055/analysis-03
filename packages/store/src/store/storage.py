@@ -1,0 +1,291 @@
+"""저장 용량 회계 (T-55 F1): 사용자 탓으로 돌릴 수 있는 바이트를 쓰는 모든 저장소 메서드가 거치는 **한 함수**
+``StorageMixin._account``.
+
+규칙
+- 프로젝트에 딸린 행(프로젝트·업로드·스냅숏·변경 기록·문서·분석 실행·작업·감사 기록)을 넣거나 키우는 메서드는 같은
+  트랜잭션에서 쓰기 **전에** ``_account(cur, project_id, 더할 바이트)`` 를 부른다. 소유자별 권고 잠금 아래에서 그 소유자의
+  지금 사용량을 데이터베이스에서 재고 (``_USAGE_OWNER``), 사용량 + 더할 바이트가 한도를 넘으면 ``QuotaExceeded
+  ("storage_quota")`` — 서버는 413. 잠금은 트랜잭션이 끝날 때까지 쥐므로 동시에 써도 한도를 넘지 않는다.
+- 사용량 = 소유자의 행마다 (가변 길이 열의 ``pg_column_size`` 합 + 행마다 ``ROW_OVERHEAD_BYTES``). ``pg_column_size`` 는
+  실제로 저장된 크기(압축·TOAST 뒤)이며 값을 풀지 않고 잰다. 내 계정 화면의 사용량도 같은 쿼리다 (보이는 값 = 막는 값).
+- ``soft=True``: 크기가 묶인 시스템 쓰기 (작업·실행 오류 ≤ ``SOFT_WRITE_MAX``, 감사 기록) — 사용량에는 들어가지만
+  한도로 거절하지 않는다 (한도를 넘은 사용자의 작업이 실패로 끝나지 못하고 "실행 중" 에 머무는 일이 없게).
+- 정책 (``StoragePolicy``) 은 데이터베이스의 사이트 설정 ``storage_policy`` 에 있다 (서버가 계정 모드로 시작할 때 쓰고,
+  launch·local 모드로 시작하면 지운다). 그래서 API·무거운 계산 하위 프로세스·워커·작업 하위 프로세스가 모두 같은 규칙을
+  따른다 (프로세스마다 넘겨 주는 것을 잊을 수 없음). 정책이 없거나 소유자가 없는 프로젝트(로컬 모드)는 한도 없음.
+- 사이트 보호: DB 볼륨의 여유 공간이 ``min_free_bytes`` 아래이거나 사이트 전체 저장 바이트가 ``site_bytes`` 를 넘으면
+  모든 (soft 가 아닌) 쓰기를 ``QuotaExceeded("site_storage_low")`` (서버 507) 로 거절하고, 한 시간에 한 번 감사 기록
+  ``alert.site_storage`` 를 남긴다. 두 값은 프로세스마다 ``SITE_CHECK_S`` 초 동안 기억한다 (매 쓰기마다 전체를 재지 않음).
+"""
+
+from __future__ import annotations
+
+import logging
+import shutil
+import threading
+import time
+import uuid
+from dataclasses import dataclass
+from typing import Any
+
+from store.errors import InvalidArgument, QuotaExceeded
+
+log = logging.getLogger("store")
+
+STORAGE_POLICY_SETTING = "storage_policy"
+ROW_OVERHEAD_BYTES = 100  # 행마다 더하는 고정 크기 (머리글·고정 길이 열 몫; 아래 SQL 의 100 과 같아야 함)
+SOFT_WRITE_MAX = 64 * 1024  # soft 쓰기 하나의 최대 크기 (이보다 크면 보통 쓰기처럼 한도를 본다)
+POLICY_CACHE_S = 5.0
+SITE_CHECK_S = 10.0
+GIB = 1024 ** 3
+
+# 프로젝트에 딸린 표 (사용량을 세는 표). project_id 열이 있는 표가 여기 없으면 시험이 실패한다.
+ACCOUNTED_TABLES = ("project", "upload", "snapshot", "change_log", "doc", "analysis_run", "job", "audit")
+
+_OWNER_LOCK = "SELECT pg_advisory_xact_lock(%s, hashtext(%s))"
+_OWNER_LOCK_CLASS = 0x0A03_0051  # store.accounts 와 같은 잠금 (프로젝트 수·작업 수 검사와 한 줄로)
+_OWNER_OF_PROJECT = "SELECT owner_id FROM project WHERE id = %s"
+_SITE_GET = "SELECT value FROM site_setting WHERE key = %s"
+_SITE_PUT = """
+INSERT INTO site_setting (key, value) VALUES (%s, %s::jsonb)
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+"""
+_SITE_DELETE = "DELETE FROM site_setting WHERE key = %s"
+_DATA_DIRECTORY = "SELECT current_setting('data_directory')"
+
+# 소유자의 (프로젝트 수, 사용 바이트, 관리자가 정한 저장 한도 또는 NULL)
+_USAGE_OWNER = """
+WITH ps AS (SELECT id FROM project WHERE owner_id = %s)
+SELECT (SELECT count(*) FROM ps)::bigint,
+ (COALESCE((SELECT sum(COALESCE(pg_column_size(x.name), 0) + COALESCE(pg_column_size(x.settings), 0) + 100)
+            FROM project x JOIN ps ON ps.id = x.id), 0)
++ COALESCE((SELECT sum(COALESCE(pg_column_size(x.content), 0) + COALESCE(pg_column_size(x.original_name), 0)
+                     + COALESCE(pg_column_size(x.meta), 0) + COALESCE(pg_column_size(x.sha256_sealed), 0) + 100)
+            FROM upload x JOIN ps ON ps.id = x.project_id), 0)
++ COALESCE((SELECT sum(COALESCE(pg_column_size(x.payload), 0) + COALESCE(pg_column_size(x.sha256_sealed), 0) + 100)
+            FROM snapshot x JOIN ps ON ps.id = x.project_id), 0)
++ COALESCE((SELECT sum(COALESCE(pg_column_size(x.entries), 0) + 100)
+            FROM change_log x JOIN ps ON ps.id = x.project_id), 0)
++ COALESCE((SELECT sum(COALESCE(pg_column_size(x.body), 0) + 100)
+            FROM doc x JOIN ps ON ps.id = x.project_id), 0)
++ COALESCE((SELECT sum(COALESCE(pg_column_size(x.request), 0) + COALESCE(pg_column_size(x.result), 0)
+                     + COALESCE(pg_column_size(x.error), 0) + COALESCE(pg_column_size(x.sample_sha256_sealed), 0) + 100)
+            FROM analysis_run x JOIN ps ON ps.id = x.project_id), 0)
++ COALESCE((SELECT sum(COALESCE(pg_column_size(x.payload), 0) + COALESCE(pg_column_size(x.result), 0)
+                     + COALESCE(pg_column_size(x.error), 0) + 100)
+            FROM job x JOIN ps ON ps.id = x.project_id), 0)
++ COALESCE((SELECT sum(COALESCE(pg_column_size(x.detail), 0) + 100)
+            FROM audit x JOIN ps ON ps.id = x.project_id), 0))::bigint,
+ (SELECT (u.quota_overrides->>'stored_bytes')::bigint FROM app_user u WHERE u.id = %s)
+"""
+# 사이트 전체 (이 스키마의 모든 프로젝트 행; 소유자 없는 프로젝트 포함)
+_USAGE_SITE = """
+SELECT (COALESCE((SELECT sum(COALESCE(pg_column_size(name), 0) + COALESCE(pg_column_size(settings), 0) + 100)
+                  FROM project), 0)
+      + COALESCE((SELECT sum(COALESCE(pg_column_size(content), 0) + COALESCE(pg_column_size(original_name), 0)
+                           + COALESCE(pg_column_size(meta), 0) + COALESCE(pg_column_size(sha256_sealed), 0) + 100)
+                  FROM upload), 0)
+      + COALESCE((SELECT sum(COALESCE(pg_column_size(payload), 0) + COALESCE(pg_column_size(sha256_sealed), 0) + 100)
+                  FROM snapshot), 0)
+      + COALESCE((SELECT sum(COALESCE(pg_column_size(entries), 0) + 100) FROM change_log), 0)
+      + COALESCE((SELECT sum(COALESCE(pg_column_size(body), 0) + 100) FROM doc), 0)
+      + COALESCE((SELECT sum(COALESCE(pg_column_size(request), 0) + COALESCE(pg_column_size(result), 0)
+                           + COALESCE(pg_column_size(error), 0) + COALESCE(pg_column_size(sample_sha256_sealed), 0)
+                           + 100) FROM analysis_run), 0)
+      + COALESCE((SELECT sum(COALESCE(pg_column_size(payload), 0) + COALESCE(pg_column_size(result), 0)
+                           + COALESCE(pg_column_size(error), 0) + 100) FROM job), 0)
+      + COALESCE((SELECT sum(COALESCE(pg_column_size(detail), 0) + 100) FROM audit WHERE project_id IS NOT NULL),
+                 0))::bigint
+"""
+_ALERT_ADD = """
+INSERT INTO rate_counter (key, window_start, count)
+VALUES (%s, to_timestamp(floor(extract(epoch FROM now()) / 3600) * 3600), 1)
+ON CONFLICT (key, window_start) DO UPDATE SET count = rate_counter.count + 1
+RETURNING count
+"""
+_ALERT_AUDIT = "INSERT INTO audit (id, project_id, action, detail, user_id) VALUES (%s, NULL, %s, %s::jsonb, NULL)"
+
+
+@dataclass(frozen=True)
+class StoragePolicy:
+    """계정 모드의 저장 한도 (서버 설정에서 만든다). 모두 바이트."""
+
+    owner_bytes: int  # 사용자 기본 한도 (QUOTA_STORED_BYTES; app_user.quota_overrides.stored_bytes 가 우선)
+    site_bytes: int  # 사이트 전체 저장 바이트 한도 (SITE_MAX_STORED_GB)
+    min_free_bytes: int  # DB 볼륨 여유 공간 하한 (SITE_MIN_FREE_GB)
+    volume: str | None = None  # 여유 공간을 잴 경로 (DB 데이터 폴더가 있는 볼륨; None 이면 재지 않음)
+
+    def __post_init__(self) -> None:
+        for name in ("owner_bytes", "site_bytes", "min_free_bytes"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                raise InvalidArgument(f"{name} 는 0 이상의 정수")
+        if self.volume is not None and (not isinstance(self.volume, str) or not self.volume.strip()
+                                        or "\x00" in self.volume or len(self.volume) > 1024):
+            raise InvalidArgument("volume 은 경로 문자열")
+
+    def to_json(self) -> dict[str, Any]:
+        return {"owner_bytes": self.owner_bytes, "site_bytes": self.site_bytes,
+                "min_free_bytes": self.min_free_bytes, "volume": self.volume}
+
+    @classmethod
+    def from_json(cls, value: Any) -> StoragePolicy | None:
+        if not isinstance(value, dict):
+            return None
+        try:
+            return cls(int(value["owner_bytes"]), int(value["site_bytes"]), int(value["min_free_bytes"]),
+                       value.get("volume"))
+        except (KeyError, TypeError, ValueError, InvalidArgument):
+            log.warning("저장 정책(site_setting.storage_policy) 형식이 올바르지 않음 — 가장 엄한 값으로")
+            return cls(0, 0, 0, None)  # 깨진 정책: 열어 두지 않고 모두 거절 (안전한 쪽)
+
+
+class StorageMixin:
+    """Store 에 섞는다 (self._tx, self._json, self._audit 를 쓴다)."""
+
+    _policy_cache: tuple[float, StoragePolicy | None] | None = None
+    _site_cache: tuple[float, dict] | None = None
+
+    def _storage_init(self) -> None:
+        self._policy_cache = None
+        self._site_cache = None
+        self._storage_lock = threading.Lock()
+
+    # -- 정책 ----------------------------------------------------------------------
+    def set_storage_policy(self, policy: StoragePolicy | None) -> None:
+        """계정 모드 서버가 시작할 때 (None = 지움: launch·local 모드)."""
+        with self._tx() as cur:
+            if policy is None:
+                cur.execute(_SITE_DELETE, (STORAGE_POLICY_SETTING,))
+            else:
+                if not isinstance(policy, StoragePolicy):
+                    raise InvalidArgument("policy 는 StoragePolicy")
+                cur.execute(_SITE_PUT, (STORAGE_POLICY_SETTING, self._json(policy.to_json(), "policy")))
+        self._policy_cache = (time.monotonic(), policy)
+        self._site_cache = None
+
+    def storage_policy(self) -> StoragePolicy | None:
+        with self._tx() as cur:
+            return self._policy(cur)
+
+    def _policy(self, cur) -> StoragePolicy | None:
+        cached = self._policy_cache
+        now = time.monotonic()
+        if cached is not None and now - cached[0] < POLICY_CACHE_S:
+            return cached[1]
+        cur.execute(_SITE_GET, (STORAGE_POLICY_SETTING,))
+        row = cur.fetchone()
+        policy = None if row is None else StoragePolicy.from_json(row[0])
+        self._policy_cache = (now, policy)
+        return policy
+
+    # -- 한 함수 ---------------------------------------------------------------------
+    def _account(self, cur, project_id: uuid.UUID | None, adding: int, *, owner: uuid.UUID | None = None,
+                 soft: bool = False, limits=None) -> None:
+        """쓰기 **전에** 부른다 (같은 트랜잭션). 모듈 설명. ``limits`` (store.accounts.StorageLimits) 를 주면 정책 대신 그
+        한도 (예전 add_upload(storage=…) 호환). 한도가 없으면 아무것도 하지 않는다."""
+        if isinstance(adding, bool) or not isinstance(adding, int) or adding < 0:
+            raise InvalidArgument("adding 은 0 이상의 정수")
+        if soft and adding <= SOFT_WRITE_MAX:
+            return  # 묶인 시스템 쓰기: 사용량에는 들어가지만 거절하지 않음
+        policy = self._policy(cur)
+        if policy is None and limits is None:
+            return
+        if owner is None:
+            cur.execute(_OWNER_OF_PROJECT, (project_id,))
+            row = cur.fetchone()
+            owner = None if row is None else row[0]
+        if owner is None:
+            return  # 소유자 없는 프로젝트 (launch·local 모드에서 만든 것)
+        cur.execute(_OWNER_LOCK, (_OWNER_LOCK_CLASS, str(owner)))
+        cur.execute(_USAGE_OWNER, (owner, owner))
+        _n, used, override = cur.fetchone()
+        used = int(used)
+        if limits is not None:
+            limit = int(limits.max_owner_bytes)
+        else:
+            limit = int(override) if override is not None else policy.owner_bytes
+        if used + adding > limit:
+            raise QuotaExceeded("storage_quota", {"limit_bytes": limit, "used_bytes": used, "adding_bytes": adding})
+        site_limit = int(limits.max_site_bytes) if limits is not None else policy.site_bytes
+        state = self._site_state(cur, policy, site_limit)
+        if state["low"] or state["stored_bytes"] + adding > site_limit:
+            self._site_alert(state)
+            raise QuotaExceeded("site_storage_low", {"reason": state["reason"] or "site_total"})
+
+    # -- 사이트 상태 ---------------------------------------------------------------------
+    def _site_state(self, cur, policy: StoragePolicy | None, site_limit: int | None = None) -> dict:
+        now = time.monotonic()
+        cached = self._site_cache
+        if cached is not None and now - cached[0] < SITE_CHECK_S:
+            return cached[1]
+        cur.execute(_USAGE_SITE)
+        stored = int(cur.fetchone()[0])
+        free = None
+        if policy is not None and policy.volume:
+            try:
+                free = int(shutil.disk_usage(policy.volume).free)
+            except OSError:
+                free = None
+        limit = site_limit if site_limit is not None else (None if policy is None else policy.site_bytes)
+        reason = None
+        if policy is not None and free is not None and free < policy.min_free_bytes:
+            reason = "free_space"
+        elif limit is not None and stored > limit:
+            reason = "site_total"
+        state = {"low": reason is not None, "reason": reason, "stored_bytes": stored, "free_bytes": free,
+                 "limit_bytes": limit, "min_free_bytes": None if policy is None else policy.min_free_bytes}
+        self._site_cache = (now, state)
+        return state
+
+    def db_data_directory(self) -> str | None:
+        """PostgreSQL 데이터 폴더 (``SHOW data_directory``; 권한이 없으면 None — 설정 SITE_DB_VOLUME 으로)."""
+        try:
+            with self._tx() as cur:
+                cur.execute(_DATA_DIRECTORY)
+                row = cur.fetchone()
+        except Exception:  # noqa: BLE001 — 권한 없음 (pg_read_all_settings) 등
+            return None
+        value = None if row is None else row[0]
+        return value if isinstance(value, str) and value.strip() else None
+
+    def storage_state(self) -> dict:
+        """사이트 저장 상태 (/health·관리 화면): {"low", "reason", "stored_bytes", "free_bytes", ...}. 정책이 없으면
+        {"low": False, ...}."""
+        with self._tx() as cur:
+            policy = self._policy(cur)
+            if policy is None:
+                return {"low": False, "reason": None, "stored_bytes": None, "free_bytes": None, "limit_bytes": None,
+                        "min_free_bytes": None}
+            return dict(self._site_state(cur, policy))
+
+    def _site_alert(self, state: dict) -> None:
+        """관리자 알림 (한 시간에 한 번 감사 기록 alert.site_storage). 따로 트랜잭션 (거절로 되돌려지지 않게)."""
+        from store.canonical import canonical_json
+
+        try:
+            with self._tx() as cur:
+                cur.execute(_ALERT_ADD, ("alert:site_storage",))
+                if int(cur.fetchone()[0]) == 1:
+                    cur.execute(_ALERT_AUDIT, (uuid.uuid4(), "alert.site_storage",
+                                               canonical_json({"reason": state.get("reason") or "site_total",
+                                                               "stored_bytes": state.get("stored_bytes"),
+                                                               "free_bytes": state.get("free_bytes")})))
+        except Exception as exc:  # noqa: BLE001 — 알림 실패가 거절을 바꾸지 않음
+            log.warning("저장 공간 알림을 남기지 못함: %s", type(exc).__name__)
+
+    # -- 사용량 ---------------------------------------------------------------------------
+    @staticmethod
+    def _owner_usage(cur, owner: uuid.UUID) -> tuple[int, int]:
+        cur.execute(_USAGE_OWNER, (owner, owner))
+        n, used, _override = cur.fetchone()
+        return int(n), int(used)
+
+    @staticmethod
+    def _site_usage(cur) -> int:
+        cur.execute(_USAGE_SITE)
+        return int(cur.fetchone()[0])
+
+
+__all__ = ["ACCOUNTED_TABLES", "ROW_OVERHEAD_BYTES", "SOFT_WRITE_MAX", "STORAGE_POLICY_SETTING", "StorageMixin",
+           "StoragePolicy"]

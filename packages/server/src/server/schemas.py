@@ -10,6 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, Stri
 DOC_KINDS = ("mapping", "model", "hypotheses", "settings", "measurement", "verdicts", "measurement_draft")
 DocKind = Literal["mapping", "model", "hypotheses", "settings", "measurement", "verdicts", "measurement_draft"]
 VARIABLE_TYPES = ("independent", "mediator", "moderator", "dependent", "control", "other")
+# T-55 (F1): 저장되는 사용자 글의 길이 한도 (모든 모드)
+MAX_REASON = 500  # 사유 (변경 작업·수동 판정·제외 문항)
+MAX_LABEL = 500  # 레이블 (변수·하위요인·열·그래프 노드·변경 작업의 label·값 레이블)
+MAX_OPERATOR = 100  # 변경 작업자 이름
+MAX_DOC_BYTES = 1024 * 1024  # 문서 본문 (정규 JSON, 바이트)
 
 
 class Strict(BaseModel):
@@ -45,14 +50,26 @@ class GoogleSheetUpload(Strict):
 
 
 class ChangeOperation(Strict):
-    op: StrictStr
+    op: StrictStr = Field(max_length=64)
     params: dict[str, Any] = Field(default_factory=dict)
-    reason: StrictStr = ""
+    reason: StrictStr = Field(default="", max_length=MAX_REASON)
+
+    @field_validator("params")
+    @classmethod
+    def _label_lengths(cls, v: dict) -> dict:
+        """T-55 (F1): 레이블(``label``)·값 레이블(``labels`` 의 값)은 MAX_LABEL 자까지."""
+        label = v.get("label")
+        if isinstance(label, str) and len(label) > MAX_LABEL:
+            raise ValueError(f"label 은 {MAX_LABEL}자까지")
+        labels = v.get("labels")
+        if isinstance(labels, dict) and any(isinstance(x, str) and len(x) > MAX_LABEL for x in labels.values()):
+            raise ValueError(f"값 레이블은 {MAX_LABEL}자까지")
+        return v
 
 
 class ChangeRequest(Strict):
     operations: list[ChangeOperation] = Field(min_length=1, max_length=5000)
-    operator: StrictStr = Field(default="", max_length=200)
+    operator: StrictStr = Field(default="", max_length=MAX_OPERATOR)
 
 
 # ---- 문서 ----
@@ -67,13 +84,13 @@ class MappingItem(Strict):
 
 class MappingSubFactor(Strict):
     name: StrictStr = Field(min_length=1)
-    label: StrictStr | None = None
+    label: StrictStr | None = Field(default=None, max_length=MAX_LABEL)
     items: list[MappingItem] = Field(min_length=1)
 
 
 class MappingVariable(Strict):
     name: StrictStr = Field(min_length=1)
-    label: StrictStr | None = None
+    label: StrictStr | None = Field(default=None, max_length=MAX_LABEL)
     type: Literal["independent", "mediator", "moderator", "dependent", "control", "other"]
     sub_factors: list[MappingSubFactor] = Field(min_length=1)
 
@@ -93,7 +110,7 @@ class MappingColumn(Strict):
 
     kind: Literal["column"] = "column"
     name: StrictStr = Field(min_length=1)
-    label: StrictStr | None = None
+    label: StrictStr | None = Field(default=None, max_length=MAX_LABEL)
     type: Literal["X", "W", "Z", "COV", "G"]
     derived: ColumnDerived | None = None
 
@@ -146,7 +163,7 @@ class SettingsDoc(Strict):
 
 class Override(Strict):
     status: StrictStr
-    reason: StrictStr = Field(min_length=1, max_length=2000)
+    reason: StrictStr = Field(min_length=1, max_length=MAX_REASON)
 
     @field_validator("reason")
     @classmethod
@@ -191,7 +208,7 @@ class GraphNodeIn(Strict):
     id: StrictStr
     role: StrictStr
     variable: StrictStr | None
-    label: StrictStr | None = None
+    label: StrictStr | None = Field(default=None, max_length=MAX_LABEL)
 
 
 class GraphPathIn(Strict):
@@ -257,7 +274,7 @@ class RunIds(Strict):
 
 class OverrideRequest(Strict):
     status: StrictStr
-    reason: StrictStr = Field(min_length=1, max_length=2000)
+    reason: StrictStr = Field(min_length=1, max_length=MAX_REASON)
 
     @field_validator("reason")
     @classmethod
@@ -332,7 +349,7 @@ class MeasurementExtraction(Strict):
 
 class ExcludedItem(Strict):
     item: StrictStr = Field(min_length=1)
-    reason: StrictStr = Field(min_length=1, max_length=2000)
+    reason: StrictStr = Field(min_length=1, max_length=MAX_REASON)
 
 
 class Thresholds(Strict):

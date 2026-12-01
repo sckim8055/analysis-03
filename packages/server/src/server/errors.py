@@ -68,6 +68,8 @@ QUOTA_STATUS = {
     "site_user_cap": (403, "가입 정원이 찼습니다. 나중에 다시 하세요"),
     "storage_quota": (413, "저장 용량 한도를 넘습니다. 쓰지 않는 프로젝트를 지우세요"),
     "site_storage_full": (507, "서버 저장 공간 한도에 닿았습니다. 운영자에게 알려 주세요"),
+    # T-55 (F1): DB 볼륨 여유 공간이 SITE_MIN_FREE_GB 아래이거나 사이트 전체가 SITE_MAX_STORED_GB 를 넘음 — 모든 쓰기 거절
+    "site_storage_low": (507, "서버 저장 공간이 부족해 지금은 저장할 수 없습니다. 운영자에게 알려 주세요"),
 }
 
 

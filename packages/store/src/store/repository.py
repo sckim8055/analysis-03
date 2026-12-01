@@ -54,6 +54,7 @@ from store.errors import (
     StoreError,
 )
 from store.accounts import _PROJECT_COUNT_OWNER, AccountsMixin, JobLimits
+from store.storage import ROW_OVERHEAD_BYTES, StorageMixin
 from store.models import (
     UPLOAD_KINDS,
     AnalysisRun,
@@ -195,14 +196,32 @@ FROM snapshot WHERE project_id = %s ORDER BY created_at, step, id
 _SNAPSHOT_IN_PROJECT = "SELECT id FROM snapshot WHERE id = %s AND project_id = %s"
 
 _CHANGE_LOG_INSERT = """
-INSERT INTO change_log (id, project_id, from_snapshot, to_snapshot, entries)
-VALUES (%s, %s, %s, %s, %s)
+INSERT INTO change_log (id, project_id, from_snapshot, to_snapshot, entries, prev_id)
+VALUES (%s, %s, %s, %s, %s, %s)
 RETURNING created_at
 """
 _CHANGE_LOG_LIST = """
-SELECT id, project_id, from_snapshot, to_snapshot, entries, created_at
+SELECT id, project_id, from_snapshot, to_snapshot, entries, created_at, prev_id
 FROM change_log WHERE project_id = %s ORDER BY created_at, id
 """
+# T-55: 스냅숏으로 가는 가장 나중 변경 기록 행
+_CHANGE_LOG_LATEST_TO = """
+SELECT id, project_id, from_snapshot, to_snapshot, created_at, prev_id
+FROM change_log WHERE project_id = %s AND to_snapshot = %s ORDER BY created_at DESC, id DESC LIMIT 1
+"""
+_CHANGE_LOG_IN_PROJECT = "SELECT id FROM change_log WHERE id = %s AND project_id = %s"
+# T-55: 덧붙여 저장한 변경 기록 사슬 (가장 오래된 행부터). 같은 프로젝트의 행만 따라간다.
+_CHANGE_LOG_CHAIN = """
+WITH RECURSIVE chain(id, prev_id, entries, depth) AS (
+    SELECT id, prev_id, entries, 0 FROM change_log WHERE id = %s AND project_id = %s
+    UNION ALL
+    SELECT c.id, c.prev_id, c.entries, chain.depth + 1
+    FROM change_log c JOIN chain ON c.id = chain.prev_id
+    WHERE c.project_id = %s AND chain.depth < 100000
+)
+SELECT id, prev_id, entries FROM chain ORDER BY depth DESC
+"""
+_SNAPSHOT_EXISTS_SHA = "SELECT id FROM snapshot WHERE project_id = %s AND sha256 = %s"
 
 _DOC_LATEST = """
 SELECT project_id, kind, version, body, sha256, created_at
@@ -221,6 +240,9 @@ INSERT INTO doc (project_id, kind, version, body, sha256)
 VALUES (%s, %s, %s, %s, %s)
 RETURNING created_at
 """
+# T-55: 종류마다 최근 DOC_KEEP_VERSIONS 개만 (같은 트랜잭션에서 오래된 것을 지움)
+_DOC_PRUNE = "DELETE FROM doc WHERE project_id = %s AND kind = %s AND version <= %s"
+DOC_KEEP_VERSIONS = 20
 
 _RUN_INSERT = """
 INSERT INTO analysis_run
@@ -450,7 +472,7 @@ def _error_dict(error: Any) -> dict[str, Any]:
     return error
 
 
-class Store(AccountsMixin):
+class Store(StorageMixin, AccountsMixin):
     """PostgreSQL 저장소. 스레드 안전 (연결 풀을 공유한다).
 
     ``keystore`` (store.keystore.KeyStore) 는 꼭 줘야 한다. 프로젝트 데이터 키는 처음 쓸 때 키 저장소에서 읽어
@@ -482,6 +504,7 @@ class Store(AccountsMixin):
         self._keys: dict[uuid.UUID, DataKey] = {}
         self._keys_lock = threading.Lock()
         self._server_key_cache = None  # T-50: 계정 모드의 서버 키 (store.accounts)
+        self._storage_init()  # T-55: 저장 용량 회계 (store.storage)
 
         def _configure(conn: psycopg.Connection) -> None:
             if schema is not None:
@@ -693,6 +716,8 @@ class Store(AccountsMixin):
                     if n >= max_projects:
                         raise QuotaExceeded("project_quota", {"limit": max_projects, "used": n})
                 sealed = self._seal(key, "project", pid, "name", name.encode("utf-8"))
+                if owner is not None:  # T-55: 저장 용량 회계 (store.storage)
+                    self._account(cur, None, len(sealed) + len(settings_json) + ROW_OVERHEAD_BYTES, owner=owner)
                 cur.execute(_PROJECT_INSERT, (pid, sealed, settings_json, project_seed, key.key_id, owner))
                 row = cur.fetchone()
                 project = Project(row[0], name, row[2], row[3], row[4], row[5], row[6])
@@ -757,6 +782,8 @@ class Store(AccountsMixin):
             sealed = None
             if name is not None:
                 sealed = self._seal(self._key(cur, pid), "project", pid, "name", name.encode("utf-8"))
+            self._account(cur, pid, (0 if sealed is None else len(sealed))
+                          + (0 if settings_json is None else len(settings_json)))  # T-55 (덮어쓰기: 넉넉히 잼)
             cur.execute(_PROJECT_UPDATE, (sealed, settings_json, pid))
             row = cur.fetchone()
             if row is None:
@@ -869,14 +896,18 @@ class Store(AccountsMixin):
         uid = uuid.uuid4()
         with self._tx() as cur:
             self._require_project(cur, pid)
-            if storage is not None:
-                self._check_storage(cur, pid, storage, len(data))
             key = self._key(cur, pid)
             name_env = self._seal(key, "upload", uid, "original_name", original_name.encode("utf-8"))
             content_env = self._seal(key, "upload", uid, "content", data)
             sha_env = self._seal(key, "upload", uid, "sha256_sealed", digest.encode("ascii"))
             meta_env = None if meta_json is None else self._seal(key, "upload", uid, "meta", meta_json.encode("utf-8"))
             mac = key.mac(MAC_CONTENT, digest)
+            adding = (len(content_env) + len(name_env) + len(sha_env) + (0 if meta_env is None else len(meta_env))
+                      + ROW_OVERHEAD_BYTES + (0 if job is None else 2 * ROW_OVERHEAD_BYTES))
+            if storage is not None:  # 예전 호출 (한도를 직접 줌) — 같은 회계 함수
+                self._check_storage(cur, pid, storage, adding)
+            else:
+                self._account(cur, pid, adding)  # T-55
             cur.execute(_UPLOAD_INSERT, (uid, pid, kind, name_env, mac, len(data), content_env, sha_env, meta_env))
             created_at = cur.fetchone()[0]
             self._audit(
@@ -941,20 +972,36 @@ class Store(AccountsMixin):
         n_rows: int,
         n_cols: int,
         parent_id: Any = None,
-        change_log: tuple[list, Any] | None = None,
+        change_log: tuple | None = None,
     ) -> tuple[SnapshotInfo, bool] | tuple[SnapshotInfo, bool, ChangeLog]:
         """정규 자료 바이트를 저장한다 (압축 → 암호화). 같은 프로젝트에 같은 해시가 있으면 기존 행을 반환한다.
 
         반환: (스냅숏 정보, 새로 만들었는지). T-54 (N10): ``change_log=(entries, from_snapshot)`` 를 주면 그 스냅숏으로
         가는 변경 기록도 **같은 트랜잭션에서** 넣고 (스냅숏 정보, 새로 만들었는지, 변경 기록) 을 돌려준다 (둘 중 하나만
         남는 일이 없음).
+        T-55: ``change_log=(entries, from_snapshot, (prev_log_id, n_prefix))`` — 덧붙여 저장: ``entries`` (원자료부터의 전체
+        목록) 가운데 앞 ``n_prefix`` 개는 변경 기록 행 ``prev_log_id`` 의 사슬이 이미 가진 것이므로 새 행에는 그 뒤만 둔다
+        (저장 바이트가 작업 수에 비례). 반환하는 변경 기록의 entries 는 전체 목록.
         """
         entries_json = None
+        full_entries = None
         from_id = None
+        prev_id = None
         if change_log is not None:
-            entries, from_snapshot = change_log
+            if len(change_log) == 3:
+                entries, from_snapshot, prev = change_log
+            else:
+                entries, from_snapshot = change_log
+                prev = None
             if not isinstance(entries, list):
                 raise InvalidArgument("entries 는 list 여야 함")
+            full_entries = entries
+            if prev is not None:
+                prev_id = _as_uuid(prev[0], "prev_log_id")
+                n_prefix = _check_int(prev[1], "n_prefix")
+                if n_prefix > len(entries):
+                    raise InvalidArgument("n_prefix 가 entries 보다 김")
+                entries = entries[n_prefix:]
             entries_json = self._json(entries, "entries")
             from_id = _opt_uuid(from_snapshot, "from_snapshot")
         pid = _as_uuid(project_id, "project_id")
@@ -970,11 +1017,24 @@ class Store(AccountsMixin):
             self._require_project(cur, pid)
             if parent is not None:
                 self._require_snapshot(cur, parent, pid)
+            if from_id is not None:
+                self._require_snapshot(cur, from_id, pid)
+            if prev_id is not None:
+                cur.execute(_CHANGE_LOG_IN_PROJECT, (prev_id, pid))
+                if cur.fetchone() is None:
+                    raise NotFound(f"이 프로젝트에 변경 기록 없음: {prev_id}")
             key = self._key(cur, pid)
             sealed = self._seal(key, "snapshot", sid, "payload", compressed)
             del compressed
             sha_env = self._seal(key, "snapshot", sid, "sha256_sealed", digest.encode("ascii"))
             mac = key.mac(MAC_CONTENT, digest)
+            cur.execute(_SNAPSHOT_EXISTS_SHA, (pid, mac))
+            exists = cur.fetchone() is not None
+            # T-55: 저장 용량 회계 — 새로 넣을 바이트 (같은 내용의 스냅숏이 이미 있으면 변경 기록만)
+            adding = 0 if exists else len(sealed) + len(sha_env) + ROW_OVERHEAD_BYTES
+            if entries_json is not None:
+                adding += len(entries_json.encode("utf-8")) + 28 + ROW_OVERHEAD_BYTES  # 28 = 봉투 (nonce + 태그)
+            self._account(cur, pid, adding)
             cur.execute(_SNAPSHOT_INSERT, (sid, pid, step, parent, mac, sealed, n_rows, n_cols, sha_env))
             row = cur.fetchone()
             created = row is not None
@@ -989,17 +1049,19 @@ class Store(AccountsMixin):
             info = self._snapshot_info(key, row)
             if entries_json is None:
                 return info, created
-            if from_id is not None:
-                self._require_snapshot(cur, from_id, pid)
-            change = self._insert_change_log(cur, key, pid, info.id, from_id, entries_json)
+            change = self._insert_change_log(cur, key, pid, info.id, from_id, entries_json, prev_id, full_entries)
         return info, created, change
 
-    def _insert_change_log(self, cur, key: DataKey, pid: uuid.UUID, to_id: uuid.UUID, from_id, entries_json: str):
+    def _insert_change_log(self, cur, key: DataKey, pid: uuid.UUID, to_id: uuid.UUID, from_id, entries_json: str,
+                           prev_id: uuid.UUID | None = None, full_entries: list | None = None):
+        """변경 기록 행 하나 (부르는 쪽이 이미 _account 를 부름). 반환의 entries 는 full_entries (주면) — 덧붙인 행이면
+        원자료부터의 전체 목록."""
         cid = uuid.uuid4()
         sealed = self._seal(key, "change_log", cid, "entries", entries_json.encode("utf-8"))
-        cur.execute(_CHANGE_LOG_INSERT, (cid, pid, from_id, to_id, sealed))
+        cur.execute(_CHANGE_LOG_INSERT, (cid, pid, from_id, to_id, sealed, prev_id))
         created_at = cur.fetchone()[0]
-        return ChangeLog(cid, pid, from_id, to_id, json.loads(entries_json), created_at)
+        entries = json.loads(canonical_json(full_entries)) if full_entries is not None else json.loads(entries_json)
+        return ChangeLog(cid, pid, from_id, to_id, entries, created_at, prev_id)
 
     def _snapshot_info(self, key: DataKey, row: tuple) -> SnapshotInfo:
         """(id, project_id, step, parent_id, sha256(HMAC), n_rows, n_cols, created_at, sha256_sealed) → 평문 해시."""
@@ -1071,6 +1133,7 @@ class Store(AccountsMixin):
     def add_change_log(
         self, project_id: Any, to_snapshot: Any, entries: list[Any], from_snapshot: Any = None
     ) -> ChangeLog:
+        """변경 기록 행 하나 (원자료부터의 전체 목록; prev 없음)."""
         pid = _as_uuid(project_id, "project_id")
         to_id = _as_uuid(to_snapshot, "to_snapshot")
         from_id = _opt_uuid(from_snapshot, "from_snapshot")
@@ -1083,9 +1146,38 @@ class Store(AccountsMixin):
             if from_id is not None:
                 self._require_snapshot(cur, from_id, pid)
             key = self._key(cur, pid)
+            self._account(cur, pid, len(entries_json.encode("utf-8")) + 28 + ROW_OVERHEAD_BYTES)  # T-55
             return self._insert_change_log(cur, key, pid, to_id, from_id, entries_json)
 
+    def _chain_entries(self, cur, key: DataKey, pid: uuid.UUID, log_id: uuid.UUID) -> list:
+        """T-55: 변경 기록 행의 원자료부터 전체 목록 (prev_id 사슬을 거슬러 이어 붙임)."""
+        cur.execute(_CHANGE_LOG_CHAIN, (log_id, pid, pid))
+        rows = cur.fetchall()
+        if not rows or rows[-1][0] != log_id or rows[0][1] is not None:
+            raise IntegrityError(f"변경 기록 {log_id} 의 사슬이 끊김 (손상)")
+        out: list = []
+        for rid, _prev, env in rows:
+            part = self._open_json(key, "change_log", rid, "entries", env)
+            if not isinstance(part, list):
+                raise IntegrityError(f"변경 기록 {rid} 의 entries 가 목록이 아님 (손상)")
+            out.extend(part)
+        return out
+
+    def latest_change_log(self, project_id: Any, to_snapshot: Any) -> ChangeLog | None:
+        """T-55: 스냅숏으로 가는 가장 나중 변경 기록 (entries = 원자료부터 전체 목록). 없으면 None."""
+        pid = _as_uuid(project_id, "project_id")
+        sid = _as_uuid(to_snapshot, "to_snapshot")
+        with self._tx() as cur:
+            cur.execute(_CHANGE_LOG_LATEST_TO, (pid, sid))
+            row = cur.fetchone()
+            if row is None:
+                return None
+            key = self._key(cur, pid)
+            entries = self._chain_entries(cur, key, pid, row[0])
+        return ChangeLog(row[0], row[1], row[2], row[3], entries, row[4], row[5])
+
     def list_change_logs(self, project_id: Any) -> list[ChangeLog]:
+        """모든 변경 기록 (entries = 원자료부터 전체 목록; 덧붙인 행은 사슬을 이어 붙임 — 유지보수·시험용)."""
         pid = _as_uuid(project_id, "project_id")
         with self._tx() as cur:
             cur.execute(_CHANGE_LOG_LIST, (pid,))
@@ -1093,8 +1185,25 @@ class Store(AccountsMixin):
             if not rows:
                 return []
             key = self._key(cur, pid)
-            return [ChangeLog(r[0], r[1], r[2], r[3], self._open_json(key, "change_log", r[0], "entries", r[4]), r[5])
-                    for r in rows]
+            own = {r[0]: self._open_json(key, "change_log", r[0], "entries", r[4]) for r in rows}
+            prev = {r[0]: r[6] for r in rows}
+            memo: dict[uuid.UUID, list] = {}
+
+            def full(cid: uuid.UUID) -> list:
+                chain = []
+                cur_id = cid
+                while cur_id is not None and cur_id not in memo:
+                    if cur_id not in own or len(chain) > len(own):
+                        raise IntegrityError(f"변경 기록 {cid} 의 사슬이 끊김 (손상)")
+                    chain.append(cur_id)
+                    cur_id = prev[cur_id]
+                base = [] if cur_id is None else memo[cur_id]
+                for c in reversed(chain):
+                    base = base + list(own[c])
+                    memo[c] = base
+                return memo[cid]
+
+            return [ChangeLog(r[0], r[1], r[2], r[3], full(r[0]), r[5], r[6]) for r in rows]
 
     # -- 문서 ------------------------------------------------------------------
 
@@ -1125,6 +1234,9 @@ class Store(AccountsMixin):
             version = 1 if latest is None else latest[2] + 1
             key = self._key(cur, pid)
             sealed = self._seal(key, "doc", doc_row_id(kind, version), "body", body_json.encode("utf-8"))
+            # T-55: 종류마다 최근 DOC_KEEP_VERSIONS 개만 — 오래된 것을 먼저 지우고 (같은 트랜잭션) 회계
+            cur.execute(_DOC_PRUNE, (pid, kind, version - DOC_KEEP_VERSIONS))
+            self._account(cur, pid, len(sealed) + ROW_OVERHEAD_BYTES)
             cur.execute(_DOC_INSERT, (pid, kind, version, sealed, digest))
             created_at = cur.fetchone()[0]
         return Doc(pid, kind, version, json.loads(body_json), digest, created_at), True
@@ -1181,6 +1293,9 @@ class Store(AccountsMixin):
             sealed = self._seal(key, "analysis_run", rid, "request", request_json.encode("utf-8"))
             sample_env = self._seal(key, "analysis_run", rid, "sample_sha256_sealed", sample_sha256.encode("ascii"))
             sample_mac = key.mac(MAC_SAMPLE, sample_sha256)
+            cur.execute(_RUN_FIND, (pid, sample_mac, request_sha, engine_version, seed))
+            if cur.fetchone() is None:  # T-55: 새 행일 때만 회계
+                self._account(cur, pid, len(sealed) + len(sample_env) + ROW_OVERHEAD_BYTES)
             cur.execute(_RUN_INSERT, (rid, pid, sample_mac, sealed, request_sha, seed, engine_version, sample_env))
             row = cur.fetchone()
             created = row is not None
@@ -1238,7 +1353,9 @@ class Store(AccountsMixin):
             raise IntegrityError("결과 바이트의 해시가 expected_sha256 과 다름")
         with self._tx() as cur:
             key = self._run_key(cur, rid)
-            cur.execute(_RUN_FINISH, (self._seal(key, "analysis_run", rid, "result", data), digest, rid))
+            sealed = self._seal(key, "analysis_run", rid, "result", data)
+            self._account(cur, key.project_id, len(sealed))  # T-55
+            cur.execute(_RUN_FINISH, (sealed, digest, rid))
             if cur.fetchone() is None:
                 self._run_not_updated(cur, rid)
             cur.execute(_RUN_GET, (rid,))
@@ -1249,7 +1366,9 @@ class Store(AccountsMixin):
         error_json = self._json(_error_dict(error), "error")
         with self._tx() as cur:
             key = self._run_key(cur, rid)
-            cur.execute(_RUN_FAIL, (self._seal(key, "analysis_run", rid, "error", error_json.encode("utf-8")), rid))
+            sealed = self._seal(key, "analysis_run", rid, "error", error_json.encode("utf-8"))
+            self._account(cur, key.project_id, len(sealed), soft=True)  # T-55: 묶인 오류 (거절하지 않음)
+            cur.execute(_RUN_FAIL, (sealed, rid))
             if cur.fetchone() is None:
                 self._run_not_updated(cur, rid)
             cur.execute(_RUN_GET, (rid,))
@@ -1294,6 +1413,7 @@ class Store(AccountsMixin):
             self._require_project(cur, pid)
             if limits is not None:
                 self._check_job_limits(cur, pid, limits, 1, kind)
+            self._account(cur, pid, len(payload_json.encode("utf-8")) + ROW_OVERHEAD_BYTES)  # T-55
             cur.execute(_JOB_INSERT, (jid, pid, kind, payload_json, max_attempts, rid))
             return self._decode_job(cur, cur.fetchone())
 
@@ -1328,6 +1448,8 @@ class Store(AccountsMixin):
             new = [(rid, payload) for rid, payload in prepared if rid not in out]
             if limits is not None and new:
                 self._check_job_limits(cur, pid, limits, len(new), kind)
+            if new:  # T-55
+                self._account(cur, pid, sum(len(p.encode("utf-8")) + ROW_OVERHEAD_BYTES for _r, p in new))
             for rid, payload in new:
                 cur.execute(_JOB_INSERT, (uuid.uuid4(), pid, kind, payload, max_attempts, rid))
                 out[rid] = self._decode_job(cur, cur.fetchone())
@@ -1400,7 +1522,9 @@ class Store(AccountsMixin):
         with self._tx() as cur:
             sealed = None
             if result_json is not None:
-                sealed = self._seal(self._job_key(cur, jid), "job", jid, "result", result_json.encode("utf-8"))
+                key = self._job_key(cur, jid)
+                sealed = self._seal(key, "job", jid, "result", result_json.encode("utf-8"))
+                self._account(cur, key.project_id, len(sealed))  # T-55
             cur.execute(_JOB_FINISH, (sealed, rid, jid, worker_id))
             row = cur.fetchone()
             if row is None:
@@ -1411,7 +1535,9 @@ class Store(AccountsMixin):
         jid = _as_uuid(job_id, "job_id")
         error_json = self._json(_error_dict(error), "error")
         with self._tx() as cur:
-            sealed = self._seal(self._job_key(cur, jid), "job", jid, "error", error_json.encode("utf-8"))
+            key = self._job_key(cur, jid)
+            sealed = self._seal(key, "job", jid, "error", error_json.encode("utf-8"))
+            self._account(cur, key.project_id, len(sealed), soft=True)  # T-55: 묶인 오류 (거절하지 않음)
             cur.execute(_JOB_FAIL, (sealed, jid, worker_id))
             row = cur.fetchone()
             if row is None:
@@ -1471,7 +1597,9 @@ class Store(AccountsMixin):
                 try:
                     if exhausted:
                         key = self._key(cur, pid)
-                        cur.execute(_JOB_SET_ERROR, (self._seal(key, "job", jid, "error", error_bytes), jid))
+                        sealed = self._seal(key, "job", jid, "error", error_bytes)
+                        self._account(cur, pid, len(sealed), soft=True)  # T-55: 고정 크기 오류
+                        cur.execute(_JOB_SET_ERROR, (sealed, jid))
                         job = self._decode_job(cur, row[:13] + (None,) + row[14:])
                         out.append(dataclasses.replace(job, error=dict(error)))
                     else:
@@ -1507,6 +1635,8 @@ class Store(AccountsMixin):
                     new_key, label = _AUDIT_HASH_KEYS[k]
                     detail[new_key] = key.mac(label, detail.pop(k))
             detail_json = self._json(detail, "detail")
+            if pid is not None:  # T-55: 프로젝트 감사 기록 — 묶인 크기는 거절하지 않고 (사용량에는 들어감) 큰 것은 한도를 봄
+                self._account(cur, pid, len(detail_json.encode("utf-8")) + ROW_OVERHEAD_BYTES, soft=True)
             cur.execute(_AUDIT_INSERT, (uuid.uuid4(), pid, action, detail_json, uid))
 
     def list_audit(self, project_id: Any = None) -> list[AuditEntry]:

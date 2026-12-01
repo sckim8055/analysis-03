@@ -89,6 +89,7 @@ class ChangeLog:
     to_snapshot: uuid.UUID
     entries: list[Any]
     created_at: datetime
+    prev_id: uuid.UUID | None = None  # T-55: 덧붙여 저장한 행이면 바로 앞 변경 기록 행 (entries 는 그래도 전체 목록)
 
 
 @dataclass(frozen=True)

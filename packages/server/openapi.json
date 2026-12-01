@@ -191,6 +191,7 @@
         "additionalProperties": false,
         "properties": {
           "op": {
+            "maxLength": 64,
             "title": "Op",
             "type": "string"
           },
@@ -201,6 +202,7 @@
           },
           "reason": {
             "default": "",
+            "maxLength": 500,
             "title": "Reason",
             "type": "string"
           }
@@ -268,7 +270,7 @@
           },
           "operator": {
             "default": "",
-            "maxLength": 200,
+            "maxLength": 100,
             "title": "Operator",
             "type": "string"
           }
@@ -1568,6 +1570,7 @@
           "label": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -3599,7 +3602,7 @@
         "additionalProperties": false,
         "properties": {
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 500,
             "minLength": 1,
             "title": "Reason",
             "type": "string"

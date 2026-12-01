@@ -192,7 +192,14 @@ function OverrideDialog({ pid, row, onClose }: { pid: string; row: RowItem; onCl
         error={tried && blank ? ko.analysis.overrideReasonRequired : undefined}
       >
         {(c) => (
-          <textarea {...c} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} required />
+          <textarea
+            {...c}
+            rows={3}
+            value={reason}
+            maxLength={500}
+            onChange={(e) => setReason(e.target.value)}
+            required
+          />
         )}
       </Field>
       {save.error ? <F4Error error={save.error} /> : null}

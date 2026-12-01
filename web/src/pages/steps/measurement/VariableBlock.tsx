@@ -251,7 +251,7 @@ export function VariableBlock({
                       aria-label={t.reasonOf(it.name)}
                       placeholder={ko.measurement.reasonDefault}
                       value={excludedMap.get(it.name) ?? ''}
-                      maxLength={2000}
+                      maxLength={500}
                       onChange={(e) => onReason(it.name, e.target.value)}
                     />
                   ) : null}

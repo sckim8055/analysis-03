@@ -297,7 +297,9 @@ export function ExcludeRowsForm({
         {(c) => <input {...c} value={rowText} onChange={(e) => setRowText(e.target.value)} />}
       </Field>
       <Field label={ko.cleansing.excludeReason}>
-        {(c) => <input {...c} value={reason} required onChange={(e) => setReason(e.target.value)} />}
+        {(c) => (
+          <input {...c} value={reason} required maxLength={500} onChange={(e) => setReason(e.target.value)} />
+        )}
       </Field>
       {problem ? (
         <p className="field-error" role="alert">

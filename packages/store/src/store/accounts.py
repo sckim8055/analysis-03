@@ -332,26 +332,7 @@ WHERE p.owner_id = %s AND j.status = 'queued'
 INGEST_KIND = "ingest"  # server.data.INGEST_JOB 과 같은 이름
 QUEUE_ALERT = "alert.queue_length"
 
-# 저장 바이트: 프로젝트에 딸린 큰 열들의 (암호화된) 바이트 합
-_STORAGE_OWNER = """
-WITH ps AS (SELECT id FROM project WHERE owner_id = %s)
-SELECT (SELECT count(*) FROM ps)::bigint,
-       (COALESCE((SELECT sum(octet_length(x.content)) FROM upload x JOIN ps ON ps.id = x.project_id), 0)
-      + COALESCE((SELECT sum(octet_length(x.payload)) FROM snapshot x JOIN ps ON ps.id = x.project_id), 0)
-      + COALESCE((SELECT sum(COALESCE(octet_length(x.result), 0) + octet_length(x.request))
-                  FROM analysis_run x JOIN ps ON ps.id = x.project_id), 0)
-      + COALESCE((SELECT sum(octet_length(x.body)) FROM doc x JOIN ps ON ps.id = x.project_id), 0)
-      + COALESCE((SELECT sum(octet_length(x.entries)) FROM change_log x JOIN ps ON ps.id = x.project_id), 0)
-      + COALESCE((SELECT sum(octet_length(x.result)) FROM job x JOIN ps ON ps.id = x.project_id), 0))::bigint
-"""
-_STORAGE_SITE = """
-SELECT (COALESCE((SELECT sum(octet_length(content)) FROM upload), 0)
-      + COALESCE((SELECT sum(octet_length(payload)) FROM snapshot), 0)
-      + COALESCE((SELECT sum(COALESCE(octet_length(result), 0) + octet_length(request)) FROM analysis_run), 0)
-      + COALESCE((SELECT sum(octet_length(body)) FROM doc), 0)
-      + COALESCE((SELECT sum(octet_length(entries)) FROM change_log), 0)
-      + COALESCE((SELECT sum(octet_length(result)) FROM job), 0))::bigint
-"""
+# 저장 바이트: store.storage 의 _USAGE_OWNER·_USAGE_SITE (T-55: 회계 함수 하나와 같은 쿼리)
 _SITE_COUNTS = """
 SELECT (SELECT count(*) FROM app_user WHERE status = 'active')::int,
        (SELECT count(*) FROM app_user WHERE status = 'pending_verification')::int,
@@ -1210,27 +1191,19 @@ class AccountsMixin:
                 raise QuotaExceeded("job_day_quota", {"limit": limits.max_per_day, "used": state.current})
 
     def _check_storage(self, cur, project_id: uuid.UUID, limits: StorageLimits, n_bytes: int) -> None:
+        """T-55: store.storage.StorageMixin._account 로 (예전 호출 호환; 한도는 주어진 StorageLimits)."""
         cur.execute(_OWNER_OF_PROJECT, (project_id,))
         row = cur.fetchone()
         if row is None or row[0] != limits.owner_id:
             raise NotFound(f"프로젝트 없음: {project_id}")
-        self._lock_owner(cur, limits.owner_id)
-        cur.execute(_STORAGE_OWNER, (limits.owner_id,))
-        used = int(cur.fetchone()[1])
-        if used + n_bytes > limits.max_owner_bytes:
-            raise QuotaExceeded("storage_quota", {"limit_bytes": limits.max_owner_bytes, "used_bytes": used})
-        cur.execute(_USERS_LOCK, (_SITE_STORAGE_LOCK_KEY,))
-        cur.execute(_STORAGE_SITE)
-        if int(cur.fetchone()[0]) + n_bytes > limits.max_site_bytes:
-            raise QuotaExceeded("site_storage_full", {"limit_bytes": limits.max_site_bytes})
+        self._account(cur, project_id, n_bytes, owner=limits.owner_id, limits=limits)  # type: ignore[attr-defined]
 
     def user_usage(self, user_id: Any) -> dict[str, int]:
         """사용자의 사용량: projects, stored_bytes (암호화된 저장 바이트), jobs_active (대기 + 실행 중), jobs_queued (F10:
         대기 — 한도 quotas.jobs_active 와 비교하는 수), jobs_running, jobs_today."""
         uid = _uuid(user_id, "user_id")
         with self._tx() as cur:
-            cur.execute(_STORAGE_OWNER, (uid,))
-            projects, stored = cur.fetchone()
+            projects, stored = self._owner_usage(cur, uid)  # type: ignore[attr-defined]
             cur.execute(_JOBS_ACTIVE_OWNER, (uid,))
             active, running = cur.fetchone()
             day = self._rate_moving(cur, f"jobs_day:{uid}", 86400, 3600)
@@ -1240,15 +1213,13 @@ class AccountsMixin:
 
     def site_storage_bytes(self) -> int:
         with self._tx() as cur:
-            cur.execute(_STORAGE_SITE)
-            return int(cur.fetchone()[0])
+            return self._site_usage(cur)  # type: ignore[attr-defined]
 
     def site_usage(self) -> dict[str, int]:
         with self._tx() as cur:
             cur.execute(_SITE_COUNTS)
             active, pending, disabled, projects, jobs_day, queued, running = cur.fetchone()
-            cur.execute(_STORAGE_SITE)
-            storage = int(cur.fetchone()[0])
+            storage = self._site_usage(cur)  # type: ignore[attr-defined]
             signup = self._rate_moving(cur, "mail_day:signup", 86400, 3600)
             auth = self._rate_moving(cur, "mail_day:auth", 86400, 3600)
             cur.execute(_OUTBOX_COUNT)

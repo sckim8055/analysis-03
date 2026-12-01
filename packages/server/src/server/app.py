@@ -58,8 +58,9 @@ import modelspec
 import planner
 import repro
 import statcore
+import logging
+
 import store as store_pkg
-from store.accounts import StorageLimits
 from dataprep.snapshot_io import codebook_dict, rows_page
 from interpret import catalog as interpret_catalog
 from interpret import hypotheses as interpret_hypotheses
@@ -102,6 +103,7 @@ from server.errors import ApiError, install as install_errors, not_found
 from server.middleware import SECURITY_HEADERS, SecurityMiddleware
 from server.schemas import (
     DOC_KINDS,
+    MAX_DOC_BYTES,
     REPORT_SECTIONS as REPORT_SECTION_KEYS,
     AnalysisSubmit,
     ChangeRequest,
@@ -134,6 +136,8 @@ from server.accounts import context as account_context
 from server.accounts import legal as legal_texts
 from server.session import LOCAL_ACCESS_OFF, LaunchCodes, local_session_check
 from server.settings import LOCAL_HOST, MULTIPART_OVERHEAD_BYTES, Settings
+
+log = logging.getLogger("server")
 
 API_PREFIX = "/api/v1"
 MEASUREMENT_DOC = "measurement"
@@ -282,6 +286,8 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
     app.state.launch_codes = LaunchCodes()  # T-43: 일회용 실행 코드 (server.session)
     app.state.worker_status = worker_status if worker_status is not None else (lambda: "external")  # F9
     install_errors(app)
+    if store is not None:
+        apply_storage_policy(settings, store)  # T-55 (F1)
     # T-50: 계정 모드의 인증 서비스 (아니면 None — 계정 경로는 403 accounts_off)
     service = auth_service
     if settings.accounts_mode and service is None:
@@ -319,6 +325,22 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
                       turnstile=settings.accounts_mode and settings.accounts is not None
                       and settings.accounts.turnstile_enabled)
     return ShieldedApp(app, extra_headers=SECURITY_HEADERS)
+
+
+def apply_storage_policy(settings: Settings, st) -> None:
+    """T-55 (F1): 저장 용량 정책을 데이터베이스(사이트 설정 storage_policy)에 적는다 — 이 서버와 같은 DB 를 쓰는 모든
+    프로세스(무거운 계산 하위 프로세스, 워커와 그 작업 하위 프로세스)가 같은 규칙으로 센다 (store.storage). 계정 모드가
+    아니면 지운다 (launch·local 은 한도 없음; 길이 한도는 그대로)."""
+    if not settings.accounts_mode:
+        st.set_storage_policy(None)
+        return
+    cfg = settings.accounts
+    volume = cfg.site_db_volume or st.db_data_directory()
+    if volume is None:
+        log.warning("DB 볼륨의 여유 공간을 잴 수 없음 — SITE_DB_VOLUME 에 PostgreSQL 데이터 폴더를 적으세요 "
+                    "(docs/accounts.md); 사이트 전체 저장 한도(SITE_MAX_STORED_GB)만 봅니다")
+    st.set_storage_policy(store_pkg.StoragePolicy(cfg.quotas.stored_bytes, cfg.site_storage_bytes,
+                                                  cfg.site_min_free_bytes, volume))
 
 
 def make_auth_service(settings: Settings, st, *, mailer=None, outbox=None, turnstile=None, legal_dir=None):
@@ -532,9 +554,18 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                 "worker_seen_s": worker_seen()}
 
     def heavy_status(request) -> str:
-        """T-54 (N10): 무거운 계산 하위 프로세스를 띄우지 못하고 있으면 "degraded" (그 밖은 "ok")."""
+        """T-54 (N10): 무거운 계산 하위 프로세스를 띄우지 못하고 있으면 "degraded" (그 밖은 "ok"). T-55 (F1): DB 볼륨
+        여유 공간이 SITE_MIN_FREE_GB 아래이거나 사이트 저장이 SITE_MAX_STORED_GB 를 넘어도 "degraded"."""
         pool = None if request is None else getattr(request.app.state, "heavy_pool", None)
-        return "degraded" if pool is not None and pool.status() == "degraded" else "ok"
+        if pool is not None and pool.status() == "degraded":
+            return "degraded"
+        if settings.accounts_mode and st is not None:
+            try:
+                if st.storage_state()["low"]:
+                    return "degraded"
+            except store_pkg.StoreError:
+                return "degraded"
+        return "ok"
 
     def worker_seen() -> float | None:
         """F9: 어느 워커든 마지막 생존 기록 뒤 지난 초 (store.worker_seen_s; 기록 없음·DB 오류 → None)."""
@@ -682,24 +713,15 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         payload = {"upload_id": None}
         limits = job_limits()
         q = quotas()
-        storage = None
-        if q is not None:  # T-50: 사용자 한도 (크기·저장 용량·사이트 용량·작업 수) — 저장하기 전에
-            cfg = settings.accounts
+        if q is not None:  # T-50: 사용자 한도 (크기·작업 수) — 저장하기 전에
             if len(data) > q.upload_bytes:
                 raise ApiError(413, "payload_too_large", "업로드 파일이 크기 한도를 넘음", {"max_bytes": q.upload_bytes})
             st.check_job_capacity(project_id, limits, 1, INGEST_JOB)
             payload["limits"] = {"max_cells": q.upload_cells, "max_rows": q.upload_rows}
-            # T-52: 저장 용량 확인과 넣기를 한 트랜잭션·소유자 잠금 아래에서 (동시 업로드로 한도를 넘지 못하게)
-            storage = StorageLimits(limits.owner_id, q.stored_bytes, cfg.site_storage_bytes)
-        try:
-            # T-53: 업로드 저장과 읽기 작업 넣기를 한 트랜잭션에서 — 작업 한도에 걸리면 업로드도 저장하지 않는다
-            up, job = st.add_upload(project_id, kind, original[:MAX_NAME_LEN] or "upload", data, meta,
-                                    storage=storage, job=(INGEST_JOB, payload, 1, limits))
-        except store_pkg.QuotaExceeded as exc:
-            if exc.code == "site_storage_full":
-                st.audit_user("alert.site_storage", {"limit_bytes": settings.accounts.site_storage_bytes})
-            raise
-        return up, job
+        # T-53: 업로드 저장과 읽기 작업 넣기를 한 트랜잭션에서 — 작업 한도에 걸리면 업로드도 저장하지 않는다.
+        # T-55: 저장 용량은 저장소의 회계 함수가 같은 트랜잭션·소유자 잠금 아래에서 센다 (store.storage).
+        return st.add_upload(project_id, kind, original[:MAX_NAME_LEN] or "upload", data, meta,
+                             job=(INGEST_JOB, payload, 1, limits))
 
     async def wait_for_job(job_id: uuid.UUID, seconds: float):
         loop_deadline = datetime.now(UTC).timestamp() + seconds
@@ -992,6 +1014,13 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         return _download(buf.getvalue(), XLSX_TYPE, f"analysis03-step{state.info.step}-{_stamp()}.xlsx")
 
     # ---- 문서 ------------------------------------------------------------
+    def check_doc_size(clean) -> None:
+        """T-55 (F1): 문서 본문(정규 JSON) ≤ MAX_DOC_BYTES (1 MiB) — 넘으면 413 doc_too_large (모든 모드)."""
+        n = len(store_pkg.canonical_json(clean).encode("utf-8"))
+        if n > MAX_DOC_BYTES:
+            raise ApiError(413, "doc_too_large", f"문서가 너무 큽니다 ({MAX_DOC_BYTES // 1024} KiB 까지)",
+                           {"max_bytes": MAX_DOC_BYTES, "bytes": n})
+
     def _validate_doc(project_id: uuid.UUID, kind: str, body: Any) -> Any:
         try:
             if kind == "mapping":
@@ -1111,6 +1140,7 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
     def put_doc(project_id: uuid.UUID, kind: DocKind, body: DocPut) -> dict:
         project_of(project_id)
         clean = _validate_doc(project_id, kind, body.body)
+        check_doc_size(clean)
         doc, created = st.put_doc(project_id, kind, clean)
         return {**_doc(doc), "created": created}
 
@@ -1633,6 +1663,7 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         if criterion is not None:
             criteria[hypothesis_id] = criterion
         clean = _validate_verdicts(project_id, overrides, criteria)
+        check_doc_size(clean)
         new, created = st.put_doc(project_id, "verdicts", clean)
         return {**_doc(new), "created": created}
 
