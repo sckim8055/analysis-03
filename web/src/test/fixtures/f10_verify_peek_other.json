@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "body": {
+    "email_masked": "co***@example.org",
+    "terms_version": "1776f630a513ed69",
+    "signed_in_as_other": true
+  }
+}

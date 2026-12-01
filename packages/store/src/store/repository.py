@@ -311,7 +311,12 @@ WHERE id = (
     WHERE j.status = 'queued' AND (%s::text[] IS NULL OR j.kind = ANY(%s::text[]))
       AND (p.owner_id IS NULL OR %s::int IS NULL
            OR COALESCE(s.n_running, 0) < COALESCE((u.quota_overrides->>'jobs_running')::int, %s::int))
-    ORDER BY (j.kind = ANY(%s::text[])) DESC, COALESCE(s.n_running, 0), s.last_started NULLS FIRST, j.created_at, j.id
+    ORDER BY (j.kind = ANY(%s::text[]) AND NOT EXISTS (
+                 SELECT 1 FROM job j2 JOIN project p2 ON p2.id = j2.project_id
+                 WHERE j2.kind = j.kind AND p2.owner_id IS NOT DISTINCT FROM p.owner_id
+                   AND (j2.status = 'running'
+                        OR (j2.status = 'queued' AND (j2.created_at, j2.id) < (j.created_at, j.id))))) DESC,
+             COALESCE(s.n_running, 0), s.last_started NULLS FIRST, j.created_at, j.id
     FOR UPDATE OF j SKIP LOCKED
     LIMIT 1
 )
@@ -842,12 +847,15 @@ class Store(AccountsMixin):
     # -- 업로드 ----------------------------------------------------------------
 
     def add_upload(self, project_id: Any, kind: str, original_name: str, content: bytes,
-                   meta: dict[str, Any] | None = None, *, storage=None) -> UploadInfo:
+                   meta: dict[str, Any] | None = None, *, storage=None, job=None) -> UploadInfo:
         """원본 파일 바이트를 저장한다 (내용·파일 이름·meta 암호화). original_name 은 저장만 하고 경로에 쓰지 않는다.
 
         meta (T-43): 업로드 요청의 부가 정보 (예: {"sheet", "encoding"}; 시트 이름은 감사 기록에 두지 않는다).
         storage (T-52): store.accounts.StorageLimits — 주면 소유자별·사이트 권고 잠금 아래에서 저장 용량을 세고 같은
         트랜잭션에서 넣는다 (동시에 올려도 한도를 넘지 않음). 넘으면 QuotaExceeded("storage_quota" | "site_storage_full").
+        job (T-53): ``(작업 종류, payload dict, max_attempts, JobLimits | None)`` 을 주면 같은 트랜잭션에서 그 작업을 넣는다
+        (payload 의 ``upload_id`` 는 새 업로드 id 로 채움). 작업 한도에 걸리면 업로드도 저장하지 않는다 — "저장은 되었는데
+        작업은 거부" 되어 쓸 수 없는 업로드가 저장 용량을 차지하는 일이 없다. job 을 주면 반환은 ``(UploadInfo, Job)``.
         """
         pid = _as_uuid(project_id, "project_id")
         if kind not in UPLOAD_KINDS:
@@ -875,8 +883,21 @@ class Store(AccountsMixin):
                 cur, pid, "upload.add",
                 {"upload_id": str(uid), "kind": kind, "size_bytes": len(data), "sha256_hmac": mac},
             )
-        return UploadInfo(uid, pid, kind, original_name, digest, len(data), created_at,
+            new_job = None
+            if job is not None:
+                job_kind, job_payload, job_attempts, job_limits = job
+                if not isinstance(job_kind, str) or _JOB_KIND_RE.match(job_kind) is None \
+                        or not isinstance(job_payload, dict):
+                    raise InvalidArgument("job 은 (종류, payload dict, max_attempts, limits)")
+                _check_int(job_attempts, "max_attempts", minimum=1)
+                if job_limits is not None:
+                    self._check_job_limits(cur, pid, job_limits, 1, job_kind)
+                payload_json = self._json({**job_payload, "upload_id": str(uid)}, "payload")
+                cur.execute(_JOB_INSERT, (uuid.uuid4(), pid, job_kind, payload_json, job_attempts, None))
+                new_job = self._decode_job(cur, cur.fetchone())
+        info = UploadInfo(uid, pid, kind, original_name, digest, len(data), created_at,
                           None if meta_json is None else json.loads(meta_json))
+        return info if job is None else (info, new_job)
 
     def get_upload(self, upload_id: Any) -> Upload:
         uid = _as_uuid(upload_id, "upload_id")
@@ -1317,7 +1338,9 @@ class Store(AccountsMixin):
         kinds (T-43): 주면 그 종류의 작업만 가져온다 (예: 업로드 읽기 전용 워커).
         max_running_per_owner (T-50): 주면 소유자마다 동시에 running 인 작업을 그 수(또는 그 사용자의
         quota_overrides.jobs_running) 아래로 둔다.
-        priority_kinds (T-52): 이 종류의 작업을 먼저 가져온다 (기본: 업로드 읽기).
+        priority_kinds (T-52): 이 종류의 작업을 먼저 가져온다 (기본: 업로드 읽기). T-53: 사용자마다 그 종류의 가장 먼저
+        넣은 대기 작업 하나만, 그것도 그 종류가 실행 중이지 않을 때만 앞세운다 (업로드를 여러 개 넣어 남의 분석을
+        밀어내지 못하게).
         """
         _check_int(max_running_per_owner, "max_running_per_owner", minimum=1, allow_none=True)
         _check_text(worker_id, "worker_id", max_len=200)

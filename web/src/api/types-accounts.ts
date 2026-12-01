@@ -16,6 +16,14 @@ export interface Legal {
   privacy: string;
 }
 
+/** T-53: 확인·재설정 링크 미리 보기 (토큰을 쓰지 않음). email_masked 예: "ab***@example.org" */
+export interface TokenPeek {
+  email_masked: string;
+  terms_version: string;
+  /** 지금 다른 계정으로 로그인되어 있음 — 이 링크를 쓰면 서버가 409 signed_in_as_other */
+  signed_in_as_other: boolean;
+}
+
 export interface Accepted {
   status: 'accepted';
   message: string;

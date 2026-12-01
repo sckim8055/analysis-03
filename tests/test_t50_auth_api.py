@@ -57,7 +57,7 @@ def _set_cookie_session(client, value: str) -> None:
 
 def test_signup_verify_me_and_cookie_attributes(env):
     c = env.client()
-    r = env.signup(c, "Alice@Example.org", display_name="앨리스")
+    r = env.signup(c, "Alice@Example.org")  # T-53: 표시 이름·약관 동의는 확인 화면에서
     assert r.status_code == 202 and r.json()["status"] == "accepted"
     assert r.headers["cache-control"] == "no-store"
     mail = env.last_mail("alice@example.org", "verify")
@@ -68,7 +68,7 @@ def test_signup_verify_me_and_cookie_attributes(env):
     assert r.status_code == 401 and r.json()["error"]["code"] == "invalid_credentials"
     assert c.get(API + "/projects").status_code == 401
     token = env.token_of("alice@example.org", "verify")
-    r = c.post(API + "/auth/verify", json={"token": token})
+    r = env.verify(c, token, display_name="앨리스")
     assert r.status_code == 200
     me = r.json()
     assert me["email"] == "alice@example.org" and me["display_name"] == "앨리스" and me["role"] == "user"
@@ -81,7 +81,7 @@ def test_signup_verify_me_and_cookie_attributes(env):
     assert "SameSite=Strict" in cookie and "Path=/" in cookie
     assert len(_cookie_value(r)) >= 43  # 256비트
     # 토큰은 한 번만
-    r2 = env.client().post(API + "/auth/verify", json={"token": token})
+    r2 = env.verify(env.client(), token)
     assert r2.status_code == 400 and r2.json()["error"]["code"] == "invalid_token"
     assert c.get(API + "/auth/me").json()["id"] == me["id"]
     # PATCH me
@@ -131,12 +131,18 @@ def test_password_rules(env):
 
 
 def test_terms_must_be_current_and_accepted(env):
+    """T-53: 약관 동의는 확인할 때 (가입 요청의 약관 필드는 모르는 필드 422)."""
     c = env.client()
-    body = {"email": "t@example.org", "accept_terms": False, "terms_version": "0" * 16}
-    r = c.post(API + "/auth/signup", json=body)
+    r = c.post(API + "/auth/signup", json={"email": "t@example.org", "accept_terms": True, "terms_version": "0" * 16})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_request"
+    assert env.signup(c, "t@example.org").status_code == 202
+    token = env.token_of("t@example.org", "verify")
+    body = {"token": token, "accept_terms": False, "terms_version": "0" * 16}
+    r = c.post(API + "/auth/verify", json=body)
     assert r.status_code == 422 and r.json()["error"]["code"] == "terms_not_accepted"
-    r = c.post(API + "/auth/signup", json={**body, "accept_terms": True})
+    r = c.post(API + "/auth/verify", json={**body, "accept_terms": True})
     assert r.status_code == 409 and r.json()["error"]["code"] == "terms_outdated"
+    assert env.verify(c, token).status_code == 200  # 토큰은 쓰지 않은 채 남아 있었음
     legal = c.get(API + "/legal").json()
     assert "초안 — 운영자가 확정해야 함" in legal["terms"] and "초안 — 운영자가 확정해야 함" in legal["privacy"]
     assert len(legal["version"]) == 16
@@ -175,10 +181,8 @@ def test_enumeration_resistance_same_status_body_and_comparable_time(env):
         assert len(seen) == 1, (path, seen)
         assert next(iter(seen))[0] == 202
     # 시간: 있는 주소와 없는 주소의 중앙값 차이가 30ms 미만 (메일은 가짜, 비밀번호 없는 요청)
-    legal = c.get(API + "/legal").json()["version"]
-
     def signup(email):
-        return lambda: c.post(API + "/auth/signup", json={"email": email, "accept_terms": True, "terms_version": legal})
+        return lambda: c.post(API + "/auth/signup", json={"email": email})
 
     for make in (signup, lambda e: (lambda: c.post(API + "/auth/password/reset-request", json={"email": e}))):
         t_known, _ = _timed(make("known@example.org"))
@@ -241,7 +245,7 @@ def test_turnstile_on_signup_code_reset_and_login_after_failures(store, migrated
         r = env.signup(c, "ts@example.org")
         assert r.status_code == 400 and r.json()["error"]["code"] == "turnstile_failed"
         assert env.signup(c, "ts@example.org", turnstile="good-turnstile").status_code == 202
-        c.post(API + "/auth/verify", json={"token": env.token_of("ts@example.org", "verify")})
+        env.verify(c, env.token_of("ts@example.org", "verify"))
         assert c.post(API + "/auth/password/change", json={"new_password": GOOD_PASSWORD}).status_code == 200
         for path in ("/auth/code/request", "/auth/password/reset-request", "/auth/resend-verification"):
             assert c.post(API + path, json={"email": "ts@example.org"}).status_code == 400
@@ -321,12 +325,14 @@ def test_code_login_single_use_attempts_expiry_and_request_limits(env, pg_dsn, m
     assert c.post(API + "/auth/code/login", json={"email": "code@example.org", "code": code}).status_code == 401
 
 
-def test_code_login_verifies_pending_account(env):
+def test_code_request_for_pending_account_sends_nothing(env):
+    """T-53: 확인 전 계정에는 로그인 코드를 보내지 않는다 (같은 202; 확인 링크 + 약관 동의로만 활성이 됨)."""
     c = env.client()
     env.signup(c, "pc@example.org")
-    c.post(API + "/auth/code/request", json={"email": "pc@example.org"})
-    r = c.post(API + "/auth/code/login", json={"email": "pc@example.org", "code": env.code_of("pc@example.org")})
-    assert r.status_code == 200 and r.json()["status"] == "active"
+    r = c.post(API + "/auth/code/request", json={"email": "pc@example.org"})
+    assert r.status_code == 202 and env.last_mail("pc@example.org", "code") is None
+    r = c.post(API + "/auth/code/login", json={"email": "pc@example.org", "code": "123456"})
+    assert r.status_code == 401
 
 
 # ---------------------------------------------------------------------------
@@ -505,8 +511,11 @@ def test_trusted_ip_header_only_for_public_host(store, migrated_schema):  # noqa
         pub = {"client": ("127.0.0.1", 1), "headers": [(b"cf-connecting-ip", b"203.0.113.9")]}
         assert svc.client_ip(pub, "a03.example.org") == "203.0.113.9"
         assert svc.client_ip(pub, "127.0.0.1:8765") == "127.0.0.1"  # 로컬 Host: 머리글 무시
+        from server.accounts.service import ClientHeaderError
+
         bad = {"client": ("127.0.0.1", 1), "headers": [(b"cf-connecting-ip", b"not-an-ip")]}
-        assert svc.client_ip(bad, "a03.example.org") == "127.0.0.1"
+        with pytest.raises(ClientHeaderError):  # T-53: 주소가 아니면 400 (예전: 소켓 주소로 — 모두가 한 묶음)
+            svc.client_ip(bad, "a03.example.org")
         c = env.client()
         codes = [c.post(API + "/auth/login", json={"email": "x@example.org", "password": "p" * 12},
                         headers={"cf-connecting-ip": "203.0.113.9"}).status_code for _ in range(4)]
@@ -521,9 +530,12 @@ def test_trusted_ip_header_only_for_public_host(store, migrated_schema):  # noqa
 def test_credential_limit_does_not_count_normal_auth_reads(store, migrated_schema):  # noqa: F811
     env = build_env(store, account_kw={"auth_per_minute": 4})
     try:
-        a = env.register("reads@example.org")  # signup + verify + 첫 비밀번호(T-52) = 3 (legal 은 세지 않음)
-        assert all(a.get(API + "/auth/me").status_code == 200 for _ in range(10))
-        codes = [a.post(API + "/auth/reauth", json={"password": "wrong password 1"}).status_code for _ in range(2)]
+        # signup + verify + 첫 비밀번호(T-52) = 3 (legal 은 세지 않음)
+        a = env.register("reads@example.org", headers={"cf-connecting-ip": "203.0.113.44"})
+        assert all(a.get(API + "/auth/me", headers={"cf-connecting-ip": "203.0.113.44"}).status_code == 200
+                   for _ in range(10))
+        codes = [a.post(API + "/auth/reauth", json={"password": "wrong password 1"},
+                        headers={"cf-connecting-ip": "203.0.113.44"}).status_code for _ in range(2)]
         assert codes == [403, 429]
     finally:
         env.close()
@@ -550,10 +562,10 @@ def test_mail_caps_site_and_address(store, migrated_schema, log_capture):  # noq
     env = build_env(store, account_kw={"mail_signup_day": 3, "mail_address_day": 2})
     try:
         c = env.client()
-        for i in range(3):
-            assert env.signup(c, f"m{i}@example.org").status_code == 202
+        for i in range(3):  # T-53: 클라이언트마다 하루 대기 계정 3개 — 주소를 달리해 사이트 한도만 본다
+            assert env.signup(c, f"m{i}@example.org", headers={"cf-connecting-ip": f"203.0.113.{i + 1}"}).status_code == 202
         assert len(env.mailer.sent) == 3
-        r = env.signup(c, "m9@example.org")
+        r = env.signup(c, "m9@example.org", headers={"cf-connecting-ip": "198.51.100.9"})
         assert r.status_code == 202 and len(env.mailer.sent) == 3  # 사이트 한도: 보내지 않지만 같은 답
         alerts = [e for e in store.list_security_audit(50) if e.action == "alert.mail_site_cap"]
         assert len(alerts) == 1
@@ -646,7 +658,7 @@ def test_user_cap_counts_verified_only_and_alerts(store, migrated_schema):  # no
         assert store.get_site_setting("signup_open", True) is True
         assert any(e.action == "alert.user_cap" for e in store.list_security_audit(20))
         # 정원이 차면 대기 계정의 확인도 정원을 넘기지 않는다 (링크는 남음)
-        r = c.post(API + "/auth/verify", json={"token": env.token_of("p1@example.org", "verify")})
+        r = env.verify(c, env.token_of("p1@example.org", "verify"))
         assert r.status_code == 403 and r.json()["error"]["code"] == "signup_full"
     finally:
         env.close()

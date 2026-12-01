@@ -16,6 +16,18 @@ T-52
 - 메일은 용도별 하루 예산 (가입 MAIL_SIGNUP_DAY, 로그인 코드·재설정 MAIL_AUTH_DAY), 요청한 클라이언트(/64)별 하루 한도,
   주소별 한도를 넣을 때 세고 데이터베이스 대기열(mailer.DbOutbox)에 넣는다. 보내지 않을 때도 같은 횟수 세기를 한다.
 - 새 계정(확인한 지 NEW_ACCOUNT_HOURS 안)은 낮은 한도 (``quotas_of``).
+
+T-53 (세 번째 보안 검토)
+- 로그인 실패 키를 비밀번호(``pw``)와 코드(``code``)로 나눈다 — 틀린 비밀번호가 코드 로그인을 막지 않고 그 반대도 같다.
+  429 에는 다른 방법 안내 (``detail.alternatives``).
+- ``LoginSlots``: 같은 계정·같은 클라이언트(/64)의 비밀번호 로그인은 동시에 하나 (다음 요청은 LOGIN_WAIT_S 만 기다림).
+  실패 예약은 이 자리 안에서 하므로 같은 계정의 동시 로그인이 서로의 예약 때문에 막히지 않는다 (예약 수 = 실제 실패 수 +
+  지금 하나).
+- 메일: 받는 주소마다 움직이는 24시간 한도 (가입·확인 MAIL_SIGNUP_PER_ADDRESS_DAY 3, 인증 MAIL_AUTH_PER_ADDRESS_DAY 5;
+  요청한 클라이언트와 관계없이). 인증 메일의 사이트 예산 가운데 MAIL_AUTH_ADMIN_RESERVE 는 관리자 몫 — 관리자 계정의
+  메일은 사이트 예산으로 거절하지 않는다. 모든 하루 한도는 움직이는 24시간 (rate_add_moving).
+- 클라이언트 주소: 믿는 머리글이 여러 번 오거나 목록(쉼표)이거나 주소가 아니면 ``ClientHeaderError`` (미들웨어가 400).
+  /48 묶음(``client_bucket48``; IPv4 는 /24) 도 센다.
 """
 
 from __future__ import annotations
@@ -29,6 +41,7 @@ import secrets
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import store as store_pkg
@@ -82,6 +95,69 @@ def client_bucket(ip: str | None) -> str:
     return str(addr)
 
 
+def client_bucket48(ip: str | None) -> str:
+    """T-53: 더 넓은 묶음 — IPv6 은 /48, IPv4 (사상된 IPv6 포함) 는 /24."""
+    if not ip:
+        return "unknown"
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip[:64]
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            addr = addr.ipv4_mapped
+        else:
+            return "w:" + str(ipaddress.IPv6Network((addr, 48), strict=False))
+    return "w:" + str(ipaddress.IPv4Network((addr, 24), strict=False))
+
+
+class ClientHeaderError(ValueError):
+    """T-53: 믿는 클라이언트 주소 머리글이 여러 번 왔거나 목록이거나 주소가 아님 (400)."""
+
+
+def parse_client_header(values: list[str]) -> str:
+    """믿는 머리글 값들 → 정규화한 주소 (IPv4 에 사상된 IPv6 은 IPv4). 하나가 아니거나 목록·주소 아님 → 오류."""
+    if len(values) != 1:
+        raise ClientHeaderError("머리글이 여러 번 옴")
+    raw = values[0].strip()
+    if not raw or "," in raw or " " in raw:
+        raise ClientHeaderError("머리글이 주소 하나가 아님")
+    try:
+        addr = ipaddress.ip_address(raw)
+    except ValueError:
+        raise ClientHeaderError("머리글이 주소가 아님") from None
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        addr = addr.ipv4_mapped
+    return str(addr)
+
+
+class LoginSlots:
+    """T-53: 키(계정·클라이언트)마다 동시에 하나 (프로세스 하나; 스레드 사이). 이미 쓰는 키가 있으면 wait_s 동안
+    기다리고 못 얻으면 429 ``busy``."""
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._held: set[str] = set()
+
+    @contextmanager
+    def hold(self, keys: tuple[str, ...], wait_s: float):
+        deadline = time.monotonic() + wait_s
+        with self._cond:
+            while any(k in self._held for k in keys):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ApiError(429, "busy", "같은 계정 또는 같은 곳의 로그인이 처리 중입니다. 잠시 뒤 다시 하세요",
+                                   {"retry_after": 3}, headers={"Retry-After": "3"})
+                self._cond.wait(remaining)
+            self._held.update(keys)
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._held.difference_update(keys)
+                self._cond.notify_all()
+
+
 def backoff_seconds(failures: int) -> int:
     """실패 수 → 기다릴 초. LOGIN_FREE_FAILURES 미만이면 0, 그 뒤로 30초부터 두 배씩, 최대 15분 (영구 잠금 없음)."""
     if failures < LOGIN_FREE_FAILURES:
@@ -122,15 +198,22 @@ class Throttle:
 
 @dataclass(frozen=True)
 class Reservation:
-    """reserve_attempt 가 예약한 실패 한 번 (성공하면 release 로 돌려줌)."""
+    """reserve_attempt 가 예약한 실패 한 번 (성공하면 release 로 돌려줌). turnstile_verified (T-53): 예약하면서 Turnstile
+    토큰을 이미 검증했는지 (같은 토큰을 두 번 검증하지 않게)."""
 
     account_key: str
     ip_key: str
+    turnstile_verified: bool = False
 
 
-def _too_many(retry_after: int, turnstile: bool) -> ApiError:
+# T-53: 막힌 방법 대신 쓸 수 있는 방법 (화면이 "이메일 코드로 로그인 / 비밀번호 재설정" 을 보여 줌)
+ALTERNATIVES = {"pw": ["code_login", "password_reset"], "code": ["password_login", "password_reset"]}
+
+
+def _too_many(retry_after: int, turnstile: bool, method: str = "pw") -> ApiError:
     return ApiError(429, "too_many_attempts", "시도가 너무 많습니다. 잠시 뒤 다시 하세요",
-                    {"retry_after": retry_after, "turnstile_required": turnstile},
+                    {"retry_after": retry_after, "turnstile_required": turnstile,
+                     "method": method, "alternatives": ALTERNATIVES.get(method, [])},
                     headers={"Retry-After": str(max(1, retry_after))})
 
 
@@ -146,6 +229,7 @@ class AuthService:
         self.legal = legal
         self._pepper = self.cfg.session_pepper
         self.ip_limiter = IpLimiter()
+        self.login_slots = LoginSlots()
         self._last_purge = 0.0
         passwords.GATE.configure(self.cfg.hash_concurrency, self.cfg.hash_queue)
 
@@ -160,9 +244,16 @@ class AuthService:
         """클라이언트 단위(/64)의 HMAC 앞 32자 (T-52: IPv6 은 /64 로 묶어 셈)."""
         return self.mac("ip", client_bucket(ip))[:32]
 
+    def ip_key48(self, ip: str | None) -> str:
+        return self.mac("ip48", client_bucket48(ip))[:32]
+
     @staticmethod
     def client_bucket(ip: str | None) -> str:
         return client_bucket(ip)
+
+    @staticmethod
+    def client_bucket48(ip: str | None) -> str:
+        return client_bucket48(ip)
 
     def ua_hash(self, ua: str | None) -> str | None:
         return None if not ua else self.mac("ua", ua[:512])
@@ -173,16 +264,9 @@ class AuthService:
         peer = (scope.get("client") or ("unknown", 0))[0] or "unknown"
         name = self.cfg.trusted_ip_header
         if name and host in self.cfg.public_hosts:
-            raw = None
-            for k, v in scope.get("headers") or []:
-                if k.decode("latin-1").lower() == name:
-                    raw = v.decode("latin-1").strip()
-                    break
-            if raw:
-                try:
-                    return str(ipaddress.ip_address(raw))
-                except ValueError:
-                    return peer
+            values = [v.decode("latin-1") for k, v in scope.get("headers") or [] if k.decode("latin-1").lower() == name]
+            if values:  # T-53: 여러 번·목록·주소 아님 → ClientHeaderError (미들웨어가 400)
+                return parse_client_header(values)
         return peer
 
     # -- 세션 ------------------------------------------------------------------------
@@ -190,7 +274,7 @@ class AuthService:
                     via: str | None = None) -> tuple[str, store_pkg.models.Session]:
         token = secrets.token_urlsafe(32)
         session = self.st.create_session(user_id, self.mac("session", token), self.cfg.session_absolute_s,
-                                         self.ua_hash(user_agent), via)
+                                         self.ua_hash(user_agent), via, max_active=self.cfg.max_sessions)
         return token, session
 
     @staticmethod
@@ -223,8 +307,11 @@ class AuthService:
         return f"{COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict"
 
     # -- 로그인 실패 세기 ----------------------------------------------------------------
-    def _fail_keys(self, email_hmac: str, ip: str | None) -> tuple[str, str]:
-        return f"login_fail:a:{email_hmac[:40]}", f"login_fail:i:{self.ip_key(ip)}"
+    def _fail_keys(self, email_hmac: str, ip: str | None, method: str = "pw") -> tuple[str, str]:
+        """T-53: 방법(pw | code)마다 따로 센다."""
+        if method not in ALTERNATIVES:
+            raise ValueError("method")
+        return f"login_fail:{method}:a:{email_hmac[:40]}", f"login_fail:{method}:i:{self.ip_key(ip)}"
 
     @staticmethod
     def _state_throttle(state) -> Throttle:
@@ -234,33 +321,35 @@ class AuthService:
             retry = int(math.ceil(wait - state.last_age_s))
         return Throttle(state.recent, retry, state.recent >= LOGIN_FREE_FAILURES)
 
-    def throttle(self, email_hmac: str, ip: str | None) -> Throttle:
+    def throttle(self, email_hmac: str, ip: str | None, method: str = "pw") -> Throttle:
         """지금 상태만 본다 (예약하지 않음; 화면 안내·시험용). 검증 전에는 reserve_attempt 를 쓴다."""
         worst = Throttle(0, 0, False)
-        for key in self._fail_keys(email_hmac, ip):
+        for key in self._fail_keys(email_hmac, ip, method):
             t = self._state_throttle(self.st.rate_state(key, LOGIN_WINDOW_S))
             worst = Throttle(max(t.failures, worst.failures), max(t.retry_after, worst.retry_after),
                              t.turnstile_required or worst.turnstile_required)
         return worst
 
     def reserve_attempt(self, email_hmac: str, ip: str | None, turnstile_token: object = None, *,
-                        turnstile: bool = True) -> Reservation:
+                        turnstile: bool = True, method: str = "pw") -> Reservation:
         """T-52: 비밀번호·코드를 검증하기 전에 실패 한 번을 원자적으로 예약한다. 막히면 ApiError (429
         too_many_attempts, 400 turnstile_required·turnstile_failed). 계정 키가 물러서기 중이면 거부. 주소 키만 물러서기
         중이면 Turnstile 이 설정되어 있을 때 Turnstile 을 요구하고 통과시킨다 (다른 계정의 로그인을 막지 않게);
         Turnstile 이 없으면 (루프백 로컬 시험에서만 가능) 거부. 성공하면 ``release`` 로 돌려준다."""
-        acct, ipk = self._fail_keys(email_hmac, ip)
+        acct, ipk = self._fail_keys(email_hmac, ip, method)
         ts = self.turnstile is not None and turnstile  # 로그인한 사용자의 본인 확인은 Turnstile 없이 (물러서기만)
+        verified = False
         if ts:
             # Turnstile 이 필요한 상태인지 먼저 보고 (예약 없이) 필요하면 예약 전에 검증한다 (네트워크 호출을 트랜잭션
             # 밖에서). 동시에 들어온 요청이 이 확인을 함께 통과해도 아래 예약이 물러서기를 원자적으로 지킨다.
-            now = self.throttle(email_hmac, ip)
+            now = self.throttle(email_hmac, ip, method)
             if now.turnstile_required and not (now.retry_after and self._account_blocked(acct)):
                 if turnstile_token is None:
                     raise ApiError(400, "turnstile_required", "사람 확인(Turnstile)이 필요합니다",
                                    {"turnstile_required": True})
                 if not self.turnstile_ok(turnstile_token, ip):
                     raise ApiError(400, "turnstile_failed", "사람 확인(Turnstile)에 실패했습니다. 다시 하세요")
+                verified = True
 
         def decide(states):
             a, i = (self._state_throttle(x) for x in states)
@@ -272,8 +361,8 @@ class AuthService:
 
         verdict, retry = self.st.rate_reserve([acct, ipk], LOGIN_WINDOW_S, decide)
         if verdict == "deny":
-            raise _too_many(retry, ts)
-        return Reservation(acct, ipk)
+            raise _too_many(retry, ts, method)
+        return Reservation(acct, ipk, verified)
 
     def _account_blocked(self, acct_key: str) -> bool:
         return bool(self._state_throttle(self.st.rate_state(acct_key, LOGIN_WINDOW_S)).retry_after)
@@ -281,18 +370,36 @@ class AuthService:
     def release(self, res: Reservation, *, success: bool) -> None:
         """예약 돌려주기. success 면 계정 키의 실패 기록을 모두 지우고 주소 키는 하나 돌려준다. 검증하지 않고 끝난
         요청(Turnstile 없음·서버 바쁨)은 success=False 로 두 키 모두 하나씩 돌려준다."""
-        if success:
-            self.st.rate_reset(res.account_key)
-        else:
-            self.st.rate_release(res.account_key)
-        self.st.rate_release(res.ip_key)
+        # T-53: 키마다 따로 (하나가 실패해도 다른 하나는 돌려줌)
+        try:
+            if success:
+                self.st.rate_reset(res.account_key)
+            else:
+                self.st.rate_release(res.account_key)
+        finally:
+            self.st.rate_release(res.ip_key)
 
-    def record_failure(self, email_hmac: str, ip: str | None) -> None:
-        for key in self._fail_keys(email_hmac, ip):
+    def may_wait_for_hash(self, token: object, ip: str | None, res: Reservation | None = None) -> bool:
+        """T-53: 해시 자리를 기다릴 수 있는지 — Turnstile 이 없으면(루프백 시험) 언제나, 있으면 이 요청이 Turnstile 을
+        통과했을 때만 (예약 때 이미 검증했으면 다시 검증하지 않음). 토큰이 없으면 False (자리가 바로 있을 때만 들어감).
+        토큰이 있으면 언제나 검증한다 — 줄이 비어 보였다가 그새 차는 경쟁에서 Turnstile 을 가진 사용자가 400 을 받지 않게."""
+        if self.turnstile is None or (res is not None and res.turnstile_verified):
+            return True
+        if token is None:
+            return False
+        return self.turnstile_ok(token, ip)
+
+    def login_slot(self, email_hmac: str, ip: str | None):
+        """T-53: 같은 계정·같은 클라이언트(/64)의 비밀번호 로그인은 동시에 하나."""
+        return self.login_slots.hold((f"a:{email_hmac[:40]}", f"c:{self.ip_key(ip)}"), self.cfg.login_wait_s)
+
+    def record_failure(self, email_hmac: str, ip: str | None, method: str = "pw") -> None:
+        for key in self._fail_keys(email_hmac, ip, method):
             self.st.rate_add(key, LOGIN_WINDOW_S)
 
     def clear_account_failures(self, email_hmac: str) -> None:
-        self.st.rate_reset(self._fail_keys(email_hmac, None)[0])
+        for method in ALTERNATIVES:
+            self.st.rate_reset(self._fail_keys(email_hmac, None, method)[0])
 
     # -- Turnstile -------------------------------------------------------------------------
     def turnstile_ok(self, token: object, ip: str | None) -> bool:
@@ -301,38 +408,58 @@ class AuthService:
         return self.turnstile.verify(token, ip)
 
     # -- 메일 ----------------------------------------------------------------------------------
-    def queue_mail(self, purpose: str, email_hmac: str, ip: str | None, message: Message | None) -> bool:
-        """T-52: 메일 한도를 세고 (넘지 않았으면) 데이터베이스 대기열에 넣는다. message 가 None 이면 (없는 주소 등) 같은
-        횟수 세기만 하고 넣지 않는다 — 있는 주소와 없는 주소가 같은 일을 하게.
+    def admit_mail(self, purpose: str, email_hmac: str, ip: str | None, *, real: bool = True,
+                   admin: bool = False) -> bool:
+        """T-52·T-53: 메일 한 통을 보내도 되는지 세고 판단한다 (넣지는 않음). real=False 이면 (없는 주소 등) 같은 횟수
+        세기만 하고 False — 있는 주소와 없는 주소가 같은 일을 하게.
 
-        한도: 요청한 클라이언트(/64)별 하루 (가입 MAIL_SIGNUP_PER_CLIENT_DAY, 인증 mail_auth_per_client_day), 받는 주소별
-        하루 (mail_address_day; 가입 메일만 — 인증 메일은 호출하는 쪽이 (주소, 클라이언트)로 셈), 용도별 사이트 하루 예산
-        (MAIL_SIGNUP_DAY, MAIL_AUTH_DAY; 넘으면 처음 한 번 관리자 알림). 넘으면 False (보내지 않음)."""
+        한도 (모두 움직이는 24시간): 요청한 클라이언트(/64)별 (가입 MAIL_SIGNUP_PER_CLIENT_DAY, 인증
+        MAIL_AUTH_PER_CLIENT_DAY) 와 /48 (IPv4 /24) 별 (MAIL_SIGNUP_PER_48_DAY, MAIL_AUTH_PER_48_DAY) → 받는 주소별 (가입·확인 MAIL_SIGNUP_PER_ADDRESS_DAY, 인증 MAIL_AUTH_PER_ADDRESS_DAY;
+        요청한 클라이언트와 관계없이 — 메일 폭탄 방지) → 용도별 사이트 예산 (MAIL_SIGNUP_DAY, MAIL_AUTH_DAY; 인증 메일은
+        관리자가 아니면 MAIL_AUTH_DAY - MAIL_AUTH_ADMIN_RESERVE 까지, 관리자는 사이트 예산으로 거절하지 않음)."""
         if purpose not in MAIL_PURPOSES:
             raise ValueError("purpose")
         cfg = self.cfg
-        per_client = cfg.mail_signup_per_client_day if purpose == "signup" else cfg.mail_auth_per_client_day
-        client = self.st.rate_add(f"mail_client:{purpose}:{self.ip_key(ip)}", DAY_S)
-        ok = client.current <= per_client
-        if purpose == "signup":
-            addr = self.st.rate_add(f"mail_addr:{email_hmac[:40]}", DAY_S)
-            ok = ok and addr.current <= cfg.mail_address_day
-        else:
-            self.st.rate_state(f"mail_addr:{email_hmac[:40]}", DAY_S)
-        budget = cfg.mail_signup_day if purpose == "signup" else cfg.mail_auth_day
-        if not ok:
-            self.st.rate_state(f"mail_day:{purpose}", DAY_S)
+        signup = purpose == "signup"
+        per_client = cfg.mail_signup_per_client_day if signup else cfg.mail_auth_per_client_day
+        per_48 = cfg.mail_signup_per_48_day if signup else cfg.mail_auth_per_48_day
+        per_rcpt = cfg.mail_address_day if signup else cfg.mail_auth_address_day
+        client = self.st.rate_add_moving(f"mail_client:{purpose}:{self.ip_key(ip)}")
+        wide = self.st.rate_add_moving(f"mail_client48:{purpose}:{self.ip_key48(ip)}")
+        rcpt_key = f"mail_rcpt:{purpose}:{email_hmac[:40]}"
+        site_key = f"mail_day:{purpose}"
+        if client.current > per_client or wide.current > per_48 or not real:
+            self.st.rate_state_moving(rcpt_key)
+            self.st.rate_state_moving(site_key)
             return False
-        site = self.st.rate_add(f"mail_day:{purpose}", DAY_S, 1 if message is not None else 0)
-        if site.current > budget:
-            if site.current == budget + 1:
-                self.st.audit_user(ALERT_SITE_MAIL, {"limit": budget, "purpose": purpose})
-                log.warning("하루 메일 예산(%s, %d)에 닿아 메일을 보내지 않음", purpose, budget)
+        rcpt = self.st.rate_add_moving(rcpt_key)
+        if rcpt.current > per_rcpt:
+            self.st.rate_state_moving(site_key)
             return False
-        if message is None:
+        budget = cfg.mail_signup_day if signup else cfg.mail_auth_day - (0 if admin else cfg.mail_admin_reserve)
+        site = self.st.rate_add_moving(site_key)
+        if site.current > budget and not admin:
+            self.st.rate_release(site_key)
+            self.st.rate_release(rcpt_key)
+            self.alert_once(ALERT_SITE_MAIL, {"limit": budget, "purpose": purpose})
+            log.warning("하루 메일 예산(%s, %d)에 닿아 메일을 보내지 않음", purpose, budget)
+            return False
+        return True
+
+    def queue_mail(self, purpose: str, email_hmac: str, ip: str | None, message: Message | None, *,
+                   admin: bool = False) -> bool:
+        """admit_mail 로 세고 (보내도 되면) 데이터베이스 대기열에 넣는다. message 가 None 이면 세기만 (False)."""
+        if not self.admit_mail(purpose, email_hmac, ip, real=message is not None, admin=admin):
             return False
         self.outbox.put(message, purpose)
         return True
+
+    def admit_pending(self, ip: str | None) -> bool:
+        """T-53: 확인하지 않은 가입을 이 클라이언트가 더 만들 수 있는지 (세면서). /64 (IPv4 주소) 마다 하루
+        SIGNUP_PENDING_PER_CLIENT_DAY, /48 (IPv4 /24) 마다 SIGNUP_PENDING_PER_48_DAY."""
+        a = self.st.rate_add_moving(f"pending_new:c:{self.ip_key(ip)}")
+        b = self.st.rate_add_moving(f"pending_new:w:{self.ip_key48(ip)}")
+        return a.current <= self.cfg.pending_per_client_day and b.current <= self.cfg.pending_per_48_day
 
     def link(self, path: str, token: str) -> str:
         return f"{self.cfg.public_origin}/#/{path}?token={token}"

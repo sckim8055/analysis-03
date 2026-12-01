@@ -51,8 +51,12 @@ LOCAL_WARNING = ("경고: 로컬 접속 모드 (ANALYSIS03_ACCESS=local) — 이
                  "다른 Windows 사용자 계정이 실행 코드 없이 세션을 얻을 수 있습니다. 혼자 쓰는 PC 에서만 쓰세요.")
 ACCOUNTS_IP_WARNING = ("경고: 계정 모드인데 TRUSTED_IP_HEADER 가 없습니다 (PUBLIC_ORIGIN 이 로컬 주소라 허용) — 공개 주소로 "
                        "바꾸면 TRUSTED_IP_HEADER 와 Turnstile 키 없이 시작하지 않습니다.")
-# 느린 요청 방어 (T-50): 연결 유지 5초, 동시 연결 100, 대기 연결 64, 요청 머리글 h11 최대 크기 64 KiB.
-UVICORN_LIMITS = {"timeout_keep_alive": 5, "limit_concurrency": 100, "backlog": 64,
+# 느린 요청 방어 (T-50): 연결 유지 5초, 대기 연결 64, 요청 머리글 h11 최대 크기 64 KiB.
+# T-53: limit_concurrency (동시 연결 + 처리 중 작업 수; 넘으면 uvicorn 이 503) 100 → 400. 이것은 마지막 안전망이다 —
+# 미들웨어가 클라이언트(/64)마다 처리 중 16 개 (인증 4 개), 사용자마다 8 개로 먼저 끊고 (본문 전체 시간 한도 5초·10초~),
+# 머리글은 10초 (server.httpproto), 연결 유지는 5초에 닫으므로 한 클라이언트가 이 수에 닿을 수 없다 (25 개가 넘는 서로 다른
+# /64 가 동시에 한도까지 채워야 함 — 그 규모는 Cloudflare WAF 의 몫). 연결 하나는 수 KiB 라 400 개도 메모리 부담이 작다.
+UVICORN_LIMITS = {"timeout_keep_alive": 5, "limit_concurrency": 400, "backlog": 128,
                   "h11_max_incomplete_event_size": 64 * 1024, "timeout_graceful_shutdown": 10}
 DEV_WARNING = ("경고: 개발 모드 (ANALYSIS03_DEV=1) — 고정 토큰을 쓸 수 있고 접속 주소에 토큰(#token=)이 들어감. "
                "실제 자료로 쓰지 마세요.")
@@ -232,7 +236,12 @@ def check_config(out=None, err=None) -> int:
                      f"TRUSTED_IP_HEADER {'있음' if acct.trusted_ip_header else '없음'}, "
                      f"Turnstile {'있음' if acct.turnstile_enabled else '없음'}, 메일 {acct.mail_backend}")
         lines.append(f"  ADMIN_EMAILS {len(acct.admin_emails)}개, 사용자 한도 {acct.max_users} (확인한 계정), "
-                     f"확인 대기 한도 {acct.max_pending}, 메일 하루 가입 {acct.mail_signup_day}·인증 {acct.mail_auth_day}")
+                     f"확인 대기 한도 {acct.max_pending}, 메일 하루 가입 {acct.mail_signup_day}·인증 {acct.mail_auth_day} "
+                     f"(관리자 몫 {acct.mail_admin_reserve})")
+        lines.append(f"  TRUSTED_IP_HEADER {acct.trusted_ip_header or '-'}, 처리 중 한도 클라이언트 {acct.client_inflight}·"
+                     f"사용자 {acct.user_inflight}·인증 {acct.auth_client_inflight}/{acct.auth_inflight}, 무거운 계산 "
+                     f"프로세스 {acct.heavy_global}개 (사용자마다 {acct.heavy_per_user}, {acct.heavy_timeout_s:g}초, "
+                     f"{acct.heavy_memory_mb} MiB)")
     for line in lines:
         print(line, file=out, flush=True)
     return 0
@@ -297,10 +306,17 @@ def _main() -> None:  # pragma: no cover - 프로세스 진입점
             raise KeyboardInterrupt
 
         signal.signal(signal.SIGTERM, _on_sigterm)
+    app = None
     try:
         app = create_app(settings, st, worker_status=None if supervisor is None else supervisor.status)
+        pool = getattr(app.state, "heavy_pool", None)
+        if pool is not None:  # T-53: 무거운 계산 하위 프로세스를 미리 띄운다
+            pool.start()
         code = serve(settings, app, supervisor=supervisor, log_level=args.log_level)
     finally:
+        pool = None if app is None else getattr(app.state, "heavy_pool", None)
+        if pool is not None:
+            pool.close()
         st.close()
     if code:
         raise SystemExit(code)

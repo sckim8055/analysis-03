@@ -40,6 +40,26 @@ T-52 (두 번째 보안 검토)
   않으므로 스레드 풀(40)이 무거운 요청으로 차지 않는다. 응답 시간 한도 ``heavy_timeout_s`` (20초): 넘으면 503
   ``heavy_timeout`` 으로 먼저 답한다. 이미 돌고 있는 계산(스레드)은 강제로 끝낼 수 없으므로 끝날 때까지 그 사용자·전체
   자리를 계속 차지한다 (그래서 한 사용자가 시간 초과를 되풀이해 일을 쌓을 수 없다). docs/accounts.md 의 남은 위험 참고.
+
+T-53 (세 번째 보안 검토) — "보호 장치가 곧 잠금이 되는" 일을 막는다: 전체 한도 앞에 언제나 클라이언트·사용자 한도.
+- 처리 중 요청 수 (본문을 읽는 동안 포함): 클라이언트(/64)마다 ``client_inflight`` (16), 로그인한 사용자마다
+  ``user_inflight`` (8), 인증 끝점은 클라이언트마다 ``auth_client_inflight`` (4) — 차 있으면 ``inflight_wait_s`` (5초)
+  동안 비동기로 기다리고 (스레드·본문을 잡지 않음; 화면의 요청 묶음은 차례로 처리) 그래도 차 있으면 429 ``busy``. 인증 끝점의
+  전체 한도 ``auth_inflight`` (32) 는 본문을 **다 읽은 뒤에만** 센다 (느린 본문이 전체 자리를 붙잡지 못함).
+  ``GET /auth/config``·``GET /auth/me`` 는 인증 한도에서 뺀다.
+- 본문 전체 시간 한도 (조각마다가 아니라 요청 하나 전체; 넘으면 408): 인증 끝점 ``auth_body_s`` (5초, 본문 최대
+  ``auth_body_bytes`` 16 KiB — 넘으면 413), 그 밖은 선언한 길이(없으면 크기 한도)의 MiB 마다 ``body_s_per_mib`` (60초),
+  적어도 ``body_min_s`` (10초). 인증 끝점의 본문은 미들웨어가 먼저 다 읽은 뒤 처리기에 넘긴다.
+- 분당 요청 수는 /64 와 /48 (IPv4 /24) 두 단계 (``requests_per_minute_48``, ``auth_per_minute_48``).
+- 믿는 주소 머리글(TRUSTED_IP_HEADER)이 여러 번·목록·주소 아님 → 400 ``bad_client_header``.
+- 무거운 끝점: 사용자마다 동시 1 (그 사용자의 다음 요청은 heavy_wait_s 동안 기다림). ``heavy_pool`` (server.heavy.HeavyPool) 이 있으면 본문을 다 읽은 뒤 하위 프로세스에서
+  실행하고, 시간 한도를 넘으면 그 프로세스를 죽여 자리를 바로 돌려준다 (503 ``heavy_timeout``). 계산을 죽인 사용자는
+  ``heavy_cooldown_s`` (30초) 동안 무거운 요청을 못 한다 (429 busy) — 죽이고 다시 띄우는 동안 새 프로세스를 곧바로 다시
+  차지해 남을 굶기지 못하게.
+- launch·local 모드에서 거부하는 프록시 머리글에 true-client-ip, cdn-loop, cf-visitor, x-forwarded-proto 를 더함.
+uvicorn ``limit_concurrency`` (python -m server; 400) 는 연결·작업 수 전체의 마지막 안전망이다 — 위 한도로 한 클라이언트는
+16 개 (인증 4 개) 를 넘게 붙잡을 수 없으므로 25 개가 넘는 서로 다른 /64 가 동시에 꽉 채워야 닿는다 (그 규모는 Cloudflare
+WAF 의 몫; docs/accounts.md).
 """
 
 from __future__ import annotations
@@ -48,6 +68,7 @@ import asyncio
 import hmac
 import json
 import re
+import time
 
 import anyio
 
@@ -61,9 +82,12 @@ AUTH_PREFIX = "/api/v1/auth/"
 CREDENTIAL_PATHS = frozenset({"/api/v1/auth/reauth", "/api/v1/auth/password/change"})
 HSTS = (b"strict-transport-security", b"max-age=31536000")
 BODY_CHUNK_TIMEOUT_S = 30.0
-# T-52: launch·local 모드에서 거부하는 프록시·터널 머리글
+MIB = 1024 * 1024
+# T-53: 인증 한도(클라이언트별·전체)에서 빼는 가벼운 인증 요청 (화면이 그리는 데 쓰는 것)
+AUTH_CAP_EXEMPT = frozenset({("GET", "/api/v1/auth/config"), ("GET", "/api/v1/auth/me")})
+# T-52·T-53: launch·local 모드에서 거부하는 프록시·터널 머리글
 PROXY_HEADERS = frozenset({b"cf-connecting-ip", b"cf-ray", b"x-forwarded-for", b"x-forwarded-host", b"forwarded",
-                           b"x-real-ip"})
+                           b"x-real-ip", b"true-client-ip", b"cdn-loop", b"cf-visitor", b"x-forwarded-proto"})
 # T-52: 무거운 동기 끝점 (계정 모드에서 사용자별·전체 동시 수와 응답 시간 한도)
 HEAVY_ROUTES = re.compile(
     r"^/api/v1/projects/[^/]+/(?:"
@@ -78,23 +102,48 @@ def is_heavy_path(path: str) -> bool:
 
 
 class HeavyGate:
-    """무거운 요청 자리 (이벤트 루프 하나에서만 씀 → 잠금 없음). 사용자 몫이 차면 바로 거절, 전체 몫은 잠깐 기다림."""
+    """무거운 요청 자리 (이벤트 루프 하나에서만 씀 → 잠금 없음). 사용자 몫·전체 몫이 차 있으면 wait_s 동안 기다리고 못
+    얻으면 거절 (T-53: 사용자 몫도 기다림 — 화면이 스냅숏·행·프로필을 한꺼번에 읽어도 차례로 처리; 기다리는 요청은 자리를
+    차지하지 않고, 사용자마다 처리 중 요청 수 USER_INFLIGHT 가 그 수를 묶는다)."""
 
-    def __init__(self, per_user: int, total: int, wait_s: float) -> None:
+    def __init__(self, per_user: int, total: int, wait_s: float, cooldown_s: float = 0.0) -> None:
         self.per_user = per_user
         self.total = total
         self.wait_s = wait_s
+        self.cooldown_s = cooldown_s
         self.users: dict[str, int] = {}
+        self.penalty: dict[str, float] = {}  # T-53: 사용자 → 이 시각(monotonic)까지 무거운 요청 거절
         self.running = 0
         self.peak = 0
+
+    def penalize(self, user: str) -> None:
+        """T-53: 시간 한도를 넘겨 계산을 죽인 사용자는 cooldown_s 동안 무거운 요청을 못 함 (죽이고 다시 띄우는 동안 새
+        프로세스를 곧바로 다시 차지해 남을 굶기지 못하게)."""
+        if self.cooldown_s > 0:
+            self.penalty[user] = time.monotonic() + self.cooldown_s
+
+    def cooling(self, user: str) -> float:
+        until = self.penalty.get(user)
+        if until is None:
+            return 0.0
+        left = until - time.monotonic()
+        if left <= 0:
+            self.penalty.pop(user, None)
+            return 0.0
+        return left
 
     async def acquire(self, user: str) -> bool:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + self.wait_s
+        if self.cooling(user):
+            return False
         while True:
             mine = self.users.get(user, 0)
-            if mine >= self.per_user:
-                return False
+            if mine >= self.per_user:  # T-53: 사용자 몫이 차 있으면 (화면이 한꺼번에 여러 개를 보냄) 잠깐 기다림
+                if loop.time() >= deadline:
+                    return False
+                await asyncio.sleep(0.02)
+                continue
             if self.running < self.total:
                 self.users[user] = mine + 1
                 self.running += 1
@@ -146,14 +195,20 @@ def _header(scope, name: bytes) -> str | None:
 
 
 class SecurityMiddleware:
-    def __init__(self, app, settings: Settings, auth_service=None) -> None:
+    def __init__(self, app, settings: Settings, auth_service=None, heavy_pool=None) -> None:
         self.app = app
         self.settings = settings
         self._token = settings.token.encode("ascii")
         self.auth = auth_service  # T-50: 계정 모드의 server.accounts.service.AuthService
         cfg = settings.accounts
-        self.heavy = None if cfg is None else HeavyGate(cfg.heavy_per_user, cfg.heavy_global, cfg.heavy_wait_s)
+        self.heavy = None if cfg is None else HeavyGate(cfg.heavy_per_user, cfg.heavy_global, cfg.heavy_wait_s,
+                                                        cfg.heavy_cooldown_s)
+        self.heavy_pool = heavy_pool  # T-53: server.heavy.HeavyPool (계정 모드)
         self.auth_inflight = 0
+        # T-53: 처리 중 요청 수 (이벤트 루프 안에서만 바꿈; 여러 루프(시험 클라이언트)에서도 정수 연산 하나라 안전)
+        self.client_active: dict[str, int] = {}
+        self.user_active: dict[str, int] = {}
+        self.auth_client_active: dict[str, int] = {}
 
     def limit_for(self, path: str) -> int:
         if is_upload_path(path):
@@ -170,17 +225,31 @@ class SecurityMiddleware:
     async def _accounts_gate(self, scope, send, host: str, path: str, method: str, extra) -> tuple[bool, object, str]:
         """계정 모드 검사. (통과했는지, 찾은 Principal 또는 None, 클라이언트 주소)."""
         from server.accounts.routes import PUBLIC_AUTH_PATHS
-        from server.accounts.service import COOKIE_NAME, CSRF_HEADER, CSRF_VALUE
+        from server.accounts.service import (
+            COOKIE_NAME,
+            CSRF_HEADER,
+            CSRF_VALUE,
+            ClientHeaderError,
+        )
 
         auth = self.auth
         cfg = self.settings.accounts
-        ip = auth.client_ip(scope, host)
+        try:
+            ip = auth.client_ip(scope, host)
+        except ClientHeaderError:  # T-53: 믿는 머리글이 여러 번·목록·주소 아님
+            await self._reject(send, 400, "bad_client_header", "클라이언트 주소 머리글이 올바르지 않음", extra=extra)
+            return False, None, None
         bucket = auth.client_bucket(ip)  # T-52: IPv6 은 /64 로 묶어 셈
+        wide = auth.client_bucket48(ip)  # T-53: /48 (IPv4 /24)
         ok, wait = auth.ip_limiter.hit("all", bucket, cfg.requests_per_minute)
+        if ok:
+            ok, wait = auth.ip_limiter.hit("all48", wide, cfg.requests_per_minute_48)
         credential_path = path in PUBLIC_AUTH_PATHS or path in CREDENTIAL_PATHS or (
             path == AUTH_PREFIX + "me" and method == "DELETE")
         if ok and credential_path:
             ok, wait = auth.ip_limiter.hit("auth", bucket, cfg.auth_per_minute)
+        if ok and credential_path:
+            ok, wait = auth.ip_limiter.hit("auth48", wide, cfg.auth_per_minute_48)
         if not ok:
             await self._reject(send, 429, "too_many_requests", "요청이 너무 많습니다. 잠시 뒤 다시 하세요",
                                {"retry_after": wait}, [*extra, (b"retry-after", str(wait).encode())])
@@ -289,19 +358,43 @@ class SecurityMiddleware:
 
         received = 0
         started = False
+        loop = asyncio.get_running_loop()
+        t0 = loop.time()
+        cfg = self.settings.accounts
+        auth_path = accounts and path.startswith(AUTH_PREFIX) and (method, path) not in AUTH_CAP_EXEMPT
+        if accounts:
+            if auth_path:  # T-53: 인증 끝점은 본문 16 KiB, 전체 5초
+                limit = min(limit, cfg.auth_body_bytes)
+                if length is not None and declared > limit:
+                    await self._reject(send, 413, "payload_too_large", "요청 본문이 크기 한도를 넘음", extra=extra)
+                    return
+                body_s = cfg.auth_body_s
+            else:
+                size = declared if length is not None else limit
+                body_s = max(cfg.body_min_s, cfg.body_s_per_mib * size / MIB)
+            body_deadline = t0 + body_s
+        else:
+            body_deadline = None
+
+        body_error: list = []  # T-53: 본문 한도에 걸림 (FastAPI 가 본문 오류를 400 으로 바꿔도 우리 응답으로 보냄)
 
         async def limited_receive():
             nonlocal received
-            if accounts:
+            if body_deadline is not None:
+                remaining = body_deadline - loop.time()
                 try:
-                    message = await asyncio.wait_for(receive(), BODY_CHUNK_TIMEOUT_S)
+                    if remaining <= 0:
+                        raise TimeoutError
+                    message = await asyncio.wait_for(receive(), min(remaining, BODY_CHUNK_TIMEOUT_S))
                 except TimeoutError:
+                    body_error.append((408, "request_timeout", "요청 본문을 너무 오래 기다림"))
                     raise BodyTimeout() from None
             else:
                 message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
                 if received > limit:
+                    body_error.append((413, "payload_too_large", "요청 본문이 크기 한도를 넘음"))
                     raise BodyTooLarge()
             return message
 
@@ -315,27 +408,29 @@ class SecurityMiddleware:
 
         from server.accounts.routes import PUBLIC_AUTH_PATHS
 
-        auth_path = accounts and path.startswith(AUTH_PREFIX)
-        floor = self.settings.accounts.auth_floor_s if accounts and method == "POST" and path in PUBLIC_AUTH_PATHS \
-            else 0.0
+        floor = cfg.auth_floor_s if accounts and method == "POST" and path in PUBLIC_AUTH_PATHS else 0.0
         heavy_user = str(found.user.id) if accounts and found is not None and self.heavy is not None \
             and is_heavy_path(path) else None
-        loop = asyncio.get_running_loop()
-        t0 = loop.time()
         timed_out = False
 
         async def floored_send(message):
+            nonlocal timed_out
             if timed_out:
                 return  # 시간 초과로 이미 답함: 늦게 나온 응답은 버린다
+            if body_error and not started and message["type"] == "http.response.start":
+                timed_out = True  # 앱이 본문 오류를 다른 응답(400)으로 바꿨어도 408·413 으로
+                status, code, text = body_error[0]
+                await self._reject(send, status, code, text, extra=extra)
+                return
             if floor and message["type"] == "http.response.start":
                 remaining = floor - (loop.time() - t0)
                 if remaining > 0:
                     await asyncio.sleep(remaining)  # 비동기 대기 (작업 스레드를 붙잡지 않음)
             await tracking_send(message)
 
-        async def run_app():
+        async def run_app(rcv=limited_receive):
             try:
-                await self.app(scope, limited_receive, floored_send)
+                await self.app(scope, rcv, floored_send)
             except BodyTooLarge:
                 if not started and not timed_out:
                     await self._reject(send, 413, "payload_too_large", "요청 본문이 크기 한도를 넘음", extra=extra)
@@ -343,42 +438,175 @@ class SecurityMiddleware:
                 if not started and not timed_out:
                     await self._reject(send, 408, "request_timeout", "요청 본문을 너무 오래 기다림", extra=extra)
 
-        if auth_path and self.auth_inflight >= self.settings.accounts.auth_inflight:
-            await self._busy(send, extra, "로그인·가입")
+        if not accounts:
+            await run_app()
             return
-        if heavy_user is not None and not await self.heavy.acquire(heavy_user):
-            await self._busy(send, extra, "계산")
-            return
+
+        # ---- 계정 모드: 클라이언트·사용자 한도 → (인증) 본문 다 읽기 → 전체 한도 ----------------------------
+        # 한도가 차 있으면 inflight_wait_s 동안 (비동기로; 스레드·본문을 잡지 않고) 기다린 뒤 429 — 화면이 한꺼번에 보내는
+        # 요청 묶음(분석 여러 개 등)은 차례로 처리되고, 느린 본문으로 자리를 붙잡는 쪽은 그 수를 넘지 못한다.
+        bucket = self.auth.client_bucket(ip)
+        user_key = None if found is None else str(found.user.id)
+        admit_deadline = loop.time() + cfg.inflight_wait_s
+        while True:
+            full = None
+            if self.client_active.get(bucket, 0) >= cfg.client_inflight:
+                full = "같은 곳의 요청"
+            elif user_key is not None and self.user_active.get(user_key, 0) >= cfg.user_inflight:
+                full = "사용자의 요청"
+            elif auth_path and self.auth_client_active.get(bucket, 0) >= cfg.auth_client_inflight:
+                full = "같은 곳의 로그인·가입"
+            if full is None:
+                break
+            if loop.time() >= admit_deadline:
+                await self._busy(send, extra, full)
+                return
+            await asyncio.sleep(0.02)
+        if body_deadline is not None:  # 본문 시간 한도는 받아들인 때부터
+            body_deadline += loop.time() - t0
+        _inc(self.client_active, bucket)
+        if user_key is not None:
+            _inc(self.user_active, user_key)
         if auth_path:
-            self.auth_inflight += 1
-        p_token = account_context.set_principal(found) if accounts else None
-        ip_token = account_context.set_client_ip(ip) if accounts else None
+            _inc(self.auth_client_active, bucket)
+        counted_auth = False
+        p_token = account_context.set_principal(found)
+        ip_token = account_context.set_client_ip(ip)
         try:
+            receive_fn = limited_receive
+            body = b""
+            pre_read = auth_path or (heavy_user is not None and self.heavy_pool is not None)
+            if pre_read:  # 본문을 먼저 다 읽는다 (전체 시간 한도 안에서)
+                try:
+                    body = await _read_body(limited_receive)
+                except BodyTooLarge:
+                    await self._reject(send, 413, "payload_too_large", "요청 본문이 크기 한도를 넘음", extra=extra)
+                    return
+                except BodyTimeout:
+                    await self._reject(send, 408, "request_timeout", "요청 본문을 너무 오래 기다림", extra=extra)
+                    return
+                if body is None:  # 클라이언트가 끊음
+                    return
+                receive_fn = _replay(body, receive)
+            if auth_path:
+                if self.auth_inflight >= cfg.auth_inflight:
+                    await self._busy(send, extra, "로그인·가입")
+                    return
+                self.auth_inflight += 1
+                counted_auth = True
             if heavy_user is None:
-                await run_app()
-            else:
-                task = asyncio.ensure_future(run_app())
+                await run_app(receive_fn)
+                return
+            if not await self.heavy.acquire(heavy_user):
+                await self._busy(send, extra, "계산")
+                return
+            try:
+                if self.heavy_pool is not None:
+                    if not await self._run_heavy(scope, body, found, ip, send, extra):
+                        self.heavy.penalize(heavy_user)
+                    return
+                task = asyncio.ensure_future(run_app(receive_fn))
                 task.add_done_callback(lambda t, u=heavy_user: (self.heavy.release(u),
                                                                  None if t.cancelled() else t.exception()))
-                done, _ = await asyncio.wait({task}, timeout=self.settings.accounts.heavy_timeout_s)
+                done, _ = await asyncio.wait({task}, timeout=cfg.heavy_timeout_s)
                 if task in done:
                     task.result()
                 elif started:  # 이미 답하기 시작함: 끝까지 보낸다
                     await task
                 else:
                     timed_out = True
+                    self.heavy.penalize(heavy_user)
                     await self._reject(send, 503, "heavy_timeout",
                                        "계산이 시간 한도를 넘었습니다. 자료나 요청을 줄여 다시 하세요",
-                                       {"timeout_s": self.settings.accounts.heavy_timeout_s},
-                                       [*extra, (b"retry-after", b"30")])
+                                       {"timeout_s": cfg.heavy_timeout_s}, [*extra, (b"retry-after", b"30")])
+            finally:
+                if self.heavy_pool is not None:
+                    self.heavy.release(heavy_user)
         finally:
-            if auth_path:
+            if counted_auth:
                 self.auth_inflight -= 1
-            if p_token is not None:
-                account_context.reset_principal(p_token)
-            if ip_token is not None:
-                account_context.reset_client_ip(ip_token)
+            _dec(self.client_active, bucket)
+            if user_key is not None:
+                _dec(self.user_active, user_key)
+            if auth_path:
+                _dec(self.auth_client_active, bucket)
+            account_context.reset_principal(p_token)
+            account_context.reset_client_ip(ip_token)
+
+    async def _run_heavy(self, scope, body: bytes, found, ip, send, extra) -> bool:
+        """T-53: 무거운 요청을 하위 프로세스에서 (server.heavy). 시간 한도를 넘으면 그 프로세스를 죽인다. 계산을 죽였거나
+        프로세스가 죽었으면 False (그 사용자는 잠시 쉼)."""
+        from server.heavy import (
+            HeavyCrashed,
+            HeavyRequest,
+            HeavyTimeout,
+            HeavyUnavailable,
+        )
+
+        cfg = self.settings.accounts
+        req = HeavyRequest(scope["method"], scope.get("path", ""), scope.get("raw_path") or b"",
+                           scope.get("query_string") or b"", list(scope.get("headers") or []), body, found, ip,
+                           scope.get("scheme", "http"), scope.get("server"), scope.get("http_version", "1.1"))
+        try:
+            resp = await self.heavy_pool.run(req, timeout_s=cfg.heavy_timeout_s, wait_s=cfg.heavy_wait_s)
+        except HeavyUnavailable:
+            await self._busy(send, extra, "계산")
+            return True
+        except HeavyTimeout:
+            await self._reject(send, 503, "heavy_timeout", "계산이 시간 한도를 넘었습니다. 자료나 요청을 줄여 다시 하세요",
+                               {"timeout_s": cfg.heavy_timeout_s, "retry_after": int(cfg.heavy_cooldown_s)},
+                               [*extra, (b"retry-after", str(max(1, int(cfg.heavy_cooldown_s))).encode())])
+            return False
+        except HeavyCrashed:
+            await self._reject(send, 503, "heavy_crashed", "계산 프로세스가 비정상으로 끝났습니다 (메모리 한도 등). "
+                               "자료나 요청을 줄여 다시 하세요", {"retry_after": int(cfg.heavy_cooldown_s)},
+                               [*extra, (b"retry-after", str(max(1, int(cfg.heavy_cooldown_s))).encode())])
+            return False
+        names = {k.lower() for k, _ in resp.headers}
+        headers = list(resp.headers) + [(k, v) for k, v in SECURITY_HEADERS if k not in names] + list(extra)
+        await send({"type": "http.response.start", "status": resp.status, "headers": headers})
+        await send({"type": "http.response.body", "body": resp.body})
+        return True
 
     async def _busy(self, send, extra, what: str) -> None:
         await self._reject(send, 429, "busy", f"서버가 바쁩니다 ({what} 동시 처리 한도). 잠시 뒤 다시 하세요",
                            {"retry_after": 5}, [*extra, (b"retry-after", b"5")])
+
+
+def _inc(d: dict, key: str) -> None:
+    d[key] = d.get(key, 0) + 1
+
+
+def _dec(d: dict, key: str) -> None:
+    n = d.get(key, 0) - 1
+    if n <= 0:
+        d.pop(key, None)
+    else:
+        d[key] = n
+
+
+async def _read_body(receive) -> bytes | None:
+    """본문을 끝까지 읽는다 (receive 가 크기·시간 한도를 건다). 클라이언트가 끊으면 None."""
+    parts: list[bytes] = []
+    while True:
+        message = await receive()
+        if message["type"] == "http.disconnect":
+            return None
+        if message["type"] == "http.request":
+            parts.append(message.get("body", b""))
+            if not message.get("more_body", False):
+                return b"".join(parts)
+
+
+def _replay(body: bytes, receive):
+    """다 읽은 본문을 한 번 돌려주고, 그 뒤로는 원래 receive (끊김 알림)."""
+    done = False
+
+    async def replay():
+        nonlocal done
+        if not done:
+            done = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        return await receive()
+
+    return replay

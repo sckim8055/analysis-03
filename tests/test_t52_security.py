@@ -120,7 +120,7 @@ def test_1_attacker_resignup_cannot_replace_owner_link_or_password(env):
     assert attacker.post(API + "/auth/resend-verification", json={"email": "victim@example.org"}).status_code == 202
     assert len(env.mailer.sent) == sent  # 10분에 한 번
     # 주인의 링크는 그대로 살아 있고, 열면 로그인된다 (비밀번호 없음)
-    r = owner.post(API + "/auth/verify", json={"token": owner_token})
+    r = env.verify(owner, owner_token)
     assert r.status_code == 200 and r.json()["has_password"] is False and r.json()["first_password_allowed"] is True
     # 공격자가 정하려던 비밀번호는 어디에도 없다
     r = attacker.post(API + "/auth/login", json={"email": "victim@example.org", "password": ATTACKER_PW})
@@ -139,8 +139,8 @@ def test_1_resend_after_gap_keeps_older_links_valid(env, pg_dsn, migrated_schema
     assert c.post(API + "/auth/resend-verification", json={"email": "two@example.org"}).status_code == 202
     second = env.token_of("two@example.org", "verify")
     assert first != second
-    assert env.client().post(API + "/auth/verify", json={"token": first}).status_code == 200  # 앞 링크도 됨
-    assert env.client().post(API + "/auth/verify", json={"token": second}).status_code == 400  # 확인 뒤 남은 것은 폐기
+    assert env.verify(env.client(), first).status_code == 200  # 앞 링크도 됨
+    assert env.verify(env.client(), second).status_code == 400  # 확인 뒤 남은 것은 폐기
 
 
 def test_1_admin_address_preregistration_gets_nothing_and_orphans_stay(env):
@@ -180,16 +180,16 @@ def test_1_admin_cli_and_admin_emails_removal(env, capsys):
     env.register("helper@example.org", password=None)
     legacy = env.store.create_project("legacy")
     st = env.store
-    assert run(["promote", "helper@example.org"], st=st) == 0
-    assert run(["promote", "nobody@example.org"], st=st) == 1
-    assert run(["promote", "operator@example.org", "--create"], st=st) == 0  # 공개 전 로컬에서 관리자 계정 만들기
+    assert run(["promote", "helper@example.org", "--yes"], st=st) == 0
+    assert run(["promote", "nobody@example.org", "--yes"], st=st) == 1
+    assert run(["promote", "operator@example.org", "--create", "--yes"], st=st) == 0  # 공개 전 로컬에서 관리자 계정 만들기
     op = st.find_user("operator@example.org")
     assert op.role == "admin" and op.status == "active" and op.password_hash is None
-    assert run(["assign-orphans", "helper@example.org"], st=st) == 0
+    assert run(["assign-orphans", "helper@example.org", "--yes"], st=st) == 0
     assert st.project_owner(legacy.id) == st.find_user("helper@example.org").id
-    assert run(["signup", "close"], st=st) == 0 and st.get_site_setting("signup_open") is False
-    assert run(["signup", "open"], st=st) == 0
-    assert run(["list-users"], st=st) == 0
+    assert run(["signup", "close", "--yes"], st=st) == 0 and st.get_site_setting("signup_open") is False
+    assert run(["signup", "open", "--yes"], st=st) == 0
+    assert run(["list-users", "--yes"], st=st) == 0
     out = capsys.readouterr().out
     assert "helper@example.org" in out and "$argon2" not in out and "token" not in out.lower()
     env.secret_log.add("operator@example.org")
@@ -200,8 +200,8 @@ def test_1_admin_cli_and_admin_emails_removal(env, capsys):
     assert st.find_user(ADMIN_EMAIL).role == "user"
     assert st.find_user("helper@example.org").role == "admin"
     assert admin.get(API + "/admin/users").status_code == 403
-    assert run(["demote", "helper@example.org"], st=st) == 0
-    assert run(["disable", "helper@example.org"], st=st) == 0
+    assert run(["demote", "helper@example.org", "--yes"], st=st) == 0
+    assert run(["disable", "helper@example.org", "--yes"], st=st) == 0
     actions = {e.action for e in st.list_security_audit(100)}
     assert {"admin.cli.create", "admin.cli.promote", "admin.cli.demote", "admin.cli.assign_orphans", "admin.cli.disable",
             "admin.cli.signup", "accounts.admin_emails_demote"} <= actions
@@ -220,10 +220,12 @@ def test_2_pending_flood_does_not_close_signup_or_starve_login_mail(store, migra
         flood = env.client()
         for i in range(10):  # 확인하지 않는 가입 홍수 (주소마다 다름)
             assert env.signup(flood, f"bot{i}@example.org", headers=_ip(i)).status_code == 202
-        assert store.count_pending() == 3  # 한도 넘은 것은 만들지 않음
-        assert len([m for m in env.mailer.sent if m.kind == "verify"]) == 3  # 가입 메일 예산 (1 + 2)
+        # T-53: 확인 메일을 넣을 수 없으면 계정을 만들지 않는다 (가입 메일 예산 3 = 1 + 2) — 대기 계정 한도는
+        # tests/test_t53_security.py (가장 오래된 것을 지움)
+        assert store.count_pending() == 2
+        assert len([m for m in env.mailer.sent if m.kind == "verify"]) == 3
         actions = [e.action for e in store.list_security_audit(100)]
-        assert actions.count("alert.pending_cap") == 1 and "alert.mail_site_cap" in actions
+        assert "alert.mail_site_cap" in actions
         assert store.get_site_setting("signup_open", True) is True  # 가입을 닫지 않음
         # 가입 메일 예산을 다 써도 로그인 코드 메일은 간다 (용도별 예산)
         user.post(API + "/auth/code/request", json={"email": "real@example.org"})
@@ -231,15 +233,18 @@ def test_2_pending_flood_does_not_close_signup_or_starve_login_mail(store, migra
         # 24시간이 지난 대기 가입은 지워지고, 다시 가입을 받는다
         _age(pg_dsn, migrated_schema, "UPDATE app_user SET created_at = now() - interval '25 hours' "
                                       "WHERE status = 'pending_verification'")
-        assert store.purge_unverified(env.settings.accounts.unverified_purge_s) == 3
-        assert env.signup(env.client(), "late@example.org", headers=_ip(77)).status_code == 202
+        assert store.purge_unverified(env.settings.accounts.unverified_purge_s) == 2
+        _age(pg_dsn, migrated_schema, "DELETE FROM rate_counter WHERE key LIKE 'mail%'")  # 메일 예산의 24시간도 지남
+        assert env.signup(env.client(), "late@example.org",
+                          headers={"cf-connecting-ip": "203.0.113.77"}).status_code == 202
         assert store.count_pending() == 1
     finally:
         env.close()
 
 
 def test_2_signup_mail_per_client_limit(store, migrated_schema):  # noqa: F811
-    env = build_env(store, account_kw={"mail_signup_per_client_day": 5})
+    env = build_env(store, account_kw={"mail_signup_per_client_day": 5, "pending_per_client_day": 100,
+                                       "pending_per_48_day": 100})
     try:
         c = env.client()
         for i in range(7):
@@ -382,9 +387,11 @@ def test_5_argon2_flood_is_bounded(env, slow_hasher):
         results = list(pool.map(go, range(30)))
     codes = [r.status_code for r in results]
     assert slow_hasher.peak <= 2  # 동시 해시 2개 = 최악 2 × 64 MiB
-    busy = [r for r in results if r.status_code == 429]
-    assert busy and all(r.json()["error"]["code"] == "busy" and "retry-after" in r.headers for r in busy)
-    assert set(codes) <= {401, 429}
+    # T-53: 자리가 없으면 Turnstile 을 통과하지 않은 요청은 기다리지 않고 400 turnstile_required (줄에 서지 못함)
+    refused = [r for r in results if r.status_code in (400, 429)]
+    assert refused and all(r.json()["error"]["code"] in ("busy", "turnstile_required") for r in refused)
+    assert all("retry-after" in r.headers for r in refused if r.status_code == 429)
+    assert set(codes) <= {400, 401, 429}
 
 
 def test_5_auth_inflight_cap(store, migrated_schema, slow_hasher):  # noqa: F811
@@ -447,8 +454,18 @@ def test_6_parallel_wrong_codes_checked_at_most_five(env):
 def test_7_heavy_requests_are_limited_per_user_and_light_requests_stay_fast(store, migrated_schema, monkeypatch):  # noqa: F811
     import server.app as app_module
 
+    lock = threading.Lock()
+    running = [0, 0]  # 지금, 최대
+
     def slow_load(*a, **kw):
-        time.sleep(1.5)
+        with lock:
+            running[0] += 1
+            running[1] = max(running[1], running[0])
+        try:
+            time.sleep(1.5)
+        finally:
+            with lock:
+                running[0] -= 1
         raise store_pkg.NotFound("스냅숏 없음")
 
     monkeypatch.setattr(app_module, "load_snapshot", slow_load)
@@ -466,7 +483,8 @@ def test_7_heavy_requests_are_limited_per_user_and_light_requests_stay_fast(stor
             light_s = time.perf_counter() - t0
             codes = [f.result().status_code for f in futs]
         assert light == [200] * 5 and light_s < 1.0, light_s  # 다른 사용자의 가벼운 요청은 1초 안
-        assert codes.count(429) >= 18 and codes.count(404) <= 2  # 사용자마다 동시 2
+        # T-53: 사용자마다 동시 1 — 다음 요청은 잠깐 기다렸다 차례로 (기다림이 끝나면 429). 동시에 계산한 것은 늘 하나.
+        assert running[1] == 1 and codes.count(404) <= 8 and codes.count(429) >= 12, (running, codes)
         busy = [f.result() for f in futs if f.result().status_code == 429]
         assert busy[0].json()["error"]["code"] == "busy"
     finally:
@@ -694,7 +712,8 @@ def test_11_ipv6_clients_keyed_by_64(store, migrated_schema):  # noqa: F811
         env.close()
 
 
-def test_11_disabled_account_same_401_and_status_only_after_correct_code(env):
+def test_11_disabled_account_same_401_and_no_mail(env):
+    """T-53 (F2): 중지된 계정에는 코드·재설정 메일을 보내지 않는다 (같은 202) — 상태는 운영자가 알린다."""
     a = env.register("dis@example.org")
     uid = a.get(API + "/auth/me").json()["id"]
     assert env.store.set_user_status(uuid.UUID(uid), "disabled", expected="active")
@@ -702,9 +721,9 @@ def test_11_disabled_account_same_401_and_status_only_after_correct_code(env):
     right = env.client().post(API + "/auth/login", json={"email": "dis@example.org", "password": GOOD_PASSWORD})
     assert wrong.status_code == right.status_code == 401 and wrong.json() == right.json()
     c = env.client()
-    c.post(API + "/auth/code/request", json={"email": "dis@example.org"})
-    r = c.post(API + "/auth/code/login", json={"email": "dis@example.org", "code": env.code_of("dis@example.org")})
-    assert r.status_code == 403 and r.json()["error"]["code"] == "account_disabled"
+    assert c.post(API + "/auth/code/request", json={"email": "dis@example.org"}).status_code == 202
+    assert c.post(API + "/auth/password/reset-request", json={"email": "dis@example.org"}).status_code == 202
+    assert env.last_mail("dis@example.org", "code") is None and env.last_mail("dis@example.org", "reset") is None
 
 
 def test_11_csp_base_uri_and_form_action():

@@ -10,6 +10,8 @@
   검증은 ``FakeTurnstile`` (실제 접속 없음; 기본은 모두 통과 — 토큰이 없어도). 공개 인증 끝점의 최소 응답 시간은 시험
   속도를 위해 0 (그 시험만 기본값). 가입은 비밀번호를 받지 않으므로 ``register`` 는 확인 링크로 로그인한 뒤 첫 비밀번호를
   만든다.
+- T-53: 가입은 이메일(+ Turnstile)만, 약관 동의·표시 이름은 확인할 때 (``verify``). 무거운 끝점은 기본으로 이 프로세스의
+  스레드에서 (``heavy_pool=None``; 하위 프로세스 묶음 시험은 tests/test_t53_security.py 가 따로 만든다).
 """
 
 from __future__ import annotations
@@ -140,22 +142,34 @@ class AccountsEnv:
         return code
 
     def signup(self, client, email: str, *, headers=None, **extra):
-        """T-52: 가입은 비밀번호 없이 (이메일·약관 [+ display_name, turnstile]). headers = 요청 머리글 (예: 주소)."""
+        """T-53: 가입은 이메일 [+ turnstile] 만. headers = 요청 머리글 (예: 주소)."""
         self.secret_log.add(email)
-        legal = client.get(API + "/legal").json()
-        body = {"email": email, "accept_terms": True, "terms_version": legal["version"], **extra}
+        body = {"email": email, **extra}
         return client.post(API + "/auth/signup", json=body, headers=headers)
 
-    def register(self, email: str, password: str | None = GOOD_PASSWORD) -> AccountClient:
+    def terms_version(self) -> str:
+        c = self.clients[0] if self.clients else self.client()
+        return c.get(API + "/legal").json()["version"]
+
+    def verify(self, client, token: str, *, display_name: str | None = None, accept_terms: bool = True,
+               headers=None):
+        """T-53: 확인 화면 — 링크 토큰 + 약관 동의 (+ 표시 이름)."""
+        body = {"token": token, "accept_terms": accept_terms, "terms_version": self.terms_version()}
+        if display_name is not None:
+            body["display_name"] = display_name
+        return client.post(API + "/auth/verify", json=body, headers=headers)
+
+    def register(self, email: str, password: str | None = GOOD_PASSWORD, *, headers=None) -> AccountClient:
         """가입 + 확인 (→ 로그인) [+ 첫 비밀번호 만들기] → 로그인된 클라이언트."""
         c = self.client()
-        r = self.signup(c, email)
+        headers = headers or {"cf-connecting-ip": _register_ip(email)}
+        r = self.signup(c, email, headers=headers)
         assert r.status_code == 202, r.text
-        r = c.post(API + "/auth/verify", json={"token": self.token_of(email, "verify")})
+        r = self.verify(c, self.token_of(email, "verify"), headers=headers)
         assert r.status_code == 200, r.text
         if password is not None:
             self.secret_log.add(password)
-            r = c.post(API + "/auth/password/change", json={"new_password": password})
+            r = c.post(API + "/auth/password/change", json={"new_password": password}, headers=headers)
             assert r.status_code == 200, r.text
         c.email = email
         return c
@@ -165,11 +179,19 @@ class AccountsEnv:
             c.__exit__(None, None, None)
 
 
-def build_env(store, *, turnstile=None, **settings_kw) -> AccountsEnv:
+def _register_ip(email: str) -> str:
+    """register 가 가입하는 클라이언트 주소 — 주소마다 다르게 (T-53: 클라이언트마다 하루 대기 계정 3개 한도에 걸리지 않게)."""
+    import hashlib
+
+    h = hashlib.sha256(email.encode("utf-8")).digest()
+    return f"10.{h[0]}.{h[1]}.{h[2] % 250 + 1}"
+
+
+def build_env(store, *, turnstile=None, heavy_pool=None, **settings_kw) -> AccountsEnv:
     mailer = RecordingMailer()
     settings = make_settings(**settings_kw)
     ts = turnstile if turnstile is not None else FakeTurnstile()
-    app = create_app(settings, store, outbox=Outbox(mailer, sync=True), turnstile=ts)
+    app = create_app(settings, store, outbox=Outbox(mailer, sync=True), turnstile=ts, heavy_pool=heavy_pool)
     env = AccountsEnv(app, store, mailer, settings, SecretLog())
     env.turnstile = ts
     return env

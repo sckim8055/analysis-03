@@ -49,3 +49,18 @@ def migrate_from_env(env_var: str = DSN_ENV, keystore=None):
     if not dsn:
         raise StoreConfigError(f"환경 변수 {env_var} 가 설정되지 않음")
     return migrate_dsn(dsn, keystore=keystore)
+
+
+def describe_dsn(dsn: str | None) -> str:
+    """T-53: DSN → ``host[:port]/dbname`` (관리 명령이 대상을 보여 줄 때). 사용자 이름·비밀번호·그 밖의 값은 넣지 않는다.
+    읽을 수 없으면 '(알 수 없음)'."""
+    if not dsn:
+        return "(알 수 없음)"
+    try:
+        info = conninfo.conninfo_to_dict(dsn)
+    except Exception:  # noqa: BLE001 — 형식 오류: 값은 출력하지 않음
+        return "(알 수 없음)"
+    host = str(info.get("host") or "localhost").split(",")[0]
+    port = info.get("port")
+    db = info.get("dbname") or "(기본)"
+    return f"{host}{':' + str(port) if port else ''}/{db}"

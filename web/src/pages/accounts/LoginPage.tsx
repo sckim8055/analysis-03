@@ -33,7 +33,41 @@ function needsTurnstile(err: unknown): boolean {
   );
 }
 
-function PasswordForm({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+/** T-53: 한 방법이 시도 한도에 걸렸을 때 서버가 알려 준 다른 방법 (detail.alternatives). */
+function alternativesOf(err: unknown): string[] {
+  if (!(err instanceof ApiError) || err.code !== 'too_many_attempts') return [];
+  const d = err.detail as { alternatives?: unknown } | null;
+  const alts = d !== null && typeof d === 'object' ? d.alternatives : null;
+  return Array.isArray(alts) ? alts.filter((a): a is string => typeof a === 'string') : [];
+}
+
+function Alternatives({ error, onSwitch }: { error: unknown; onSwitch: (t: Tab) => void }) {
+  const alts = alternativesOf(error);
+  if (alts.length === 0) return null;
+  const A = ko.accounts.login.alternatives;
+  return (
+    <div className="notice notice-info" role="status">
+      <p>{A.title}</p>
+      <div className="auth-links">
+        {alts.includes('code_login') ? (
+          <Button onClick={() => onSwitch('code')}>{A.code_login}</Button>
+        ) : null}
+        {alts.includes('password_login') ? (
+          <Button onClick={() => onSwitch('password')}>{A.password_login}</Button>
+        ) : null}
+        {alts.includes('password_reset') ? <Link to="/forgot">{A.password_reset}</Link> : null}
+      </div>
+    </div>
+  );
+}
+
+interface FormProps {
+  email: string;
+  setEmail: (v: string) => void;
+  onSwitch: (t: Tab) => void;
+}
+
+function PasswordForm({ email, setEmail, onSwitch }: FormProps) {
   const finish = useFinishLogin();
   const siteKey = getAccountsConfig()?.turnstile_site_key ?? null;
   const [password, setPassword] = useState('');
@@ -114,6 +148,7 @@ function PasswordForm({ email, setEmail }: { email: string; setEmail: (v: string
       ) : (
         <ErrorNotice error={error} />
       )}
+      <Alternatives error={error} onSwitch={onSwitch} />
       {resent ? (
         <p className="notice notice-ok" role="status">
           {ko.accounts.login.resentVerification}
@@ -131,7 +166,7 @@ function PasswordForm({ email, setEmail }: { email: string; setEmail: (v: string
   );
 }
 
-function CodeForm({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+function CodeForm({ email, setEmail, onSwitch }: FormProps) {
   const finish = useFinishLogin();
   const siteKey = getAccountsConfig()?.turnstile_site_key ?? null;
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -232,6 +267,7 @@ function CodeForm({ email, setEmail }: { email: string; setEmail: (v: string) =>
         )}
       </Field>
       <ErrorNotice error={error} />
+      <Alternatives error={error} onSwitch={onSwitch} />
       <Button type="submit" variant="primary" busy={busy} disabled={code.length !== CODE_LENGTH}>
         {ko.accounts.login.verifyCode}
       </Button>
@@ -318,9 +354,9 @@ export function LoginPage() {
       </div>
       <div role="tabpanel" id={`login-panel-${tab}`} aria-labelledby={`login-tab-${tab}`}>
         {tab === 'password' ? (
-          <PasswordForm email={email} setEmail={setEmail} />
+          <PasswordForm email={email} setEmail={setEmail} onSwitch={setTab} />
         ) : (
-          <CodeForm email={email} setEmail={setEmail} />
+          <CodeForm email={email} setEmail={setEmail} onSwitch={setTab} />
         )}
       </div>
       <div className="auth-links">

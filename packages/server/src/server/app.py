@@ -230,8 +230,32 @@ class ShieldedApp(ErrorShield):
         return self.app
 
 
+_PROCESS_POOL = object()  # create_app 의 heavy_pool 기본값: 계정 모드면 하위 프로세스 묶음 (server.heavy)
+
+
+def build_heavy_app(settings: Settings, st, *, legal_dir=None) -> ShieldedApp:
+    """T-53: 무거운 계산 하위 프로세스(server.heavy)의 앱 — 프로젝트 API 라우터만 (보안 미들웨어·인증 라우터 없음; 로그인
+    정보는 부모가 넘긴 Principal). 한도 계산(quotas_of·job_limits)에 쓰는 AuthService 는 메일·Turnstile 없이 만든다."""
+    app = FastAPI(title="analysis-03 heavy", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.settings = settings
+    app.state.store = st
+    cache = SnapshotCache()
+    app.state.snapshot_cache = cache
+    install_errors(app)
+    service = None
+    if settings.accounts_mode:
+        from server.accounts.service import AuthService
+
+        service = AuthService(settings, st, None, turnstile=None, legal=legal_texts.load(legal_dir))
+    app.state.auth_service = service
+    app.include_router(_router(settings, st, None, cache, LaunchCodes(), lambda: "external", lambda: service,
+                               legal_dir))
+    return ShieldedApp(app, extra_headers=SECURITY_HEADERS)
+
+
 def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache: SnapshotCache | None = None,
-               worker_status=None, mailer=None, outbox=None, turnstile=None, legal_dir=None, auth_service=None):
+               worker_status=None, mailer=None, outbox=None, turnstile=None, legal_dir=None, auth_service=None,
+               heavy_pool=_PROCESS_POOL):
     """앱을 만든다. settings.host 가 127.0.0.1 이 아니면 만들지 않는다 (0.0.0.0 전환 없음).
 
     T-43: 가장 바깥에 ErrorShield 를 두른 앱(ShieldedApp)을 돌려준다. ``app.state``, ``app.routes`` 등은 안쪽
@@ -239,6 +263,10 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
 
     F9: ``worker_status`` 는 ``"up"`` | ``"down"`` 를 돌려주는 함수 (``python -m server --with-worker`` 의 워커 감독;
     server.supervisor). 주지 않으면 워커는 이 프로세스가 관리하지 않음 → ``GET /health`` 의 worker 는 ``"external"``.
+
+    T-53: 계정 모드의 무거운 끝점은 ``heavy_pool`` (기본: server.heavy.HeavyPool — 하위 프로세스 HEAVY_GLOBAL 개, 첫
+    무거운 요청 때 띄움; 저장소는 환경 변수 ANALYSIS03_DSN·ANALYSIS03_KEYSTORE 로 연다) 에서 돈다. ``None`` 을 주면 이
+    프로세스의 스레드에서 (시간 한도를 넘은 계산을 끝낼 수 없음 — 시험·launch·local 용).
     """
     if not isinstance(settings, Settings):
         raise TypeError("settings 는 server.settings.Settings 여야 함")
@@ -264,7 +292,17 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_credentials=False,
                            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                            allow_headers=["Authorization", "Content-Type"])
-    app.add_middleware(SecurityMiddleware, settings=settings, auth_service=service)
+    pool = None
+    if settings.accounts_mode and heavy_pool is _PROCESS_POOL:
+        from server.heavy import HeavyPool
+        from server.worker import env_store_factory
+
+        pool = HeavyPool(settings, env_store_factory, size=settings.accounts.heavy_global,
+                         memory_mb=settings.accounts.heavy_memory_mb, legal_dir=legal_dir)
+    elif settings.accounts_mode and heavy_pool is not None:
+        pool = heavy_pool
+    app.state.heavy_pool = pool
+    app.add_middleware(SecurityMiddleware, settings=settings, auth_service=service, heavy_pool=pool)
     app.include_router(_router(settings, store, gsheet_opener, cache, app.state.launch_codes,
                                app.state.worker_status, lambda: app.state.auth_service, legal_dir))
     from server.accounts.routes import build_router as build_account_routers
@@ -309,6 +347,8 @@ def make_auth_service(settings: Settings, st, *, mailer=None, outbox=None, turns
 
 
 EXPORT_SUFFIXES = (".xlsx", ".docx", ".zip")
+MAX_CHANGE_OPERATIONS = 200  # T-53: 변경·영향 요청 하나의 작업 수
+COLUMN_MAKING_OPS = frozenset({"recode_to_new_column", "redefine_derived_column"})  # 열 하나(행 수만큼)를 새로 만듦
 
 
 def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_codes: LaunchCodes,
@@ -620,13 +660,13 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
             # T-52: 저장 용량 확인과 넣기를 한 트랜잭션·소유자 잠금 아래에서 (동시 업로드로 한도를 넘지 못하게)
             storage = StorageLimits(limits.owner_id, q.stored_bytes, cfg.site_storage_bytes)
         try:
-            up = st.add_upload(project_id, kind, original[:MAX_NAME_LEN] or "upload", data, meta, storage=storage)
+            # T-53: 업로드 저장과 읽기 작업 넣기를 한 트랜잭션에서 — 작업 한도에 걸리면 업로드도 저장하지 않는다
+            up, job = st.add_upload(project_id, kind, original[:MAX_NAME_LEN] or "upload", data, meta,
+                                    storage=storage, job=(INGEST_JOB, payload, 1, limits))
         except store_pkg.QuotaExceeded as exc:
             if exc.code == "site_storage_full":
                 st.audit_user("alert.site_storage", {"limit_bytes": settings.accounts.site_storage_bytes})
             raise
-        payload["upload_id"] = str(up.id)
-        job = st.enqueue(project_id, INGEST_JOB, payload, max_attempts=1, limits=limits)
         return up, job
 
     async def wait_for_job(job_id: uuid.UUID, seconds: float):
@@ -738,8 +778,27 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                  limit: int = Query(100, ge=1, le=500)) -> dict:
         return rows_page(snapshot_state(project_id, snapshot_id).snapshot.dataset, offset, limit)
 
+    def check_change_size(project_id: uuid.UUID, snapshot_id: uuid.UUID, body: ChangeRequest) -> None:
+        """T-53: 계산하기 전에 크기를 본다 — 작업 수 ≤ MAX_CHANGE_OPERATIONS (200), 새로 만드는 열 수 × 행 수 ≤ 업로드 셀
+        한도 (계정 모드는 사용자 한도 upload_cells, 아니면 dataprep 의 셀 예산). 넘으면 422 (계산·메모리를 쓰지 않음)."""
+        n_ops = len(body.operations)
+        if n_ops > MAX_CHANGE_OPERATIONS:
+            raise ApiError(422, "too_many_operations",
+                           f"한 번에 보낼 수 있는 변경 작업은 {MAX_CHANGE_OPERATIONS}개까지입니다 (나누어 보내세요)",
+                           {"limit": MAX_CHANGE_OPERATIONS, "operations": n_ops})
+        project_of(project_id)
+        info = require_owned(st.get_snapshot_info(snapshot_id), project_id, "스냅숏")
+        new_cols = sum(1 for o in body.operations if o.op in COLUMN_MAKING_OPS)
+        q = quotas()
+        cell_limit = q.upload_cells if q is not None else dataprep.limits.MAX_CELLS
+        if new_cols * int(info.n_rows) > cell_limit:
+            raise ApiError(422, "change_too_large",
+                           f"새로 만드는 열 × 행 수가 한도({cell_limit:,}칸)를 넘습니다. 작업을 나누어 보내세요",
+                           {"limit_cells": cell_limit, "new_columns": new_cols, "rows": int(info.n_rows)})
+
     @r.post("/projects/{project_id}/snapshots/{snapshot_id}/changes", status_code=201, tags=["data"], responses={201: {"model": R.ChangesResult}})
     def post_changes(project_id: uuid.UUID, snapshot_id: uuid.UUID, body: ChangeRequest) -> dict:
+        check_change_size(project_id, snapshot_id, body)
         state = snapshot_state(project_id, snapshot_id)
         ops = [o.model_dump() for o in body.operations]
         info, created, change, snap = apply_changes(st, project_id, state, ops, body.operator)
@@ -757,7 +816,8 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
             responses={200: {"model": R.ChangeImpact}})
     def change_impact(project_id: uuid.UUID, snapshot_id: uuid.UUID, body: ChangeRequest) -> dict:
         """F8: 작업을 적용하면 무엇이 바뀌고 낡는지 (저장하지 않는 dry-run; 본문은 …/changes 와 같음).
-        잘못된 작업은 …/changes 와 같은 422. 규칙은 server.impact 모듈 문서."""
+        잘못된 작업은 …/changes 와 같은 422. 규칙은 server.impact 모듈 문서. T-53: 크기는 계산 전에 (check_change_size)."""
+        check_change_size(project_id, snapshot_id, body)
         state = snapshot_state(project_id, snapshot_id)
         ops = [o.model_dump() for o in body.operations]
         start = len(state.entries)

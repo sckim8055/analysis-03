@@ -17,6 +17,11 @@
 //     ANALYSIS03_F10_FULL=1 로 하나만 기록한다 (관리자 계정이 남아 있어 정원이 참). launch 서버에 붙인 실행
 //     (ANALYSIS03_F10_LEGACY=launch)은 프록시 머리글 거절 응답(f10_proxied_request)도 기록한다.
 //
+//   - T-53: 가입은 이메일만, 약관 동의·표시 이름은 확인할 때 (verify). 확인·재설정 링크 미리 보기(…/peek), 다른 계정으로
+//     로그인된 채 남의 링크를 쓰려 할 때의 409 signed_in_as_other 도 기록한다. 기록은 모두 127.0.0.1 한 곳에서 오므로 서버를
+//     SIGNUP_PENDING_PER_CLIENT_DAY=50 SIGNUP_PENDING_PER_48_DAY=50 MAIL_SIGNUP_PER_CLIENT_DAY=50 MAIL_SIGNUP_PER_48_DAY=50
+//     MAIL_AUTH_PER_CLIENT_DAY=100 MAIL_AUTH_PER_48_DAY=100 으로 띄운다 (클라이언트별 하루 한도에 걸리지 않게).
+//
 // 링크 토큰·코드·쿠키는 메모리에만 두고, 기록 뒤 모든 고정 응답에 그 값과 example.org 가 아닌 주소가 없는지 확인한다.
 // 기록이 만든 계정은 끝에 지운다 (관리자 계정은 남음 — 데이터베이스째 지울 것).
 import { execFileSync } from 'node:child_process';
@@ -157,11 +162,7 @@ if (process.env.ANALYSIS03_F10_TURNSTILE === '1') {
 }
 // T-52: 정원이 찬 서버 (SITE_MAX_USERS=1, 관리자 계정이 이미 있음): 가입 응답 하나만
 if (process.env.ANALYSIS03_F10_FULL === '1') {
-  const full = await anon.call('POST', '/auth/signup', {
-    email: 'late-full@example.org',
-    accept_terms: true,
-    terms_version: config.body.terms_version,
-  });
+  const full = await anon.call('POST', '/auth/signup', { email: 'late-full@example.org' });
   must(full, 403, 'signup_full');
   await save('signup_full', full);
   console.log('F10 고정 응답: signup_full');
@@ -173,30 +174,48 @@ const terms = config.body.terms_version;
 
 // ---- 가입 (관리자) ----
 const admin = new Client('admin');
-const signupBody = (email, extra = {}) => ({ email, accept_terms: true, terms_version: terms, ...extra });
+// T-53: 가입은 이메일만 (약관 동의·표시 이름은 확인할 때)
+const signupBody = (email, extra = {}) => ({ email, ...extra });
+const verifyBody = (token, extra = {}) => ({ token, accept_terms: true, terms_version: terms, ...extra });
 await save('signup_invalid_email', await anon.call('POST', '/auth/signup', signupBody('not-an-address')));
 // T-52: 가입은 비밀번호를 받지 않는다 (모르는 필드 → 422 invalid_request)
 await save(
   'signup_password_rejected',
   await anon.call('POST', '/auth/signup', signupBody('short@example.org', { password: PASSWORD })),
 );
+// T-53: 가입 때 표시 이름·약관 동의를 보내면 모르는 필드 (422)
 await save(
-  'signup_terms_outdated',
-  await anon.call('POST', '/auth/signup', { ...signupBody(ADMIN), terms_version: '0000000000000000' }),
+  'signup_terms_rejected',
+  await anon.call(
+    'POST',
+    '/auth/signup',
+    signupBody('short@example.org', { accept_terms: true, terms_version: terms }),
+  ),
 );
 await markLog();
-const accepted = await save(
-  'signup_accepted',
-  await admin.call('POST', '/auth/signup', signupBody(ADMIN, { display_name: '관리자' })),
-);
+const accepted = await save('signup_accepted', await admin.call('POST', '/auth/signup', signupBody(ADMIN)));
 must(accepted, 202, 'signup');
 const verifyToken = await nextMail('verify');
+// T-53: 확인 화면은 먼저 쓰지 않는 미리 보기로 가린 주소를 보여 준다
 must(
-  await save('verify_ok', await admin.call('POST', '/auth/verify', { token: verifyToken })),
+  await save('verify_peek', await anon.call('POST', '/auth/verify/peek', { token: verifyToken })),
+  200,
+  'peek',
+);
+await save(
+  'verify_terms_outdated',
+  await admin.call('POST', '/auth/verify', verifyBody(verifyToken, { terms_version: '0000000000000000' })),
+);
+must(
+  await save(
+    'verify_ok',
+    await admin.call('POST', '/auth/verify', verifyBody(verifyToken, { display_name: '관리자' })),
+  ),
   200,
   'verify',
 );
-await save('verify_invalid', await anon.call('POST', '/auth/verify', { token: verifyToken }));
+await save('verify_invalid', await anon.call('POST', '/auth/verify', verifyBody(verifyToken)));
+await save('verify_peek_invalid', await anon.call('POST', '/auth/verify/peek', { token: verifyToken }));
 await save('me_after_verify', await admin.call('GET', '/auth/me')); // first_password_allowed: true
 // T-52: 확인 링크로 로그인한 세션은 15분 안에 메일 코드 없이 첫 비밀번호를 만든다 (규칙 위반은 422)
 await save(
@@ -279,7 +298,7 @@ await save(
 const user2 = new Client('user2');
 await markLog();
 must(await user2.call('POST', '/auth/signup', signupBody(USER2)), 202, 'signup2');
-must(await user2.call('POST', '/auth/verify', { token: await nextMail('verify') }), 200, 'verify2');
+must(await user2.call('POST', '/auth/verify', verifyBody(await nextMail('verify'))), 200, 'verify2');
 must(await user2.call('POST', '/auth/password/change', { new_password: PASSWORD }), 200, 'password2');
 await save('me_user', await user2.call('GET', '/auth/me'));
 await save('projects_other_user', await user2.call('GET', '/projects'));
@@ -322,16 +341,22 @@ const form = new FormData();
 form.append('file', new Blob(['a,b\n' + '1,2\n'.repeat(40)]), 'quota.csv');
 await save('upload_too_large', await user2.call('POST', `/projects/${p2.id}/uploads`, form));
 
-// ---- 코드 전용 계정 (비밀번호 없이 가입 → 코드 로그인이 확인도 함) ----
+// ---- 코드 전용 계정 (비밀번호 없이) — T-53: 확인 전에는 코드를 보내지 않으므로 확인 링크로 확인한 뒤 코드로 로그인 ----
 const codeOnly = new Client('code-only');
 await markLog();
 must(await codeOnly.call('POST', '/auth/signup', signupBody(CODE_ONLY)), 202, 'signup3');
-await nextMail('verify'); // 확인 링크는 쓰지 않는다 (코드 로그인으로 확인)
+const codeOnlyToken = await nextMail('verify');
+// T-53: 다른 계정(관리자)으로 로그인된 브라우저가 이 링크를 열면: 미리 보기는 알려 주고, 확인은 409 (토큰을 쓰지 않음)
+await save('verify_peek_other', await admin.call('POST', '/auth/verify/peek', { token: codeOnlyToken }));
+await save('verify_signed_in_as_other', await admin.call('POST', '/auth/verify', verifyBody(codeOnlyToken)));
+must(await codeOnly.call('POST', '/auth/verify', verifyBody(codeOnlyToken)), 200, 'verify3');
+must(await codeOnly.call('POST', '/auth/logout', {}), 200, 'logout3');
 await markLog();
 must(await codeOnly.call('POST', '/auth/code/request', { email: CODE_ONLY }), 202, 'code3');
-await save(
-  'code_login_pending',
+must(
   await codeOnly.call('POST', '/auth/code/login', { email: CODE_ONLY, code: await nextMail('code') }),
+  200,
+  'code login 3',
 );
 await save('me_code_only', await codeOnly.call('GET', '/auth/me'));
 await save(
@@ -348,6 +373,12 @@ await save(
   await anon.call('POST', '/auth/password/reset-request', { email: 'nobody@example.org' }),
 );
 const resetToken = await nextMail('reset');
+await save('reset_peek', await anon.call('POST', '/auth/password/reset/peek', { token: resetToken }));
+// T-53: 다른 계정(관리자)으로 로그인된 채 남의 재설정 링크 → 409, 토큰은 그대로
+await save(
+  'reset_signed_in_as_other',
+  await admin.call('POST', '/auth/password/reset', { token: resetToken, new_password: PASSWORD2 }),
+);
 await save(
   'reset_too_short',
   await anon.call('POST', '/auth/password/reset', { token: resetToken, new_password: 'short' }),

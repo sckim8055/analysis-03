@@ -66,7 +66,7 @@ _USERS_LOCK = "SELECT pg_advisory_xact_lock(%s)"
 
 _USER_INSERT = """
 INSERT INTO app_user (id, email_hmac, email_enc, display_name_enc, password_hash, terms_version, terms_accepted_at)
-VALUES (%s, %s, %s, %s, %s, %s, now())
+VALUES (%s, %s, %s, %s, %s, %s, CASE WHEN %s::text IS NULL THEN NULL ELSE now() END)
 ON CONFLICT (email_hmac) DO NOTHING
 RETURNING id
 """
@@ -125,6 +125,19 @@ WHERE u.status = 'pending_verification' AND u.created_at < now() - make_interval
   AND NOT EXISTS (SELECT 1 FROM project p WHERE p.owner_id = u.id)
 RETURNING u.id
 """
+# T-53: 확인하지 않은 가입이 한도에 닿으면 가장 오래된 것을 지우고 새 가입을 받는다 (홍수가 가입을 막지 못하게)
+_USER_EVICT_OLDEST_PENDING = """
+DELETE FROM app_user WHERE id = (
+    SELECT u.id FROM app_user u
+    WHERE u.status = 'pending_verification' AND NOT EXISTS (SELECT 1 FROM project p WHERE p.owner_id = u.id)
+    ORDER BY u.created_at, u.id LIMIT 1 FOR UPDATE SKIP LOCKED)
+RETURNING id
+"""
+# T-53: 확인할 때 (확인 화면에서) 약관 동의와 표시 이름을 기록한다 — 가입 때 적은 표시 이름은 쓰지 않는다
+_USER_CONFIRM_TERMS = """
+UPDATE app_user SET terms_version = %s, terms_accepted_at = now(), display_name_enc = %s, updated_at = now()
+WHERE id = %s
+"""
 _ASSIGN_ORPHANS = "UPDATE project SET owner_id = %s WHERE owner_id IS NULL RETURNING id"
 _ORPHAN_COUNT = "SELECT count(*) FROM project WHERE owner_id IS NULL"
 
@@ -145,10 +158,13 @@ _TOKEN_PEEK = """
 SELECT user_id FROM auth_token
 WHERE token_hmac = %s AND purpose = %s AND consumed_at IS NULL AND expires_at > clock_timestamp()
 """
+# T-53: 쓸 수 있는 가장 최근 코드 3개 (새 코드를 요청해도 앞선 코드를 없애지 않음 — 남이 요청해 주인의 코드를 못 쓰게
+# 하지 못하게). 코드마다 시도 5번.
 _CODE_LATEST = """
 SELECT id, token_hmac, attempts FROM auth_token
 WHERE user_id = %s AND purpose = 'login_code' AND consumed_at IS NULL AND expires_at > clock_timestamp()
-ORDER BY created_at DESC LIMIT 1
+  AND attempts < %s
+ORDER BY created_at DESC, id LIMIT %s
 FOR UPDATE
 """
 _CODE_OK = "UPDATE auth_token SET consumed_at = clock_timestamp(), attempts = attempts + 1 WHERE id = %s"
@@ -182,6 +198,13 @@ _SESSION_REVOKE_USER = """
 UPDATE session SET revoked_at = clock_timestamp()
 WHERE user_id = %s AND revoked_at IS NULL AND (%s::uuid IS NULL OR id <> %s::uuid)
 """
+# T-53: 사용자마다 활성 세션은 가장 최근 N 개 — 넘는 것과 이미 폐기된 것은 지운다 (로그인을 되풀이해도 행이 끝없이
+# 늘지 않음)
+_SESSION_TRIM_USER = """
+DELETE FROM session WHERE user_id = %s AND (revoked_at IS NOT NULL OR expires_at < clock_timestamp() OR id IN (
+    SELECT id FROM session WHERE user_id = %s AND revoked_at IS NULL
+    ORDER BY created_at DESC, id DESC OFFSET %s))
+"""
 _SESSION_REAUTH = "UPDATE session SET auth_at = clock_timestamp() WHERE id = %s AND revoked_at IS NULL"
 _SESSION_PURGE = """
 DELETE FROM session WHERE expires_at < now() - interval '1 day'
@@ -210,10 +233,22 @@ _RATE_RESET = "DELETE FROM rate_counter WHERE key = %s"
 _RATE_KEY_LOCK = "SELECT pg_advisory_xact_lock(%s, hashtext(%s))"
 _RATE_LOCK_CLASS = 0x0A03_0053
 # 예약 돌려주기: 가장 최근 창의 수를 하나 줄인다 (0 아래로는 안 감)
+# T-53: UPDATE 자체에도 ``count > 0`` (동시에 돌려주면 하위 질의는 같은 행을 고르지만, 행 잠금 뒤 다시 확인하는 조건이
+# 0 아래로 내려가는 것을 막음 — 예전에는 음수 → CHECK 위반 → 500)
 _RATE_RELEASE = """
 UPDATE rate_counter SET count = count - 1
 WHERE (key, window_start) = (SELECT key, window_start FROM rate_counter WHERE key = %s AND count > 0
                              ORDER BY window_start DESC LIMIT 1)
+  AND count > 0
+"""
+# T-53: 움직이는 창 (예: 하루 = 지금부터 24시간 전까지). 조각(bucket) 창으로 더하고, 창 시작이 (지금 조각 - 범위 + 조각)
+# 이후인 조각을 모두 더한다 — 자정에 한꺼번에 풀리지 않는다.
+_RATE_SUM_SINCE = """
+SELECT COALESCE(sum(count), 0)::int,
+       extract(epoch FROM (clock_timestamp() - max(last_at)))::float8
+FROM rate_counter
+WHERE key = %s AND window_start > to_timestamp(floor(extract(epoch FROM clock_timestamp()) / %s) * %s)
+                                   - make_interval(secs => %s)
 """
 _RATE_PURGE = "DELETE FROM rate_counter WHERE window_start < now() - interval '3 days'"
 # T-52 보존 기간: 계정·보안 감사 기록 (project_id 없음) 은 180일
@@ -473,18 +508,21 @@ class AccountsMixin:
 
     # -- 사용자 --------------------------------------------------------------------
 
-    def create_user(self, email: str, *, password_hash: str | None = None, display_name: str | None,
-                    terms_version: str, max_users: int | None = None,
+    def create_user(self, email: str, *, password_hash: str | None = None, display_name: str | None = None,
+                    terms_version: str | None = None, max_users: int | None = None,
                     max_pending: int | None = None) -> tuple[User, bool]:
         """대기(pending_verification) 계정을 만든다. 같은 이메일이 이미 있으면 (그 계정, False) — 아무것도 바꾸지 않는다.
         ``max_users`` 를 주면 확인한 계정 수가 이미 그만큼이면 QuotaExceeded("site_user_cap") (T-52: 확인한 계정만 셈).
-        ``max_pending`` 을 주면 확인하지 않은 계정 수가 이미 그만큼이면 QuotaExceeded("pending_cap").
-        T-52: API 의 가입은 비밀번호를 받지 않는다 (password_hash 는 백업·시험용으로만 남김)."""
+        ``max_pending`` 을 주면 확인하지 않은 계정 수가 이미 그만큼일 때 T-53: 가장 오래된 대기 계정(프로젝트 없음)을
+        지우고 (감사 기록 accounts.pending_evicted) 새 계정을 만든다 — 지울 것이 없으면 QuotaExceeded("pending_cap").
+        T-52: API 의 가입은 비밀번호를 받지 않는다 (password_hash 는 백업·시험용으로만 남김). T-53: API 의 가입은 약관
+        동의(terms_version)와 표시 이름도 기록하지 않는다 — 확인 화면에서 (``verify_email_token``)."""
         email = check_email(email)
         name = _check_display_name(display_name)
         if password_hash is not None and (not isinstance(password_hash, str) or not password_hash.startswith("$argon2id$")):
             raise InvalidArgument("password_hash 는 Argon2id 해시여야 함")
-        if not isinstance(terms_version, str) or re.match(r"^[0-9a-f]{16}$", terms_version) is None:
+        if terms_version is not None and (not isinstance(terms_version, str)
+                                          or re.match(r"^[0-9a-f]{16}$", terms_version) is None):
             raise InvalidArgument("terms_version 형식이 올바르지 않음")
         uid = uuid.uuid4()
         with self._tx() as cur:
@@ -503,11 +541,20 @@ class AccountsMixin:
                     raise QuotaExceeded("site_user_cap", {"limit": max_users})
             if max_pending is not None:
                 cur.execute(_PENDING_COUNT)
-                if int(cur.fetchone()[0]) >= max_pending:
+                over = int(cur.fetchone()[0]) - max_pending + 1
+                evicted = 0
+                for _ in range(max(0, over)):
+                    cur.execute(_USER_EVICT_OLDEST_PENDING)
+                    if cur.fetchone() is None:
+                        break
+                    evicted += 1
+                if evicted < over:
                     raise QuotaExceeded("pending_cap", {"limit": max_pending})
+                if evicted:
+                    self._audit(cur, None, "accounts.pending_evicted", {"accounts": evicted, "limit": max_pending})
             cur.execute(_USER_INSERT, (uid, mac, self._seal_user(key, uid, "email", email),
                                        None if name is None else self._seal_user(key, uid, "display_name", name),
-                                       password_hash, terms_version))
+                                       password_hash, terms_version, terms_version))
             if cur.fetchone() is None:  # 동시에 같은 주소로 가입: 먼저 들어간 계정
                 cur.execute(_USER_BY_HMAC, (mac,))
                 return self._user_from_row(cur, cur.fetchone()), False
@@ -582,15 +629,24 @@ class AccountsMixin:
             self._audit(cur, None, "account.verify", {"role": account.role}, uid)
         return account, changed
 
-    def verify_email_token(self, token_hmac: str, *, is_admin_email=None,
-                           max_users: int | None = None) -> tuple[User, bool] | None:
+    def verify_email_token(self, token_hmac: str, *, is_admin_email=None, max_users: int | None = None,
+                           terms_version: str | None = None, display_name: str | None = None,
+                           expect_user: Any = None) -> tuple[User, bool] | None:
         """T-52: 이메일 확인 토큰을 쓰고 (한 번만) 대기 계정을 활성으로 — 한 트랜잭션. 맞는 토큰이 없으면 None.
         ``is_admin_email(email) -> bool`` 이 참이면 관리자(env). 사용자 수 한도에 닿았으면 QuotaExceeded("site_user_cap")
-        이고 토큰은 쓰지 않은 채로 남는다 (정원이 나면 같은 링크로 다시). 반환 (계정, 이번에 활성이 되었는지)."""
+        이고 토큰은 쓰지 않은 채로 남는다 (정원이 나면 같은 링크로 다시). 반환 (계정, 이번에 활성이 되었는지).
+        T-53: ``terms_version`` 을 주면 확인하는 지금 약관 동의를 기록하고 표시 이름을 ``display_name`` 으로 (None 이면
+        지움 — 가입 때 남이 적어 둔 이름을 쓰지 않음). ``expect_user`` 를 주면 토큰의 주인이 그 사용자가 아닐 때 토큰을
+        쓰지 않고 None."""
+        if terms_version is not None and (not isinstance(terms_version, str)
+                                          or re.match(r"^[0-9a-f]{16}$", terms_version) is None):
+            raise InvalidArgument("terms_version 형식이 올바르지 않음")
+        name = _check_display_name(display_name)
+        expect = None if expect_user is None else _uuid(expect_user, "expect_user")
         with self._tx() as cur:
             cur.execute(_VERIFY_FIND, (_hex64(token_hmac, "token_hmac"),))
             row = cur.fetchone()
-            if row is None:
+            if row is None or (expect is not None and row[1] != expect):
                 return None
             cur.execute(_USER_GET, (row[1],))
             urow = cur.fetchone()
@@ -600,6 +656,13 @@ class AccountsMixin:
             make_admin = pending.status == "pending_verification" and bool(is_admin_email and is_admin_email(pending.email))
             account, changed = self._activate(cur, pending.id, make_admin, max_users)
             cur.execute(_TOKEN_CONSUME_ID, (row[0],))
+            if terms_version is not None:
+                key = self._server_key(cur)
+                cur.execute(_USER_CONFIRM_TERMS, (terms_version, None if name is None else self._seal_user(
+                    key, account.id, "display_name", name), account.id))
+                self._audit(cur, None, "account.terms_accepted", {"terms_version": terms_version}, account.id)
+                cur.execute(_USER_GET, (account.id,))
+                account = self._user_from_row(cur, cur.fetchone())
             return account, changed
 
     def set_user_role(self, user_id: Any, role: str, *, source: str | None, by: Any = None,
@@ -778,35 +841,54 @@ class AccountsMixin:
             row = cur.fetchone()
         return None if row is None else row[0]
 
-    def check_login_code(self, user_id: Any, code_hmac_of, max_attempts: int) -> bool:
-        """사용자의 가장 최근 로그인 코드와 대조한다. ``code_hmac_of(token_id) -> 16진수`` 는 서버가 그 토큰 id 로
-        계산한 HMAC. 맞으면 코드를 쓴 것으로 하고 True. 틀리면 시도 횟수 +1 (max_attempts 에 닿으면 코드 폐기)."""
+    def check_login_code(self, user_id: Any, code_hmac_of, max_attempts: int, *, latest: int = 3) -> bool:
+        """사용자의 쓸 수 있는 가장 최근 로그인 코드 ``latest`` (T-53: 3) 개와 대조한다. ``code_hmac_of(token_id) ->
+        16진수`` 는 서버가 그 토큰 id 로 계산한 HMAC. 맞는 코드가 있으면 그것을 쓴 것으로 하고 True. 없으면 대조한 코드마다
+        시도 횟수 +1 (max_attempts 에 닿은 코드는 폐기)."""
         uid = _uuid(user_id, "user_id")
+        if isinstance(latest, bool) or not isinstance(latest, int) or not 1 <= latest <= 10:
+            raise InvalidArgument("latest 는 1~10")
         with self._tx() as cur:
-            cur.execute(_CODE_LATEST, (uid,))
-            row = cur.fetchone()
-            if row is None or row[2] >= max_attempts:
-                return False
-            ok = hmac.compare_digest(code_hmac_of(row[0]), row[1])
-            if ok:
-                cur.execute(_CODE_OK, (row[0],))
-            else:
+            cur.execute(_CODE_LATEST, (uid, int(max_attempts), latest))
+            rows = cur.fetchall()
+            for row in rows:
+                if hmac.compare_digest(code_hmac_of(row[0]), row[1]):
+                    cur.execute(_CODE_OK, (row[0],))
+                    cur.execute(_TOKEN_RETIRE, (uid, "login_code"))  # 로그인했으면 남은 코드도 못 쓰게
+                    return True
+            for row in rows:
                 cur.execute(_CODE_BAD, (max_attempts, row[0]))
-            return ok
+            return False
 
     # -- 세션 ----------------------------------------------------------------------
 
     def create_session(self, user_id: Any, token_hmac: str, absolute_s: float, ua_hash: str | None,
-                       via: str | None = None) -> Session:
-        """via (T-52): 세션을 만든 방법 (verify_email | password | code | reset | password_change | reauth)."""
+                       via: str | None = None, *, max_active: int | None = None) -> Session:
+        """via (T-52): 세션을 만든 방법 (verify_email | password | code | reset | password_change | reauth).
+        max_active (T-53): 주면 이 사용자의 활성 세션을 가장 최근 그 수만 남기고 (더 오래된 것은 지움 = 로그아웃),
+        폐기·만료된 세션 행도 지운다 — 로그인을 되풀이해도 세션 행이 끝없이 늘지 않는다."""
         uid = _uuid(user_id, "user_id")
         if via is not None and (not isinstance(via, str) or re.match(r"^[a-z_]{1,32}$", via) is None):
             raise InvalidArgument("via 형식이 올바르지 않음")
+        if max_active is not None and (isinstance(max_active, bool) or not isinstance(max_active, int) or max_active < 1):
+            raise InvalidArgument("max_active 는 1 이상의 정수")
         with self._tx() as cur:
             cur.execute(_SESSION_INSERT, (uuid.uuid4(), uid, _hex64(token_hmac, "token_hmac"),
                                           _seconds(absolute_s, "absolute_s"),
                                           None if ua_hash is None else _hex64(ua_hash, "ua_hash"), via))
-            return Session(*cur.fetchone())
+            session = Session(*cur.fetchone())
+            if max_active is not None:
+                cur.execute(_SESSION_TRIM_USER, (uid, uid, max_active))
+            return session
+
+    def count_sessions(self, user_id: Any) -> tuple[int, int]:
+        """(활성 세션 수, 이 사용자의 세션 행 수) — 시험·관리용."""
+        uid = _uuid(user_id, "user_id")
+        with self._tx() as cur:
+            cur.execute("SELECT count(*) FILTER (WHERE revoked_at IS NULL AND expires_at > clock_timestamp()), count(*) "
+                        "FROM session WHERE user_id = %s", (uid,))
+            a, b = cur.fetchone()
+        return int(a), int(b)
 
     def lookup_session(self, token_hmac: str, idle_s: float) -> tuple[Session, User] | None:
         """쓸 수 있는 세션과 그 사용자 (마지막 사용 시각을 지금으로). 만료·폐기·유휴 초과면 None."""
@@ -875,10 +957,40 @@ class AccountsMixin:
             return result
 
     def rate_release(self, key: str) -> None:
-        """rate_reserve 로 더한 1 을 돌려준다 (가장 최근 창에서; 0 아래로 가지 않음)."""
+        """rate_reserve 로 더한 1 을 돌려준다 (가장 최근 창에서; 0 아래로 가지 않음 — T-53: UPDATE 조건에도)."""
         key, _ = self._rate_args(key, 60)
         with self._tx() as cur:
             cur.execute(_RATE_RELEASE, (key,))
+
+    def rate_add_moving(self, key: str, span_s: int = 86400, bucket_s: int = 3600, n: int = 1) -> RateState:
+        """T-53: 움직이는 창. key 의 지금 조각(bucket_s)에 n 을 더하고, 지난 span_s 초(조각 단위) 동안의 합을
+        ``current`` (= ``recent``) 로 돌려준다. 하루 한도를 자정에 한꺼번에 풀지 않는다."""
+        key, bucket = self._rate_args(key, bucket_s)
+        if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            raise InvalidArgument("n 은 0 이상의 정수")
+        span = self._span(span_s, bucket)
+        with self._tx() as cur:
+            cur.execute(_RATE_ADD, (key, bucket, bucket, n))
+            return self._rate_moving(cur, key, span, bucket)
+
+    def rate_state_moving(self, key: str, span_s: int = 86400, bucket_s: int = 3600) -> RateState:
+        key, bucket = self._rate_args(key, bucket_s)
+        span = self._span(span_s, bucket)
+        with self._tx() as cur:
+            return self._rate_moving(cur, key, span, bucket)
+
+    @staticmethod
+    def _span(span_s: Any, bucket: int) -> int:
+        if isinstance(span_s, bool) or not isinstance(span_s, int) or not bucket <= span_s <= 7 * 86400 \
+                or span_s % bucket:
+            raise InvalidArgument("span_s 는 조각 길이의 배수 (최대 7일)")
+        return span_s
+
+    @staticmethod
+    def _rate_moving(cur, key: str, span: int, bucket: int) -> RateState:
+        cur.execute(_RATE_SUM_SINCE, (key, bucket, bucket, span))
+        total, age = cur.fetchone()
+        return RateState(int(total), int(total), None if age is None else max(0.0, float(age)))
 
     # -- 메일 대기열 (T-52) -------------------------------------------------------------
 
@@ -981,7 +1093,7 @@ class AccountsMixin:
         self._lock_owner(cur, limits.owner_id)
         self._check_queued(cur, limits, n_new, kind)
         day_key = self._day_key(limits, kind)
-        state = self._rate_state(cur, day_key, 86400)
+        state = self._rate_moving(cur, day_key, 86400, 3600)  # T-53: 지난 24시간 (움직이는 창)
         if state.current + n_new > limits.max_per_day:
             raise QuotaExceeded("job_day_quota", {"limit": limits.max_per_day, "used": state.current})
         if limits.max_queue is not None:
@@ -993,7 +1105,7 @@ class AccountsMixin:
                 cur.execute(_RATE_ADD, ("alert:queue_length", 3600, 3600, 1))
                 if self._rate_state(cur, "alert:queue_length", 3600).current == 1:
                     self._audit(cur, None, QUEUE_ALERT, {"limit": limits.max_queue, "queued": queued})
-        cur.execute(_RATE_ADD, (day_key, 86400, 86400, n_new))
+        cur.execute(_RATE_ADD, (day_key, 3600, 3600, n_new))
 
     def check_job_capacity(self, project_id: Any, limits: JobLimits, n_new: int, kind: str | None = None) -> None:
         """작업 n_new 개를 넣을 수 있는지 미리 본다 (넣지 않음; 계획 실행이 한꺼번에 넣기 전에). 넘으면 QuotaExceeded.
@@ -1005,7 +1117,7 @@ class AccountsMixin:
             if row is None or row[0] != limits.owner_id:
                 raise NotFound(f"프로젝트 없음: {pid}")
             self._check_queued(cur, limits, n_new, kind)
-            state = self._rate_state(cur, self._day_key(limits, kind), 86400)
+            state = self._rate_moving(cur, self._day_key(limits, kind), 86400, 3600)
             if state.current + n_new > limits.max_per_day:
                 raise QuotaExceeded("job_day_quota", {"limit": limits.max_per_day, "used": state.current})
 
@@ -1033,7 +1145,7 @@ class AccountsMixin:
             projects, stored = cur.fetchone()
             cur.execute(_JOBS_ACTIVE_OWNER, (uid,))
             active, running = cur.fetchone()
-            day = self._rate_state(cur, f"jobs_day:{uid}", 86400)
+            day = self._rate_moving(cur, f"jobs_day:{uid}", 86400, 3600)
             exports = self._rate_state(cur, f"exports:{uid}", 3600)
         return {"projects": int(projects), "stored_bytes": int(stored), "jobs_active": int(active),
                 "jobs_queued": int(active) - int(running), "jobs_running": int(running), "jobs_today": day.current, "exports_this_hour": exports.current}
@@ -1049,8 +1161,8 @@ class AccountsMixin:
             active, pending, disabled, projects, jobs_day, queued, running = cur.fetchone()
             cur.execute(_STORAGE_SITE)
             storage = int(cur.fetchone()[0])
-            signup = self._rate_state(cur, "mail_day:signup", 86400)
-            auth = self._rate_state(cur, "mail_day:auth", 86400)
+            signup = self._rate_moving(cur, "mail_day:signup", 86400, 3600)
+            auth = self._rate_moving(cur, "mail_day:auth", 86400, 3600)
             cur.execute(_OUTBOX_COUNT)
             outbox = int(cur.fetchone()[0])
         return {"users_active": active, "users_pending": pending, "users_disabled": disabled, "projects": projects,

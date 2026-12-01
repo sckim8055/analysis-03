@@ -1,0 +1,10 @@
+{
+  "status": 409,
+  "body": {
+    "error": {
+      "code": "signed_in_as_other",
+      "message": "다른 계정으로 로그인되어 있습니다. 이 링크는 다른 계정의 것입니다 — 로그아웃한 뒤 링크를 다시 여세요",
+      "detail": {}
+    }
+  }
+}

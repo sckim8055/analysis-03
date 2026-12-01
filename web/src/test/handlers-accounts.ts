@@ -17,6 +17,9 @@ export interface AccountsOptions {
   config?: Rec;
   signup?: Rec;
   verify?: Rec;
+  /** T-53: 링크 미리 보기 (…/peek) */
+  verifyPeek?: Rec;
+  resetPeek?: Rec;
   login?: Rec | Rec[];
   codeRequest?: Rec;
   codeLogin?: Rec | Rec[];
@@ -107,11 +110,13 @@ export function useAccounts(opts: AccountsOptions = {}): AccountsMock {
     h('get', '/legal', () => reply(fx10.legal)),
     h('post', '/auth/signup', () => reply(opts.signup ?? fx10.signupAccepted)),
     h('post', '/auth/resend-verification', () => reply(fx10.resendAccepted)),
+    h('post', '/auth/verify/peek', () => reply(opts.verifyPeek ?? fx10.verifyPeek)),
     h('post', '/auth/verify', () => signIn(opts.verify ?? fx10.verifyOk)),
     h('post', '/auth/login', () => signIn(next('login', opts.login, fx10.loginOk))),
     h('post', '/auth/code/request', () => reply(opts.codeRequest ?? fx10.codeRequested)),
     h('post', '/auth/code/login', () => signIn(next('codeLogin', opts.codeLogin, fx10.codeLoginOk))),
     h('post', '/auth/password/reset-request', () => reply(opts.resetRequest ?? fx10.resetRequested)),
+    h('post', '/auth/password/reset/peek', () => reply(opts.resetPeek ?? fx10.resetPeek)),
     h('post', '/auth/password/reset', () => signIn(opts.reset ?? fx10.resetOk)),
     h('get', '/auth/me', () => (me ? HttpResponse.json(me) : reply(fx10.meAnonymous))),
     h('patch', '/auth/me', (body) => {

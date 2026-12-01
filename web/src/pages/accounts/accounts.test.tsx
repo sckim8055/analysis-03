@@ -48,6 +48,13 @@ describe('로그인', () => {
         `${ko.accounts.errors.too_many_attempts} ${ko.accounts.retryIn('1')}`,
       ),
     );
+    // T-53: 서버가 알려 준 다른 방법 — 이메일 코드로 로그인 (탭 바꿈) / 비밀번호 재설정
+    expect(screen.getByText(L.alternatives.title)).toBeTruthy();
+    expect(screen.getByRole('link', { name: L.alternatives.password_reset }).getAttribute('href')).toContain(
+      '/forgot',
+    );
+    fireEvent.click(screen.getByRole('button', { name: L.alternatives.code_login }));
+    expect(screen.getByRole('tab', { name: L.tabCode }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('중지된 계정도 틀린 비밀번호와 같은 문구 (T-52: 비밀번호가 맞았는지 알리지 않음)', async () => {
@@ -108,29 +115,27 @@ describe('로그인', () => {
 });
 
 describe('가입', () => {
-  it('비밀번호 칸 없음(T-52), 약관(글자 그대로), 동의해야 가입, 보낸 뒤 언제나 같은 "메일을 확인하세요"', async () => {
+  it('이메일만 받음 (비밀번호·표시 이름·동의 칸 없음; T-53), 약관 안내(글자 그대로), 보낸 뒤 언제나 같은 화면', async () => {
     const mock = useAccounts();
     renderAccounts('/signup');
     await screen.findByRole('heading', { name: ko.accounts.signup.title });
     expect(screen.getByText(ko.accounts.signup.noPasswordHint)).toBeTruthy();
+    expect(screen.getByText(ko.accounts.signup.termsNotice)).toBeTruthy();
     expect(document.querySelector('input[type="password"]')).toBeNull();
-    type(ko.accounts.fields.email, 'new-user@example.org');
+    expect(document.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(screen.queryByLabelText(ko.accounts.signup.displayNameOptional)).toBeNull();
     const submit = screen.getByRole('button', { name: ko.accounts.signup.submit });
     expect(submit).toHaveProperty('disabled', true);
+    type(ko.accounts.fields.email, 'new-user@example.org');
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.signup.viewTerms }));
     const dialog = await screen.findByRole('dialog', { name: ko.accounts.signup.termsTitle });
     const legal = fx10.legal.body as { terms: string; privacy: string };
     await waitFor(() => expect(dialog.querySelectorAll('pre')[0]!.textContent).toBe(legal.terms));
     expect(dialog.querySelectorAll('pre')[1]!.textContent).toBe(legal.privacy);
     fireEvent.keyDown(dialog, { key: 'Escape' });
-    fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
     fireEvent.click(submit);
     await screen.findByRole('heading', { name: ko.accounts.signup.checkTitle });
-    expect(mock.last('POST', '/auth/signup')!.body).toEqual({
-      email: 'new-user@example.org',
-      accept_terms: true,
-      terms_version: (fx10.config.body as { terms_version: string }).terms_version,
-    });
+    expect(mock.last('POST', '/auth/signup')!.body).toEqual({ email: 'new-user@example.org' });
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.signup.resend }));
     await screen.findByText(ko.accounts.signup.resent);
     expect(mock.last('POST', '/auth/resend-verification')!.body).toEqual({ email: 'new-user@example.org' });
@@ -142,16 +147,8 @@ describe('가입', () => {
     await screen.findByRole('heading', { name: ko.accounts.signup.closedTitle });
   });
 
-  it('약관이 바뀌면 다시 동의, 비밀번호 규칙 오류, 가입 정원·비밀번호 필드 거절', async () => {
-    useAccounts({ signup: fx10.signupTermsOutdated });
-    renderAccounts('/signup');
-    await screen.findByRole('heading', { name: ko.accounts.signup.title });
-    type(ko.accounts.fields.email, 'new-user@example.org');
-    const agree = screen.getByLabelText(ko.accounts.signup.agree) as HTMLInputElement;
-    fireEvent.click(agree);
-    fireEvent.click(screen.getByRole('button', { name: ko.accounts.signup.submit }));
-    expect((await screen.findByRole('alert')).textContent).toContain(ko.accounts.errors.terms_outdated);
-    expect(agree.checked).toBe(false);
+  it('비밀번호 규칙 오류, 가입 정원·비밀번호·약관 필드 거절', async () => {
+    expect(fx10.signupTermsRejected.status).toBe(422); // T-53: 약관 동의는 확인 화면에서만
     expect(errorMessage('password_too_short', fx10.passwordFirstTooShort.body.error.detail)).toBe(
       ko.accounts.errors.password_too_short,
     );
@@ -164,22 +161,44 @@ describe('가입', () => {
 });
 
 describe('메일 링크', () => {
-  it('확인 링크: 한 번만 보내고, 첫 비밀번호를 물은 뒤 "나중에" → 로그인된 프로젝트 목록 (StrictMode)', async () => {
+  it('확인 링크: 자동으로 보내지 않음 — 가린 주소 + 동의 + [가입 확인], 첫 비밀번호를 물은 뒤 "나중에" (StrictMode)', async () => {
     const mock = useAccounts();
     setAccountLinkForTests({ kind: 'verify', token: LINK });
     renderAccounts('/verify');
+    const peek = fx10.verifyPeek.body as { email_masked: string; terms_version: string };
+    await screen.findByText(peek.email_masked);
+    expect(screen.getByText(ko.accounts.verify.confirmFor, { exact: false })).toBeTruthy();
+    expect(mock.count('POST', '/auth/verify/peek')).toBeGreaterThanOrEqual(1);
+    expect(mock.count('POST', '/auth/verify')).toBe(0); // 열기만 해서는 보내지 않음 (T-53)
+    const confirm = screen.getByRole('button', { name: ko.accounts.verify.confirm });
+    expect(confirm).toHaveProperty('disabled', true); // 동의해야
+    type(ko.accounts.signup.displayNameOptional, '  합성 사용자 ');
+    fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
+    fireEvent.click(confirm);
     await screen.findByRole('heading', { name: ko.accounts.firstPassword.title });
     expect(mock.count('POST', '/auth/verify')).toBe(1);
-    expect(mock.last('POST', '/auth/verify')!.body).toEqual({ token: LINK });
+    expect(mock.last('POST', '/auth/verify')!.body).toEqual({
+      token: LINK,
+      accept_terms: true,
+      terms_version: peek.terms_version,
+      display_name: '합성 사용자',
+    });
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.firstPassword.later }));
     await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
     expect(mock.count('POST', '/auth/password/change')).toBe(0);
   });
 
+  async function confirmVerify() {
+    await screen.findByRole('button', { name: ko.accounts.verify.confirm });
+    fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
+    fireEvent.click(screen.getByRole('button', { name: ko.accounts.verify.confirm }));
+  }
+
   it('확인 링크 뒤 첫 비밀번호 만들기: 메일 코드 없이 new_password 만 (T-52)', async () => {
     const mock = useAccounts({ passwordChange: fx10.passwordFirstOk });
     setAccountLinkForTests({ kind: 'verify', token: LINK });
     renderAccounts('/verify');
+    await confirmVerify();
     await screen.findByRole('heading', { name: ko.accounts.firstPassword.title });
     const submit = screen.getByRole('button', { name: ko.accounts.firstPassword.submit });
     expect(submit).toHaveProperty('disabled', true);
@@ -196,15 +215,45 @@ describe('메일 링크', () => {
     useAccounts({ verify: fx10.loginOk });
     setAccountLinkForTests({ kind: 'verify', token: LINK });
     renderAccounts('/verify');
+    await confirmVerify();
     await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
     expect(screen.queryByRole('heading', { name: ko.accounts.firstPassword.title })).toBeNull();
   });
 
-  it('이미 쓴·만료된 링크, 링크 없음', async () => {
-    useAccounts({ verify: fx10.verifyInvalid });
+  it('다른 계정으로 로그인된 채 남의 확인 링크: 경고 + 확인 막힘, 로그아웃하면 계속 (T-53)', async () => {
+    const mock = useAccounts({
+      me: meOf(fx10.meAdmin),
+      verifyPeek: fx10.verifyPeekOther,
+      verify: fx10.verifySignedInAsOther,
+    });
+    setAccountLinkForTests({ kind: 'verify', token: LINK });
+    renderAccounts('/verify');
+    const other = fx10.verifyPeekOther.body as { email_masked: string };
+    await screen.findByText(other.email_masked);
+    expect(screen.getByText(ko.accounts.link.signedInAsOther)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
+    expect(screen.getByRole('button', { name: ko.accounts.verify.confirm })).toHaveProperty('disabled', true);
+    expect(mock.count('POST', '/auth/verify')).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: ko.accounts.link.logoutFirst }));
+    await waitFor(() => expect(mock.count('POST', '/auth/logout')).toBe(1));
+    expect(errorMessage('signed_in_as_other', {})).toBe(ko.accounts.errors.signed_in_as_other);
+  });
+
+  it('약관이 바뀌었으면 다시 동의', async () => {
+    useAccounts({ verify: fx10.verifyTermsOutdated });
+    setAccountLinkForTests({ kind: 'verify', token: LINK });
+    renderAccounts('/verify');
+    await confirmVerify();
+    expect((await screen.findByRole('alert')).textContent).toContain(ko.accounts.errors.terms_outdated);
+    expect((screen.getByLabelText(ko.accounts.signup.agree) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('이미 쓴·만료된 링크 (미리 보기에서), 링크 없음', async () => {
+    const mock = useAccounts({ verifyPeek: fx10.verifyPeekInvalid });
     setAccountLinkForTests({ kind: 'verify', token: LINK });
     const first = renderAccounts('/verify');
     await screen.findByText(ko.accounts.verify.invalid);
+    expect(mock.count('POST', '/auth/verify')).toBe(0);
     first.unmount();
     renderAccounts('/verify');
     await screen.findByText(ko.accounts.verify.noToken);
@@ -215,6 +264,7 @@ describe('메일 링크', () => {
     setAccountLinkForTests({ kind: 'reset', token: LINK });
     renderAccounts('/reset');
     await screen.findByRole('heading', { name: ko.accounts.reset.title });
+    await screen.findByText((fx10.resetPeek.body as { email_masked: string }).email_masked); // T-53: 가린 주소
     type(ko.accounts.fields.newPassword, 'another synthetic passphrase 22');
     type(ko.accounts.fields.confirmPassword, 'different');
     expect(screen.getByText(ko.accounts.passwordMismatch)).toBeTruthy();
@@ -232,6 +282,7 @@ describe('메일 링크', () => {
     setAccountLinkForTests({ kind: 'reset', token: LINK });
     const r = renderAccounts('/reset');
     await screen.findByRole('heading', { name: ko.accounts.reset.title });
+    await screen.findByLabelText(ko.accounts.fields.newPassword);
     type(ko.accounts.fields.newPassword, 'another synthetic passphrase 22');
     type(ko.accounts.fields.confirmPassword, 'another synthetic passphrase 22');
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.reset.submit }));
@@ -489,7 +540,6 @@ describe('Turnstile', () => {
     await screen.findByRole('group', { name: ko.accounts.turnstile.label });
     await waitFor(() => expect(scripts().filter((s) => s === SRC)).toHaveLength(1));
     type(ko.accounts.fields.email, 'new-user@example.org');
-    fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
     const submit = screen.getByRole('button', { name: ko.accounts.signup.submit });
     expect(submit).toHaveProperty('disabled', true);
     // 스크립트가 불러와진 것처럼: 위젯이 확인 값을 준다

@@ -9,6 +9,9 @@
 - 본문: 제목 + 일반 텍스트 + 최소한의 HTML (원격 이미지·글꼴·스크립트 없음; 값은 HTML 이스케이프).
 - Outbox: 요청 처리 시간이 메일 발송에 따라 달라지지 않도록 (있는 주소·없는 주소의 응답 시간을 같게) 메일은 대기열에
   넣고 스레드 하나가 보낸다. 대기열이 차면 버리고 경고만 남긴다 (주소 없이).
+- T-53: 대기열 행마다 Resend ``Idempotency-Key`` (= 행 id) — 보낸 뒤 "보냄" 을 기록하기 전에 서버가 죽어 같은 행을 다시
+  보내도 Resend 가 24시간 안에는 한 번만 보낸다. 남는 것: 그 24시간이 지난 뒤의 재시도, LogMailer, Resend 가 키를 받기 전의
+  네트워크 오류 — 적어도 한 번(at-least-once) 이다 (docs/accounts.md).
 - T-52 ``DbOutbox``: 대기열을 데이터베이스(``mail_outbox``; 주소·본문은 서버 키로 암호화)에 둔다. 요청은 넣기만 하고,
   서버의 배경 스레드가 ``poll_s`` 마다 꺼내 보낸다. 실패하면 30초·60초·… 뒤 다시 (``max_attempts`` 번까지; 그 뒤 지우고
   감사 기록 alert.mail_failed). 서버가 다시 시작해도 메일이 사라지지 않는다. 한도(용도별·주소별·클라이언트별)는 넣을 때
@@ -40,6 +43,7 @@ class Message:
     text: str = field(repr=False)
     html: str = field(repr=False)
     kind: str = "mail"  # verify | reset | code | notice (로그·시험용; 개인 정보 아님)
+    idempotency_key: str | None = None  # T-53: 대기열 행 id (같은 행을 다시 보내도 Resend 가 한 번만 보냄)
 
 
 class MailError(Exception):
@@ -78,9 +82,11 @@ class ResendMailer(Mailer):
     def send(self, message: Message) -> None:
         body = json.dumps({"from": self._sender, "to": [message.to], "subject": message.subject,
                            "text": message.text, "html": message.html}, ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(self._url, data=body, method="POST", headers={
-            "Authorization": "Bearer " + self._key, "Content-Type": "application/json",
-            "User-Agent": "analysis-03-mailer"})
+        headers = {"Authorization": "Bearer " + self._key, "Content-Type": "application/json",
+                   "User-Agent": "analysis-03-mailer"}
+        if message.idempotency_key:  # T-53: Resend 의 Idempotency-Key (24시간 안에 같은 키는 한 번만 보냄)
+            headers["Idempotency-Key"] = "a03-outbox-" + message.idempotency_key
+        req = urllib.request.Request(self._url, data=body, method="POST", headers=headers)
         try:
             with self._opener.open(req, timeout=self._timeout) as resp:
                 status = getattr(resp, "status", 200)
@@ -206,7 +212,8 @@ class DbOutbox:
         sent = 0
         for mid, kind, data, attempts in self.st.outbox_claim(limit):
             try:
-                message = Message(data["to"], data["subject"], data["text"], data["html"], data.get("kind", kind))
+                message = Message(data["to"], data["subject"], data["text"], data["html"], data.get("kind", kind),
+                                  idempotency_key=str(mid))
                 self.mailer.send(message)
             except Exception as exc:  # noqa: BLE001 — 형식만 기록 (주소·본문 없음)
                 err = str(exc) if isinstance(exc, MailError) else type(exc).__name__

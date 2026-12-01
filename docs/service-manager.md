@@ -248,12 +248,18 @@ analysis-03 은 이렇게 맞춥니다.
 - 배치 B (`--with-worker`) 도 같은 방식으로 쓸 수 있습니다 (`env` 에 `ANALYSIS03_ACCESS` 를 넣지 않음).
 - 공개하기 전에 `docs/accounts.md` 의 **"공개하기 전에 운영자가 할 일"** 과 **"공개 전 확인"** 을 차례대로 합니다.
 
-### 안전한 공개 순서 (T-52)
+### 안전한 공개 순서 (T-52, T-53)
+
+T-53: 서버는 무거운 계산용 하위 프로세스 3개(`HEAVY_GLOBAL`)를 함께 띄웁니다 (서버를 끝내면 함께 끝남; 하나에 약 160 MiB).
+서비스 관리 프로그램에 따로 등록하지 않습니다.
 
 1. **로컬에서 계정 모드로 시작**: `.env` 에 `ACCESS=accounts` 등을 넣고 위 두 항목을 시작합니다. 터널은 아직 연결하지
    않습니다 (서버는 127.0.0.1 에만 열려 있음).
 2. **관리자 정하기**: 저장소 폴더에서 `.venv\Scripts\python.exe -m server.admin promote <내 주소> --create`
-   (계정이 없으면 비밀번호 없는 활성 관리자 계정을 만듦). `list-users` 로 확인합니다.
+   (계정이 없으면 비밀번호 없는 활성 관리자 계정을 만듦 — T-53: 만들 주소를 보여 주면 **그 주소를 다시 입력**해야 만듭니다).
+   명령은 먼저 대상 데이터베이스(`host/dbname`)와 계정 수를 출력합니다 — 다른 데이터베이스면 멈춥니다. 바꾸는 명령은 `y` 로
+   확인하고 (스크립트에서는 `--yes`), `.env` 의 `ACCESS` 가 `accounts` 가 아니면 하지 않습니다 (`--force`). `list-users` 로
+   확인합니다.
 3. **기존 프로젝트 넘기기**: `.venv\Scripts\python.exe -m server.admin assign-orphans <내 주소>` (launch·local 시절의
    프로젝트; 자동으로 넘기지 않음 — 서버 로그에 남은 수가 경고로 나옴).
 4. **설정 검사**: `.venv\Scripts\python.exe -m server --check-config` 가 `OK` 를 출력해야 합니다.

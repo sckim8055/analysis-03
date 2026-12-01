@@ -24,6 +24,7 @@
   JOB_TIMEOUT_*_S, QUOTA_*, SITE_*, HEAVY_*; ``.env`` 에서 읽으면 ``ANALYSIS03_`` 를 붙인 이름으로 옮긴다 — store.envfile).
   필요한 값이 없거나 약하면 시작하지 않는다 (한국어 이유; 값은 출력하지 않음).
   서버는 계정 모드에서도 127.0.0.1 에만 묶는다 (터널이 로컬로 접속). docs/accounts.md 참고.
+- T-53: 공개 주소에서는 TRUSTED_IP_HEADER 로 ``cf-connecting-ip`` 만 받는다. 새 한도 설정은 docs/accounts.md 의 표.
 - T-52: PUBLIC_ORIGIN 이 공개 주소(루프백이 아닌 호스트)면 TRUSTED_IP_HEADER 와 Turnstile 두 키(TURNSTILE_SITE_KEY,
   TURNSTILE_SECRET)가 **반드시** 있어야 한다 (없으면 시작하지 않음; 끄는 설정 없음). 루프백 PUBLIC_ORIGIN (로컬 시험)
   에서만 둘을 비울 수 있다. 예전 MAIL_SITE_DAY 는 읽지 않는다 (용도별 MAIL_SIGNUP_DAY·MAIL_AUTH_DAY 로 나뉨).
@@ -57,6 +58,7 @@ ACCESS_MODES = ("launch", "local", "accounts")
 ACCOUNTS = "accounts"
 ENV_PREFIX = "ANALYSIS03_"
 LOOPBACK_NAMES = ("127.0.0.1", "localhost")
+PUBLIC_IP_HEADER = "cf-connecting-ip"  # T-53: 공개 주소에서 받는 유일한 TRUSTED_IP_HEADER
 MIN_PEPPER_BYTES = 32
 MAIL_BACKENDS = ("resend", "log")
 _HEADER_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -199,23 +201,58 @@ class AccountSettings:
     mail_auth_day: int = 300
     mail_signup_per_client_day: int = 5
     mail_auth_per_client_day: int = 20
-    mail_address_day: int = 10
+    # T-53: 받는 주소마다 하루(움직이는 24시간) 메일 수 — 요청한 클라이언트와 관계없이 센다 (남의 주소로 메일 폭탄을
+    # 보내지 못하게). 가입·확인 메일 MAIL_SIGNUP_PER_ADDRESS_DAY (3), 로그인 코드·재설정 MAIL_AUTH_PER_ADDRESS_DAY (5).
+    mail_address_day: int = 3
+    mail_auth_address_day: int = 5
+    # T-53: MAIL_AUTH_DAY 가운데 관리자 몫 — 관리자가 아닌 계정의 인증 메일은 (MAIL_AUTH_DAY - 이 수) 에서 멈춘다.
+    # 관리자 계정의 코드·재설정 메일은 사이트 예산으로 거절하지 않는다.
+    mail_admin_reserve: int = 30
+    # T-53: 요청한 클라이언트의 /48 (IPv4 /24) 마다 하루 메일 수 (/64 를 바꿔 가며 남의 주소로 예산을 다 쓰지 못하게)
+    mail_signup_per_48_day: int = 15
+    mail_auth_per_48_day: int = 60
     turnstile_site_key: str | None = None
     turnstile_secret: str | None = field(default=None, repr=False)
     quotas: Quotas = field(default_factory=Quotas)
-    requests_per_minute: int = 600  # 클라이언트 주소마다
-    auth_per_minute: int = 30  # 클라이언트 주소마다 (인증 끝점)
+    requests_per_minute: int = 600  # 클라이언트 주소마다 (/64)
+    auth_per_minute: int = 30  # 클라이언트 주소마다 (/64; 인증 끝점)
+    # T-53: /48 묶음의 분당 요청 수 (IPv6 /64 를 바꿔 가며 한도를 피하지 못하게; IPv4 는 /24)
+    requests_per_minute_48: int = 1200
+    auth_per_minute_48: int = 60
+    # T-53: 확인하지 않은 가입 만들기 — 클라이언트(/64·IPv4)마다 하루 3, /48 (IPv4 /24) 마다 하루 10
+    pending_per_client_day: int = 3
+    pending_per_48_day: int = 10
+    # T-53: 처리 중 요청 수 — 클라이언트(/64)마다 16, 로그인한 사용자마다 8, 인증 끝점은 클라이언트마다 4 (본문을 읽는 동안
+    # 포함). 인증 끝점 전체 한도(AUTH_INFLIGHT)는 본문을 다 읽은 뒤에만 센다.
+    client_inflight: int = 16
+    user_inflight: int = 8
+    auth_client_inflight: int = 4
+    inflight_wait_s: float = 5.0  # 위 한도가 차 있으면 이만큼 (비동기로) 기다린 뒤 429 busy
+    # T-53: 본문 전체 시간 한도 (조각마다가 아니라 전체): 인증 끝점 5초 (본문 최대 16 KiB), 그 밖은 선언한 길이(없으면
+    # 한도)의 MiB 마다 60초, 적어도 10초.
+    auth_body_s: float = 5.0
+    auth_body_bytes: int = 16 * 1024
+    body_s_per_mib: float = 60.0
+    body_min_s: float = 10.0
+    # T-53: 사용자마다 활성 세션 수 (넘으면 가장 오래된 세션부터 끊음)
+    max_sessions: int = 20
+    # T-53: 같은 계정·같은 클라이언트의 로그인은 동시에 하나 — 다음 요청은 이 시간만 기다리고 못 얻으면 429 busy
+    login_wait_s: float = 3.0
     max_users: int = 500  # T-52: 확인한(verified) 계정만 센다
     max_pending: int = 200  # T-52: 확인하지 않은 가입 수 한도 (넘으면 202 로 답하되 아무것도 만들지·보내지 않음 + 관리자 알림)
     site_storage_bytes: int = 20 * 1024 * 1024 * 1024
     max_queue: int = 3000  # T-52: 사이트 전체 대기열 — 받아들이는 규칙이 아니라 관리자 알림 기준일 뿐
     new_quotas: dict = field(default_factory=lambda: dict(DEFAULT_NEW_QUOTAS))
     new_account_s: int = 24 * 3600
-    # T-52: 무거운 동기 끝점 (server.middleware.HEAVY_ROUTES) — 사용자마다 동시 2, 전체 동시 3, 응답 시간 한도 20초
-    heavy_per_user: int = 2
+    # T-52: 무거운 동기 끝점 (server.middleware.HEAVY_ROUTES) — 전체 동시 3, 응답 시간 한도 20초
+    # T-53: 사용자마다 동시 1. 계산은 하위 프로세스 묶음(server.heavy; 크기 = heavy_global)에서 — 시간 한도를 넘으면
+    # 그 프로세스를 죽여 자리를 바로 돌려준다. 하위 프로세스 메모리 상한 HEAVY_MEMORY_MB (POSIX RLIMIT_AS).
+    heavy_per_user: int = 1
     heavy_global: int = 3
     heavy_timeout_s: float = 20.0
     heavy_wait_s: float = 3.0
+    heavy_memory_mb: int = 3072
+    heavy_cooldown_s: float = 30.0  # T-53: 계산을 죽인(시간 초과·프로세스 죽음) 사용자가 쉬는 시간
     # T-52: 인증 끝점 — 처리 중 요청 수 한도, 비밀번호 해시 동시 수·대기 수, 공개 인증 끝점의 최소 응답 시간(초)
     auth_inflight: int = 32
     hash_concurrency: int = 2
@@ -254,6 +291,10 @@ class AccountSettings:
             h = self.trusted_ip_header.strip().lower()
             if not _HEADER_NAME.match(h) or h in ("host", "cookie", "authorization"):
                 raise SettingsError("TRUSTED_IP_HEADER 는 머리글 이름이어야 함 (예: cf-connecting-ip)")
+            if not is_loopback_host(host) and h != PUBLIC_IP_HEADER:  # T-53
+                raise SettingsError(f"PUBLIC_ORIGIN 이 공개 주소이면 TRUSTED_IP_HEADER 는 {PUBLIC_IP_HEADER} 만 쓸 수 있음 "
+                                    "(Cloudflare Tunnel 이 언제나 덮어쓰는 머리글; x-forwarded-for 등은 클라이언트가 "
+                                    "보낸 값이 섞일 수 있음)")
             object.__setattr__(self, "trusted_ip_header", h)
         if bool(self.turnstile_site_key) != bool(self.turnstile_secret):
             raise SettingsError("TURNSTILE_SITE_KEY 와 TURNSTILE_SECRET 은 함께 설정 (또는 둘 다 비움)")
@@ -266,13 +307,25 @@ class AccountSettings:
                 raise SettingsError("PUBLIC_ORIGIN 이 공개 주소인데 Turnstile 키가 없음 — 공개 서버에서는 TURNSTILE_SITE_KEY 와 "
                                     "TURNSTILE_SECRET 이 반드시 필요함 (Cloudflare 대시보드 → Turnstile 에서 만듦; 끄는 설정 없음)")
         for name in ("mail_signup_day", "mail_auth_day", "mail_signup_per_client_day", "mail_auth_per_client_day",
-                     "mail_address_day", "requests_per_minute", "auth_per_minute", "max_users", "max_pending",
+                     "mail_address_day", "mail_auth_address_day", "mail_signup_per_48_day", "mail_auth_per_48_day",
+                     "requests_per_minute", "auth_per_minute",
+                     "requests_per_minute_48", "auth_per_minute_48", "pending_per_client_day", "pending_per_48_day",
+                     "client_inflight", "user_inflight", "auth_client_inflight", "auth_body_bytes", "max_sessions",
+                     "max_users", "max_pending", "heavy_memory_mb",
                      "site_storage_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
                      "unverified_purge_s", "new_account_s", "heavy_per_user", "heavy_global", "auth_inflight",
                      "hash_concurrency", "hash_queue"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, int) or v < 1:
                 raise SettingsError(f"{name} 는 1 이상의 정수여야 함")
+        v = self.mail_admin_reserve
+        if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v < self.mail_auth_day:
+            raise SettingsError("MAIL_AUTH_ADMIN_RESERVE 는 0 이상, MAIL_AUTH_DAY 보다 작은 정수")
+        for name in ("auth_body_s", "body_s_per_mib", "body_min_s", "login_wait_s", "heavy_cooldown_s",
+                     "inflight_wait_s"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.1 <= v <= 600:
+                raise SettingsError(f"{name} 는 0.1~600 초")
         for name in ("job_timeout_analysis_s", "job_timeout_ingest_s", "heavy_timeout_s"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 1 <= v <= 3600:
@@ -328,7 +381,7 @@ class AccountSettings:
         quotas = Quotas(**{n: get_int("QUOTA_" + n.upper(), getattr(Quotas, n)) for n in QUOTA_NAMES})
         new_quotas = {n: get_int("QUOTA_NEW_" + n.upper(), DEFAULT_NEW_QUOTAS[n]) for n in NEW_ACCOUNT_QUOTA_NAMES}
         timeouts = {}
-        for n in ("JOB_TIMEOUT_ANALYSIS_S", "JOB_TIMEOUT_INGEST_S", "HEAVY_TIMEOUT_S"):
+        for n in ("JOB_TIMEOUT_ANALYSIS_S", "JOB_TIMEOUT_INGEST_S", "HEAVY_TIMEOUT_S", "HEAVY_COOLDOWN_S"):
             v = get(n)
             if v is not None:
                 try:
@@ -347,8 +400,20 @@ class AccountSettings:
                    max_users=get_int("SITE_MAX_USERS", 500), max_pending=get_int("SITE_MAX_PENDING", 200),
                    site_storage_bytes=get_int("SITE_STORAGE_BYTES", 20 * 1024 * 1024 * 1024),
                    max_queue=get_int("SITE_MAX_QUEUE", 3000),
-                   heavy_per_user=get_int("HEAVY_PER_USER", 2), heavy_global=get_int("HEAVY_GLOBAL", 3),
+                   heavy_per_user=get_int("HEAVY_PER_USER", 1), heavy_global=get_int("HEAVY_GLOBAL", 3),
+                   heavy_memory_mb=get_int("HEAVY_MEMORY_MB", 3072),
                    auth_inflight=get_int("AUTH_INFLIGHT", 32), hash_concurrency=get_int("HASH_CONCURRENCY", 2),
+                   mail_address_day=get_int("MAIL_SIGNUP_PER_ADDRESS_DAY", 3),
+                   mail_auth_address_day=get_int("MAIL_AUTH_PER_ADDRESS_DAY", 5),
+                   mail_auth_per_client_day=get_int("MAIL_AUTH_PER_CLIENT_DAY", 20),
+                   mail_admin_reserve=get_int("MAIL_AUTH_ADMIN_RESERVE", 30),
+                   mail_signup_per_48_day=get_int("MAIL_SIGNUP_PER_48_DAY", 15),
+                   mail_auth_per_48_day=get_int("MAIL_AUTH_PER_48_DAY", 60),
+                   pending_per_client_day=get_int("SIGNUP_PENDING_PER_CLIENT_DAY", 3),
+                   pending_per_48_day=get_int("SIGNUP_PENDING_PER_48_DAY", 10),
+                   client_inflight=get_int("CLIENT_INFLIGHT", 16), user_inflight=get_int("USER_INFLIGHT", 8),
+                   auth_client_inflight=get_int("AUTH_CLIENT_INFLIGHT", 4),
+                   max_sessions=get_int("SESSION_MAX_PER_USER", 20),
                    **timeouts)
 
 

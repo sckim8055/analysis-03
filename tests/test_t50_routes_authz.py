@@ -26,6 +26,7 @@ PUBLIC = {
     ("POST", "/api/v1/auth/resend-verification"), ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/code/request"), ("POST", "/api/v1/auth/code/login"),
     ("POST", "/api/v1/auth/password/reset-request"), ("POST", "/api/v1/auth/password/reset"),
+    ("POST", "/api/v1/auth/verify/peek"), ("POST", "/api/v1/auth/password/reset/peek"),  # T-53
 }
 PARAM_VALUES = {"kind": "mapping", "hypothesis_id": "h1", "analysis_id": "a1"}
 

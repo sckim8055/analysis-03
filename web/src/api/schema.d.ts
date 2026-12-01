@@ -302,6 +302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password/reset/peek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Peek
+         * @description T-53: 재설정 링크의 주인 (가린 주소) 만 본다 — 토큰을 쓰지 않음.
+         */
+        post: operations["reset_peek_api_v1_auth_password_reset_peek_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/reauth": {
         parameters: {
             query?: never;
@@ -367,6 +387,26 @@ export interface paths {
         put?: never;
         /** Verify */
         post: operations["verify_api_v1_auth_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify/peek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Peek
+         * @description T-53: 확인 링크의 주인 (가린 주소) 만 본다 — 토큰을 쓰지 않음. 화면은 이것을 보여 주고 [확인] 을 눌러야 verify.
+         */
+        post: operations["verify_peek_api_v1_auth_verify_peek_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1105,7 +1145,7 @@ export interface paths {
         /**
          * Change Impact
          * @description F8: 작업을 적용하면 무엇이 바뀌고 낡는지 (저장하지 않는 dry-run; 본문은 …/changes 와 같음).
-         *     잘못된 작업은 …/changes 와 같은 422. 규칙은 server.impact 모듈 문서.
+         *     잘못된 작업은 …/changes 와 같은 422. 규칙은 server.impact 모듈 문서. T-53: 크기는 계산 전에 (check_change_size).
          */
         post: operations["change_impact_api_v1_projects__project_id__snapshots__snapshot_id__changes_impact_post"];
         delete?: never;
@@ -3229,17 +3269,12 @@ export interface components {
         };
         /**
          * SignupRequest
-         * @description T-52: 비밀번호 없음 (모르는 필드 ``password`` 는 422).
+         * @description T-52: 비밀번호 없음 (모르는 필드 ``password`` 는 422). T-53: 표시 이름·약관 동의도 받지 않는다 (확인 화면에서;
+         *     ``VerifyRequest``).
          */
         SignupRequest: {
-            /** Accept Terms */
-            accept_terms: boolean;
-            /** Display Name */
-            display_name?: string | null;
             /** Email */
             email: string;
-            /** Terms Version */
-            terms_version: string;
             /** Turnstile */
             turnstile?: string | null;
         };
@@ -3722,6 +3757,20 @@ export interface components {
             version: number;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * VerifyRequest
+         * @description T-53: 확인 화면에서 보내는 것 — 링크 토큰, 약관 동의 (이때 기록), 표시 이름 (주지 않으면 비움).
+         */
+        VerifyRequest: {
+            /** Accept Terms */
+            accept_terms: boolean;
+            /** Display Name */
+            display_name?: string | null;
+            /** Terms Version */
+            terms_version: string;
+            /** Token */
+            token: string;
         };
         /** Workspace */
         Workspace: {
@@ -4340,6 +4389,39 @@ export interface operations {
             };
         };
     };
+    reset_peek_api_v1_auth_password_reset_peek_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reauth_api_v1_auth_reauth_post: {
         parameters: {
             query?: never;
@@ -4440,6 +4522,39 @@ export interface operations {
         };
     };
     verify_api_v1_auth_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_peek_api_v1_auth_verify_peek_post: {
         parameters: {
             query?: never;
             header?: never;

@@ -16,7 +16,6 @@ import adminUsage from './fixtures/f10_admin_usage.json';
 import adminUsers from './fixtures/f10_admin_users.json';
 import codeInvalid from './fixtures/f10_code_invalid.json';
 import codeLoginOk from './fixtures/f10_code_login_ok.json';
-import codeLoginPending from './fixtures/f10_code_login_pending.json';
 import codeRequestOverLimit from './fixtures/f10_code_request_over_limit.json';
 import codeRequested from './fixtures/f10_code_requested.json';
 import codeTooMany from './fixtures/f10_code_too_many.json';
@@ -71,10 +70,17 @@ import signupClosed from './fixtures/f10_signup_closed.json';
 import signupInvalidEmail from './fixtures/f10_signup_invalid_email.json';
 import signupFull from './fixtures/f10_signup_full.json';
 import signupPasswordRejected from './fixtures/f10_signup_password_rejected.json';
-import signupTermsOutdated from './fixtures/f10_signup_terms_outdated.json';
+import signupTermsRejected from './fixtures/f10_signup_terms_rejected.json';
 import uploadTooLarge from './fixtures/f10_upload_too_large.json';
 import verifyInvalid from './fixtures/f10_verify_invalid.json';
 import verifyOk from './fixtures/f10_verify_ok.json';
+import verifyPeek from './fixtures/f10_verify_peek.json';
+import verifyPeekInvalid from './fixtures/f10_verify_peek_invalid.json';
+import verifyPeekOther from './fixtures/f10_verify_peek_other.json';
+import verifySignedInAsOther from './fixtures/f10_verify_signed_in_as_other.json';
+import verifyTermsOutdated from './fixtures/f10_verify_terms_outdated.json';
+import resetPeek from './fixtures/f10_reset_peek.json';
+import resetSignedInAsOther from './fixtures/f10_reset_signed_in_as_other.json';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 기록한 JSON (상태 + 본문); 쓰는 곳에서 형식을 정한다
 const r = (x: unknown) => x as Recorded<any>;
@@ -94,7 +100,6 @@ export const fx10 = {
   adminUsers: r(adminUsers),
   codeInvalid: r(codeInvalid),
   codeLoginOk: r(codeLoginOk),
-  codeLoginPending: r(codeLoginPending),
   codeRequestOverLimit: r(codeRequestOverLimit),
   codeRequested: r(codeRequested),
   codeTooMany: r(codeTooMany),
@@ -149,8 +154,15 @@ export const fx10 = {
   signupInvalidEmail: r(signupInvalidEmail),
   signupFull: r(signupFull),
   signupPasswordRejected: r(signupPasswordRejected),
-  signupTermsOutdated: r(signupTermsOutdated),
+  signupTermsRejected: r(signupTermsRejected),
   uploadTooLarge: r(uploadTooLarge),
   verifyInvalid: r(verifyInvalid),
   verifyOk: r(verifyOk),
+  verifyPeek: r(verifyPeek),
+  verifyPeekInvalid: r(verifyPeekInvalid),
+  verifyPeekOther: r(verifyPeekOther),
+  verifySignedInAsOther: r(verifySignedInAsOther),
+  verifyTermsOutdated: r(verifyTermsOutdated),
+  resetPeek: r(resetPeek),
+  resetSignedInAsOther: r(resetSignedInAsOther),
 };

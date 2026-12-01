@@ -2,19 +2,23 @@
 // 링크 토큰은 시작 때 주소에서 곧바로 지우고 메모리에만 둔다 (src/api/boot.ts). 화면은 그것을 한 번만 꺼내 쓴다.
 // T-52: 처음 확인한 뒤 (서버가 first_password_allowed 라고 하면) 한 번만 "비밀번호를 만들까요?" 를 묻는다 — 만들거나
 // "나중에" 를 누르면 프로젝트 화면으로 (나중에는 내 계정에서도 만들 수 있음).
+// T-53: 링크를 열자마자 보내지 않는다 (남이 보낸 링크로 그 사람의 계정에 로그인되는 일을 막음). 먼저 쓰지 않는 미리 보기
+// (…/peek) 로 "ab***@example.org 계정의 가입을 확인합니다" 를 보여 주고, [확인] 을 눌러야 보낸다. 약관 동의(체크)와 표시
+// 이름은 이 확인 화면에서 받는다. 다른 계정으로 로그인되어 있으면 (서버도 409 signed_in_as_other) 로그아웃을 먼저 권한다.
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getAccountsConfig } from '../../api/access';
 import { accountsApi } from '../../api/accounts';
 import { takeAccountLink } from '../../api/boot';
 import { ApiError } from '../../api/client';
-import type { Me } from '../../api/types-accounts';
+import type { Me, TokenPeek } from '../../api/types-accounts';
 import { Button } from '../../components/Button';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { Field } from '../../components/Field';
 import { ko } from '../../i18n/ko';
-import { signedIn } from './session';
+import { signedIn, signedOut } from './session';
+import { TermsDialog } from './SignupPage';
 import { Turnstile } from './Turnstile';
 import { AuthCard, PasswordRules } from './ui';
 
@@ -96,52 +100,151 @@ function FirstPasswordPrompt({ me, onDone }: { me: Me; onDone: () => void }) {
   );
 }
 
+/** T-53: 링크 미리 보기 (토큰을 쓰지 않음). reload 로 다시 읽는다 (로그아웃한 뒤 등). */
+function usePeek(token: string | null, peek: (t: string) => Promise<TokenPeek>) {
+  const [state, setState] = useState<{ peek: TokenPeek | null; error: unknown; loading: boolean }>({
+    peek: null,
+    error: token === null ? 'no_token' : null,
+    loading: token !== null,
+  });
+  const reload = useCallback(() => {
+    if (token === null) return;
+    setState((s) => ({ ...s, loading: true }));
+    peek(token)
+      .then((p) => setState({ peek: p, error: null, loading: false }))
+      .catch((err: unknown) => setState({ peek: null, error: err, loading: false }));
+  }, [token, peek]);
+  useEffect(() => reload(), [reload]);
+  return { ...state, reload };
+}
+
+/** 다른 계정으로 로그인되어 있을 때: 이 링크를 쓰지 않고 로그아웃을 먼저 권한다. */
+function SignedInAsOther({ onLoggedOut }: { onLoggedOut: () => void }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  async function logout() {
+    setBusy(true);
+    try {
+      await accountsApi.logout();
+    } catch {
+      // 이미 끝난 세션이어도 로그아웃 상태로
+    }
+    signedOut(qc);
+    setBusy(false);
+    onLoggedOut();
+  }
+  return (
+    <div className="notice notice-warn" role="alert">
+      <p>{ko.accounts.link.signedInAsOther}</p>
+      <Button onClick={() => void logout()} busy={busy}>
+        {ko.accounts.link.logoutFirst}
+      </Button>
+    </div>
+  );
+}
+
 export function VerifyPage() {
   const token = useLinkToken('verify');
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const started = useRef(false);
-  const [error, setError] = useState<unknown>(token === null ? 'no_token' : null);
+  const { peek, error: peekError, loading, reload } = usePeek(token, accountsApi.verifyPeek);
+  const [name, setName] = useState('');
+  const [agree, setAgree] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
   const [prompt, setPrompt] = useState<Me | null>(null);
-
-  useEffect(() => {
-    if (token === null || started.current) return;
-    started.current = true; // 링크는 한 번만 쓴다
-    accountsApi
-      .verify(token)
-      .then((me) => {
-        signedIn(qc, me);
-        if (me.first_password_allowed === true) setPrompt(me);
-        else navigate('/', { replace: true });
-      })
-      .catch((err: unknown) => setError(err));
-  }, [token, qc, navigate]);
+  const V = ko.accounts.verify;
 
   if (prompt !== null)
     return <FirstPasswordPrompt me={prompt} onDone={() => navigate('/', { replace: true })} />;
 
-  const invalid = error instanceof ApiError && error.code === 'invalid_token';
+  async function confirm(e: FormEvent) {
+    e.preventDefault();
+    if (token === null || peek === null || !agree) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const me = await accountsApi.verify({
+        token,
+        accept_terms: true,
+        terms_version: peek.terms_version,
+        display_name: name.trim() === '' ? undefined : name.trim(),
+      });
+      signedIn(qc, me);
+      if (me.first_password_allowed === true) setPrompt(me);
+      else navigate('/', { replace: true });
+    } catch (err) {
+      setError(err);
+      if (err instanceof ApiError && err.code === 'terms_outdated') {
+        setAgree(false); // 새 약관에 다시 동의
+        reload();
+      }
+      if (err instanceof ApiError && err.code === 'signed_in_as_other') reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const invalid =
+    (peekError instanceof ApiError && peekError.code === 'invalid_token') ||
+    (error instanceof ApiError && error.code === 'invalid_token');
   return (
-    <AuthCard title={ko.accounts.verify.title}>
-      {error === null ? (
+    <AuthCard title={V.title}>
+      {loading ? (
         <p role="status" aria-busy="true">
-          {ko.accounts.verify.working}
+          {V.working}
         </p>
       ) : null}
-      {error === 'no_token' ? <p className="notice notice-warn">{ko.accounts.verify.noToken}</p> : null}
+      {peekError === 'no_token' ? <p className="notice notice-warn">{V.noToken}</p> : null}
       {invalid ? (
         <div className="notice notice-danger" role="alert">
-          <p>{ko.accounts.verify.invalid}</p>
-          <p>{ko.accounts.verify.invalidHelp}</p>
+          <p>{V.invalid}</p>
+          <p>{V.invalidHelp}</p>
         </div>
-      ) : error instanceof ApiError ? (
-        <ErrorNotice error={error} />
+      ) : peekError instanceof ApiError ? (
+        <ErrorNotice error={peekError} />
       ) : null}
-      {error !== null ? (
+      {peek !== null && !invalid ? (
+        <form onSubmit={confirm} className="auth-form">
+          <p>
+            <strong>{peek.email_masked}</strong> {V.confirmFor}
+          </p>
+          {peek.signed_in_as_other ? <SignedInAsOther onLoggedOut={reload} /> : null}
+          <Field label={ko.accounts.signup.displayNameOptional} hint={V.nameHint}>
+            {(c) => (
+              <input
+                {...c}
+                autoComplete="nickname"
+                maxLength={100}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            )}
+          </Field>
+          <div className="agree-row">
+            <label className="check">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              <span>{ko.accounts.signup.agree}</span>
+            </label>
+            <Button variant="ghost" onClick={() => setShowTerms(true)}>
+              {ko.accounts.signup.viewTerms}
+            </Button>
+          </div>
+          <p className="muted">{ko.accounts.signup.termsVersion(peek.terms_version)}</p>
+          <ErrorNotice error={error instanceof ApiError && error.code === 'invalid_token' ? null : error} />
+          {!agree ? <p className="muted">{ko.accounts.signup.mustAgree}</p> : null}
+          <Button type="submit" variant="primary" busy={busy} disabled={!agree || peek.signed_in_as_other}>
+            {V.confirm}
+          </Button>
+        </form>
+      ) : null}
+      {!loading && (peek === null || invalid) ? (
         <div className="auth-links">
           <Link to="/login">{ko.accounts.signup.toLogin}</Link>
         </div>
       ) : null}
+      {showTerms ? <TermsDialog onClose={() => setShowTerms(false)} /> : null}
     </AuthCard>
   );
 }
@@ -222,21 +325,24 @@ export function ResetPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const cfg = getAccountsConfig();
+  const { peek, error: peekError, loading, reload } = usePeek(token, accountsApi.resetPeek);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [used, setUsed] = useState(false);
+  const R = ko.accounts.reset;
 
-  if (token === null || used) {
-    const invalid = used;
+  const peekInvalid = peekError instanceof ApiError && peekError.code === 'invalid_token';
+  if (token === null || used || peekInvalid) {
+    const invalid = used || peekInvalid;
     return (
-      <AuthCard title={ko.accounts.reset.title}>
+      <AuthCard title={R.title}>
         <p className={invalid ? 'notice notice-danger' : 'notice notice-warn'} role="alert">
-          {invalid ? ko.accounts.reset.invalid : ko.accounts.reset.noToken}
+          {invalid ? R.invalid : R.noToken}
         </p>
         <div className="auth-links">
-          <Link to="/forgot">{ko.accounts.reset.again}</Link>
+          <Link to="/forgot">{R.again}</Link>
           <Link to="/login">{ko.accounts.signup.toLogin}</Link>
         </div>
       </AuthCard>
@@ -257,54 +363,69 @@ export function ResetPage() {
     } catch (err) {
       if (err instanceof ApiError && err.code === 'invalid_token') setUsed(true);
       else setError(err);
+      if (err instanceof ApiError && err.code === 'signed_in_as_other') reload();
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <AuthCard title={ko.accounts.reset.title}>
-      <p>{ko.accounts.reset.body}</p>
-      <form onSubmit={submit} className="auth-form">
-        <Field label={ko.accounts.fields.newPassword}>
-          {(c) => (
-            <input
-              {...c}
-              type="password"
-              autoComplete="new-password"
-              required
-              maxLength={cfg?.password_max_length}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          )}
-        </Field>
-        <PasswordRules />
-        <Field
-          label={ko.accounts.fields.confirmPassword}
-          error={mismatch ? ko.accounts.passwordMismatch : undefined}
-        >
-          {(c) => (
-            <input
-              {...c}
-              type="password"
-              autoComplete="new-password"
-              required
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
-          )}
-        </Field>
-        <ErrorNotice error={error} />
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          disabled={password === '' || confirm !== password}
-        >
-          {ko.accounts.reset.submit}
-        </Button>
-      </form>
+    <AuthCard title={R.title}>
+      {loading ? (
+        <p role="status" aria-busy="true">
+          {ko.accounts.verify.working}
+        </p>
+      ) : null}
+      <ErrorNotice error={peekError instanceof ApiError ? peekError : null} />
+      {peek !== null ? (
+        <>
+          <p>
+            <strong>{peek.email_masked}</strong> {R.confirmFor}
+          </p>
+          {peek.signed_in_as_other ? <SignedInAsOther onLoggedOut={reload} /> : null}
+          <p>{R.body}</p>
+          <form onSubmit={submit} className="auth-form">
+            <Field label={ko.accounts.fields.newPassword}>
+              {(c) => (
+                <input
+                  {...c}
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  maxLength={cfg?.password_max_length}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+            </Field>
+            <PasswordRules />
+            <Field
+              label={ko.accounts.fields.confirmPassword}
+              error={mismatch ? ko.accounts.passwordMismatch : undefined}
+            >
+              {(c) => (
+                <input
+                  {...c}
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                />
+              )}
+            </Field>
+            <ErrorNotice error={error} />
+            <Button
+              type="submit"
+              variant="primary"
+              busy={busy}
+              disabled={password === '' || confirm !== password || peek.signed_in_as_other}
+            >
+              {R.submit}
+            </Button>
+          </form>
+        </>
+      ) : null}
     </AuthCard>
   );
 }

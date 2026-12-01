@@ -15,6 +15,7 @@ import type {
   Quotas,
   SiteSettings,
   SiteUsage,
+  TokenPeek,
 } from './types-accounts';
 
 const p = encodeURIComponent;
@@ -22,13 +23,19 @@ const p = encodeURIComponent;
 /** 본인 확인 (재인증·계정 삭제): 비밀번호 또는 방금 받은 이메일 코드 */
 export type Proof = { password: string } | { code: string };
 
-/** T-52: 가입은 비밀번호를 받지 않는다 (확인 링크로 로그인한 뒤 만든다). */
+/** T-52: 가입은 비밀번호를 받지 않는다 (확인 링크로 로그인한 뒤 만든다). T-53: 표시 이름·약관 동의도 받지 않는다
+ * (확인 화면에서 — VerifyBody). */
 export interface SignupBody {
   email: string;
-  display_name?: string;
+  turnstile?: string;
+}
+
+/** T-53: 확인 화면에서 보내는 것 — 링크 토큰, 약관 동의(이때 기록), 표시 이름(주지 않으면 비움). */
+export interface VerifyBody {
+  token: string;
   accept_terms: true;
   terms_version: string;
-  turnstile?: string;
+  display_name?: string;
 }
 
 export const accountsApi = {
@@ -36,7 +43,11 @@ export const accountsApi = {
   config: () => requestJson<AccountsConfig>('GET', '/auth/config', { anonymous: true }),
   legal: () => requestJson<Legal>('GET', '/legal'),
   signup: (body: SignupBody) => requestJson<Accepted>('POST', '/auth/signup', { json: body }),
-  verify: (token: string) => requestJson<Me>('POST', '/auth/verify', { json: { token } }),
+  /** T-53: 링크를 쓰지 않고 주인(가린 주소)만 본다 — 화면은 이것을 보여 주고 [확인] 을 눌러야 verify. */
+  verifyPeek: (token: string) => requestJson<TokenPeek>('POST', '/auth/verify/peek', { json: { token } }),
+  verify: (body: VerifyBody) => requestJson<Me>('POST', '/auth/verify', { json: body }),
+  resetPeek: (token: string) =>
+    requestJson<TokenPeek>('POST', '/auth/password/reset/peek', { json: { token } }),
   resendVerification: (email: string, turnstile?: string) =>
     requestJson<Accepted>('POST', '/auth/resend-verification', { json: { email, turnstile } }),
   login: (email: string, password: string, turnstile?: string) =>

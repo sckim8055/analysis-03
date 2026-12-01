@@ -2,9 +2,9 @@
   "status": 200,
   "body": {
     "signup_open": true,
-    "terms_version": "0e0e43bd2eeafbc2",
+    "terms_version": "1776f630a513ed69",
     "turnstile_site_key": "1x00000000000000000000AA",
-    "public_origin": "http://127.0.0.1:18852",
+    "public_origin": "http://127.0.0.1:18853",
     "password_min_length": 10,
     "password_max_length": 200
   }

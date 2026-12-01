@@ -15,7 +15,14 @@
 - ``disable <email>``              계정 사용 중지 (세션을 모두 끊음)
 - ``signup open|close``            가입 받기·닫기 (사이트 설정)
 
-종료 코드: 0 성공, 1 대상 없음·할 수 없음, 2 설정·연결 오류.
+종료 코드: 0 성공, 1 대상 없음·할 수 없음·확인하지 않음, 2 설정·연결 오류.
+
+T-53
+- 무엇을 하든 먼저 대상 데이터베이스 ``host/dbname`` (비밀번호·사용자 이름 없음), 접속 방식(ACCESS), 계정 수를 출력한다.
+- ``ACCESS`` 가 ``accounts`` 가 아니면 거부한다 (``--force`` 로만; 다른 데이터베이스·설정에 잘못 쓰지 않게).
+- 바꾸는 명령(promote, demote, assign-orphans, disable, signup)은 ``y`` 를 입력해 확인해야 한다 (``--yes`` 로 건너뜀).
+  ``promote --create`` 는 만들 주소를 보여 주고 **그 주소를 다시 입력**해야 만든다 (``--yes`` 로 건너뜀) — 주소를 잘못 적으면
+  그 메일함의 주인이 관리자가 된다.
 """
 
 from __future__ import annotations
@@ -29,26 +36,43 @@ EXIT_CONFIG = 2
 
 
 def build_parser() -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--yes", action="store_true", help="확인 질문을 건너뜀 (스크립트용)")
+    common.add_argument("--force", action="store_true", help="ACCESS 가 accounts 가 아니어도 실행")
     parser = argparse.ArgumentParser(prog="python -m server.admin",
                                      description="analysis-03 계정 모드 관리 (이 PC 에서만; .env 를 읽음)")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("list-users", help="계정 목록")
+    sub.add_parser("list-users", help="계정 목록", parents=[common])
     for name, text in (("promote", "관리자로"), ("demote", "관리자 해제"),
                        ("assign-orphans", "소유자 없는 프로젝트를 이 관리자에게"), ("disable", "계정 사용 중지")):
-        p = sub.add_parser(name, help=text)
+        p = sub.add_parser(name, help=text, parents=[common])
         p.add_argument("email")
         if name == "promote":
             p.add_argument("--create", action="store_true",
-                           help="계정이 없으면 비밀번호 없는 활성 관리자 계정을 만듦 (공개 전 로컬에서)")
-    p = sub.add_parser("signup", help="가입 받기(open)·닫기(close)")
+                           help="계정이 없으면 비밀번호 없는 활성 관리자 계정을 만듦 (공개 전 로컬에서; 주소를 다시 입력해 확인)")
+    p = sub.add_parser("signup", help="가입 받기(open)·닫기(close)", parents=[common])
     p.add_argument("state", choices=("open", "close"))
     return parser
 
 
+MUTATING = frozenset({"promote", "demote", "assign-orphans", "disable", "signup"})
+
+
+def describe_target(dsn: str | None) -> str:
+    """DSN → ``host/dbname`` (비밀번호·사용자 이름·그 밖의 값은 넣지 않음; store.setup.describe_dsn)."""
+    from store.setup import describe_dsn
+
+    return describe_dsn(dsn)
+
+
 def open_store():  # pragma: no cover - 실제 환경 (시험은 run(..., st=) 로 store 를 넘김)
+    """(store, 접속 방식, 대상 host/dbname)."""
+    import os
+
     import store
-    from server.settings import Settings, SettingsError, load_env, open_keystore
     from store.envfile import EnvFileError
+
+    from server.settings import Settings, SettingsError, load_env, open_keystore
 
     try:
         load_env()
@@ -58,7 +82,7 @@ def open_store():  # pragma: no cover - 실제 환경 (시험은 run(..., st=) �
     except (SettingsError, EnvFileError, store.StoreConnectionError, store.StoreConfigError) as exc:
         print(f"설정·연결 오류: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(EXIT_CONFIG) from None
-    return st
+    return st, settings.access, describe_target(os.environ.get("ANALYSIS03_DSN"))
 
 
 def _user(st, email: str):
@@ -83,14 +107,35 @@ def _create_admin(st, email: str, out, err):
     return user
 
 
-def run(argv, *, st, out=None, err=None) -> int:
-    """명령 하나를 실행한다. st = store.Store (계정 표가 있는 데이터베이스)."""
+def _confirm(prompt: str, expected: str, stdin_, out) -> bool:
+    print(prompt, file=out, flush=True)
+    try:
+        answer = stdin_.readline()
+    except (OSError, ValueError):
+        return False
+    return answer.strip() == expected
+
+
+def run(argv, *, st, out=None, err=None, stdin_=None, access: str = "accounts", target: str = "(알 수 없음)") -> int:
+    """명령 하나를 실행한다. st = store.Store (계정 표가 있는 데이터베이스). access = 설정의 접속 방식 (T-53: accounts 가
+    아니면 --force 없이 거부), target = 출력할 대상 ``host/dbname``, stdin_ = 확인 입력 (기본 stdin)."""
     from store.errors import InvalidArgument
 
     out = out or sys.stdout
     err = err or sys.stderr
+    stdin_ = stdin_ or sys.stdin
     args = build_parser().parse_args(argv)
     cmd = args.command
+    print(f"대상 데이터베이스: {target}, 접속 방식(ACCESS): {access}, 계정 {len(st.list_users())}개", file=out, flush=True)
+    if access != "accounts" and not args.force:
+        print("ACCESS 가 accounts 가 아닙니다 — 다른 설정의 데이터베이스일 수 있어 하지 않습니다 (정말이면 --force)",
+              file=err)
+        return EXIT_FAILED
+    if cmd in MUTATING and not args.yes and not (cmd == "promote" and args.create and _user(st, args.email) is None):
+        what = f"{cmd} {getattr(args, 'email', getattr(args, 'state', ''))}"
+        if not _confirm(f"이 데이터베이스에서 '{what}' 을(를) 합니다. 계속하려면 y 를 입력하세요:", "y", stdin_, out):
+            print("하지 않았습니다 (확인하지 않음)", file=err)
+            return EXIT_FAILED
     if cmd == "list-users":
         users = st.list_users()
         for u in users:
@@ -107,6 +152,14 @@ def run(argv, *, st, out=None, err=None) -> int:
         return EXIT_OK
     user = _user(st, args.email)
     if user is None and cmd == "promote" and args.create:
+        from server.settings import normalize_email
+
+        norm = normalize_email(args.email)
+        if norm is not None and not args.yes and not _confirm(
+                f"새 관리자 계정을 만듭니다: {norm}\n이 주소의 메일함을 가진 사람이 관리자가 됩니다. 확인하려면 주소를 그대로 "
+                "다시 입력하세요:", norm, stdin_, out):
+            print("주소가 같지 않아 만들지 않았습니다", file=err)
+            return EXIT_FAILED
         user = _create_admin(st, args.email, out, err)
         if user is None:
             return EXIT_FAILED
@@ -143,9 +196,9 @@ def run(argv, *, st, out=None, err=None) -> int:
 
 
 def main(argv=None) -> None:  # pragma: no cover - 프로세스 진입점
-    st = open_store()
+    st, access, target = open_store()
     try:
-        code = run(sys.argv[1:] if argv is None else argv, st=st)
+        code = run(sys.argv[1:] if argv is None else argv, st=st, access=access, target=target)
     finally:
         st.close()
     raise SystemExit(code)

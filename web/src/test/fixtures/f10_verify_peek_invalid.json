@@ -1,0 +1,10 @@
+{
+  "status": 400,
+  "body": {
+    "error": {
+      "code": "invalid_token",
+      "message": "링크가 맞지 않거나 이미 썼거나 만료되었습니다",
+      "detail": {}
+    }
+  }
+}

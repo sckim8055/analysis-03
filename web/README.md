@@ -126,11 +126,20 @@ API 계약이 바뀌면 `npm run gen:api` 로 `src/api/schema.d.ts` 를 다시 �
   "비밀번호를 만들까요? (나중에 내 계정에서도 가능)" 을 묻는다 (메일 코드 없이 `new_password` 만; 15분 안). 내 계정의
   비밀번호 만들기도 그동안은 코드 없이. 새 오류 코드 문구: `busy`(재시도 초), `signup_full`, `heavy_timeout`,
   `proxied_request`, `proof_required`, 업로드 읽기 대기 한도(`job_quota` + `detail.kind = ingest`).
+- T-53: 가입 화면은 이메일만 받는다 (표시 이름·약관 동의 칸 없음 — 약관 안내만). 메일 링크 화면(`#/verify`, `#/reset`)은
+  열자마자 보내지 않는다: 먼저 `POST /auth/verify/peek`·`/auth/password/reset/peek` (토큰을 쓰지 않음)으로
+  "`ab***@도메인` 계정의 가입을 확인합니다" 를 보여 주고, 확인 화면에서 약관 동의(체크)·표시 이름(선택)을 받아 [가입 확인]
+  을 눌러야 `POST /auth/verify` 를 보낸다. 다른 계정으로 로그인되어 있으면 (`signed_in_as_other`) 경고와 "로그아웃하고 계속"
+  을 보여 주고 확인·재설정 단추를 막는다. 로그인 429 `too_many_attempts` 의 `detail.alternatives` 로 "이메일 코드로 로그인 /
+  비밀번호로 로그인 / 비밀번호 재설정" 을 보여 준다. 새 오류 문구: `signed_in_as_other`, `heavy_crashed`,
+  `bad_client_header`, `too_many_operations`, `change_too_large`. 고정 응답 기록 서버는 클라이언트별 하루 한도를 넓혀
+  띄운다 (`scripts/record-fixtures-accounts.mjs` 머리말).
 - 연기 시험: 계정 모드 서버와 워커를 띄운 셸에서
   `ANALYSIS03_E2E_MODE=accounts ANALYSIS03_API=http://127.0.0.1:<포트> ANALYSIS03_SERVER_LOG=<서버 로그 파일> npm run e2e:local`
   — 가입(비밀번호 없이) → 확인(로그의 링크) → 첫 비밀번호 만들기 → 비밀번호 로그인 → 로그아웃 → 코드 로그인 → 1 → 9단계 → 두 번째 사용자 격리 → 계정 삭제
   (`e2e/accounts.e2e.test.tsx`; jsdom 에는 쿠키 저장이 없어 `e2e/cookies.ts` 가 같은 출처 요청에 쿠키를 붙임). 인증 경로는
-  주소마다 분당 30번이라 연달아 여러 번 돌리면 429 가 날 수 있다 (1분 기다림).
+  주소마다 분당 30번이라 연달아 여러 번 돌리면 429 가 날 수 있다 (1분 기다림). T-53: 새 확인 대기 계정은 클라이언트마다
+  하루 3개라 (한 번에 2개 가입) 같은 날 두 번째 실행부터는 서버를 `SIGNUP_PENDING_PER_CLIENT_DAY=50` 로 띄운다.
 
 ## 구조
 

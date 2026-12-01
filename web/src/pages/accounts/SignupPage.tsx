@@ -1,6 +1,8 @@
 // F10: 회원가입. 보낸 뒤에는 (있는 주소든 없는 주소든) 언제나 같은 "메일을 확인하세요" 화면 — 계정이 있는지 알리지 않는다.
 // T-52: 가입은 비밀번호를 받지 않는다 (메일의 확인 링크를 열면 로그인되고, 그때 비밀번호를 만들 수 있다).
 // 약관 본문(GET /legal, 마크다운)은 글자 그대로 보여 준다 (HTML 로 해석하지 않음).
+// T-53: 가입 화면은 이메일만 받는다 — 표시 이름과 약관 동의는 메일 링크의 확인 화면(VerifyPage)에서 (가입 때 남이 적은
+// 이름이 내 계정에 남지 않게, 동의는 메일함 주인이 확인할 때 기록). 가입 화면에는 약관 안내만 둔다.
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,7 +20,7 @@ import { AuthCard } from './ui';
 const LEGAL_KEY = ['auth', 'legal'] as const;
 const CONFIG_KEY = ['auth', 'config'] as const;
 
-function TermsDialog({ onClose }: { onClose: () => void }) {
+export function TermsDialog({ onClose }: { onClose: () => void }) {
   const legal = useQuery({ queryKey: LEGAL_KEY, queryFn: accountsApi.legal });
   return (
     <Dialog
@@ -97,8 +99,6 @@ export function SignupPage() {
   const cfg = config.data ?? boot;
   const siteKey = cfg?.turnstile_site_key ?? null;
   const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [agree, setAgree] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [turnstile, setTurnstile] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -120,24 +120,14 @@ export function SignupPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!cfg || !agree) return;
+    if (!cfg) return;
     setBusy(true);
     setError(null);
     try {
-      await accountsApi.signup({
-        email: email.trim(),
-        display_name: name.trim() === '' ? undefined : name.trim(),
-        accept_terms: true,
-        terms_version: cfg.terms_version,
-        turnstile: turnstile ?? undefined,
-      });
+      await accountsApi.signup({ email: email.trim(), turnstile: turnstile ?? undefined });
       setSentTo(email.trim()); // 있는 주소든 없는 주소든 같은 화면
     } catch (err) {
       setError(err);
-      if (err instanceof ApiError && err.code === 'terms_outdated') {
-        setAgree(false); // 새 약관에 다시 동의
-        await config.refetch();
-      }
       if (err instanceof ApiError && (err.code === 'signup_closed' || err.code === 'signup_full'))
         await config.refetch();
     } finally {
@@ -166,35 +156,19 @@ export function SignupPage() {
           )}
         </Field>
         <p className="muted">{ko.accounts.signup.noPasswordHint}</p>
-        <Field label={ko.accounts.signup.displayNameOptional}>
-          {(c) => (
-            <input
-              {...c}
-              autoComplete="nickname"
-              maxLength={100}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          )}
-        </Field>
         <div className="agree-row">
-          <label className="check">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-            <span>{ko.accounts.signup.agree}</span>
-          </label>
+          <p className="muted">{ko.accounts.signup.termsNotice}</p>
           <Button variant="ghost" onClick={() => setShowTerms(true)}>
             {ko.accounts.signup.viewTerms}
           </Button>
         </div>
-        {cfg ? <p className="muted">{ko.accounts.signup.termsVersion(cfg.terms_version)}</p> : null}
         {siteKey ? <Turnstile siteKey={siteKey} onToken={setTurnstile} resetKey={resetKey} /> : null}
         <ErrorNotice error={error} />
-        {!agree ? <p className="muted">{ko.accounts.signup.mustAgree}</p> : null}
         <Button
           type="submit"
           variant="primary"
           busy={busy}
-          disabled={!cfg || !agree || !email.trim() || (siteKey !== null && turnstile === null)}
+          disabled={!cfg || !email.trim() || (siteKey !== null && turnstile === null)}
         >
           {ko.accounts.signup.submit}
         </Button>

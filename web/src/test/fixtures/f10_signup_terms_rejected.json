@@ -1,0 +1,27 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_request",
+      "message": "요청 형식이 올바르지 않음",
+      "detail": [
+        {
+          "loc": [
+            "body",
+            "accept_terms"
+          ],
+          "type": "extra_forbidden",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": [
+            "body",
+            "terms_version"
+          ],
+          "type": "extra_forbidden",
+          "msg": "Extra inputs are not permitted"
+        }
+      ]
+    }
+  }
+}

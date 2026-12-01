@@ -11,11 +11,16 @@
   ``queue`` (기본 4) 개까지 ``wait_s`` (기본 5초) 동안만 기다린다. 그 밖은 바로 ``HashBusy`` (429 ``busy``, Retry-After).
   최악의 메모리: Argon2 는 해시 하나에 64 MiB 이므로 동시에 2 × 64 MiB = 128 MiB (+ 파이썬·스레드 몫). 예전에는 동시
   요청 수만큼 (60 개면 3.8 GiB) 커질 수 있었다.
+- T-53: 줄은 공정(먼저 선 순서)하고, 사람 확인(Turnstile)을 통과하지 않은 요청은 자리가 바로 있을 때만 들어간다 — 기다려야
+  하면 400 ``turnstile_required`` (``TurnstileNeeded``). 정답 비밀번호를 가진 계정 몇 개로 줄을 채워도 Turnstile 을
+  통과한 다른 사용자의 로그인은 줄에 설 수 있다. 계정마다·클라이언트(/64)마다 동시 1 개는
+  server.accounts.service.LoginSlots 가 맡는다.
 """
 
 from __future__ import annotations
 
 import threading
+import time
 import unicodedata
 from contextlib import contextmanager
 from functools import lru_cache
@@ -44,46 +49,81 @@ class HashBusy(ApiError):
                          {"retry_after": retry_after}, headers={"Retry-After": str(retry_after)})
 
 
+class TurnstileNeeded(ApiError):
+    """T-53: 해시 자리가 모두 차 있어 기다려야 하는데 사람 확인(Turnstile)을 통과하지 않은 요청 — 400
+    ``turnstile_required`` (기다리는 줄에는 Turnstile 을 통과한 요청만 선다)."""
+
+    def __init__(self) -> None:
+        super().__init__(400, "turnstile_required", "지금은 사람 확인(Turnstile)이 필요합니다 (로그인 처리 혼잡)",
+                         {"turnstile_required": True, "reason": "busy"})
+
+
 class HashGate:
-    """Argon2 동시 실행 수와 기다리는 수를 묶는다 (스레드 사이; 프로세스 하나)."""
+    """Argon2 동시 실행 수와 기다리는 수를 묶는다 (스레드 사이; 프로세스 하나).
+
+    T-53: 공정한 줄 (먼저 선 요청이 먼저). ``may_wait=False`` 인 요청(사람 확인을 통과하지 않은 요청)은 빈 자리가 있고
+    아무도 기다리지 않을 때에만 바로 들어가고, 아니면 ``TurnstileNeeded`` — 기다리는 줄은 Turnstile 을 통과한 요청만
+    차지한다 (정답 비밀번호로 줄을 채워 남의 로그인을 막는 공격을 막음). 줄이 ``queue`` 개로 차 있거나 ``wait_s`` 안에
+    자리를 얻지 못하면 ``HashBusy``."""
 
     def __init__(self, concurrency: int = 2, queue: int = 4, wait_s: float = 5.0) -> None:
-        self._lock = threading.Lock()
-        self.configure(concurrency, queue, wait_s)
+        self._cond = threading.Condition()
         self.peak = 0  # 시험용: 동시에 돈 최대 수
         self._running = 0
+        self._waiters: list[object] = []
+        self.configure(concurrency, queue, wait_s)
 
     def configure(self, concurrency: int, queue: int, wait_s: float = 5.0) -> None:
-        with self._lock:
+        with self._cond:
             self.concurrency = int(concurrency)
             self.queue = int(queue)
             self.wait_s = float(wait_s)
-            self._sem = threading.BoundedSemaphore(self.concurrency)
-            self._waiting = 0
+            self._cond.notify_all()
+
+    def contended(self) -> bool:
+        """지금 들어오면 기다려야 하는지 (빈 자리가 없거나 누가 기다림)."""
+        with self._cond:
+            return self._running >= self.concurrency or bool(self._waiters)
+
+    def _acquire(self, may_wait: bool) -> None:
+        with self._cond:
+            if self._running < self.concurrency and not self._waiters:
+                self._running += 1
+                self.peak = max(self.peak, self._running)
+                return
+            if not may_wait:
+                raise TurnstileNeeded()
+            if len(self._waiters) >= self.queue:
+                raise HashBusy()
+            ticket = object()
+            self._waiters.append(ticket)
+            deadline = time.monotonic() + self.wait_s
+            try:
+                while True:
+                    if self._waiters[0] is ticket and self._running < self.concurrency:
+                        self._running += 1
+                        self.peak = max(self.peak, self._running)
+                        return
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise HashBusy()
+                    self._cond.wait(remaining)
+            finally:
+                self._waiters.remove(ticket)
+                self._cond.notify_all()
+
+    def _release(self) -> None:
+        with self._cond:
+            self._running -= 1
+            self._cond.notify_all()
 
     @contextmanager
-    def slot(self):
-        with self._lock:
-            sem = self._sem
-            if self._waiting >= self.queue:
-                raise HashBusy()
-            self._waiting += 1
-        try:
-            got = sem.acquire(timeout=self.wait_s)
-        finally:
-            with self._lock:
-                self._waiting -= 1
-        if not got:
-            raise HashBusy()
-        with self._lock:
-            self._running += 1
-            self.peak = max(self.peak, self._running)
+    def slot(self, may_wait: bool = True):
+        self._acquire(may_wait)
         try:
             yield
         finally:
-            with self._lock:
-                self._running -= 1
-            sem.release()
+            self._release()
 
 
 GATE = HashGate()
@@ -130,22 +170,23 @@ def check(password: object, email: str | None) -> str:
     return pw
 
 
-def hash_password(normalized: str) -> str:
-    with GATE.slot():
+def hash_password(normalized: str, *, may_wait: bool = True) -> str:
+    with GATE.slot(may_wait):
         return _hasher.hash(normalized)
 
 
-def verify(stored_hash: str, password: object) -> bool:
-    """저장된 해시와 비교 (정규화 포함). 형식 오류·불일치는 False."""
+def verify(stored_hash: str, password: object, *, may_wait: bool = True) -> bool:
+    """저장된 해시와 비교 (정규화 포함). 형식 오류·불일치는 False. may_wait (T-53): 자리가 없을 때 줄에 설 수 있는지
+    (사람 확인을 통과한 요청만 True; 아니면 TurnstileNeeded)."""
     try:
         pw = normalize(password)
     except PasswordRejected:
-        verify_dummy()
+        verify_dummy(may_wait=may_wait)
         return False
     if len(pw) > MAX_LEN * 4:
-        verify_dummy()
+        verify_dummy(may_wait=may_wait)
         return False
-    with GATE.slot():
+    with GATE.slot(may_wait):
         try:
             return _hasher.verify(stored_hash, pw)
         except (VerifyMismatchError, VerificationError, InvalidHashError):
@@ -170,10 +211,10 @@ def _dummy_hash() -> str:
         return _DUMMY[0]
 
 
-def verify_dummy() -> None:
+def verify_dummy(*, may_wait: bool = True) -> None:
     """계정이 없을 때도 같은 일을 한다 (시간 차이로 계정이 있는지 알 수 없게). GATE 를 거친다."""
     dummy = _dummy_hash()
-    with GATE.slot():
+    with GATE.slot(may_wait):
         try:
             _hasher.verify(dummy, "not the dummy password")
         except (VerifyMismatchError, VerificationError, InvalidHashError):

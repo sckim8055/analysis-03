@@ -1,6 +1,7 @@
 // F10 계정 모드 연기 시험 (`ANALYSIS03_E2E_MODE=accounts npm run e2e:local`; CI 에서 돌리지 않음).
 // 실제 계정 모드 서버(MAIL_BACKEND=log)와 워커에 붙어 화면으로: 가입 → 확인(서버 로그의 링크; 앱의 시작 흐름으로 주소에서
-// 지움; T-52: 가입은 비밀번호 없이, 확인 뒤 "비밀번호를 만들까요?" 에서 만듦) → 비밀번호 로그인 → 로그아웃 → 이메일 코드 로그인 → 프로젝트 만들기 → 1 → 9단계 → 두 번째 사용자는 첫 사용자의
+// 지움; T-52: 가입은 비밀번호 없이, 확인 뒤 "비밀번호를 만들까요?" 에서 만듦; T-53: 가입은 이메일만, 확인 화면은 가린 주소를
+// 보여 주고 약관에 동의해 [가입 확인] 을 눌러야 보냄) → 비밀번호 로그인 → 로그아웃 → 이메일 코드 로그인 → 프로젝트 만들기 → 1 → 9단계 → 두 번째 사용자는 첫 사용자의
 // 프로젝트를 보지 못함(목록·주소 모두) → 계정 삭제. 이메일은 *@example.org, 자료는 합성 자료만.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -33,7 +34,6 @@ async function signUpAndVerify(email: string): Promise<void> {
   render(<App initialPath="/signup" />);
   await screen.findByRole('heading', { name: ko.accounts.signup.title }, MID);
   fireEvent.change(input(ko.accounts.fields.email), { target: { value: email } });
-  fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
   fireEvent.click(screen.getByRole('button', { name: ko.accounts.signup.submit }));
   await screen.findByRole('heading', { name: ko.accounts.signup.checkTitle }, MID);
   const token = await nextMail('verify');
@@ -45,6 +45,11 @@ async function signUpAndVerify(email: string): Promise<void> {
   expect(window.location.pathname).toBe('/verify');
   expect(window.location.href).not.toContain(token);
   render(<App initialPath="/verify" />);
+  // T-53: 열기만 해서는 보내지 않는다 — 가린 주소를 보고, 약관에 동의하고 [가입 확인]
+  const masked = `${email.slice(0, 2)}***@example.org`;
+  await screen.findByText(masked, undefined, MID);
+  fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
+  fireEvent.click(screen.getByRole('button', { name: ko.accounts.verify.confirm }));
   // T-52: 처음 확인한 뒤 한 번 — 메일 코드 없이 첫 비밀번호 만들기
   await screen.findByRole('heading', { name: ko.accounts.firstPassword.title }, MID);
   fireEvent.change(input(ko.accounts.fields.newPassword), { target: { value: PASSWORD } });
