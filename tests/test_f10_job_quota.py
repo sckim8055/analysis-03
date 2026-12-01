@@ -16,8 +16,9 @@ import uuid
 
 import pytest
 from accounts_fixtures import API, build_env
-from server_fixtures import S1_SAV, ingest_worker, upload_file
+from server_fixtures import S1_SAV, ingest_worker
 from store_fixtures import migrated_schema, pg_dsn, pg_schema, store  # noqa: F401
+from t54_helpers import upload_and_wait
 from test_planner_server import GRAPH7
 from test_server_e2e import MAPPING_VARS
 
@@ -108,7 +109,7 @@ def _ok(resp, status=200):
 def _plan_project(client) -> tuple[str, str]:
     """S1 업로드 → 역할 → 표본 확정 → 매핑 → 모형 7 → 가설 → 계획 (test_planner_server 와 같은 단계)."""
     pid = _ok(client.post(f"{API}/projects", json={"name": "F10 계획"}), 201)["id"]
-    up = _ok(upload_file(client, pid, S1_SAV), 201)
+    up = _ok(upload_and_wait(client, pid, "s1.sav", S1_SAV.read_bytes()))  # T-54: 계정 모드 업로드는 202 → GET 로 기다림
     ops = []
     for name, sug in up["structure"]["suggested_roles"].items():
         if sug["role"] != "other":

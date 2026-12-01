@@ -349,6 +349,32 @@ def make_auth_service(settings: Settings, st, *, mailer=None, outbox=None, turns
 EXPORT_SUFFIXES = (".xlsx", ".docx", ".zip")
 MAX_CHANGE_OPERATIONS = 200  # T-53: 변경·영향 요청 하나의 작업 수
 COLUMN_MAKING_OPS = frozenset({"recode_to_new_column", "redefine_derived_column"})  # 열 하나(행 수만큼)를 새로 만듦
+# T-54 (N1(3)): 스냅숏 하나의 누적 변경 기록 길이 (원자료부터 다시 적용하는 시간이 기록 길이에 비례하므로).
+# 전체 작업 수와, 그 가운데 열 전체를 훑는 작업 수 (값 바꾸기·새 열·정의 바꾸기·취소 — 작업마다 행 수에 비례).
+# 역할·척도·레이블 같은 메타 작업은 거의 공짜이므로 (열 1,000개의 역할+척도만 2,000) 전체는 5,000.
+MAX_LOG_OPERATIONS = 5000
+MAX_LOG_ROW_OPERATIONS = 300
+# T-54 (N2): 계정 모드에서 분석 요청 하나에 든 서로 다른 변수 이름 수 (2 코어 측정: 기술통계 변수 300 개의 표 0.8초,
+# docx 2.9초; 1,000 개면 9.2초·24.6초 — 표 그리기가 변수 수의 제곱에 가깝게 늚)
+MAX_REQUEST_VARIABLES = 300
+
+
+def _request_names(obj) -> set[str]:
+    """정규화한 요청 안의 목록에 든 문자열(변수·문항 이름) 모음."""
+    out: set[str] = set()
+    if isinstance(obj, dict):
+        for v in obj.values():
+            out |= _request_names(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            if isinstance(v, str):
+                out.add(v)
+            else:
+                out |= _request_names(v)
+    return out
+
+
+ROW_SCAN_OPS = frozenset({"replace_values", "recode_to_new_column", "redefine_derived_column", "undo"})
 
 
 def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_codes: LaunchCodes,
@@ -734,12 +760,16 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         size = len(data)
         del data
         seconds = (DEFAULT_UPLOAD_WAIT_S if size <= SMALL_UPLOAD_BYTES else 0.0) if wait is None else float(wait)
+        if settings.accounts_mode:
+            # T-54 (N1): 계정 모드의 업로드는 light 경로 — 읽기를 기다리지 않고 구조(스냅숏을 풀어 계산)를 만들지 않는다.
+            # 언제나 202; 화면은 GET …/uploads/{id} (heavy) 로 상태와 구조를 받는다.
+            seconds = 0.0
         job = await wait_for_job(job.id, seconds)
         state = await run_in_threadpool(upload_state, project_id, up, [job])
-        if job.status == "done":
+        if job.status == "done" and not settings.accounts_mode:
             return JSONResponse(jsonable(await run_in_threadpool(upload_result, project_id, up, state)),
                                 status_code=201)
-        if job.status == "failed" and state["error"] is not None:
+        if job.status == "failed" and state["error"] is not None and not settings.accounts_mode:
             e = state["error"]
             if e["code"] == "internal_error":
                 raise ApiError(500, "internal_error", e["message"], e["detail"])
@@ -796,10 +826,25 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                            f"새로 만드는 열 × 행 수가 한도({cell_limit:,}칸)를 넘습니다. 작업을 나누어 보내세요",
                            {"limit_cells": cell_limit, "new_columns": new_cols, "rows": int(info.n_rows)})
 
+    def check_history(state: SnapshotState, body: ChangeRequest) -> None:
+        """T-54 (N1(3)): 누적 변경 기록 길이 한도. 넘으면 422 ``change_history_full`` — 지금 자료를 확정하거나 내려받아
+        새로 올리면 (원자료가 되어 기록이 0부터) 계속할 수 있다."""
+        total = len(state.entries) + len(body.operations)
+        rows = sum(1 for e in state.entries if e.get("op") in ROW_SCAN_OPS) + sum(
+            1 for o in body.operations if o.op in ROW_SCAN_OPS)
+        if total > MAX_LOG_OPERATIONS or rows > MAX_LOG_ROW_OPERATIONS:
+            raise ApiError(422, "change_history_full",
+                           f"이 자료의 변경 기록이 한도(전체 {MAX_LOG_OPERATIONS:,}개, 값 바꾸기·새 열·취소 "
+                           f"{MAX_LOG_ROW_OPERATIONS}개)를 넘습니다. 지금 자료를 엑셀로 내려받아 새로 올리면 그 자료가 "
+                           "원자료가 되어 기록이 처음부터 시작합니다",
+                           {"limit": MAX_LOG_OPERATIONS, "limit_row_operations": MAX_LOG_ROW_OPERATIONS,
+                            "operations": total, "row_operations": rows})
+
     @r.post("/projects/{project_id}/snapshots/{snapshot_id}/changes", status_code=201, tags=["data"], responses={201: {"model": R.ChangesResult}})
     def post_changes(project_id: uuid.UUID, snapshot_id: uuid.UUID, body: ChangeRequest) -> dict:
         check_change_size(project_id, snapshot_id, body)
         state = snapshot_state(project_id, snapshot_id)
+        check_history(state, body)
         ops = [o.model_dump() for o in body.operations]
         info, created, change, snap = apply_changes(st, project_id, state, ops, body.operator)
         if not created:
@@ -819,6 +864,7 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         잘못된 작업은 …/changes 와 같은 422. 규칙은 server.impact 모듈 문서. T-53: 크기는 계산 전에 (check_change_size)."""
         check_change_size(project_id, snapshot_id, body)
         state = snapshot_state(project_id, snapshot_id)
+        check_history(state, body)
         ops = [o.model_dump() for o in body.operations]
         start = len(state.entries)
         entries = list(state.entries) + [
@@ -1150,6 +1196,12 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
             raise ApiError(422, "bootstrap_quota", "부트스트랩 표본 수가 한도를 넘습니다",
                            {"limit": q.bootstrap, "boot": normalized["boot"], "analysis_id": analysis_id})
         request_hash(normalized, group)  # group 검사 (runner 규칙)
+        if q is not None:  # T-54 (N2): 표 그리기·내보내기 시간이 요청의 변수 수에 따라 커지므로 계정 모드에서 묶는다
+            names = _request_names(normalized)
+            if len(names) > MAX_REQUEST_VARIABLES:
+                raise ApiError(422, "too_many_variables",
+                               f"분석 하나에 쓸 수 있는 변수는 {MAX_REQUEST_VARIABLES}개까지입니다 (나누어 실행하세요)",
+                               {"limit": MAX_REQUEST_VARIABLES, "variables": len(names), "analysis_id": analysis_id})
         scores = [] if mapping is None else mapping_scores(effective_body(mapping, measurement))
         # T-43: 범주 수 한도 (큐에 넣기 전에; 엔진도 스스로 다시 검사한다)
         check_category_limits(sample, scores, {"request": normalized, "group": group})
@@ -1877,7 +1929,8 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         project_of(project_id)
         ws = workspace_body(project_id)
         if body.current_snapshot_id is not None:
-            require_owned(st.get_snapshot(body.current_snapshot_id), project_id, "스냅숏")
+            # T-54: 메타데이터만 (내용을 풀지 않음)
+            require_owned(st.get_snapshot_info(body.current_snapshot_id), project_id, "스냅숏")
             ws["current_snapshot_id"] = str(body.current_snapshot_id)
         steps = dict(ws.get("steps") or {})
         for k, mark in body.steps.items():

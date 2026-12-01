@@ -13,7 +13,6 @@ import time
 
 import numpy as np
 import pytest
-
 from dataprep import AnalysisSample, ChangeLog, Dataset, SampleRefusal, apply
 from dataprep.canonical import SAMPLE_FORMAT, canonical_bytes, sha256_hex
 from dataprep.model import ColumnMeta

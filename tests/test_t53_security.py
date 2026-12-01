@@ -705,11 +705,22 @@ def _rss_mb() -> float:
 def _uploaded(env, client, st, name):
     from server_fixtures import S1_SAV, ingest_worker
 
+    import uuid as _uuid
+
     pid = client.post(API + "/projects", json={"name": name}).json()["id"]
     with ingest_worker(st), S1_SAV.open("rb") as fh:
-        r = client.post(f"{API}/projects/{pid}/uploads?wait=30", files={"file": ("s.sav", fh, "application/octet-stream")})
-    assert r.status_code == 201, r.text
-    return pid, r.json()["snapshot"]["id"]
+        r = client.post(f"{API}/projects/{pid}/uploads", files={"file": ("s.sav", fh, "application/octet-stream")})
+        # T-54: 계정 모드 업로드는 언제나 202 (light 경로). 읽기 작업이 끝나기를 저장소에서 기다린다 (GET …/uploads/{id} 는
+        # heavy 경로 — 이 시험의 하위 프로세스 앱은 attacker·hog 사용자의 스냅숏 읽기를 일부러 막으므로 쓰지 않음)
+        assert r.status_code == 202, r.text
+        job_id = _uuid.UUID(r.json()["job_id"])
+        deadline = time.monotonic() + 30
+        job = st.get_job(job_id)
+        while job.status in ("queued", "running") and time.monotonic() < deadline:
+            time.sleep(0.05)
+            job = st.get_job(job_id)
+    assert job.status == "done", job.status
+    return pid, job.result["snapshot_id"]
 
 
 def test_f5_two_accounts_looping_heavy_requests_do_not_starve_a_third(heavy_env):
@@ -1120,12 +1131,19 @@ def test_verify_ten_full_queues_and_eleventh_users_upload_on_a_real_server(store
                       headers={"Host": HOST, "cf-connecting-ip": "192.0.2.11", "X-Requested-With": "a03",
                                "Content-Type": ctype, "Cookie": "__Host-a03_session=" + cookie})
             r = c.getresponse()
-            r.read()
-            elapsed = time.perf_counter() - t0
+            accepted = json.loads(r.read())
             c.close()
+            # T-54: 계정 모드 업로드는 언제나 202 (light 경로) — 읽기가 끝날 때까지 GET …/uploads/{id} 로 기다린다
+            assert r.status == 202, accepted
+            status = accepted["status"]
+            while status in ("queued", "running") and time.perf_counter() - t0 < 30:
+                time.sleep(0.05)
+                _, got, _, _ = _req(port, "GET", accepted["status_url"], ip="192.0.2.11", cookie=cookie)
+                status = got["status"]
+            elapsed = time.perf_counter() - t0
         left = store.site_usage()["jobs_queued"]
-        print(f"11번째 사용자 업로드: {r.status} {elapsed:.2f}초 (대기 작업 {queued} 개 중 {queued - left} 개 처리됨)")
-        assert r.status == 201 and elapsed < 5.0
+        print(f"11번째 사용자 업로드: {status} {elapsed:.2f}초 (대기 작업 {queued} 개 중 {queued - left} 개 처리됨)")
+        assert status == "done" and elapsed < 5.0
         assert queued >= 400 and left > 300  # 앞의 분석 수백 개를 기다리지 않았다
     finally:
         stop.set()

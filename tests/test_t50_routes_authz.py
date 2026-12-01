@@ -15,6 +15,7 @@ import uuid
 
 import pytest
 from accounts_fixtures import API, build_env
+from t54_helpers import upload_and_wait
 from fastapi.routing import APIRoute
 from server_fixtures import S1_SAV
 from store_fixtures import migrated_schema, pg_dsn, pg_schema, store  # noqa: F401
@@ -76,9 +77,8 @@ def test_every_project_route_is_owner_only(env, migrated_schema):  # noqa: F811
     attacker = env.register("attacker@example.org")
     pid = owner.post(API + "/projects", json={"name": "victim"}).json()["id"]
     with ingest_worker(env.store):
-        with S1_SAV.open("rb") as fh:
-            up = owner.post(f"{API}/projects/{pid}/uploads", files={"file": ("s1.sav", fh, "application/octet-stream")})
-    assert up.status_code == 201, up.text
+        up = upload_and_wait(owner, pid, "s1.sav", S1_SAV.read_bytes())  # T-54: 계정 모드 업로드는 202 → GET 로 기다림
+    assert up.status_code == 200 and up.json()["status"] == "done", up.text
     before = owner.get(f"{API}/projects/{pid}/uploads").json()
     missing_pid = str(uuid.uuid4())
 

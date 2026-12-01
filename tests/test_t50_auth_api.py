@@ -11,6 +11,7 @@ import time
 import uuid
 
 import pytest
+from t54_helpers import upload_and_wait
 from accounts_fixtures import (
     ADMIN_EMAIL,
     API,
@@ -713,8 +714,9 @@ def test_project_upload_storage_and_export_quotas(store, migrated_schema, log_ca
         with ingest_worker(store):
             ok = b"a,b\n" + b"1,2\n" * 40_000
             for _ in range(2):
-                r = a.post(f"{API}/projects/{p1}/uploads", files={"file": ("x.csv", ok, "text/csv")})
-                assert r.status_code in (201, 413), r.text
+                # T-54: 계정 모드 업로드는 202 — 읽기(스냅숏 저장)가 끝난 뒤 다음 업로드를 보낸다
+                r = upload_and_wait(a, p1, "x.csv", ok, "text/csv")
+                assert r.status_code in (200, 413), r.text
             assert r.status_code == 413 and r.json()["error"]["code"] == "storage_quota"
         usage = a.get(API + "/auth/me").json()["usage"]
         assert 0 < usage["stored_bytes"] <= 400_000
@@ -731,10 +733,11 @@ def test_upload_cell_and_row_budget(store, migrated_schema):  # noqa: F811
         a = env.register("rows@example.org")
         pid = a.post(API + "/projects", json={"name": "a"}).json()["id"]
         with ingest_worker(store):
-            r = a.post(f"{API}/projects/{pid}/uploads", files={"file": ("x.csv", b"a,b\n" + b"1,2\n" * 101, "text/csv")})
-            assert r.status_code == 422 and r.json()["error"]["code"] == "too_many_rows", r.text
-            r = a.post(f"{API}/projects/{pid}/uploads", files={"file": ("x.csv", b"a,b\n" + b"1,2\n" * 100, "text/csv")})
-            assert r.status_code == 201
+            # T-54: 계정 모드 업로드는 202 — 읽기 결과(실패 코드)는 GET …/uploads/{id}
+            r = upload_and_wait(a, pid, "x.csv", b"a,b\n" + b"1,2\n" * 101, "text/csv")
+            assert r.json()["status"] == "failed" and r.json()["error"]["code"] == "too_many_rows", r.text
+            r = upload_and_wait(a, pid, "x.csv", b"a,b\n" + b"1,2\n" * 100, "text/csv")
+            assert r.status_code == 200 and r.json()["status"] == "done"
     finally:
         env.close()
 
@@ -745,9 +748,8 @@ def test_job_quota_and_bootstrap_limit(store, migrated_schema):  # noqa: F811
         a = env.register("jobs@example.org")
         pid = a.post(API + "/projects", json={"name": "a"}).json()["id"]
         with ingest_worker(store):
-            with S1_SAV.open("rb") as fh:
-                up = a.post(f"{API}/projects/{pid}/uploads", files={"file": ("s1.sav", fh, "application/octet-stream")})
-        assert up.status_code == 201
+            up = upload_and_wait(a, pid, "s1.sav", S1_SAV.read_bytes())  # T-54: 202 → GET 로 기다림
+        assert up.status_code == 200 and up.json()["status"] == "done"
         snap = up.json()["snapshot"]["id"]
         conf = a.post(f"{API}/projects/{pid}/snapshots/{snap}/confirm-sample", json={})
         assert conf.status_code == 200, conf.text

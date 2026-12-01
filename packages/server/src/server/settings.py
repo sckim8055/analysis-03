@@ -140,8 +140,10 @@ class Quotas:
 
     projects: int = 5
     upload_bytes: int = 20 * 1024 * 1024
-    upload_cells: int = 1_000_000
-    upload_rows: int = 50_000
+    # T-54 (N2): 1,000,000 / 50,000 → 500,000 / 25,000 — 한도의 자료에서 모든 무거운 끝점이 HEAVY_TIMEOUT_S(20초)의 절반
+    # 안에 끝나도록 (2 코어 측정: 셀 1,000,000 이면 단계 자료 엑셀 내보내기가 12~13초; docs/accounts.md 의 측정표)
+    upload_cells: int = 500_000
+    upload_rows: int = 25_000
     stored_bytes: int = 300 * 1024 * 1024
     # F10: 사용자마다 대기(queued) 작업 수 한도 (계획 실행은 분석 수십 개를 한꺼번에 넣는다). 이름은 예전 그대로
     # (QUOTA_JOBS_ACTIVE, 관리자 재정의 키). 동시에 실행하는 작업 수는 jobs_running (워커의 claim 이 막음; 사용자 사이 공정).

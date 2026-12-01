@@ -67,12 +67,12 @@ from __future__ import annotations
 import asyncio
 import hmac
 import json
-import re
 import time
 
 import anyio
 
 from server.accounts import context as account_context
+from server.data import mark_light_request, reset_light_request
 from server.errors import BodyTimeout, BodyTooLarge, error_body
 from server.settings import MULTIPART_OVERHEAD_BYTES, Settings
 
@@ -88,17 +88,13 @@ AUTH_CAP_EXEMPT = frozenset({("GET", "/api/v1/auth/config"), ("GET", "/api/v1/au
 # T-52·T-53: launch·local 모드에서 거부하는 프록시·터널 머리글
 PROXY_HEADERS = frozenset({b"cf-connecting-ip", b"cf-ray", b"x-forwarded-for", b"x-forwarded-host", b"forwarded",
                            b"x-real-ip", b"true-client-ip", b"cdn-loop", b"cf-visitor", b"x-forwarded-proto"})
-# T-52: 무거운 동기 끝점 (계정 모드에서 사용자별·전체 동시 수와 응답 시간 한도)
-HEAVY_ROUTES = re.compile(
-    r"^/api/v1/projects/[^/]+/(?:"
-    r"snapshots/[^/]+(?:/(?:categories|changes|changes/impact|code-suggestion|confirm-sample|export\.xlsx|profile|rows))?"
-    r"|efa/suggest|exports/[^/]+|hypotheses/evaluate|mapping/suggest|model/(?:match|hypotheses)|plan|plan/run"
-    r"|plan/analyses/[^/]+/tables|runs/[^/]+/(?:tables|spss-layout|spss-layout\.xlsx)|docs/mapping/export\.xlsx"
-    r")$")
+# T-54 (N1): 무거운 경로 = server.routeclass 의 분류 (모든 경로를 light·heavy 로 적은 표; 표에 없으면 heavy)
 
 
-def is_heavy_path(path: str) -> bool:
-    return HEAVY_ROUTES.match(path) is not None
+def is_heavy_path(path: str, method: str = "GET") -> bool:
+    from server.routeclass import is_heavy
+
+    return is_heavy(method, path)
 
 
 class HeavyGate:
@@ -106,21 +102,34 @@ class HeavyGate:
     얻으면 거절 (T-53: 사용자 몫도 기다림 — 화면이 스냅숏·행·프로필을 한꺼번에 읽어도 차례로 처리; 기다리는 요청은 자리를
     차지하지 않고, 사용자마다 처리 중 요청 수 USER_INFLIGHT 가 그 수를 묶는다)."""
 
-    def __init__(self, per_user: int, total: int, wait_s: float, cooldown_s: float = 0.0) -> None:
+    def __init__(self, per_user: int, total: int, wait_s: float, cooldown_s: float = 0.0,
+                 kills_for_cooldown: int = 2, kill_window_s: float = 300.0) -> None:
         self.per_user = per_user
         self.total = total
         self.wait_s = wait_s
         self.cooldown_s = cooldown_s
+        self.kills_for_cooldown = kills_for_cooldown
+        self.kill_window_s = kill_window_s
         self.users: dict[str, int] = {}
         self.penalty: dict[str, float] = {}  # T-53: 사용자 → 이 시각(monotonic)까지 무거운 요청 거절
+        self.kills: dict[str, list[float]] = {}  # T-54: 사용자 → 최근 계산을 죽인 시각들
         self.running = 0
         self.peak = 0
 
-    def penalize(self, user: str) -> None:
-        """T-53: 시간 한도를 넘겨 계산을 죽인 사용자는 cooldown_s 동안 무거운 요청을 못 함 (죽이고 다시 띄우는 동안 새
-        프로세스를 곧바로 다시 차지해 남을 굶기지 못하게)."""
-        if self.cooldown_s > 0:
-            self.penalty[user] = time.monotonic() + self.cooldown_s
+    def penalize(self, user: str) -> float:
+        """시간 한도를 넘겨 (또는 프로세스가 죽어) 계산을 죽인 일을 기록한다. T-54 (N2): 한 번의 시간 초과로 정직한 사용자를
+        쉬게 하지 않는다 — ``kill_window_s`` (5분) 안에 ``kills_for_cooldown`` (2) 번째일 때만 ``cooldown_s`` 동안 무거운
+        요청을 못 함 (죽이고 다시 띄우는 동안 새 프로세스를 곧바로 다시 차지해 남을 굶기지 못하게). 반환: 쉬는 초 (없으면 0)."""
+        if self.cooldown_s <= 0:
+            return 0.0
+        now = time.monotonic()
+        recent = [t for t in self.kills.get(user, []) if now - t < self.kill_window_s] + [now]
+        self.kills[user] = recent
+        if len(recent) < self.kills_for_cooldown:
+            return 0.0
+        self.kills.pop(user, None)
+        self.penalty[user] = now + self.cooldown_s
+        return self.cooldown_s
 
     def cooling(self, user: str) -> float:
         until = self.penalty.get(user)
@@ -410,7 +419,7 @@ class SecurityMiddleware:
 
         floor = cfg.auth_floor_s if accounts and method == "POST" and path in PUBLIC_AUTH_PATHS else 0.0
         heavy_user = str(found.user.id) if accounts and found is not None and self.heavy is not None \
-            and is_heavy_path(path) else None
+            and is_heavy_path(path, method) else None
         timed_out = False
 
         async def floored_send(message):
@@ -495,15 +504,28 @@ class SecurityMiddleware:
                 self.auth_inflight += 1
                 counted_auth = True
             if heavy_user is None:
-                await run_app(receive_fn)
+                # T-54 (N1): light 경로는 스냅숏을 풀 수 없다 (server.data.forbid_in_light_request 가 거절)
+                light_token = mark_light_request() if not is_heavy_path(path, method) else None
+                try:
+                    await run_app(receive_fn)
+                finally:
+                    if light_token is not None:
+                        reset_light_request(light_token)
+                return
+            left = self.heavy.cooling(heavy_user)
+            if left:  # T-54 (N2): 쉬는 동안은 남은 시간을 정직하게 알린다
+                wait = max(1, int(left + 0.999))
+                await self._reject(send, 429, "busy",
+                                   f"계산이 5분 안에 두 번 시간 한도를 넘어 {wait}초 동안 무거운 요청을 받지 않습니다",
+                                   {"retry_after": wait, "reason": "heavy_cooldown"},
+                                   [*extra, (b"retry-after", str(wait).encode())])
                 return
             if not await self.heavy.acquire(heavy_user):
                 await self._busy(send, extra, "계산")
                 return
             try:
                 if self.heavy_pool is not None:
-                    if not await self._run_heavy(scope, body, found, ip, send, extra):
-                        self.heavy.penalize(heavy_user)
+                    await self._run_heavy(scope, body, found, ip, send, extra, heavy_user)
                     return
                 task = asyncio.ensure_future(run_app(receive_fn))
                 task.add_done_callback(lambda t, u=heavy_user: (self.heavy.release(u),
@@ -515,10 +537,10 @@ class SecurityMiddleware:
                     await task
                 else:
                     timed_out = True
-                    self.heavy.penalize(heavy_user)
-                    await self._reject(send, 503, "heavy_timeout",
-                                       "계산이 시간 한도를 넘었습니다. 자료나 요청을 줄여 다시 하세요",
-                                       {"timeout_s": cfg.heavy_timeout_s}, [*extra, (b"retry-after", b"30")])
+                    rest = self.heavy.penalize(heavy_user)
+                    await self._reject(send, 503, "heavy_timeout", _timeout_text(rest),
+                                       {"timeout_s": cfg.heavy_timeout_s, "retry_after": max(1, int(rest))},
+                                       [*extra, (b"retry-after", str(max(1, int(rest))).encode())])
             finally:
                 if self.heavy_pool is not None:
                     self.heavy.release(heavy_user)
@@ -533,9 +555,10 @@ class SecurityMiddleware:
             account_context.reset_principal(p_token)
             account_context.reset_client_ip(ip_token)
 
-    async def _run_heavy(self, scope, body: bytes, found, ip, send, extra) -> bool:
+    async def _run_heavy(self, scope, body: bytes, found, ip, send, extra, user: str) -> bool:
         """T-53: 무거운 요청을 하위 프로세스에서 (server.heavy). 시간 한도를 넘으면 그 프로세스를 죽인다. 계산을 죽였거나
-        프로세스가 죽었으면 False (그 사용자는 잠시 쉼)."""
+        프로세스가 죽었으면 False. T-54 (N2): 그 사용자는 5분 안에 두 번째일 때만 쉰다 (HeavyGate.penalize) — 응답의
+        retry_after 는 실제로 쉬는 시간 (쉬지 않으면 1)."""
         from server.heavy import (
             HeavyCrashed,
             HeavyRequest,
@@ -553,14 +576,16 @@ class SecurityMiddleware:
             await self._busy(send, extra, "계산")
             return True
         except HeavyTimeout:
-            await self._reject(send, 503, "heavy_timeout", "계산이 시간 한도를 넘었습니다. 자료나 요청을 줄여 다시 하세요",
-                               {"timeout_s": cfg.heavy_timeout_s, "retry_after": int(cfg.heavy_cooldown_s)},
-                               [*extra, (b"retry-after", str(max(1, int(cfg.heavy_cooldown_s))).encode())])
+            rest = max(1, int(self.heavy.penalize(user)))
+            await self._reject(send, 503, "heavy_timeout", _timeout_text(rest),
+                               {"timeout_s": cfg.heavy_timeout_s, "retry_after": rest},
+                               [*extra, (b"retry-after", str(rest).encode())])
             return False
         except HeavyCrashed:
+            rest = max(1, int(self.heavy.penalize(user)))
             await self._reject(send, 503, "heavy_crashed", "계산 프로세스가 비정상으로 끝났습니다 (메모리 한도 등). "
-                               "자료나 요청을 줄여 다시 하세요", {"retry_after": int(cfg.heavy_cooldown_s)},
-                               [*extra, (b"retry-after", str(max(1, int(cfg.heavy_cooldown_s))).encode())])
+                               "자료나 요청을 줄여 다시 하세요", {"retry_after": rest},
+                               [*extra, (b"retry-after", str(rest).encode())])
             return False
         names = {k.lower() for k, _ in resp.headers}
         headers = list(resp.headers) + [(k, v) for k, v in SECURITY_HEADERS if k not in names] + list(extra)
@@ -571,6 +596,13 @@ class SecurityMiddleware:
     async def _busy(self, send, extra, what: str) -> None:
         await self._reject(send, 429, "busy", f"서버가 바쁩니다 ({what} 동시 처리 한도). 잠시 뒤 다시 하세요",
                            {"retry_after": 5}, [*extra, (b"retry-after", b"5")])
+
+
+def _timeout_text(rest: float) -> str:
+    if rest > 1:
+        return (f"계산이 5분 안에 두 번 시간 한도를 넘었습니다. {int(rest)}초 뒤 다시 하세요 (자료나 요청을 줄이면 "
+                "한도 안에 끝납니다)")
+    return "계산이 시간 한도를 넘었습니다. 자료나 요청을 줄여 다시 하세요"
 
 
 def _inc(d: dict, key: str) -> None:

@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import threading
 import uuid
 from collections import OrderedDict
@@ -33,6 +34,30 @@ from dataprep.snapshot_io import dataset_from_bytes
 from runner.resolve import normalize_scores
 
 from server.errors import ApiError, not_found
+
+
+# T-54 (N1): 계정 모드의 light 경로 요청 (server.routeclass) 동안 True — 그 안에서 스냅숏을 풀면 거절한다 (분류 실수를
+# 실행 중에도 막음; 부모 프로세스의 요청 스레드에서 자료 크기에 비례하는 일을 하지 않게). 미들웨어가 설정하고, 처리기
+# 스레드는 contextvars 를 물려받는다.
+_LIGHT_REQUEST: contextvars.ContextVar[bool] = contextvars.ContextVar("a03_light_request", default=False)
+
+
+def mark_light_request():
+    return _LIGHT_REQUEST.set(True)
+
+
+def reset_light_request(token) -> None:
+    _LIGHT_REQUEST.reset(token)
+
+
+def in_light_request() -> bool:
+    return _LIGHT_REQUEST.get()
+
+
+def forbid_in_light_request(what: str) -> None:
+    """light 경로 요청 안이면 500 ``heavy_in_light_route`` (내부 오류 — 경로 분류를 고쳐야 함)."""
+    if _LIGHT_REQUEST.get():
+        raise ApiError(500, "heavy_in_light_route", "가벼운 경로에서 자료를 풀려고 함 (경로 분류 오류)", {"what": what})
 
 
 @dataclass(frozen=True)
@@ -123,6 +148,7 @@ class SnapshotCache:
 
 def load_snapshot(st, project_id: uuid.UUID, snapshot_id: uuid.UUID,
                   cache: SnapshotCache | None = None) -> SnapshotState:
+    forbid_in_light_request("snapshot")
     meta = require_owned(st.get_snapshot_info(snapshot_id), project_id, "스냅숏")
     key = (project_id, meta.id, meta.sha256)
     if cache is not None:
@@ -155,6 +181,7 @@ def store_raw_snapshot(st, project_id: uuid.UUID, dataset: dataprep.Dataset):
 
 def apply_changes(st, project_id: uuid.UUID, state: SnapshotState, operations: list[dict], operator: str):
     """작업을 덧붙여 새 스냅숏과 변경 기록을 저장한다. 반환: (스냅숏 정보, 새로 만들었는지, 변경 기록)."""
+    forbid_in_light_request("changes")
     start = len(state.entries)
     entries = list(state.entries) + [
         {"seq": start + i, "op": op["op"], "operator": operator, "reason": op.get("reason", ""),
