@@ -661,7 +661,7 @@ def test_11_header_read_timeout_closes_slow_connections():
         slow.settimeout(2)
         try:
             assert slow.recv(100) == b""  # 닫힘
-        except ConnectionResetError:
+        except (ConnectionResetError, ConnectionAbortedError):  # Windows 는 닫힌 연결을 10053 으로 알림
             pass
         ok = socket.create_connection(("127.0.0.1", port))
         ok.sendall(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n")
