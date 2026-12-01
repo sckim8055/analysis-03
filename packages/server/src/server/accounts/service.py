@@ -50,7 +50,7 @@ from store.accounts import JobLimits
 from server.accounts import passwords
 from server.accounts.context import Principal
 from server.accounts.legal import LegalTexts
-from server.accounts.mailer import Message
+from server.accounts.mailer import Message, lock_notice_message
 from server.errors import ApiError
 from server.settings import NEW_ACCOUNT_QUOTA_NAMES, Quotas, Settings
 
@@ -81,6 +81,7 @@ ALERT_PENDING = "alert.pending_cap"
 FIRST_PASSWORD_WINDOW_S = 15 * 60  # T-52: 확인 링크로 로그인한 뒤 메일 코드 없이 첫 비밀번호를 만들 수 있는 시간
 VERIFY_RESEND_GAP_S = 10 * 60  # T-52: 같은 주소로 확인 메일은 10분에 한 번
 MAIL_PURPOSES = ("signup", "auth")
+AUTH_MAIL_SHARES = ("known", "anonymous", "admin")  # T-55 (F3b)
 
 
 def client_bucket(ip: str | None) -> str:
@@ -435,59 +436,89 @@ class AuthService:
         """T-52·T-53: 메일 한 통을 보내도 되는지 세고 판단한다 (넣지는 않음). real=False 이면 (없는 주소 등) 같은 횟수
         세기만 하고 False — 있는 주소와 없는 주소가 같은 일을 하게.
 
-        한도 (모두 움직이는 24시간): 요청한 클라이언트(/64)별 (가입 MAIL_SIGNUP_PER_CLIENT_DAY, 인증
-        MAIL_AUTH_PER_CLIENT_DAY) 와 /48 (IPv4 /24) 별 (MAIL_SIGNUP_PER_48_DAY, MAIL_AUTH_PER_48_DAY) → 받는 주소별 (가입·확인 MAIL_SIGNUP_PER_ADDRESS_DAY, 인증 MAIL_AUTH_PER_ADDRESS_DAY;
-        요청한 클라이언트와 관계없이 — 메일 폭탄 방지) → 용도별 사이트 예산 (MAIL_SIGNUP_DAY, MAIL_AUTH_DAY; 인증 메일은
-        관리자가 아니면 MAIL_AUTH_DAY - MAIL_AUTH_ADMIN_RESERVE 까지, 관리자는 사이트 예산으로 거절하지 않음)."""
+        가입 메일: 클라이언트(/64)·/48 하루 한도 → 받는 주소 하루 (MAIL_SIGNUP_PER_ADDRESS_DAY) → 사이트 MAIL_SIGNUP_DAY.
+        인증 메일 (T-55 F3b): 몫 (``auth_share``) — 그 주소의 알려진 기기 쿠키를 가진 요청 = ``known`` (MAIL_AUTH_KNOWN_DAY),
+        관리자 계정 = ``admin`` (MAIL_AUTH_ADMIN_RESERVE), 그 밖 = ``anonymous`` (MAIL_AUTH_ANONYMOUS_DAY). 몫은 단단하다
+        (관리자도 넘지 못함 — 메일 서비스의 하루 한도를 넘지 않게; F7). 익명 요청은 다른 몫을 쓸 수 없다. 클라이언트(/64)
+        ·/48 하루 한도 (MAIL_AUTH_PER_CLIENT_DAY·MAIL_AUTH_PER_48_DAY, 기본 6 — 익명 몫 25 보다 한참 아래) 는 모든 몫에.
+        받는 주소: 알려진 기기는 기기마다 MAIL_KNOWN_DEVICE_DAY (5); 그 밖은 (받는 주소, /48) 5 와 받는 주소 전체 15 —
+        (F3c) 이 상한에 닿은 뒤에도 받는 주소마다 한 시간에 한 통은 보낸다 (이 끝점들은 언제나 Turnstile 을 통과한 요청만
+        받음 — 공격자가 주인을 계속 막으려면 매시간 Turnstile 값을 치러야 하고, 그러지 않으면 주인은 한 시간 안에 받음;
+        메일 폭탄은 받는 주소마다 하루 15 + 시간마다 1, 모두 익명 몫 25 안)."""
         if purpose not in MAIL_PURPOSES:
             raise ValueError("purpose")
         cfg = self.cfg
         signup = purpose == "signup"
-        per_client = cfg.mail_signup_per_client_day if signup else cfg.mail_auth_per_client_day
-        per_48 = cfg.mail_signup_per_48_day if signup else cfg.mail_auth_per_48_day
-        per_rcpt = cfg.mail_address_day if signup else cfg.mail_auth_address_day
+        if signup:
+            return self._admit_signup_mail(email_hmac, ip, real=real, invite=invite)
+        known = device is not None and self.device_ok(device, email_hmac)
+        share = "known" if known else ("admin" if admin else "anonymous")
+        client = self.st.rate_add_moving(f"mail_client:auth:{self.ip_key(ip)}")
+        wide = self.st.rate_add_moving(f"mail_client48:auth:{self.ip_key48(ip)}")
+        share_key = f"mail_share:{share}"
+        if client.current > cfg.mail_auth_per_client_day or wide.current > cfg.mail_auth_per_48_day or not real:
+            self.st.rate_state_moving(f"mail_rcpt:auth:{email_hmac[:40]}")
+            self.st.rate_state_moving(share_key)
+            return False
+        released: list[str] = []
+        if share == "known":
+            # T-54 (N4): 그 주소로 로그인한 적이 있는 브라우저 — 받는 주소 한도 대신 그 기기 몫 (하루 5)
+            dev_key = f"mail_dev:{self.mac('dev', device)[:40]}"
+            if self.st.rate_add_moving(dev_key).current > cfg.known_device_mail_day:
+                self.st.rate_state_moving(share_key)
+                return False
+            released.append(dev_key)
+        else:
+            net_key = f"mail_rcpt_net:{email_hmac[:40]}:{self.ip_key48(ip)}"
+            rcpt_key = f"mail_rcpt:auth:{email_hmac[:40]}"
+            net = self.st.rate_add_moving(net_key)
+            rcpt = self.st.rate_add_moving(rcpt_key)
+            if net.current > cfg.mail_auth_rcpt_net_day or rcpt.current > cfg.mail_auth_address_day:
+                self.st.rate_release(net_key)
+                self.st.rate_release(rcpt_key)
+                # T-55 (F3c): 상한 뒤에도 받는 주소마다 한 시간에 한 통 (Turnstile 을 통과한 요청만 여기 옴)
+                hour = self.st.rate_add(f"mail_rcpt_hour:{email_hmac[:40]}", 3600)
+                if hour.current > 1:
+                    self.st.rate_state_moving(share_key)
+                    return False
+            else:
+                released += [net_key, rcpt_key]
+        limit = {"known": cfg.mail_auth_known_day, "admin": cfg.mail_admin_reserve,
+                 "anonymous": cfg.mail_auth_anonymous_day}[share]
+        site = self.st.rate_add_moving(share_key)
+        if site.current > limit:
+            self.st.rate_release(share_key)
+            for key in released:
+                self.st.rate_release(key)
+            self.alert_once(ALERT_SITE_MAIL, {"limit": limit, "purpose": "auth", "share": share})
+            log.warning("인증 메일 몫(%s, %d)에 닿아 메일을 보내지 않음", share, limit)
+            return False
+        self.st.rate_add_moving("mail_day:auth")  # 사이트 합계 (관리 화면의 오늘 보낸 인증 메일)
+        return True
+
+    def _admit_signup_mail(self, email_hmac: str, ip: str | None, *, real: bool, invite: bool) -> bool:
+        cfg = self.cfg
         if invite:  # T-54 (N8): 초대로 한 가입은 클라이언트별 한도 대신 초대의 몫 (그 몫은 호출자가 이미 셈)
             client = wide = None
         else:
-            client = self.st.rate_add_moving(f"mail_client:{purpose}:{self.ip_key(ip)}")
-            wide = self.st.rate_add_moving(f"mail_client48:{purpose}:{self.ip_key48(ip)}")
-        rcpt_key = f"mail_rcpt:{purpose}:{email_hmac[:40]}"
-        site_key = f"mail_day:{purpose}"
-        if (client is not None and (client.current > per_client or wide.current > per_48)) or not real:
+            client = self.st.rate_add_moving(f"mail_client:signup:{self.ip_key(ip)}")
+            wide = self.st.rate_add_moving(f"mail_client48:signup:{self.ip_key48(ip)}")
+        rcpt_key = f"mail_rcpt:signup:{email_hmac[:40]}"
+        site_key = "mail_day:signup"
+        if (client is not None and (client.current > cfg.mail_signup_per_client_day
+                                    or wide.current > cfg.mail_signup_per_48_day)) or not real:
             self.st.rate_state_moving(rcpt_key)
             self.st.rate_state_moving(site_key)
             return False
-        if signup:
-            rcpt = self.st.rate_add_moving(rcpt_key)
-            if rcpt.current > per_rcpt:
-                self.st.rate_state_moving(site_key)
-                return False
-        elif device is not None and self.device_ok(device, email_hmac):
-            # T-54 (N4): 그 주소로 로그인한 적이 있는 브라우저 — 받는 주소 한도를 쓰지 않고 그 기기 몫 (하루 5)
-            dev = self.st.rate_add_moving(f"mail_dev:{self.mac('dev', device)[:40]}")
-            if dev.current > cfg.known_device_mail_day:
-                self.st.rate_state_moving(site_key)
-                return False
-            rcpt_key = None
-        else:
-            # T-54 (N4): (받는 주소, 요청한 /48·IPv4) 마다 5 — 한 곳에서 남의 주소 몫을 다 쓰지 못하게; 받는 주소 전체로 15
-            net = self.st.rate_add_moving(f"mail_rcpt_net:{email_hmac[:40]}:{self.ip_key48(ip)}")
-            if net.current > cfg.mail_auth_rcpt_net_day:
-                self.st.rate_state_moving(site_key)
-                return False
-            rcpt = self.st.rate_add_moving(rcpt_key)
-            if rcpt.current > per_rcpt:
-                self.st.rate_release(f"mail_rcpt_net:{email_hmac[:40]}:{self.ip_key48(ip)}")
-                self.st.rate_state_moving(site_key)
-                return False
-        budget = cfg.mail_signup_day if signup else cfg.mail_auth_day - (0 if admin else cfg.mail_admin_reserve)
+        if self.st.rate_add_moving(rcpt_key).current > cfg.mail_address_day:
+            self.st.rate_state_moving(site_key)
+            return False
         site = self.st.rate_add_moving(site_key)
-        if site.current > budget and not admin:
+        if site.current > cfg.mail_signup_day:
             self.st.rate_release(site_key)
-            if rcpt_key is not None:
-                self.st.rate_release(rcpt_key)
-            self.alert_once(ALERT_SITE_MAIL, {"limit": budget, "purpose": purpose})
-            log.warning("하루 메일 예산(%s, %d)에 닿아 메일을 보내지 않음", purpose, budget)
+            self.st.rate_release(rcpt_key)
+            self.alert_once(ALERT_SITE_MAIL, {"limit": cfg.mail_signup_day, "purpose": "signup"})
+            log.warning("하루 메일 예산(%s, %d)에 닿아 메일을 보내지 않음", "signup", cfg.mail_signup_day)
             return False
         return True
 
@@ -502,6 +533,33 @@ class AuthService:
     def signup_mail_available(self) -> bool:
         """T-54 (N5): 오늘(움직이는 24시간) 가입 메일 예산이 남았는지 — 공개 상태 (주소마다의 정보는 없음)."""
         return self.st.rate_state_moving("mail_day:signup").current < self.cfg.mail_signup_day
+
+    def auth_mail_available(self) -> dict[str, bool]:
+        """T-55 (F3b): 인증 메일 몫이 남았는지 — 공개 상태 {known, anonymous} (주소마다의 정보는 없음)."""
+        cfg = self.cfg
+        return {"known": self.st.rate_state_moving("mail_share:known").current < cfg.mail_auth_known_day,
+                "anonymous": self.st.rate_state_moving("mail_share:anonymous").current < cfg.mail_auth_anonymous_day}
+
+    def notify_password_lock(self, user) -> bool:
+        """T-55 (F3d): 알려지지 않은 기기의 비밀번호 실패가 하루 한도에 닿았음을 주인에게 알린다 — 계정마다 하루 한 통,
+        관리자 몫(단단함)에서. 보냈으면 True."""
+        if self.st.rate_add_moving(f"pw_lock_notice:{user.id}").current > 1:
+            return False
+        share_key = "mail_share:admin"
+        if self.st.rate_add_moving(share_key).current > self.cfg.mail_admin_reserve:
+            self.st.rate_release(share_key)
+            self.alert_once(ALERT_SITE_MAIL, {"limit": self.cfg.mail_admin_reserve, "purpose": "notice"})
+            return False
+        self.st.rate_add_moving("mail_day:auth")
+        self.outbox.put(lock_notice_message(user.email), "notice")
+        return True
+
+    # -- 비밀번호 실패: 알려지지 않은 기기 (T-55 F3d) ------------------------------------------------
+    def password_unknown_key(self, email_hmac: str) -> str:
+        return f"pw_unknown:{email_hmac[:40]}"
+
+    def password_closed_for_unknown(self, email_hmac: str) -> bool:
+        return self.st.rate_state_moving(self.password_unknown_key(email_hmac)).current >= self.cfg.password_unknown_day
 
     # -- 알려진 기기·코드 브라우저 (T-54 N4) -----------------------------------------------------------
     def device_cookie(self, email_hmac: str, now: float | None = None) -> str:

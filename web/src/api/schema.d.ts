@@ -3832,6 +3832,8 @@ export interface components {
             display_name?: string | null;
             /** Email */
             email?: string | null;
+            /** Password */
+            password: string;
             /** Terms Version */
             terms_version: string;
             /** Token */

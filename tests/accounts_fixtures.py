@@ -159,10 +159,13 @@ class AccountsEnv:
         return None
 
     def verify(self, client, token: str, *, display_name: str | None = None, accept_terms: bool = True,
-               headers=None, email: object = ...):
+               headers=None, email: object = ..., password: object = GOOD_PASSWORD):
         """T-53: 확인 화면 — 링크 토큰 + 약관 동의 (+ 표시 이름). T-54 (N9): 로그인하지 않았으면 주소 전체 (기본: 그 링크를
-        받은 주소; ``email=None`` 이면 보내지 않음)."""
+        받은 주소; ``email=None`` 이면 보내지 않음). T-55 (F3a): 비밀번호를 함께 (``password=None`` 이면 보내지 않음)."""
         body = {"token": token, "accept_terms": accept_terms, "terms_version": self.terms_version()}
+        if password is not None:
+            self.secret_log.add(password)
+            body["password"] = password
         if email is ...:
             email = self.mail_to_of(token)
         if email is not None:
@@ -172,17 +175,14 @@ class AccountsEnv:
         return client.post(API + "/auth/verify", json=body, headers=headers)
 
     def register(self, email: str, password: str | None = GOOD_PASSWORD, *, headers=None) -> AccountClient:
-        """가입 + 확인 (→ 로그인) [+ 첫 비밀번호 만들기] → 로그인된 클라이언트."""
+        """가입 + 확인 (비밀번호와 함께 → 로그인) → 로그인된 클라이언트."""
         c = self.client()
         headers = headers or {"cf-connecting-ip": _register_ip(email)}
         r = self.signup(c, email, headers=headers)
         assert r.status_code == 202, r.text
-        r = self.verify(c, self.token_of(email, "verify"), headers=headers)
+        # T-55 (F3a): 가입을 마칠 때 비밀번호를 정한다 (코드만 쓰는 계정 없음 — password=None 이어도 기본 비밀번호)
+        r = self.verify(c, self.token_of(email, "verify"), headers=headers, password=password or GOOD_PASSWORD)
         assert r.status_code == 200, r.text
-        if password is not None:
-            self.secret_log.add(password)
-            r = c.post(API + "/auth/password/change", json={"new_password": password}, headers=headers)
-            assert r.status_code == 200, r.text
         c.email = email
         return c
 

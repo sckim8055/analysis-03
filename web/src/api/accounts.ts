@@ -42,6 +42,8 @@ export interface VerifyBody {
   display_name?: string;
   /** T-54 (N9): 로그인하지 않았으면 이 링크를 받은 주소 전체 (서버가 비교) */
   email?: string;
+  /** T-55 (F3a): 가입을 마치려면 비밀번호를 반드시 정한다 (코드만 쓰는 계정 없음) */
+  password: string;
 }
 
 export const accountsApi = {

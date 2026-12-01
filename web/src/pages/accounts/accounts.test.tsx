@@ -190,7 +190,7 @@ describe('가입', () => {
 });
 
 describe('메일 링크', () => {
-  it('확인 링크: 자동으로 보내지 않음 — 가린 주소 + 동의 + [가입 확인], 첫 비밀번호를 물은 뒤 "나중에" (StrictMode)', async () => {
+  it('확인 링크: 자동으로 보내지 않음 — 가린 주소 + 비밀번호(필수, T-55) + 동의 + [가입 확인] (StrictMode)', async () => {
     const mock = useAccounts();
     setAccountLinkForTests({ kind: 'verify', token: LINK });
     renderAccounts('/verify');
@@ -205,8 +205,16 @@ describe('메일 링크', () => {
     fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
     expect(confirm).toHaveProperty('disabled', true); // T-54 (N9): 주소 전체도 입력해야
     type(ko.accounts.verify.emailLabel, ' syn-user@example.org ');
+    expect(confirm).toHaveProperty('disabled', true); // T-55 (F3a): 비밀번호도 정해야
+    type(ko.accounts.fields.newPassword, 'synthetic passphrase for tests 1');
+    type(ko.accounts.fields.confirmPassword, 'synthetic passphrase for tests 2');
+    expect(confirm).toHaveProperty('disabled', true); // 두 칸이 같아야
+    expect(screen.getByText(ko.accounts.passwordMismatch)).toBeTruthy();
+    type(ko.accounts.fields.confirmPassword, 'synthetic passphrase for tests 1');
+    expect(confirm).toHaveProperty('disabled', false);
+    confirm.focus(); // 키보드로도
     fireEvent.click(confirm);
-    await screen.findByRole('heading', { name: ko.accounts.firstPassword.title });
+    await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
     expect(mock.count('POST', '/auth/verify')).toBe(1);
     expect(mock.last('POST', '/auth/verify')!.body).toEqual({
       token: LINK,
@@ -214,43 +222,27 @@ describe('메일 링크', () => {
       terms_version: peek.terms_version,
       display_name: '합성 사용자',
       email: 'syn-user@example.org',
+      password: 'synthetic passphrase for tests 1',
     });
-    fireEvent.click(screen.getByRole('button', { name: ko.accounts.firstPassword.later }));
-    await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
-    expect(mock.count('POST', '/auth/password/change')).toBe(0);
+    expect(mock.count('POST', '/auth/password/change')).toBe(0); // 예전의 "첫 비밀번호 만들기" 단계 없음
   });
 
   async function confirmVerify() {
     await screen.findByRole('button', { name: ko.accounts.verify.confirm });
     fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
     type(ko.accounts.verify.emailLabel, 'syn-user@example.org');
+    type(ko.accounts.fields.newPassword, 'synthetic passphrase for tests 1');
+    type(ko.accounts.fields.confirmPassword, 'synthetic passphrase for tests 1');
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.verify.confirm }));
   }
 
-  it('확인 링크 뒤 첫 비밀번호 만들기: 메일 코드 없이 new_password 만 (T-52)', async () => {
-    const mock = useAccounts({ passwordChange: fx10.passwordFirstOk });
+  it('확인 화면의 비밀번호 규칙 오류는 그 화면에 남는다 (서버 422 — 링크는 쓰지 않음)', async () => {
+    useAccounts({ verify: fx10.passwordFirstTooShort });
     setAccountLinkForTests({ kind: 'verify', token: LINK });
     renderAccounts('/verify');
     await confirmVerify();
-    await screen.findByRole('heading', { name: ko.accounts.firstPassword.title });
-    const submit = screen.getByRole('button', { name: ko.accounts.firstPassword.submit });
-    expect(submit).toHaveProperty('disabled', true);
-    type(ko.accounts.fields.newPassword, 'synthetic passphrase for tests 1');
-    type(ko.accounts.fields.confirmPassword, 'synthetic passphrase for tests 1');
-    fireEvent.click(submit);
-    await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
-    expect(mock.last('POST', '/auth/password/change')!.body).toEqual({
-      new_password: 'synthetic passphrase for tests 1',
-    });
-  });
-
-  it('비밀번호가 이미 있으면 (first_password_allowed 아님) 묻지 않는다', async () => {
-    useAccounts({ verify: fx10.loginOk });
-    setAccountLinkForTests({ kind: 'verify', token: LINK });
-    renderAccounts('/verify');
-    await confirmVerify();
-    await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
-    expect(screen.queryByRole('heading', { name: ko.accounts.firstPassword.title })).toBeNull();
+    await screen.findByText(ko.accounts.errors.password_too_short!);
+    expect(screen.getByRole('button', { name: ko.accounts.verify.confirm })).toBeTruthy();
   });
 
   it('다른 계정으로 로그인된 채 남의 확인 링크: 경고 + 확인 막힘, 로그아웃하면 계속 (T-53)', async () => {
@@ -342,6 +334,22 @@ describe('메일 링크', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.forgot.submit }));
     await screen.findByRole('heading', { name: ko.accounts.forgot.sentTitle });
+  });
+
+  it('인증 메일 몫이 바닥나면 (서버 auth_mail_available) 재설정·코드 화면이 정직하게 알린다 (T-55)', async () => {
+    // T-55 서버의 공개 설정 필드 auth_mail_available 만 바꾼 설정 (그 밖은 기록한 설정 그대로)
+    const base = fx10.config.body as Record<string, unknown>;
+    useAccounts({
+      config: { ...fx10.config, body: { ...base, auth_mail_available: { known: true, anonymous: false } } },
+    });
+    const r = renderAccounts('/forgot');
+    expect((await screen.findByRole('status')).textContent).toBe(ko.accounts.authMail.anonymousOut);
+    r.unmount();
+    useAccounts({
+      config: { ...fx10.config, body: { ...base, auth_mail_available: { known: false, anonymous: false } } },
+    });
+    renderAccounts('/forgot');
+    expect((await screen.findByRole('status')).textContent).toBe(ko.accounts.authMail.allOut);
   });
 });
 

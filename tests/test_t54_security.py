@@ -182,7 +182,8 @@ def test_n4_attacker_from_twenty_networks_cannot_lock_out_victim(env, fake_hash)
         for _ in range(3):
             a.post(API + "/auth/password/reset-request", json={"email": "lockme@example.org"}, headers=nets(i))
     sent_to_victim = [m for m in env.mailer.sent if m.to == "lockme@example.org" and m.kind in ("code", "reset")]
-    assert len(sent_to_victim) <= 15  # 받는 주소 전체 15 (공격자 쪽 (주소, /24) 마다 5)
+    # 받는 주소 전체 15 (공격자 쪽 (주소, /24) 마다 5) + T-55 (F3c) 상한 뒤 받는 주소마다 한 시간에 한 통
+    assert len(sent_to_victim) <= 16
 
     me = env.client()
     me.cookies.set(DEVICE_COOKIE, device, domain="a03.example.org")

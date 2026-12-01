@@ -119,14 +119,12 @@ def test_1_attacker_resignup_cannot_replace_owner_link_or_password(env):
     assert env.signup(attacker, "victim@example.org").status_code == 202
     assert attacker.post(API + "/auth/resend-verification", json={"email": "victim@example.org"}).status_code == 202
     assert len(env.mailer.sent) == sent  # 10분에 한 번
-    # 주인의 링크는 그대로 살아 있고, 열면 로그인된다 (비밀번호 없음)
+    # 주인의 링크는 그대로 살아 있고, 열면 (T-55: 주인이 그 화면에서 정한 비밀번호와 함께) 로그인된다
     r = env.verify(owner, owner_token)
-    assert r.status_code == 200 and r.json()["has_password"] is False and r.json()["first_password_allowed"] is True
+    assert r.status_code == 200 and r.json()["has_password"] is True
     # 공격자가 정하려던 비밀번호는 어디에도 없다
     r = attacker.post(API + "/auth/login", json={"email": "victim@example.org", "password": ATTACKER_PW})
     assert r.status_code == 401
-    # 주인이 첫 비밀번호를 만든다 (확인 링크 세션, 15분 안 — 메일 코드 없이)
-    assert owner.post(API + "/auth/password/change", json={"new_password": GOOD_PASSWORD}).status_code == 200
     assert env.client().post(API + "/auth/login", json={"email": "victim@example.org",
                                                          "password": GOOD_PASSWORD}).status_code == 200
 
@@ -155,19 +153,17 @@ def test_1_admin_address_preregistration_gets_nothing_and_orphans_stay(env):
 
 
 def test_1_first_password_only_within_15_minutes_of_verify_login(env, pg_dsn, migrated_schema):  # noqa: F811
-    a = env.register("late@example.org", password=None)
+    # T-55: 새 가입은 언제나 비밀번호가 있다 — 이 규칙은 예전에 만든 비밀번호 없는 계정에 남는다 (그 계정은 코드
+    # 로그인도 못 하고 재설정 링크로 비밀번호를 만든다 — test_t50_auth_api)
+    a = env.register("late@example.org")
+    env.store.set_password_hash(env.store.find_user("late@example.org").id, None)
     _age(pg_dsn, migrated_schema, "UPDATE session SET created_at = created_at - interval '16 minutes'")
     assert a.get(API + "/auth/me").json()["first_password_allowed"] is False
     r = a.post(API + "/auth/password/change", json={"new_password": GOOD_PASSWORD})
     assert r.status_code == 403 and r.json()["error"]["code"] == "proof_required"
-    # 코드로 로그인한 세션도 코드 없이는 안 됨
-    b = env.client()
-    b.post(API + "/auth/code/request", json={"email": "late@example.org"})
-    b.post(API + "/auth/code/login", json={"email": "late@example.org", "code": env.code_of("late@example.org")})
-    assert b.post(API + "/auth/password/change", json={"new_password": GOOD_PASSWORD}).status_code == 403
-    # 방금 받은 코드가 있으면 됨 (예전 규칙)
-    b.post(API + "/auth/code/request", json={"email": "late@example.org"})
-    r = b.post(API + "/auth/password/change", json={"new_password": GOOD_PASSWORD,
+    # 방금 받은 코드가 있으면 됨 (예전 규칙; 로그인한 세션에서)
+    a.post(API + "/auth/code/request", json={"email": "late@example.org"})
+    r = a.post(API + "/auth/password/change", json={"new_password": GOOD_PASSWORD,
                                                     "code": env.code_of("late@example.org")})
     assert r.status_code == 200
 
@@ -602,13 +598,14 @@ def test_9_attacker_code_requests_do_not_lock_out_owner(env):
     owner = env.client()
     # T-54 (N4): 공격자가 요청한 코드는 공격자의 브라우저에 묶여 주인의 브라우저에서는 쓸 수 없다 (주인의 코드 시도 횟수도
     # 건드리지 않음). 주인 자신의 주소·브라우저에서는 자기 몫이 따로 있어 코드를 받아 로그인한다.
-    r = owner.post(API + "/auth/code/login", json={"email": "owner9@example.org", "code": latest}, headers=_ip(9))
+    home = {"cf-connecting-ip": "192.0.2.9"}  # T-55: 다른 /24 (같은 /24 는 하루 인증 메일 6 을 함께 씀)
+    r = owner.post(API + "/auth/code/login", json={"email": "owner9@example.org", "code": latest}, headers=home)
     assert r.status_code == 401
     assert owner.post(API + "/auth/code/request", json={"email": "owner9@example.org"},
-                      headers=_ip(9)).status_code == 202
+                      headers=home).status_code == 202
     assert len(env.mailer.sent) == n + 1
     r = owner.post(API + "/auth/code/login", json={"email": "owner9@example.org",
-                                                    "code": env.code_of("owner9@example.org")}, headers=_ip(9))
+                                                    "code": env.code_of("owner9@example.org")}, headers=home)
     assert r.status_code == 200
 
 

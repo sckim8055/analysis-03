@@ -301,3 +301,14 @@ def code_message(to: str, code: str) -> Message:
     lines = ["analysis-03 로그인 코드입니다 (10분 안에, 한 번만 쓸 수 있음). 이 코드를 다른 사람에게 알려 주지 마세요."]
     text = "\n\n".join([*lines, code, _FOOTER])
     return Message(to, subject, text, _html(lines, code=code), "code")
+
+
+def lock_notice_message(to: str) -> Message:
+    """T-55 (F3d): 알려지지 않은 기기에서 비밀번호가 하루 한도만큼 틀려 그 기기들의 비밀번호 로그인을 닫았다는 알림."""
+    subject = "[analysis-03] 비밀번호 로그인 시도가 많았습니다"
+    lines = ["지난 24시간 동안 처음 보는 기기에서 이 계정의 비밀번호가 여러 번 틀렸습니다. 그래서 처음 보는 기기의 비밀번호 "
+             "로그인을 잠시 닫았습니다.",
+             "전에 로그인한 기기, 이메일 코드 로그인, 비밀번호 재설정은 그대로 쓸 수 있습니다. 직접 한 시도가 아니라면 "
+             "비밀번호를 길고 다른 곳에서 쓰지 않는 것으로 바꾸세요."]
+    text = "\n\n".join([*lines, _FOOTER])
+    return Message(to, subject, text, _html(lines), "notice")

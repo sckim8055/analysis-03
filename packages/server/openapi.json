@@ -6710,6 +6710,12 @@
             ],
             "title": "Email"
           },
+          "password": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
           "terms_version": {
             "maxLength": 16,
             "minLength": 16,
@@ -6726,7 +6732,8 @@
         "required": [
           "token",
           "accept_terms",
-          "terms_version"
+          "terms_version",
+          "password"
         ],
         "title": "VerifyRequest",
         "type": "object"

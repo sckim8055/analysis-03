@@ -225,8 +225,9 @@ def test_f2_twenty_clients_same_address_at_most_five_mails(env):
                               headers=ip6(1, net48=0x100 + i))
         assert r.status_code == 202
     env.client().post(API + "/auth/password/reset-request", json={"email": "target@example.org"}, headers=ip4(77))
-    # T-54 (N4): 받는 주소 전체로 하루 15통 (그 가운데 (주소, 요청한 /48) 마다 5)
-    assert len(_auth_mails(env, "target@example.org")) == 15
+    # T-54 (N4): 받는 주소 전체로 하루 15통 (그 가운데 (주소, 요청한 /48) 마다 5). T-55 (F3c): 상한 뒤에도 받는 주소마다
+    # 한 시간에 한 통 (Turnstile 을 통과한 요청) → 16
+    assert len(_auth_mails(env, "target@example.org")) == 16
 
 
 def test_f2_pending_and_disabled_addresses_get_no_auth_mail(env):
@@ -243,7 +244,9 @@ def test_f2_pending_and_disabled_addresses_get_no_auth_mail(env):
 
 
 def test_f2_attacker_cannot_starve_normal_user_and_admin_always_gets_mail(store, migrated_schema):  # noqa: F811
-    env = build_env(store, account_kw={"mail_auth_day": 40, "mail_admin_reserve": 5, "mail_auth_per_48_day": 15})
+    # T-55 (F3b·F7): 인증 메일은 몫으로 — 알려진 기기 15, 익명 20, 관리자 5 (단단함)
+    env = build_env(store, account_kw={"mail_auth_day": 40, "mail_admin_reserve": 5, "mail_auth_known_day": 15,
+                                       "mail_auth_anonymous_day": 20, "mail_auth_per_48_day": 15})
     try:
         admin = env.register(ADMIN_EMAIL)
         assert admin.get(API + "/auth/me").json()["role"] == "admin"
@@ -266,18 +269,24 @@ def test_f2_attacker_cannot_starve_normal_user_and_admin_always_gets_mail(store,
         normal.post(API + "/auth/code/request", json={"email": "normal@example.org"}, headers=ip4(200))
         normal.post(API + "/auth/password/reset-request", json={"email": "normal@example.org"}, headers=ip4(200))
         assert len(_auth_mails(env, "normal@example.org")) == 2
-        # (다) 관리자가 아닌 몫(40 - 5)을 누군가 다 썼다고 하자 (공격자가 확인한 계정 7개 × 5통을 가졌을 때):
-        used = store.rate_state_moving("mail_day:auth").current
-        store.rate_add_moving("mail_day:auth", n=35 - used)
+        # (다) 익명 몫(20)을 누군가 다 썼다고 하자:
+        used = store.rate_state_moving("mail_share:anonymous").current
+        store.rate_add_moving("mail_share:anonymous", n=20 - used)
         env.client().post(API + "/auth/code/request", json={"email": others[0]}, headers=ip4(201))
-        assert len(_auth_mails(env)) == 17  # 보통 계정은 더 받지 못함 (남는 위험 — docs/accounts.md)
-        # 관리자의 코드·재설정 메일은 사이트 예산으로 거절하지 않는다
+        assert len(_auth_mails(env)) == 17  # 알려진 기기가 없는 요청은 더 받지 못함 (화면이 정직하게 알림)
+        assert env.client().get(API + "/auth/config").json()["auth_mail_available"] == {"known": True,
+                                                                                         "anonymous": False}
+        # 그 주소의 알려진 기기(로그인한 적이 있는 브라우저)는 따로인 몫으로 받는다
+        normal.post(API + "/auth/code/request", json={"email": "normal@example.org"}, headers=ip4(204))
+        assert len(_auth_mails(env, "normal@example.org")) == 3
+        # 관리자 계정의 코드·재설정 메일은 관리자 몫 (익명 몫이 바닥나도)
         env.client().post(API + "/auth/code/request", json={"email": ADMIN_EMAIL}, headers=ip4(202))
         env.client().post(API + "/auth/password/reset-request", json={"email": ADMIN_EMAIL}, headers=ip4(202))
         assert len(_auth_mails(env, ADMIN_EMAIL)) == 2
-        store.rate_add_moving("mail_day:auth", n=100)  # 예산을 훨씬 넘어도
+        # T-55 (F7): 관리자 몫도 단단하다 (메일 서비스의 하루 한도를 넘지 않게) — 다 쓰면 관리자도 더 받지 못함
+        store.rate_add_moving("mail_share:admin", n=100)
         env.client().post(API + "/auth/code/request", json={"email": ADMIN_EMAIL}, headers=ip4(203))
-        assert len(_auth_mails(env, ADMIN_EMAIL)) == 3
+        assert len(_auth_mails(env, ADMIN_EMAIL)) == 2
     finally:
         env.close()
 

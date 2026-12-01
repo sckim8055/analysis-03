@@ -1,7 +1,7 @@
 // F10: 메일 링크 화면 — 이메일 확인(#/verify?token=…) · 새 비밀번호 설정(#/reset?token=…), 그리고 재설정 요청.
 // 링크 토큰은 시작 때 주소에서 곧바로 지우고 메모리에만 둔다 (src/api/boot.ts). 화면은 그것을 한 번만 꺼내 쓴다.
-// T-52: 처음 확인한 뒤 (서버가 first_password_allowed 라고 하면) 한 번만 "비밀번호를 만들까요?" 를 묻는다 — 만들거나
-// "나중에" 를 누르면 프로젝트 화면으로 (나중에는 내 계정에서도 만들 수 있음).
+// T-55 (F3a): 가입은 이 확인 화면에서 비밀번호를 정해야 끝난다 (코드만 쓰는 계정 없음 — 예전의 "비밀번호를 만들까요?"
+// 한 번 묻기는 없앰). 비밀번호 규칙에 걸리면 서버가 422 이고 링크는 쓰지 않은 채 남는다.
 // T-53: 링크를 열자마자 보내지 않는다 (남이 보낸 링크로 그 사람의 계정에 로그인되는 일을 막음). 먼저 쓰지 않는 미리 보기
 // (…/peek) 로 "ab***@example.org 계정의 가입을 확인합니다" 를 보여 주고, [확인] 을 눌러야 보낸다. 약관 동의(체크)와 표시
 // 이름은 이 확인 화면에서 받는다. 다른 계정으로 로그인되어 있으면 (서버도 409 signed_in_as_other) 로그아웃을 먼저 권한다.
@@ -14,7 +14,7 @@ import { getAccountsConfig } from '../../api/access';
 import { accountsApi } from '../../api/accounts';
 import { takeAccountLink } from '../../api/boot';
 import { ApiError } from '../../api/client';
-import type { Me, TokenPeek } from '../../api/types-accounts';
+import type { TokenPeek } from '../../api/types-accounts';
 import { Button } from '../../components/Button';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { Field } from '../../components/Field';
@@ -22,84 +22,13 @@ import { ko } from '../../i18n/ko';
 import { signedIn, signedOut } from './session';
 import { TermsDialog } from './SignupPage';
 import { Turnstile } from './Turnstile';
-import { AuthCard, PasswordRules } from './ui';
+import { AuthCard, AuthMailNotice, PasswordRules } from './ui';
 
 /** 링크 토큰을 화면이 처음 그려질 때 한 번 꺼낸다 (StrictMode 의 두 번 실행에도 한 번). */
 function useLinkToken(kind: 'verify' | 'reset'): string | null {
   const ref = useRef<{ token: string | null } | null>(null);
   if (ref.current === null) ref.current = { token: takeAccountLink(kind) };
   return ref.current.token;
-}
-
-/** T-52: 확인 직후 한 번 — 메일 코드 없이 첫 비밀번호 만들기 (서버가 15분 동안만 허용). */
-function FirstPasswordPrompt({ me, onDone }: { me: Me; onDone: () => void }) {
-  const qc = useQueryClient();
-  const cfg = getAccountsConfig();
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const mismatch = confirm !== '' && confirm !== next;
-  const F = ko.accounts.firstPassword;
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (next === '' || confirm !== next) return;
-    setBusy(true);
-    setError(null);
-    try {
-      signedIn(qc, await accountsApi.changePassword({ new_password: next }));
-      setNext('');
-      setConfirm('');
-      onDone();
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <AuthCard title={F.title}>
-      <p>{F.body(me.email)}</p>
-      <form onSubmit={submit} className="auth-form">
-        <Field label={ko.accounts.fields.newPassword}>
-          {(c) => (
-            <input
-              {...c}
-              type="password"
-              autoComplete="new-password"
-              maxLength={cfg?.password_max_length}
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-            />
-          )}
-        </Field>
-        <PasswordRules />
-        <Field
-          label={ko.accounts.fields.confirmPassword}
-          error={mismatch ? ko.accounts.passwordMismatch : undefined}
-        >
-          {(c) => (
-            <input
-              {...c}
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
-          )}
-        </Field>
-        <ErrorNotice error={error} />
-        <div className="auth-links">
-          <Button type="submit" variant="primary" busy={busy} disabled={next === '' || confirm !== next}>
-            {F.submit}
-          </Button>
-          <Button onClick={onDone}>{F.later}</Button>
-        </div>
-      </form>
-    </AuthCard>
-  );
 }
 
 /** T-53: 링크 미리 보기 (토큰을 쓰지 않음). reload 로 다시 읽는다 (로그아웃한 뒤 등). */
@@ -149,22 +78,23 @@ export function VerifyPage() {
   const token = useLinkToken('verify');
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const cfg = getAccountsConfig();
   const { peek, error: peekError, loading, reload } = usePeek(token, accountsApi.verifyPeek);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
   const [agree, setAgree] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const [prompt, setPrompt] = useState<Me | null>(null);
   const V = ko.accounts.verify;
-
-  if (prompt !== null)
-    return <FirstPasswordPrompt me={prompt} onDone={() => navigate('/', { replace: true })} />;
+  const mismatch = again !== '' && again !== password;
+  const ready = agree && address.trim() !== '' && password !== '' && again === password;
 
   async function confirm(e: FormEvent) {
     e.preventDefault();
-    if (token === null || peek === null || !agree || address.trim() === '') return;
+    if (token === null || peek === null || !ready) return;
     setBusy(true);
     setError(null);
     try {
@@ -174,10 +104,10 @@ export function VerifyPage() {
         terms_version: peek.terms_version,
         display_name: name.trim() === '' ? undefined : name.trim(),
         email: address.trim(),
+        password,
       });
       signedIn(qc, me);
-      if (me.first_password_allowed === true) setPrompt(me);
-      else navigate('/', { replace: true });
+      navigate('/', { replace: true });
     } catch (err) {
       setError(err);
       if (err instanceof ApiError && err.code === 'terms_outdated') {
@@ -228,6 +158,35 @@ export function VerifyPage() {
               />
             )}
           </Field>
+          <Field label={ko.accounts.fields.newPassword} hint={V.passwordHint}>
+            {(c) => (
+              <input
+                {...c}
+                type="password"
+                autoComplete="new-password"
+                required
+                maxLength={cfg?.password_max_length}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            )}
+          </Field>
+          <PasswordRules />
+          <Field
+            label={ko.accounts.fields.confirmPassword}
+            error={mismatch ? ko.accounts.passwordMismatch : undefined}
+          >
+            {(c) => (
+              <input
+                {...c}
+                type="password"
+                autoComplete="new-password"
+                required
+                value={again}
+                onChange={(e) => setAgain(e.target.value)}
+              />
+            )}
+          </Field>
           <Field label={ko.accounts.signup.displayNameOptional} hint={V.nameHint}>
             {(c) => (
               <input
@@ -251,12 +210,7 @@ export function VerifyPage() {
           <p className="muted">{ko.accounts.signup.termsVersion(peek.terms_version)}</p>
           <ErrorNotice error={error instanceof ApiError && error.code === 'invalid_token' ? null : error} />
           {!agree ? <p className="muted">{ko.accounts.signup.mustAgree}</p> : null}
-          <Button
-            type="submit"
-            variant="primary"
-            busy={busy}
-            disabled={!agree || address.trim() === '' || peek.signed_in_as_other}
-          >
+          <Button type="submit" variant="primary" busy={busy} disabled={!ready || peek.signed_in_as_other}>
             {V.confirm}
           </Button>
         </form>
@@ -311,6 +265,7 @@ export function ForgotPage() {
   return (
     <AuthCard title={ko.accounts.forgot.title}>
       <p>{ko.accounts.forgot.body}</p>
+      <AuthMailNotice />
       <form onSubmit={submit} className="auth-form">
         <Field label={ko.accounts.fields.email}>
           {(c) => (

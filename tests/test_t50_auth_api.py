@@ -75,7 +75,8 @@ def test_signup_verify_me_and_cookie_attributes(env):
     assert me["email"] == "alice@example.org" and me["display_name"] == "앨리스" and me["role"] == "user"
     # T-52: 확인한 지 24시간이 안 된 새 계정은 낮은 한도 (projects 2)
     assert me["access_mode"] == "accounts" and me["quotas"]["projects"] == 2 and me["usage"]["projects"] == 0
-    assert me["new_account"] is True and me["first_password_allowed"] is True and me["has_password"] is False
+    # T-55 (F3a): 비밀번호는 확인 화면에서 함께 정한다 (코드만 쓰는 계정 없음)
+    assert me["new_account"] is True and me["first_password_allowed"] is False and me["has_password"] is True
     cookie = [h for h in r.headers.get_list("set-cookie") if h.startswith(COOKIE)][0]
     attrs = {a.strip().split("=")[0].lower() for a in cookie.split(";")[1:]}
     assert {"httponly", "secure", "samesite", "path", "max-age"} <= attrs and "domain" not in attrs
@@ -115,20 +116,27 @@ def test_tokens_and_codes_are_stored_only_as_hmac(env, pg_dsn, migrated_schema):
 
 
 def test_password_rules(env):
-    # T-52: 비밀번호는 가입이 아니라 확인 뒤 (첫 비밀번호 만들기) 에서 정한다 — 규칙은 같다
-    c = env.register("rules@example.org", password=None)
+    # T-55 (F3a): 비밀번호는 확인 화면에서 정한다 — 규칙에 걸리면 422 이고 링크(토큰)는 쓰지 않은 채 남는다
+    c = env.client()
+    assert env.signup(c, "rules@example.org").status_code == 202
+    token = env.token_of("rules@example.org", "verify")
     cases = {"short": "password_too_short", "x" * 201: "password_too_long", "1234567890": "password_too_common",
              "rules@example.org": "password_like_email", "RULES": "password_too_short",
              "ｐａｓｓｗｏｒｄ１２３": "password_too_common"}  # NFKC: 전각 → password123
     for pw, code in cases.items():
-        r = c.post(API + "/auth/password/change", json={"new_password": pw})
+        r = env.verify(c, token, password=pw)
         assert r.status_code == 422 and r.json()["error"]["code"] == code, (pw, r.text)
+    assert env.verify(c, token).status_code == 200
     env.secret_log.add("rules2" + "-local")
     assert env.register("rules2@example.org", password="rules2" + "-local")
     # 로컬 부분과 같음
-    d = env.register("longlocalpart@example.org", password=None)
-    r = d.post(API + "/auth/password/change", json={"new_password": "LongLocalPart"})
+    d = env.client()
+    assert env.signup(d, "longlocalpart@example.org").status_code == 202
+    r = env.verify(d, env.token_of("longlocalpart@example.org", "verify"), password="LongLocalPart")
     assert r.json()["error"]["code"] == "password_like_email"
+    # 비밀번호 없이 확인할 수 없음 (모르는 필드가 아니라 빠진 필드 → 422)
+    r = env.verify(d, env.token_of("longlocalpart@example.org", "verify"), password=None)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_request"
 
 
 def test_terms_must_be_current_and_accepted(env):
@@ -138,7 +146,7 @@ def test_terms_must_be_current_and_accepted(env):
     assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_request"
     assert env.signup(c, "t@example.org").status_code == 202
     token = env.token_of("t@example.org", "verify")
-    body = {"token": token, "accept_terms": False, "terms_version": "0" * 16}
+    body = {"token": token, "accept_terms": False, "terms_version": "0" * 16, "password": GOOD_PASSWORD}
     r = c.post(API + "/auth/verify", json=body)
     assert r.status_code == 422 and r.json()["error"]["code"] == "terms_not_accepted"
     r = c.post(API + "/auth/verify", json={**body, "accept_terms": True})
@@ -243,8 +251,7 @@ def test_turnstile_on_signup_code_reset_and_login_after_failures(store, migrated
         r = env.signup(c, "ts@example.org")
         assert r.status_code == 400 and r.json()["error"]["code"] == "turnstile_failed"
         assert env.signup(c, "ts@example.org", turnstile="good-turnstile").status_code == 202
-        env.verify(c, env.token_of("ts@example.org", "verify"))
-        assert c.post(API + "/auth/password/change", json={"new_password": GOOD_PASSWORD}).status_code == 200
+        assert env.verify(c, env.token_of("ts@example.org", "verify")).status_code == 200  # T-55: 비밀번호와 함께
         for path in ("/auth/code/request", "/auth/password/reset-request", "/auth/resend-verification"):
             assert c.post(API + path, json={"email": "ts@example.org"}).status_code == 400
             assert c.post(API + path, json={"email": "ts@example.org", "turnstile": "good-turnstile"}).status_code == 202
@@ -282,12 +289,12 @@ def store_dsn(st) -> str:
 
 
 def test_code_login_single_use_attempts_expiry_and_request_limits(env, pg_dsn, migrated_schema):  # noqa: F811
-    env.register("code@example.org", password=None)  # 코드 전용 계정
+    env.register("code@example.org")  # T-55: 코드만 쓰는 계정 없음 — 코드는 두 번째 방법
     c = env.client()
     assert c.post(API + "/auth/code/request", json={"email": "code@example.org"}).status_code == 202
     code = env.code_of("code@example.org")
     r = c.post(API + "/auth/code/login", json={"email": "code@example.org", "code": code})
-    assert r.status_code == 200 and r.json()["has_password"] is False
+    assert r.status_code == 200 and r.json()["has_password"] is True
     r = env.client().post(API + "/auth/code/login", json={"email": "code@example.org", "code": code})
     assert r.status_code == 401 and r.json()["error"]["code"] == "invalid_code"  # 한 번만
     # 틀린 코드 5번이면 코드가 폐기된다 (맞는 코드도 안 됨)
@@ -380,18 +387,28 @@ def test_password_change_rotates_and_revokes_others(env):
     assert stale.get(API + "/auth/me").status_code == 401  # 회전 전 쿠키는 폐기됨
 
 
-def test_code_only_account_needs_fresh_code_to_set_password(env):
-    a = env.register("codeonly@example.org", password=None)
+def test_passwordless_account_must_set_password_through_reset_link(env):
+    """T-55 (F3a): 코드만 쓰는 계정은 없다 — 예전에 만든 비밀번호 없는 계정 (또는 ``promote --create``) 은 코드가 맞아도
+    로그인하지 못하고 (403 password_setup_required) 재설정 링크에서 비밀번호를 만든 뒤에 코드 로그인도 쓸 수 있다."""
+    env.register("codeonly@example.org")
+    user = env.store.find_user("codeonly@example.org")
+    env.store.set_password_hash(user.id, None)  # 예전 코드 전용 계정
+    a = env.client()
     a.post(API + "/auth/code/request", json={"email": "codeonly@example.org"})
-    a.post(API + "/auth/code/login", json={"email": "codeonly@example.org",
-                                           "code": env.code_of("codeonly@example.org")})  # 코드로 로그인한 세션
+    r = a.post(API + "/auth/code/login", json={"email": "codeonly@example.org",
+                                               "code": env.code_of("codeonly@example.org")})
+    assert r.status_code == 403 and r.json()["error"]["code"] == "password_setup_required"
+    assert a.get(API + "/auth/me").status_code == 401  # 세션을 주지 않음
+    assert a.post(API + "/auth/password/reset-request", json={"email": "codeonly@example.org"}).status_code == 202
     env.secret_log.add(OTHER_PASSWORD)
-    r = a.post(API + "/auth/password/change", json={"new_password": OTHER_PASSWORD})
-    assert r.status_code == 403  # 세션만으로는 비밀번호를 만들 수 없음 (확인 링크 세션의 15분만 예외 — T-52)
-    a.post(API + "/auth/code/request", json={"email": "codeonly@example.org"})
-    r = a.post(API + "/auth/password/change",
-               json={"code": env.code_of("codeonly@example.org"), "new_password": OTHER_PASSWORD})
+    r = a.post(API + "/auth/password/reset", json={"token": env.token_of("codeonly@example.org", "reset"),
+                                                   "new_password": OTHER_PASSWORD, "email": "codeonly@example.org"})
     assert r.status_code == 200 and r.json()["has_password"] is True
+    b = env.client()
+    b.post(API + "/auth/code/request", json={"email": "codeonly@example.org"})
+    r = b.post(API + "/auth/code/login", json={"email": "codeonly@example.org",
+                                               "code": env.code_of("codeonly@example.org")})
+    assert r.status_code == 200
 
 
 def test_session_rotation_on_login_and_logout(env):
@@ -528,13 +545,13 @@ def test_trusted_ip_header_only_for_public_host(store, migrated_schema):  # noqa
 def test_credential_limit_does_not_count_normal_auth_reads(store, migrated_schema):  # noqa: F811
     env = build_env(store, account_kw={"auth_per_minute": 4})
     try:
-        # signup + verify + 첫 비밀번호(T-52) = 3 (legal 은 세지 않음)
+        # signup + verify (T-55: 비밀번호도 함께) = 2 (legal 은 세지 않음)
         a = env.register("reads@example.org", headers={"cf-connecting-ip": "203.0.113.44"})
         assert all(a.get(API + "/auth/me", headers={"cf-connecting-ip": "203.0.113.44"}).status_code == 200
                    for _ in range(10))
         codes = [a.post(API + "/auth/reauth", json={"password": "wrong password 1"},
-                        headers={"cf-connecting-ip": "203.0.113.44"}).status_code for _ in range(2)]
-        assert codes == [403, 429]
+                        headers={"cf-connecting-ip": "203.0.113.44"}).status_code for _ in range(3)]
+        assert codes == [403, 403, 429]
     finally:
         env.close()
 

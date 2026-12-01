@@ -121,6 +121,8 @@ class VerifyRequest(_Body):
     display_name: Annotated[StrictStr, Field(max_length=100)] | None = None
     # T-54 (N9): 로그인하지 않은 사람은 이메일 주소 전체를 입력해야 한다 (서버에서 비교)
     email: Email | None = None
+    # T-55 (F3a): 가입을 마치려면 비밀번호를 반드시 정한다 (코드만 쓰는 계정 없음; 코드 로그인은 두 번째 방법)
+    password: Password
 
 
 class EmailRequest(_Body):
@@ -218,12 +220,14 @@ def confirm_email(s: AuthService, token_mac: str, user, given: str | None) -> No
     """T-54 (N9): 로그인하지 않은 방문자는 링크 주인의 주소 전체를 입력해야 한다 (상수 시간 비교; 링크마다 시도 5번)."""
     if given is None:
         raise ApiError(422, "email_required", "이 링크의 이메일 주소 전체를 입력하세요")
-    tries = s.st.rate_add(f"confirm_email:{token_mac[:40]}", 3600)
-    if tries.current > CONFIRM_EMAIL_TRIES:
+    key = f"confirm_email:{token_mac[:40]}"
+    if s.st.rate_state(key, 3600).current >= CONFIRM_EMAIL_TRIES:
         raise ApiError(429, "too_many_attempts", "주소 입력을 너무 많이 틀렸습니다. 새 링크를 받으세요",
                        {"retry_after": 3600})
     norm = normalize_email(given) or ""
     if not hmac.compare_digest(norm.encode("utf-8"), user.email.encode("utf-8")):
+        # T-55: 틀린 입력만 센다 (맞는 주소로 다른 이유 — 비밀번호 규칙 등 — 로 다시 보내는 것은 세지 않음)
+        tries = s.st.rate_add(key, 3600)
         raise ApiError(400, "email_mismatch", "입력한 주소가 이 링크의 주소와 다릅니다",
                        {"tries_left": max(0, CONFIRM_EMAIL_TRIES - tries.current)})
 
@@ -333,6 +337,8 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         return {"signup_open": s.signup_open(), "terms_version": s.legal.version,
                 # T-54: 가입 메일 예산이 남았는지 (다 쓰면 화면이 정직하게 알림), 가입 방식 (open | invite)
                 "signup_mail_available": s.signup_mail_available(), "signup_mode": s.cfg.signup_mode,
+                # T-55 (F3b): 인증 메일(코드·재설정) 몫이 남았는지 — 알려진 기기 몫·익명 몫 (주소마다의 정보 없음)
+                "auth_mail_available": s.auth_mail_available(),
                 "turnstile_site_key": s.cfg.turnstile_site_key, "public_origin": s.cfg.public_origin,
                 "password_min_length": passwords.MIN_LEN, "password_max_length": passwords.MAX_LEN}
 
@@ -455,8 +461,15 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         if body.terms_version != s.legal.version:
             raise ApiError(409, "terms_outdated", "약관이 바뀌었습니다. 새 약관을 읽고 다시 동의하세요",
                            {"terms_version": s.legal.version})
+        owner = s.st.get_user(uid)
         if current is None:  # T-54 (N9): 로그인하지 않은 방문자는 주소 전체를 입력
-            confirm_email(s, token_mac, s.st.get_user(uid), body.email)
+            confirm_email(s, token_mac, owner, body.email)
+        try:  # T-55 (F3a): 비밀번호 규칙 → 해시 (자리가 없으면 토큰을 쓰기 전에 429 busy)
+            normalized = passwords.check(body.password, owner.email)
+        except passwords.PasswordRejected as exc:
+            raise ApiError(422, exc.code, exc.message) from None
+        with s.login_slots.hold((f"proof:{uid}",), 0.0):
+            new_hash = _hash_now(normalized)
         name = (body.display_name or "").strip() or None
         try:
             found = s.st.verify_email_token(token_mac, is_admin_email=s.is_admin_email, max_users=s.cfg.max_users,
@@ -468,10 +481,12 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         user, _activated = found
         if user.status != "active":
             raise ApiError(403, "account_disabled", "사용이 중지된 계정입니다")
+        if user.password_hash is None:  # T-55 (F3a): 확인과 함께 첫 비밀번호 (이미 있으면 그대로 — 링크는 바꾸지 못함)
+            s.st.set_password_hash(user.id, new_hash)
         s.st.touch_login(user.id)
         s.st.audit_user("auth.login", {"method": "verify_email"}, user.id)
-        first = user.password_hash is None
-        return session_response(s, me_body(s, user, first_password=first), user, request, via="verify_email")
+        user = s.st.get_user(user.id)
+        return session_response(s, me_body(s, user), user, request, via="verify_email")
 
     @auth.post("/login")
     def login(body: LoginRequest, request: Request):
@@ -480,6 +495,15 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         s.maybe_purge()
         norm = normalize_email(body.email)
         mac = email_mac(s, norm, body.email)
+        # T-55 (F3d): 그 주소의 알려진 기기가 아니면 계정마다 하루 PASSWORD_UNKNOWN_DEVICE_DAY (50) 번까지 틀릴 수 있다 —
+        # 넘으면 비밀번호 방법만 그런 기기에서 닫힘 (알려진 기기·코드 로그인·재설정은 열림). 있는·없는 주소가 같다.
+        known = s.device_ok(request.cookies.get(DEVICE_COOKIE), mac)
+        if not known and s.password_closed_for_unknown(mac):
+            raise ApiError(429, "password_locked",
+                           "이 계정은 처음 보는 기기에서 비밀번호가 너무 많이 틀려 비밀번호 로그인을 잠시 닫았습니다. "
+                           "이메일 코드로 로그인하거나 비밀번호를 재설정하세요 (전에 로그인한 기기에서는 그대로 됩니다)",
+                           {"alternatives": ["code_login", "password_reset"], "retry_after": 3600},
+                           headers={"Retry-After": "3600"})
         with s.login_slot(mac, ip):  # T-53: 같은 계정·같은 클라이언트는 동시에 하나 (예약도 이 안에서)
             res = s.reserve_attempt(mac, ip, body.turnstile, method="pw")  # T-52: 검증 전에 원자적으로 예약
             user = s.st.find_user(norm) if norm else None
@@ -496,6 +520,11 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
                 # 사용 중지·확인 전 계정도 틀린 비밀번호와 같은 401 (T-52: 비밀번호가 맞았는지 알리지 않음; 실패로 셈)
                 s.st.audit_user("auth.login_failure", {"email_hmac": mac, "method": "password"},
                                 None if user is None else user.id)
+                if not ok and not known:  # T-55 (F3d)
+                    n = s.st.rate_add_moving(s.password_unknown_key(mac)).current
+                    if n == s.cfg.password_unknown_day and user is not None and user.status == "active":
+                        s.notify_password_lock(user)
+                        s.st.audit_user("auth.password_locked_unknown", {"email_hmac": mac}, user.id)
                 raise ApiError(401, "invalid_credentials", "이메일 또는 비밀번호가 맞지 않습니다")
             s.release(res, success=True)
         if passwords.needs_rehash(user.password_hash):
@@ -567,6 +596,10 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         s.release(res, success=True)
         if user.status == "disabled":  # 코드가 맞았다 = 메일함 주인 → 상태를 알려도 됨 (T-52)
             raise ApiError(403, "account_disabled", "사용이 중지된 계정입니다")
+        if user.password_hash is None:  # T-55 (F3a): 코드만 쓰는 계정 없음 — 먼저 재설정 링크로 비밀번호를 만든다
+            raise ApiError(403, "password_setup_required",
+                           "이 계정은 아직 비밀번호가 없습니다. '비밀번호 재설정' 으로 받은 링크에서 비밀번호를 만든 뒤 "
+                           "로그인하세요 (그 뒤로 이메일 코드 로그인도 쓸 수 있습니다)")
         s.st.touch_login(user.id)
         s.st.audit_user("auth.login", {"method": "code"}, user.id)
         return session_response(s, me_body(s, s.st.get_user(user.id)), user, request, via="code")

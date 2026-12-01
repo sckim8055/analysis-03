@@ -687,7 +687,7 @@ class SecurityMiddleware:
                     full = "같은 곳의 요청"
                 elif user_key is not None and self.user_active.get(user_key, 0) >= cfg.user_inflight:
                     full = "사용자의 요청"
-                elif auth_path and self.auth_client_active.get(bucket, 0) >= cfg.auth_client_inflight:
+                elif auth_path and self.auth_client_active.get(bucket, 0) >= self._auth_client_cap(bucket):
                     full = "같은 곳의 로그인·가입"
                 elif not exempt and self.global_active >= cfg.global_inflight:
                     await self._busy(send, extra, "서버 전체 요청")
@@ -883,6 +883,14 @@ class SecurityMiddleware:
         finally:
             _unlink(path)
         return True
+
+    def _auth_client_cap(self, bucket: str) -> int:
+        """인증 끝점의 클라이언트마다 처리 중 한도. T-55 (F7): SIGNUP_MODE=invite 이면 IPv4 클라이언트는 2배 (기본 4 → 8;
+        교실처럼 한 주소 뒤의 여러 사람이 초대 링크로 함께 가입) — 초대 방식에서는 익명 가입 길이 닫혀 있으므로."""
+        cfg = self.settings.accounts
+        if cfg.signup_mode == "invite" and ":" not in bucket:
+            return cfg.auth_client_inflight * 2
+        return cfg.auth_client_inflight
 
     async def _busy(self, send, extra, what: str) -> None:
         await self._reject(send, 429, "busy", f"서버가 바쁩니다 ({what} 동시 처리 한도). 잠시 뒤 다시 하세요",

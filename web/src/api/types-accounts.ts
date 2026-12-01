@@ -12,6 +12,8 @@ export interface AccountsConfig {
   signup_mail_available: boolean;
   /** T-54 (N8): open = 누구나 가입, invite = 초대 링크로만 */
   signup_mode: 'open' | 'invite';
+  /** T-55 (F3b): 인증 메일(코드·재설정) 몫이 남았는지 — 알려진 기기(전에 로그인한 브라우저)·그 밖(익명) */
+  auth_mail_available?: { known: boolean; anonymous: boolean };
 }
 
 /** T-54 (N8): 관리자 초대 링크 */

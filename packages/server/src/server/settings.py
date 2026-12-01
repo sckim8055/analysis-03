@@ -233,7 +233,15 @@ class AccountSettings:
     mail_provider_day: int | None = None
     mail_provider_month: int | None = None
     mail_signup_per_client_day: int = 5
-    mail_auth_per_client_day: int = 20
+    mail_auth_per_client_day: int = 6  # T-55: 20 → 6 (/48 한도와 같게)
+    # T-55 (F3b): 인증 메일(코드·재설정) 사이트 예산을 몫으로 나눈다 — 그 주소의 알려진 기기 쿠키를 가진 요청 몫
+    # (MAIL_AUTH_KNOWN_DAY 25), 그 밖의 (익명) 요청 몫 (MAIL_AUTH_ANONYMOUS_DAY 25), 관리자 몫 (MAIL_AUTH_ADMIN_RESERVE 10;
+    # 관리자 계정의 메일과 잠금 알림). 익명 요청은 다른 몫을 쓸 수 없다. 합 ≤ MAIL_AUTH_DAY (60).
+    mail_auth_known_day: int = 25
+    mail_auth_anonymous_day: int = 25
+    # T-55 (F3d): 알려진 기기가 아닌 요청의 비밀번호 실패는 계정마다 움직이는 24시간 50 번까지 (넘으면 그 계정의 비밀번호
+    # 로그인은 알려지지 않은 기기에서만 닫힘 — 알려진 기기·코드 로그인·재설정은 열림; 주인에게 하루 한 번 알림 메일)
+    password_unknown_day: int = 50
     # T-53: 받는 주소마다 하루(움직이는 24시간) 메일 수 — 요청한 클라이언트와 관계없이 센다 (남의 주소로 메일 폭탄을
     # 보내지 못하게). 가입·확인 메일 MAIL_SIGNUP_PER_ADDRESS_DAY (3), 로그인 코드·재설정 MAIL_AUTH_PER_ADDRESS_DAY (5).
     mail_address_day: int = 3
@@ -247,7 +255,7 @@ class AccountSettings:
     mail_admin_reserve: int = 10  # T-54: 인증 예산 60 가운데 10
     # T-53: 요청한 클라이언트의 /48 (IPv4 /24) 마다 하루 메일 수 (/64 를 바꿔 가며 남의 주소로 예산을 다 쓰지 못하게)
     mail_signup_per_48_day: int = 15
-    mail_auth_per_48_day: int = 60
+    mail_auth_per_48_day: int = 6  # T-55 (F3b): 60 → 6 — 익명 몫(25) 보다 한참 아래 (한 /48 이 몫을 다 쓰지 못함)
     turnstile_site_key: str | None = None
     turnstile_secret: str | None = field(default=None, repr=False)
     quotas: Quotas = field(default_factory=Quotas)
@@ -369,7 +377,8 @@ class AccountSettings:
                      "client_inflight", "user_inflight", "auth_client_inflight", "auth_body_bytes", "max_sessions",
                      "client_waiters", "user_waiters", "global_waiters", "global_inflight", "mail_auth_rcpt_net_day",
                      "user_downloads",
-                     "known_device_mail_day",
+                     "known_device_mail_day", "mail_auth_known_day", "mail_auth_anonymous_day",
+                     "password_unknown_day",
                      "max_users", "max_pending", "heavy_memory_mb",
                      "site_storage_bytes", "site_min_free_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
                      "unverified_purge_s", "new_account_s", "heavy_per_user", "heavy_global", "auth_inflight",
@@ -383,6 +392,13 @@ class AccountSettings:
         v = self.mail_admin_reserve
         if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v < self.mail_auth_day:
             raise SettingsError("MAIL_AUTH_ADMIN_RESERVE 는 0 이상, MAIL_AUTH_DAY 보다 작은 정수")
+        shares = self.mail_auth_known_day + self.mail_auth_anonymous_day + self.mail_admin_reserve
+        if shares > self.mail_auth_day:  # T-55 (F3b·F7): 몫은 단단함 — 합이 인증 예산을 넘지 않아야 함
+            raise SettingsError(f"MAIL_AUTH_KNOWN_DAY + MAIL_AUTH_ANONYMOUS_DAY + MAIL_AUTH_ADMIN_RESERVE ({shares}) 가 "
+                                f"MAIL_AUTH_DAY ({self.mail_auth_day}) 보다 큼")
+        if self.mail_auth_per_48_day >= self.mail_auth_anonymous_day:
+            raise SettingsError("MAIL_AUTH_PER_48_DAY 는 MAIL_AUTH_ANONYMOUS_DAY 보다 한참 작아야 함 (한 곳에서 익명 몫을 "
+                                "다 쓰지 못하게)")
         for name in ("auth_body_s", "body_s_per_mib", "body_min_s", "login_wait_s", "heavy_cooldown_s",
                      "inflight_wait_s", "json_send_s", "download_send_s"):
             v = getattr(self, name)
@@ -480,10 +496,13 @@ class AccountSettings:
                    auth_inflight=get_int("AUTH_INFLIGHT", 32), hash_concurrency=get_int("HASH_CONCURRENCY", 2),
                    mail_address_day=get_int("MAIL_SIGNUP_PER_ADDRESS_DAY", 3),
                    mail_auth_address_day=get_int("MAIL_AUTH_PER_ADDRESS_DAY", 15),
-                   mail_auth_per_client_day=get_int("MAIL_AUTH_PER_CLIENT_DAY", 20),
+                   mail_auth_per_client_day=get_int("MAIL_AUTH_PER_CLIENT_DAY", 6),
+                   mail_auth_known_day=get_int("MAIL_AUTH_KNOWN_DAY", 25),
+                   mail_auth_anonymous_day=get_int("MAIL_AUTH_ANONYMOUS_DAY", 25),
+                   password_unknown_day=get_int("PASSWORD_UNKNOWN_DEVICE_DAY", 50),
                    mail_admin_reserve=get_int("MAIL_AUTH_ADMIN_RESERVE", 10),
                    mail_signup_per_48_day=get_int("MAIL_SIGNUP_PER_48_DAY", 15),
-                   mail_auth_per_48_day=get_int("MAIL_AUTH_PER_48_DAY", 60),
+                   mail_auth_per_48_day=get_int("MAIL_AUTH_PER_48_DAY", 6),
                    pending_per_client_day=get_int("SIGNUP_PENDING_PER_CLIENT_DAY", 3),
                    pending_per_48_day=get_int("SIGNUP_PENDING_PER_48_DAY", 10),
                    client_inflight=get_int("CLIENT_INFLIGHT", 16), user_inflight=get_int("USER_INFLIGHT", 8),

@@ -13,7 +13,7 @@ import { ko } from '../../i18n/ko';
 import { formatCount } from '../../lib/counts';
 import { signedIn, type LoginNotice } from './session';
 import { Turnstile } from './Turnstile';
-import { AuthCard, CODE_LENGTH, CodeInput, useCountdown } from './ui';
+import { AuthCard, AuthMailNotice, CODE_LENGTH, CodeInput, useCountdown } from './ui';
 
 const RESEND_AFTER_S = 60;
 type Tab = 'password' | 'code';
@@ -35,7 +35,8 @@ function needsTurnstile(err: unknown): boolean {
 
 /** T-53: 한 방법이 시도 한도에 걸렸을 때 서버가 알려 준 다른 방법 (detail.alternatives). */
 function alternativesOf(err: unknown): string[] {
-  if (!(err instanceof ApiError) || err.code !== 'too_many_attempts') return [];
+  if (!(err instanceof ApiError) || (err.code !== 'too_many_attempts' && err.code !== 'password_locked'))
+    return [];
   const d = err.detail as { alternatives?: unknown } | null;
   const alts = d !== null && typeof d === 'object' ? d.alternatives : null;
   return Array.isArray(alts) ? alts.filter((a): a is string => typeof a === 'string') : [];
@@ -218,6 +219,7 @@ function CodeForm({ email, setEmail, onSwitch }: FormProps) {
   if (sentTo === null) {
     return (
       <form onSubmit={send} className="auth-form">
+        <AuthMailNotice />
         <Field label={ko.accounts.fields.email}>
           {(c) => (
             <input

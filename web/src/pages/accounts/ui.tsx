@@ -37,6 +37,18 @@ export function PasswordRules({ id }: { id?: string }) {
   );
 }
 
+/** T-55 (F3b): 인증 메일(코드·재설정) 몫이 바닥났으면 정직하게 알린다 (사이트 전체 상태 — 주소마다의 정보 아님).
+ * 익명 몫만 바닥: 전에 로그인한 이 브라우저에서는 받을 수 있음. 둘 다: 오늘은 보낼 수 없음. */
+export function AuthMailNotice() {
+  const avail = getAccountsConfig()?.auth_mail_available;
+  if (!avail || avail.anonymous) return null;
+  return (
+    <p className="notice notice-warn" role="status">
+      {avail.known ? ko.accounts.authMail.anonymousOut : ko.accounts.authMail.allOut}
+    </p>
+  );
+}
+
 export const CODE_LENGTH = 6;
 
 /** 붙여 넣은 글에서 숫자만 6자리까지 */
