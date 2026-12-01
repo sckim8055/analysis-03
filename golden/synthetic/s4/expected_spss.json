@@ -1,0 +1,8975 @@
+{
+ "schema": "golden-spss/1",
+ "source": "check4.spv",
+ "tables": [
+  {
+   "id": "show#1/system_settings#1",
+   "command": "SHOW",
+   "command_index": 1,
+   "subtype": "System Settings",
+   "subtype_index": 1,
+   "title": "시스템 설정",
+   "cells": []
+  },
+  {
+   "id": "show#1/version#1",
+   "command": "SHOW",
+   "command_index": 1,
+   "subtype": "Version",
+   "subtype_index": 1,
+   "title": "버전",
+   "cells": [
+    {
+     "row": [
+      "SPSSWCTL.DLL"
+     ],
+     "col": [
+      "날짜"
+     ],
+     "layer": [],
+     "value": 13594521600.0,
+     "exact": true
+    },
+    {
+     "row": [
+      "SPSSWCOM.DLL"
+     ],
+     "col": [
+      "날짜"
+     ],
+     "layer": [],
+     "value": 13594521600.0,
+     "exact": true
+    },
+    {
+     "row": [
+      "SPSSWLIB.DLL"
+     ],
+     "col": [
+      "날짜"
+     ],
+     "layer": [],
+     "value": 13594521600.0,
+     "exact": true
+    },
+    {
+     "row": [
+      "SPSSWDAT.DLL"
+     ],
+     "col": [
+      "날짜"
+     ],
+     "layer": [],
+     "value": 13594521600.0,
+     "exact": true
+    },
+    {
+     "row": [
+      "SPSSWTST.DLL"
+     ],
+     "col": [
+      "날짜"
+     ],
+     "layer": [],
+     "value": 13594608000.0,
+     "exact": true
+    },
+    {
+     "row": [
+      "SPSSWDST.DLL"
+     ],
+     "col": [
+      "날짜"
+     ],
+     "layer": [],
+     "value": 13594521600.0,
+     "exact": true
+    },
+    {
+     "row": [
+      "SPSSWFIL.DLL"
+     ],
+     "col": [
+      "날짜"
+     ],
+     "layer": [],
+     "value": 13594521600.0,
+     "exact": true
+    }
+   ]
+  },
+  {
+   "id": "regression#1/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 1,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#1/model_summary#1",
+   "command": "Regression",
+   "command_index": 1,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.5063418726606419,
+     "exact": true,
+     "display": ".506",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.2563820920094857,
+     "exact": true,
+     "display": ".256"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.2540436709151759,
+     "exact": true,
+     "display": ".254"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.9068333364975005,
+     "exact": true,
+     "display": ".90683"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.2563820920094857,
+     "exact": true,
+     "display": ".256"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 109.63897504746005,
+     "exact": true,
+     "display": "109.639"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 318.0,
+     "exact": true,
+     "display": "318"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 3.0670035303052278e-22,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#1/anova#1",
+   "command": "Regression",
+   "command_index": 1,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 90.16124934174582,
+     "exact": true,
+     "display": "90.161"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 90.16124934174582,
+     "exact": true,
+     "display": "90.161"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 109.63897504746006,
+     "exact": true,
+     "display": "109.639"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 3.0670035303052278e-22,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 261.50625065825415,
+     "exact": true,
+     "display": "261.506"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 318.0,
+     "exact": true,
+     "display": "318"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.8223467001831891,
+     "exact": true,
+     "display": ".822"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 351.66749999999996,
+     "exact": true,
+     "display": "351.667"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 319.0,
+     "exact": true,
+     "display": "319"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#1/coefficients#1",
+   "command": "Regression",
+   "command_index": 1,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 2.0645172049420277,
+     "exact": true,
+     "display": "2.065"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.19109437582093894,
+     "exact": true,
+     "display": ".191"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 10.803652363251869,
+     "exact": true,
+     "display": "10.804"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 2.2031930586967938e-23,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.4786621394987794,
+     "exact": true,
+     "display": ".479"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.04571372319259345,
+     "exact": true,
+     "display": ".046"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.5063418726606419,
+     "exact": true,
+     "display": ".506"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 10.470863147203296,
+     "exact": true,
+     "display": "10.471"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 3.0670035303052278e-22,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#2/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 2,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#2/model_summary#1",
+   "command": "Regression",
+   "command_index": 2,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.4487055578428951,
+     "exact": true,
+     "display": ".449",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.20133667763910368,
+     "exact": true,
+     "display": ".201"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.19882515775746565,
+     "exact": true,
+     "display": ".199"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.9239740698882328,
+     "exact": true,
+     "display": ".92397"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.20133667763910368,
+     "exact": true,
+     "display": ".201"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 80.16527327181254,
+     "exact": true,
+     "display": "80.165"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 318.0,
+     "exact": true,
+     "display": "318"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 2.944632631480855e-17,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#2/anova#1",
+   "command": "Regression",
+   "command_index": 2,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 68.43934497938761,
+     "exact": true,
+     "display": "68.439"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 68.43934497938761,
+     "exact": true,
+     "display": "68.439"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 80.16527327181255,
+     "exact": true,
+     "display": "80.165"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 2.944632631480855e-17,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 271.4855300206123,
+     "exact": true,
+     "display": "271.486"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 318.0,
+     "exact": true,
+     "display": "318"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.8537280818258249,
+     "exact": true,
+     "display": ".854"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 339.92487499999993,
+     "exact": true,
+     "display": "339.925"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 319.0,
+     "exact": true,
+     "display": "319"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#2/coefficients#1",
+   "command": "Regression",
+   "command_index": 2,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 2.2822802671631233,
+     "exact": true,
+     "display": "2.282"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.19470639317471883,
+     "exact": true,
+     "display": ".195"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 11.72165037803936,
+     "exact": true,
+     "display": "11.722"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 1.2863741911523577e-26,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.417034552826362,
+     "exact": true,
+     "display": ".417"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.04657779237709033,
+     "exact": true,
+     "display": ".047"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.44870555784289506,
+     "exact": true,
+     "display": ".449"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 8.953506199909205,
+     "exact": true,
+     "display": "8.954"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 2.9446326314807923e-17,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#3/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 3,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#3/model_summary#1",
+   "command": "Regression",
+   "command_index": 3,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.5205774579740688,
+     "exact": true,
+     "display": ".521",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.27100088975074343,
+     "exact": true,
+     "display": ".271"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.26640152627913927,
+     "exact": true,
+     "display": ".266"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.8841487581749476,
+     "exact": true,
+     "display": ".88415"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.27100088975074343,
+     "exact": true,
+     "display": ".271"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 58.92139019320105,
+     "exact": true,
+     "display": "58.921"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 2.0,
+     "exact": true,
+     "display": "2"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 317.0,
+     "exact": true,
+     "display": "317"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 1.7467438538904303e-22,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#3/anova#1",
+   "command": "Regression",
+   "command_index": 3,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 92.11994357341021,
+     "exact": true,
+     "display": "92.120"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 2.0,
+     "exact": true,
+     "display": "2"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 46.059971786705106,
+     "exact": true,
+     "display": "46.060"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 58.92139019320105,
+     "exact": true,
+     "display": "58.921"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 1.7467438538904303e-22,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 247.80493142658972,
+     "exact": true,
+     "display": "247.805"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 317.0,
+     "exact": true,
+     "display": "317"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.781719026582302,
+     "exact": true,
+     "display": ".782"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 339.92487499999993,
+     "exact": true,
+     "display": "339.925"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 319.0,
+     "exact": true,
+     "display": "319"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#3/coefficients#1",
+   "command": "Regression",
+   "command_index": 3,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 1.6610196731981857,
+     "exact": true,
+     "display": "1.661"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.21783942041874935,
+     "exact": true,
+     "display": ".218"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 7.62497288142446,
+     "exact": true,
+     "display": "7.625"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 2.8641734739641705e-13,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.2729941329249498,
+     "exact": true,
+     "display": ".273"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.051685597171459055,
+     "exact": true,
+     "display": ".052"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.2937262245340354,
+     "exact": true,
+     "display": ".294"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 5.281822168356371,
+     "exact": true,
+     "display": "5.282"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 2.3813696328291836e-07,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.300922943377642,
+     "exact": true,
+     "display": ".301"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.05467443505931785,
+     "exact": true,
+     "display": ".055"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.30607647061559373,
+     "exact": true,
+     "display": ".306"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 5.503905857484621,
+     "exact": true,
+     "display": "5.504"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 7.67507191886719e-08,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R001"
+  },
+  {
+   "id": "regression#4/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 4,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#4/model_summary#1",
+   "command": "Regression",
+   "command_index": 4,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.5488513020630913,
+     "exact": true,
+     "display": ".549",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.3012377517763507,
+     "exact": true,
+     "display": ".301"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.29460393296410087,
+     "exact": true,
+     "display": ".295"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.8818349197661409,
+     "exact": true,
+     "display": ".88183"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.3012377517763507,
+     "exact": true,
+     "display": ".301"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 45.40940298521463,
+     "exact": true,
+     "display": "45.409"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 316.0,
+     "exact": true,
+     "display": "316"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 1.992743973884563e-24,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#4/anova#1",
+   "command": "Regression",
+   "command_index": 4,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 105.9355270728098,
+     "exact": true,
+     "display": "105.936"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 35.31184235760327,
+     "exact": true,
+     "display": "35.312"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 45.40940298521464,
+     "exact": true,
+     "display": "45.409"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 1.992743973884563e-24,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 245.73197292719016,
+     "exact": true,
+     "display": "245.732"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 316.0,
+     "exact": true,
+     "display": "316"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.7776328257189562,
+     "exact": true,
+     "display": ".778"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 351.66749999999996,
+     "exact": true,
+     "display": "351.667"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 319.0,
+     "exact": true,
+     "display": "319"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#4/coefficients#1",
+   "command": "Regression",
+   "command_index": 4,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 1.3294932247078834,
+     "exact": true,
+     "display": "1.329"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.2485977055006981,
+     "exact": true,
+     "display": ".249"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 5.34797061795146,
+     "exact": true,
+     "display": "5.348"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 1.7093999935566947e-07,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.3901509625126935,
+     "exact": true,
+     "display": ".390"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.0490032969554457,
+     "exact": true,
+     "display": ".049"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.41271233439496396,
+     "exact": true,
+     "display": ".413"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 7.961728837702955,
+     "exact": true,
+     "display": "7.962"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 3.0822975002894194e-14,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.1754835247790412,
+     "exact": true,
+     "display": ".175"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.05029300045402692,
+     "exact": true,
+     "display": ".050"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.17834057321772043,
+     "exact": true,
+     "display": ".178"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 3.489223613521559,
+     "exact": true,
+     "display": "3.489"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.0005532087681211705,
+     "exact": true,
+     "display": ".001"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.09460019933756315,
+     "exact": true,
+     "display": ".095"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.048833735817953104,
+     "exact": true,
+     "display": ".049"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.1006048450142294,
+     "exact": true,
+     "display": ".101"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 1.9371894808585295,
+     "exact": true,
+     "display": "1.937"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.05361317117298733,
+     "exact": true,
+     "display": ".054"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#5/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 5,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#5/model_summary#1",
+   "command": "Regression",
+   "command_index": 5,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.5016268710558467,
+     "exact": true,
+     "display": ".502",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.2516295177652791,
+     "exact": true,
+     "display": ".252"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.2445247347060887,
+     "exact": true,
+     "display": ".245"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.8972351035816291,
+     "exact": true,
+     "display": ".89724"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.2516295177652791,
+     "exact": true,
+     "display": ".252"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 35.41691782408245,
+     "exact": true,
+     "display": "35.417"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 316.0,
+     "exact": true,
+     "display": "316"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 9.281753920553133e-20,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#5/anova#1",
+   "command": "Regression",
+   "command_index": 5,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 85.53513237267276,
+     "exact": true,
+     "display": "85.535"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 28.51171079089092,
+     "exact": true,
+     "display": "28.512"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 35.41691782408245,
+     "exact": true,
+     "display": "35.417"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 9.281753920553133e-20,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 254.38974262732717,
+     "exact": true,
+     "display": "254.390"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 316.0,
+     "exact": true,
+     "display": "316"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.8050308310991366,
+     "exact": true,
+     "display": ".805"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 339.92487499999993,
+     "exact": true,
+     "display": "339.925"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 319.0,
+     "exact": true,
+     "display": "319"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#5/coefficients#1",
+   "command": "Regression",
+   "command_index": 5,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 1.5123476660191335,
+     "exact": true,
+     "display": "1.512"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.252939164740977,
+     "exact": true,
+     "display": ".253"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 5.979096466013308,
+     "exact": true,
+     "display": "5.979"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 6.061071589561951e-09,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.3204634978632729,
+     "exact": true,
+     "display": ".320"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.049859080462951795,
+     "exact": true,
+     "display": ".050"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.34480057252449237,
+     "exact": true,
+     "display": ".345"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 6.427384839184829,
+     "exact": true,
+     "display": "6.427"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 4.781158169071746e-10,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.13835950959293142,
+     "exact": true,
+     "display": ".138"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.051171307078389044,
+     "exact": true,
+     "display": ".051"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.14302022827459554,
+     "exact": true,
+     "display": ".143"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 2.7038494322800712,
+     "exact": true,
+     "display": "2.704"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.0072252140355395554,
+     "exact": true,
+     "display": ".007"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.14818060935158003,
+     "exact": true,
+     "display": ".148"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.049686558144600025,
+     "exact": true,
+     "display": ".050"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.16028499387548242,
+     "exact": true,
+     "display": ".160"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 2.9823077887652882,
+     "exact": true,
+     "display": "2.982"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.003083387639219656,
+     "exact": true,
+     "display": ".003"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#6/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 6,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#6/model_summary#1",
+   "command": "Regression",
+   "command_index": 6,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.5466940006197689,
+     "exact": true,
+     "display": ".547",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.29887433031364785,
+     "exact": true,
+     "display": ".299"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.28997114720651956,
+     "exact": true,
+     "display": ".290"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.869829495474931,
+     "exact": true,
+     "display": ".86983"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.29887433031364785,
+     "exact": true,
+     "display": ".299"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 33.56937925654431,
+     "exact": true,
+     "display": "33.569"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 4.0,
+     "exact": true,
+     "display": "4"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 315.0,
+     "exact": true,
+     "display": "315"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 2.4816913266571304e-23,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#6/anova#1",
+   "command": "Regression",
+   "command_index": 6,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 101.59481937257544,
+     "exact": true,
+     "display": "101.595"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 4.0,
+     "exact": true,
+     "display": "4"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 25.39870484314386,
+     "exact": true,
+     "display": "25.399"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 33.56937925654431,
+     "exact": true,
+     "display": "33.569"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 2.4816913266571304e-23,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 238.33005562742449,
+     "exact": true,
+     "display": "238.330"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 315.0,
+     "exact": true,
+     "display": "315"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.756603351198173,
+     "exact": true,
+     "display": ".757"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 339.92487499999993,
+     "exact": true,
+     "display": "339.925"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 319.0,
+     "exact": true,
+     "display": "319"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#6/coefficients#1",
+   "command": "Regression",
+   "command_index": 6,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 1.1724690563410063,
+     "exact": true,
+     "display": "1.172"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.2560699086863921,
+     "exact": true,
+     "display": ".256"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 4.578706894361902,
+     "exact": true,
+     "display": "4.579"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 6.744438613312228e-06,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.2207232628330918,
+     "exact": true,
+     "display": ".221"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.052962812139607594,
+     "exact": true,
+     "display": ".053"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.2374857289574827,
+     "exact": true,
+     "display": ".237"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 4.167514033266873,
+     "exact": true,
+     "display": "4.168"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 3.9828018313677755e-05,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.25564523636651537,
+     "exact": true,
+     "display": ".256"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.05548853982143066,
+     "exact": true,
+     "display": ".055"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.26002334949434713,
+     "exact": true,
+     "display": ".260"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 4.607171808615166,
+     "exact": true,
+     "display": "4.607"
+    },
+    {
+     "row": [
+      "1",
+      "점수: med"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 5.934949213662524e-06,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.09349798242236419,
+     "exact": true,
+     "display": ".093"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.05055491434024301,
+     "exact": true,
+     "display": ".051"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.09664751507578204,
+     "exact": true,
+     "display": ".097"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 1.8494340983965907,
+     "exact": true,
+     "display": "1.849"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.06533178725470502,
+     "exact": true,
+     "display": ".065"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.12399651903160921,
+     "exact": true,
+     "display": ".124"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.04845408069151089,
+     "exact": true,
+     "display": ".048"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.13412538509952282,
+     "exact": true,
+     "display": ".134"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 2.5590521430186435,
+     "exact": true,
+     "display": "2.559"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.010962776437319398,
+     "exact": true,
+     "display": ".011"
+    }
+   ],
+   "analysis": "R002"
+  },
+  {
+   "id": "regression#7/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 7,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R003"
+  },
+  {
+   "id": "regression#7/model_summary#1",
+   "command": "Regression",
+   "command_index": 7,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "title_footnotes": [
+    "b"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.5016268710558467,
+     "exact": true,
+     "display": ".502",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.2516295177652791,
+     "exact": true,
+     "display": ".252"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.2445247347060887,
+     "exact": true,
+     "display": ".245"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.8972351035816291,
+     "exact": true,
+     "display": ".89724"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.2516295177652791,
+     "exact": true,
+     "display": ".252"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 35.41691782408245,
+     "exact": true,
+     "display": "35.417"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 316.0,
+     "exact": true,
+     "display": "316"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 9.281753920553133e-20,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "Durbin-Watson"
+     ],
+     "layer": [],
+     "value": 1.9833848630461635,
+     "exact": true,
+     "display": "1.983"
+    }
+   ],
+   "analysis": "R003"
+  },
+  {
+   "id": "regression#7/anova#1",
+   "command": "Regression",
+   "command_index": 7,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 85.53513237267276,
+     "exact": true,
+     "display": "85.535"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 28.51171079089092,
+     "exact": true,
+     "display": "28.512"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 35.41691782408245,
+     "exact": true,
+     "display": "35.417"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 9.281753920553133e-20,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 254.38974262732717,
+     "exact": true,
+     "display": "254.390"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 316.0,
+     "exact": true,
+     "display": "316"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.8050308310991366,
+     "exact": true,
+     "display": ".805"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 339.92487499999993,
+     "exact": true,
+     "display": "339.925"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 319.0,
+     "exact": true,
+     "display": "319"
+    }
+   ],
+   "analysis": "R003"
+  },
+  {
+   "id": "regression#7/coefficients#1",
+   "command": "Regression",
+   "command_index": 7,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 1.5123476660191335,
+     "exact": true,
+     "display": "1.512"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.252939164740977,
+     "exact": true,
+     "display": ".253"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 5.979096466013308,
+     "exact": true,
+     "display": "5.979"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 6.061071589561951e-09,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.3204634978632729,
+     "exact": true,
+     "display": ".320"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.049859080462951795,
+     "exact": true,
+     "display": ".050"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.34480057252449237,
+     "exact": true,
+     "display": ".345"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 6.427384839184829,
+     "exact": true,
+     "display": "6.427"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 4.781158169071746e-10,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.8229287180287417,
+     "exact": true,
+     "display": ".823"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.2151720775955153,
+     "exact": true,
+     "display": "1.215"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.13835950959293142,
+     "exact": true,
+     "display": ".138"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.051171307078389044,
+     "exact": true,
+     "display": ".051"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.14302022827459554,
+     "exact": true,
+     "display": ".143"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 2.7038494322800712,
+     "exact": true,
+     "display": "2.704"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.0072252140355395554,
+     "exact": true,
+     "display": ".007"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.8464467470273396,
+     "exact": true,
+     "display": ".846"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.1814092304234478,
+     "exact": true,
+     "display": "1.181"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.14818060935158003,
+     "exact": true,
+     "display": ".148"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.049686558144600025,
+     "exact": true,
+     "display": ".050"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.16028499387548242,
+     "exact": true,
+     "display": ".160"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 2.9823077887652882,
+     "exact": true,
+     "display": "2.982"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.003083387639219656,
+     "exact": true,
+     "display": ".003"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.8198771115044714,
+     "exact": true,
+     "display": ".820"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.2196949835140583,
+     "exact": true,
+     "display": "1.220"
+    }
+   ],
+   "analysis": "R003"
+  },
+  {
+   "id": "regression#7/collinearity_diagnostics#1",
+   "command": "Regression",
+   "command_index": 7,
+   "subtype": "Collinearity Diagnostics",
+   "subtype_index": 1,
+   "title": "공선성 진단",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 3.879358531847972,
+     "exact": true,
+     "display": "3.879"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.0025550141204598244,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.003720266158558372,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.003545728153390509,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.0037035507488017835,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.046479470719163925,
+     "exact": true,
+     "display": ".046"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 9.135858672112157,
+     "exact": true,
+     "display": "9.136"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.009677823781088966,
+     "exact": true,
+     "display": ".01"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.34735589814836737,
+     "exact": true,
+     "display": ".35"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.6988319706747227,
+     "exact": true,
+     "display": ".70"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.14969066055399408,
+     "exact": true,
+     "display": ".15"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.0448480589265374,
+     "exact": true,
+     "display": ".045"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 9.300539338677714,
+     "exact": true,
+     "display": "9.301"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.0002925948198179126,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.5351251187866606,
+     "exact": true,
+     "display": ".54"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.011518027060582574,
+     "exact": true,
+     "display": ".01"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.7401491583623278,
+     "exact": true,
+     "display": ".74"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.029313938506325084,
+     "exact": true,
+     "display": ".029"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 11.503841075084232,
+     "exact": true,
+     "display": "11.504"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.9874745672786333,
+     "exact": true,
+     "display": ".99"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.11379871690641376,
+     "exact": true,
+     "display": ".11"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.2861042741113043,
+     "exact": true,
+     "display": ".29"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.10645663033487633,
+     "exact": true,
+     "display": ".11"
+    }
+   ],
+   "analysis": "R003"
+  },
+  {
+   "id": "regression#7/residuals_statistics#1",
+   "command": "Regression",
+   "command_index": 7,
+   "subtype": "Residuals Statistics",
+   "subtype_index": 1,
+   "title": "잔차 통계",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": 2.511747121810913,
+     "exact": true,
+     "display": "2.5117"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 5.290947437286377,
+     "exact": true,
+     "display": "5.2909"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": 3.963124999999997,
+     "exact": true,
+     "display": "3.9631"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.5178177393635838,
+     "exact": true,
+     "display": ".51782"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 320.0,
+     "exact": true,
+     "display": "320"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.5036861896514893,
+     "exact": true,
+     "display": "-2.50369"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.3898136615753174,
+     "exact": true,
+     "display": "2.38981"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": 1.0158540675320183e-15,
+     "exact": true,
+     "display": ".00000"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.8930061636047848,
+     "exact": true,
+     "display": ".89301"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 320.0,
+     "exact": true,
+     "display": "320"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.8028740882873535,
+     "exact": true,
+     "display": "-2.803"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.5642659664154053,
+     "exact": true,
+     "display": "2.564"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": -7.070732888081466e-16,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 1.0000000000000007,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 320.0,
+     "exact": true,
+     "display": "320"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.7904460430145264,
+     "exact": true,
+     "display": "-2.790"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.6635313034057617,
+     "exact": true,
+     "display": "2.664"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": 1.1147333056626963e-15,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.9952866980349266,
+     "exact": true,
+     "display": ".995"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 320.0,
+     "exact": true,
+     "display": "320"
+    }
+   ],
+   "analysis": "R003"
+  },
+  {
+   "id": "regression#8/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 8,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R004"
+  },
+  {
+   "id": "regression#8/model_summary#1",
+   "command": "Regression",
+   "command_index": 8,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "title_footnotes": [
+    "b"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.4895945950062344,
+     "exact": true,
+     "display": ".490",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.23970286745931868,
+     "exact": true,
+     "display": ".240"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.22408032363998961,
+     "exact": true,
+     "display": ".224"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.8773681149462909,
+     "exact": true,
+     "display": ".87737"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.23970286745931868,
+     "exact": true,
+     "display": ".240"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 15.343395431078589,
+     "exact": true,
+     "display": "15.343"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 146.0,
+     "exact": true,
+     "display": "146"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 9.930842166316544e-09,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "Durbin-Watson"
+     ],
+     "layer": [],
+     "value": 1.6844530737169559,
+     "exact": true,
+     "display": "1.684"
+    }
+   ],
+   "analysis": "R004"
+  },
+  {
+   "id": "regression#8/anova#1",
+   "command": "Regression",
+   "command_index": 8,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 35.432877867836496,
+     "exact": true,
+     "display": "35.433"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 11.810959289278832,
+     "exact": true,
+     "display": "11.811"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 15.343395431078589,
+     "exact": true,
+     "display": "15.343"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 9.930842166316544e-09,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 112.38712213216355,
+     "exact": true,
+     "display": "112.387"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 146.0,
+     "exact": true,
+     "display": "146"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.7697748091244079,
+     "exact": true,
+     "display": ".770"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 147.82000000000005,
+     "exact": true,
+     "display": "147.820"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 149.0,
+     "exact": true,
+     "display": "149"
+    }
+   ],
+   "analysis": "R004"
+  },
+  {
+   "id": "regression#8/coefficients#1",
+   "command": "Regression",
+   "command_index": 8,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 1.694958371144103,
+     "exact": true,
+     "display": "1.695"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.3493824855247371,
+     "exact": true,
+     "display": ".349"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 4.851297478745814,
+     "exact": true,
+     "display": "4.851"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 3.111550283704705e-06,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.3037539844807375,
+     "exact": true,
+     "display": ".304"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.07037891464256185,
+     "exact": true,
+     "display": ".070"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.34171286279475677,
+     "exact": true,
+     "display": ".342"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 4.315979949725473,
+     "exact": true,
+     "display": "4.316"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 2.9152137883433354e-05,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.830742979783857,
+     "exact": true,
+     "display": ".831"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.2037417400267172,
+     "exact": true,
+     "display": "1.204"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.22114284776290996,
+     "exact": true,
+     "display": ".221"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.07360526719657418,
+     "exact": true,
+     "display": ".074"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.2372994373698578,
+     "exact": true,
+     "display": ".237"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 3.0044432441541717,
+     "exact": true,
+     "display": "3.004"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.0031321666550826145,
+     "exact": true,
+     "display": ".003"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.8347666466636439,
+     "exact": true,
+     "display": ".835"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.1979395726898685,
+     "exact": true,
+     "display": "1.198"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.0245355294157314,
+     "exact": true,
+     "display": ".025"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.06796319273177416,
+     "exact": true,
+     "display": ".068"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.02840562570423645,
+     "exact": true,
+     "display": ".028"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 0.36101201885208883,
+     "exact": true,
+     "display": ".361"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.7186123025358683,
+     "exact": true,
+     "display": ".719"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.8411338251858784,
+     "exact": true,
+     "display": ".841"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.1888714614217475,
+     "exact": true,
+     "display": "1.189"
+    }
+   ],
+   "analysis": "R004"
+  },
+  {
+   "id": "regression#8/collinearity_diagnostics#1",
+   "command": "Regression",
+   "command_index": 8,
+   "subtype": "Collinearity Diagnostics",
+   "subtype_index": 1,
+   "title": "공선성 진단",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 3.8695124211251546,
+     "exact": true,
+     "display": "3.870"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.0027413116426261343,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.003967176782925168,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.0036830245289085966,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.004259219156542504,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.052046707024667085,
+     "exact": true,
+     "display": ".052"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 8.622466068857355,
+     "exact": true,
+     "display": "8.622"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.004239647585931965,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.26476921915951046,
+     "exact": true,
+     "display": ".26"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.08814644810370857,
+     "exact": true,
+     "display": ".09"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.8797054297779453,
+     "exact": true,
+     "display": ".88"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.047147473541731995,
+     "exact": true,
+     "display": ".047"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 9.05938903404216,
+     "exact": true,
+     "display": "9.059"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.008678109814628819,
+     "exact": true,
+     "display": ".01"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.603624919614953,
+     "exact": true,
+     "display": ".60"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.6170599723065721,
+     "exact": true,
+     "display": ".62"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.025491542547003424,
+     "exact": true,
+     "display": ".03"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.03129339830844768,
+     "exact": true,
+     "display": ".031"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 11.11992245178807,
+     "exact": true,
+     "display": "11.120"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.9843409309568131,
+     "exact": true,
+     "display": ".98"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.12763868444261126,
+     "exact": true,
+     "display": ".13"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.2911105550608108,
+     "exact": true,
+     "display": ".29"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.09054380851850877,
+     "exact": true,
+     "display": ".09"
+    }
+   ],
+   "analysis": "R004"
+  },
+  {
+   "id": "regression#8/residuals_statistics#1",
+   "command": "Regression",
+   "command_index": 8,
+   "subtype": "Residuals Statistics",
+   "subtype_index": 1,
+   "title": "잔차 통계",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": 2.621293306350708,
+     "exact": true,
+     "display": "2.6213"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 5.053510665893555,
+     "exact": true,
+     "display": "5.0535"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": 3.86,
+     "exact": true,
+     "display": "3.8600"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.4876520782777034,
+     "exact": true,
+     "display": ".48765"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 150.0,
+     "exact": true,
+     "display": "150"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.169642210006714,
+     "exact": true,
+     "display": "-2.16964"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.388639211654663,
+     "exact": true,
+     "display": "2.38864"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": 3.2566542055671256e-16,
+     "exact": true,
+     "display": ".00000"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.868490637522469,
+     "exact": true,
+     "display": ".86849"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 150.0,
+     "exact": true,
+     "display": "150"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.540144443511963,
+     "exact": true,
+     "display": "-2.540"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.4474639892578125,
+     "exact": true,
+     "display": "2.447"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": -4.644432986348572e-16,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 150.0,
+     "exact": true,
+     "display": "150"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.472898244857788,
+     "exact": true,
+     "display": "-2.473"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.7225053310394287,
+     "exact": true,
+     "display": "2.723"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": 3.641531520770513e-16,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.9898816958667737,
+     "exact": true,
+     "display": ".990"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 150.0,
+     "exact": true,
+     "display": "150"
+    }
+   ],
+   "analysis": "R004"
+  },
+  {
+   "id": "regression#9/variables_entered_removed#1",
+   "command": "Regression",
+   "command_index": 9,
+   "subtype": "Variables Entered Removed",
+   "subtype_index": 1,
+   "title": "입력된/제거된 변수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [],
+   "analysis": "R005"
+  },
+  {
+   "id": "regression#9/model_summary#1",
+   "command": "Regression",
+   "command_index": 9,
+   "subtype": "Model Summary",
+   "subtype_index": 1,
+   "title": "모형 요약",
+   "title_footnotes": [
+    "b"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R"
+     ],
+     "layer": [],
+     "value": 0.5324876428706307,
+     "exact": true,
+     "display": ".532",
+     "footnotes": [
+      "a"
+     ]
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "R 제곱"
+     ],
+     "layer": [],
+     "value": 0.28354308980992027,
+     "exact": true,
+     "display": ".284"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "조정된 R 제곱"
+     ],
+     "layer": [],
+     "value": 0.270595073360702,
+     "exact": true,
+     "display": ".271"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "표준 추정값 오류"
+     ],
+     "layer": [],
+     "value": 0.9034189374954336,
+     "exact": true,
+     "display": ".90342"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "R 제곱 변화량"
+     ],
+     "layer": [],
+     "value": 0.28354308980992027,
+     "exact": true,
+     "display": ".284"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "F 변화량"
+     ],
+     "layer": [],
+     "value": 21.898573493628685,
+     "exact": true,
+     "display": "21.899"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df1"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "df2"
+     ],
+     "layer": [],
+     "value": 166.0,
+     "exact": true,
+     "display": "166"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "통계 변경",
+      "유의수준 F 변화량"
+     ],
+     "layer": [],
+     "value": 5.3385817580646215e-12,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "Durbin-Watson"
+     ],
+     "layer": [],
+     "value": 2.081675908431726,
+     "exact": true,
+     "display": "2.082"
+    }
+   ],
+   "analysis": "R005"
+  },
+  {
+   "id": "regression#9/anova#1",
+   "command": "Regression",
+   "command_index": 9,
+   "subtype": "ANOVA",
+   "subtype_index": 1,
+   "title": "분산 분석",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 53.61859872724611,
+     "exact": true,
+     "display": "53.619"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 3.0,
+     "exact": true,
+     "display": "3"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 17.87286624241537,
+     "exact": true,
+     "display": "17.873"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "F"
+     ],
+     "layer": [],
+     "value": 21.898573493628685,
+     "exact": true,
+     "display": "21.899"
+    },
+    {
+     "row": [
+      "1",
+      "회귀분석"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 5.3385817580646215e-12,
+     "exact": true,
+     "display": ".000",
+     "footnotes": [
+      "b"
+     ]
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 135.48351891981275,
+     "exact": true,
+     "display": "135.484"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 166.0,
+     "exact": true,
+     "display": "166"
+    },
+    {
+     "row": [
+      "1",
+      "잔차"
+     ],
+     "col": [
+      "평균 제곱"
+     ],
+     "layer": [],
+     "value": 0.816165776625378,
+     "exact": true,
+     "display": ".816"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "제곱합"
+     ],
+     "layer": [],
+     "value": 189.10211764705886,
+     "exact": true,
+     "display": "189.102"
+    },
+    {
+     "row": [
+      "1",
+      "총계"
+     ],
+     "col": [
+      "df"
+     ],
+     "layer": [],
+     "value": 169.0,
+     "exact": true,
+     "display": "169"
+    }
+   ],
+   "analysis": "R005"
+  },
+  {
+   "id": "regression#9/coefficients#1",
+   "command": "Regression",
+   "command_index": 9,
+   "subtype": "Coefficients",
+   "subtype_index": 1,
+   "title": "계수",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 1.3573692406676807,
+     "exact": true,
+     "display": "1.357"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.36473276945081723,
+     "exact": true,
+     "display": ".365"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 3.7215445234369504,
+     "exact": true,
+     "display": "3.722"
+    },
+    {
+     "row": [
+      "1",
+      "(상수)"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.00027074868601988393,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.3204664763664986,
+     "exact": true,
+     "display": ".320"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.06983494023444838,
+     "exact": true,
+     "display": ".070"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.3332251163322944,
+     "exact": true,
+     "display": ".333"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 4.5889131613864835,
+     "exact": true,
+     "display": "4.589"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 8.749773353904208e-06,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.8185141845638916,
+     "exact": true,
+     "display": ".819"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xa"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.2217259259017057,
+     "exact": true,
+     "display": "1.222"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.06246748479644611,
+     "exact": true,
+     "display": ".062"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.07049061378119142,
+     "exact": true,
+     "display": ".070"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.06262069971732732,
+     "exact": true,
+     "display": ".063"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 0.8861815984515362,
+     "exact": true,
+     "display": ".886"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.37680165851239145,
+     "exact": true,
+     "display": ".377"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.8643539299529807,
+     "exact": true,
+     "display": ".864"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xb"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.1569334798470787,
+     "exact": true,
+     "display": "1.157"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "B"
+     ],
+     "layer": [],
+     "value": 0.26980339635178385,
+     "exact": true,
+     "display": ".270"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "비표준 계수",
+      "표준 오차"
+     ],
+     "layer": [],
+     "value": 0.0719868300108675,
+     "exact": true,
+     "display": ".072"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "표준 계수",
+      "베타"
+     ],
+     "layer": [],
+     "value": 0.2740951250216557,
+     "exact": true,
+     "display": ".274"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "t"
+     ],
+     "layer": [],
+     "value": 3.7479549566365535,
+     "exact": true,
+     "display": "3.748"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "유의수준"
+     ],
+     "layer": [],
+     "value": 0.00024578087767089253,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "공선성 통계",
+      "허용 오차"
+     ],
+     "layer": [],
+     "value": 0.806989884041947,
+     "exact": true,
+     "display": ".807"
+    },
+    {
+     "row": [
+      "1",
+      "점수: xc"
+     ],
+     "col": [
+      "공선성 통계",
+      "VIF"
+     ],
+     "layer": [],
+     "value": 1.2391729063458996,
+     "exact": true,
+     "display": "1.239"
+    }
+   ],
+   "analysis": "R005"
+  },
+  {
+   "id": "regression#9/collinearity_diagnostics#1",
+   "command": "Regression",
+   "command_index": 9,
+   "subtype": "Collinearity Diagnostics",
+   "subtype_index": 1,
+   "title": "공선성 진단",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 3.8881213908806624,
+     "exact": true,
+     "display": "3.888"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.0023387604093764646,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.0034945926786005242,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.00341155427200347,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "1"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.0032186712737846536,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.04581620776632634,
+     "exact": true,
+     "display": ".046"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 9.212135938943364,
+     "exact": true,
+     "display": "9.212"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.007606837893832497,
+     "exact": true,
+     "display": ".01"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.4536569808043882,
+     "exact": true,
+     "display": ".45"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.6477838211999777,
+     "exact": true,
+     "display": ".65"
+    },
+    {
+     "row": [
+      "1",
+      "2"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.05673146481736791,
+     "exact": true,
+     "display": ".06"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.039150952926833134,
+     "exact": true,
+     "display": ".039"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 9.965491870352409,
+     "exact": true,
+     "display": "9.965"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.00030394659989697024,
+     "exact": true,
+     "display": ".00"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.45436445818581084,
+     "exact": true,
+     "display": ".45"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.07489766264040036,
+     "exact": true,
+     "display": ".07"
+    },
+    {
+     "row": [
+      "1",
+      "3"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.7913798675785647,
+     "exact": true,
+     "display": ".79"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "고유값"
+     ],
+     "layer": [],
+     "value": 0.026911448426175367,
+     "exact": true,
+     "display": ".027"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "조건 지수"
+     ],
+     "layer": [],
+     "value": 12.019914301869386,
+     "exact": true,
+     "display": "12.020"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "(상수)"
+     ],
+     "layer": [],
+     "value": 0.9897504550968941,
+     "exact": true,
+     "display": ".99"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xa"
+     ],
+     "layer": [],
+     "value": 0.08848396833120035,
+     "exact": true,
+     "display": ".09"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xb"
+     ],
+     "layer": [],
+     "value": 0.27390696188761837,
+     "exact": true,
+     "display": ".27"
+    },
+    {
+     "row": [
+      "1",
+      "4"
+     ],
+     "col": [
+      "분산 비율",
+      "점수: xc"
+     ],
+     "layer": [],
+     "value": 0.14866999633028258,
+     "exact": true,
+     "display": ".15"
+    }
+   ],
+   "analysis": "R005"
+  },
+  {
+   "id": "regression#9/residuals_statistics#1",
+   "command": "Regression",
+   "command_index": 9,
+   "subtype": "Residuals Statistics",
+   "subtype_index": 1,
+   "title": "잔차 통계",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": 2.545694589614868,
+     "exact": true,
+     "display": "2.5457"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 5.486928462982178,
+     "exact": true,
+     "display": "5.4869"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": 4.054117647058823,
+     "exact": true,
+     "display": "4.0541"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.5632670902459248,
+     "exact": true,
+     "display": ".56327"
+    },
+    {
+     "row": [
+      "예측값"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 170.0,
+     "exact": true,
+     "display": "170"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.396235227584839,
+     "exact": true,
+     "display": "-2.39624"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.254305362701416,
+     "exact": true,
+     "display": "2.25431"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": -2.4033063121297505e-16,
+     "exact": true,
+     "display": ".00000"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.8953645217141754,
+     "exact": true,
+     "display": ".89536"
+    },
+    {
+     "row": [
+      "잔차"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 170.0,
+     "exact": true,
+     "display": "170"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.6779890060424805,
+     "exact": true,
+     "display": "-2.678"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.543750047683716,
+     "exact": true,
+     "display": "2.544"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": -5.030289910103099e-16,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 1.0000000000000002,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "표준 예측값"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 170.0,
+     "exact": true,
+     "display": "170"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "최소값"
+     ],
+     "layer": [],
+     "value": -2.652407646179199,
+     "exact": true,
+     "display": "-2.652"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "최대값"
+     ],
+     "layer": [],
+     "value": 2.495304584503174,
+     "exact": true,
+     "display": "2.495"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "평균"
+     ],
+     "layer": [],
+     "value": -2.684943770582456e-16,
+     "exact": true,
+     "display": ".000"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "표준 편차"
+     ],
+     "layer": [],
+     "value": 0.9910845174403942,
+     "exact": true,
+     "display": ".991"
+    },
+    {
+     "row": [
+      "표준 잔차"
+     ],
+     "col": [
+      "N"
+     ],
+     "layer": [],
+     "value": 170.0,
+     "exact": true,
+     "display": "170"
+    }
+   ],
+   "analysis": "R005"
+  },
+  {
+   "id": "factor_analysis#1/kmo_and_bartlett_test#1",
+   "command": "Factor Analysis",
+   "command_index": 1,
+   "subtype": "KMO and Bartlett Test",
+   "subtype_index": 1,
+   "title": "KMO 및 Bartlett의 검정",
+   "cells": [
+    {
+     "row": [
+      "Kaiser-Meyer-Olkin 표본 적합도."
+     ],
+     "col": [],
+     "layer": [],
+     "value": 0.9071092414057961,
+     "exact": true,
+     "display": ".907"
+    },
+    {
+     "row": [
+      "Bartlett의 단위행렬 검정",
+      "근사 카이제곱"
+     ],
+     "col": [],
+     "layer": [],
+     "value": 4221.5826006594325,
+     "exact": true,
+     "display": "4221.583"
+    },
+    {
+     "row": [
+      "Bartlett의 단위행렬 검정",
+      "df"
+     ],
+     "col": [],
+     "layer": [],
+     "value": 300.0,
+     "exact": true,
+     "display": "300"
+    },
+    {
+     "row": [
+      "Bartlett의 단위행렬 검정",
+      "유의수준"
+     ],
+     "col": [],
+     "layer": [],
+     "value": 0.0,
+     "exact": true,
+     "display": ".000"
+    }
+   ],
+   "analysis": "R006"
+  },
+  {
+   "id": "factor_analysis#1/communalities#1",
+   "command": "Factor Analysis",
+   "command_index": 1,
+   "subtype": "Communalities",
+   "subtype_index": 1,
+   "title": "공통성",
+   "cells": [
+    {
+     "row": [
+      "xa1"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xa1"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.4098797454586926,
+     "exact": true,
+     "display": ".410"
+    },
+    {
+     "row": [
+      "xa2"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xa2"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.3414284958079369,
+     "exact": true,
+     "display": ".341"
+    },
+    {
+     "row": [
+      "xa3 (역코딩)"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xa3 (역코딩)"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.40169499334130015,
+     "exact": true,
+     "display": ".402"
+    },
+    {
+     "row": [
+      "xa4"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xa4"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.4692107984381733,
+     "exact": true,
+     "display": ".469"
+    },
+    {
+     "row": [
+      "xb1"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xb1"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.22205490565465832,
+     "exact": true,
+     "display": ".222"
+    },
+    {
+     "row": [
+      "xb2"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xb2"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.26406218406454385,
+     "exact": true,
+     "display": ".264"
+    },
+    {
+     "row": [
+      "xb3"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xb3"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.20913261740688793,
+     "exact": true,
+     "display": ".209"
+    },
+    {
+     "row": [
+      "xb4"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xb4"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.20555542658348797,
+     "exact": true,
+     "display": ".206"
+    },
+    {
+     "row": [
+      "xc1"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xc1"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.1874809028611286,
+     "exact": true,
+     "display": ".187"
+    },
+    {
+     "row": [
+      "xc2"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xc2"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.249099879094341,
+     "exact": true,
+     "display": ".249"
+    },
+    {
+     "row": [
+      "xc3"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "xc3"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.25570725807380174,
+     "exact": true,
+     "display": ".256"
+    },
+    {
+     "row": [
+      "m1"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "m1"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.47615142235211727,
+     "exact": true,
+     "display": ".476"
+    },
+    {
+     "row": [
+      "m2"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "m2"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.3914546480593451,
+     "exact": true,
+     "display": ".391"
+    },
+    {
+     "row": [
+      "m3"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "m3"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.4741038989316491,
+     "exact": true,
+     "display": ".474"
+    },
+    {
+     "row": [
+      "m4 (역코딩)"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "m4 (역코딩)"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.3926610989992592,
+     "exact": true,
+     "display": ".393"
+    },
+    {
+     "row": [
+      "m5"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "m5"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.42695301977338246,
+     "exact": true,
+     "display": ".427"
+    },
+    {
+     "row": [
+      "w1"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "w1"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.1960351514009351,
+     "exact": true,
+     "display": ".196"
+    },
+    {
+     "row": [
+      "w2"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "w2"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.14040858370493522,
+     "exact": true,
+     "display": ".140"
+    },
+    {
+     "row": [
+      "w3"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "w3"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.14514452715184956,
+     "exact": true,
+     "display": ".145"
+    },
+    {
+     "row": [
+      "w4"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "w4"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.17657792895563482,
+     "exact": true,
+     "display": ".177"
+    },
+    {
+     "row": [
+      "y1"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "y1"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.3684835798982139,
+     "exact": true,
+     "display": ".368"
+    },
+    {
+     "row": [
+      "y2"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "y2"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.397966555211564,
+     "exact": true,
+     "display": ".398"
+    },
+    {
+     "row": [
+      "y3"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "y3"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.4290659840319049,
+     "exact": true,
+     "display": ".429"
+    },
+    {
+     "row": [
+      "y4"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "y4"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.42848255464593954,
+     "exact": true,
+     "display": ".428"
+    },
+    {
+     "row": [
+      "y5"
+     ],
+     "col": [
+      "초기"
+     ],
+     "layer": [],
+     "value": 1.0,
+     "exact": true,
+     "display": "1.000"
+    },
+    {
+     "row": [
+      "y5"
+     ],
+     "col": [
+      "추출"
+     ],
+     "layer": [],
+     "value": 0.4114210726715362,
+     "exact": true,
+     "display": ".411"
+    }
+   ],
+   "analysis": "R006"
+  },
+  {
+   "id": "factor_analysis#1/total_variance_explained#1",
+   "command": "Factor Analysis",
+   "command_index": 1,
+   "subtype": "Total Variance Explained",
+   "subtype_index": 1,
+   "title": "설명된 총 분산",
+   "cells": [
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 8.07021723257321,
+     "exact": true,
+     "display": "8.070"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 32.28086893029284,
+     "exact": true,
+     "display": "32.281"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 32.28086893029284,
+     "exact": true,
+     "display": "32.281"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "추출 제곱합 로딩",
+      "총계"
+     ],
+     "layer": [],
+     "value": 8.070217232573219,
+     "exact": true,
+     "display": "8.070"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "추출 제곱합 로딩",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 32.280868930292876,
+     "exact": true,
+     "display": "32.281"
+    },
+    {
+     "row": [
+      "1"
+     ],
+     "col": [
+      "추출 제곱합 로딩",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 32.280868930292876,
+     "exact": true,
+     "display": "32.281"
+    },
+    {
+     "row": [
+      "2"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 2.647179462220563,
+     "exact": true,
+     "display": "2.647"
+    },
+    {
+     "row": [
+      "2"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 10.588717848882252,
+     "exact": true,
+     "display": "10.589"
+    },
+    {
+     "row": [
+      "2"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 42.869586779175094,
+     "exact": true,
+     "display": "42.870"
+    },
+    {
+     "row": [
+      "3"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 1.9699724027583094,
+     "exact": true,
+     "display": "1.970"
+    },
+    {
+     "row": [
+      "3"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 7.879889611033238,
+     "exact": true,
+     "display": "7.880"
+    },
+    {
+     "row": [
+      "3"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 50.74947639020833,
+     "exact": true,
+     "display": "50.749"
+    },
+    {
+     "row": [
+      "4"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 1.9139979483435146,
+     "exact": true,
+     "display": "1.914"
+    },
+    {
+     "row": [
+      "4"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 7.655991793374057,
+     "exact": true,
+     "display": "7.656"
+    },
+    {
+     "row": [
+      "4"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 58.405468183582386,
+     "exact": true,
+     "display": "58.405"
+    },
+    {
+     "row": [
+      "5"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 1.7078799193746412,
+     "exact": true,
+     "display": "1.708"
+    },
+    {
+     "row": [
+      "5"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 6.831519677498566,
+     "exact": true,
+     "display": "6.832"
+    },
+    {
+     "row": [
+      "5"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 65.23698786108095,
+     "exact": true,
+     "display": "65.237"
+    },
+    {
+     "row": [
+      "6"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 1.4865167876038372,
+     "exact": true,
+     "display": "1.487"
+    },
+    {
+     "row": [
+      "6"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 5.946067150415349,
+     "exact": true,
+     "display": "5.946"
+    },
+    {
+     "row": [
+      "6"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 71.1830550114963,
+     "exact": true,
+     "display": "71.183"
+    },
+    {
+     "row": [
+      "7"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.5647795001101693,
+     "exact": true,
+     "display": ".565"
+    },
+    {
+     "row": [
+      "7"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 2.2591180004406772,
+     "exact": true,
+     "display": "2.259"
+    },
+    {
+     "row": [
+      "7"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 73.44217301193697,
+     "exact": true,
+     "display": "73.442"
+    },
+    {
+     "row": [
+      "8"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.5016484779230825,
+     "exact": true,
+     "display": ".502"
+    },
+    {
+     "row": [
+      "8"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 2.00659391169233,
+     "exact": true,
+     "display": "2.007"
+    },
+    {
+     "row": [
+      "8"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 75.44876692362931,
+     "exact": true,
+     "display": "75.449"
+    },
+    {
+     "row": [
+      "9"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.48444476304494466,
+     "exact": true,
+     "display": ".484"
+    },
+    {
+     "row": [
+      "9"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.9377790521797789,
+     "exact": true,
+     "display": "1.938"
+    },
+    {
+     "row": [
+      "9"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 77.38654597580909,
+     "exact": true,
+     "display": "77.387"
+    },
+    {
+     "row": [
+      "10"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.4782507692799255,
+     "exact": true,
+     "display": ".478"
+    },
+    {
+     "row": [
+      "10"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.913003077119702,
+     "exact": true,
+     "display": "1.913"
+    },
+    {
+     "row": [
+      "10"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 79.29954905292878,
+     "exact": true,
+     "display": "79.300"
+    },
+    {
+     "row": [
+      "11"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.4701650068164109,
+     "exact": true,
+     "display": ".470"
+    },
+    {
+     "row": [
+      "11"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.8806600272656435,
+     "exact": true,
+     "display": "1.881"
+    },
+    {
+     "row": [
+      "11"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 81.18020908019443,
+     "exact": true,
+     "display": "81.180"
+    },
+    {
+     "row": [
+      "12"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.4377287186871491,
+     "exact": true,
+     "display": ".438"
+    },
+    {
+     "row": [
+      "12"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.7509148747485965,
+     "exact": true,
+     "display": "1.751"
+    },
+    {
+     "row": [
+      "12"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 82.93112395494303,
+     "exact": true,
+     "display": "82.931"
+    },
+    {
+     "row": [
+      "13"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.4216242308058148,
+     "exact": true,
+     "display": ".422"
+    },
+    {
+     "row": [
+      "13"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.6864969232232592,
+     "exact": true,
+     "display": "1.686"
+    },
+    {
+     "row": [
+      "13"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 84.61762087816629,
+     "exact": true,
+     "display": "84.618"
+    },
+    {
+     "row": [
+      "14"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.39001731334836454,
+     "exact": true,
+     "display": ".390"
+    },
+    {
+     "row": [
+      "14"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.5600692533934581,
+     "exact": true,
+     "display": "1.560"
+    },
+    {
+     "row": [
+      "14"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 86.17769013155976,
+     "exact": true,
+     "display": "86.178"
+    },
+    {
+     "row": [
+      "15"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.3894239890442109,
+     "exact": true,
+     "display": ".389"
+    },
+    {
+     "row": [
+      "15"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.5576959561768435,
+     "exact": true,
+     "display": "1.558"
+    },
+    {
+     "row": [
+      "15"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 87.7353860877366,
+     "exact": true,
+     "display": "87.735"
+    },
+    {
+     "row": [
+      "16"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.3628758933182597,
+     "exact": true,
+     "display": ".363"
+    },
+    {
+     "row": [
+      "16"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.4515035732730388,
+     "exact": true,
+     "display": "1.452"
+    },
+    {
+     "row": [
+      "16"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 89.18688966100964,
+     "exact": true,
+     "display": "89.187"
+    },
+    {
+     "row": [
+      "17"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.34545909807106817,
+     "exact": true,
+     "display": ".345"
+    },
+    {
+     "row": [
+      "17"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.3818363922842727,
+     "exact": true,
+     "display": "1.382"
+    },
+    {
+     "row": [
+      "17"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 90.56872605329391,
+     "exact": true,
+     "display": "90.569"
+    },
+    {
+     "row": [
+      "18"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.33560245577522907,
+     "exact": true,
+     "display": ".336"
+    },
+    {
+     "row": [
+      "18"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.3424098231009163,
+     "exact": true,
+     "display": "1.342"
+    },
+    {
+     "row": [
+      "18"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 91.91113587639484,
+     "exact": true,
+     "display": "91.911"
+    },
+    {
+     "row": [
+      "19"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.32285575147393336,
+     "exact": true,
+     "display": ".323"
+    },
+    {
+     "row": [
+      "19"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.2914230058957334,
+     "exact": true,
+     "display": "1.291"
+    },
+    {
+     "row": [
+      "19"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 93.20255888229057,
+     "exact": true,
+     "display": "93.203"
+    },
+    {
+     "row": [
+      "20"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.32139446023627094,
+     "exact": true,
+     "display": ".321"
+    },
+    {
+     "row": [
+      "20"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.2855778409450838,
+     "exact": true,
+     "display": "1.286"
+    },
+    {
+     "row": [
+      "20"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 94.48813672323566,
+     "exact": true,
+     "display": "94.488"
+    },
+    {
+     "row": [
+      "21"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.30034875636780783,
+     "exact": true,
+     "display": ".300"
+    },
+    {
+     "row": [
+      "21"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.2013950254712313,
+     "exact": true,
+     "display": "1.201"
+    },
+    {
+     "row": [
+      "21"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 95.68953174870688,
+     "exact": true,
+     "display": "95.690"
+    },
+    {
+     "row": [
+      "22"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.288699760563846,
+     "exact": true,
+     "display": ".289"
+    },
+    {
+     "row": [
+      "22"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.154799042255384,
+     "exact": true,
+     "display": "1.155"
+    },
+    {
+     "row": [
+      "22"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 96.84433079096227,
+     "exact": true,
+     "display": "96.844"
+    },
+    {
+     "row": [
+      "23"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.2802291800774147,
+     "exact": true,
+     "display": ".280"
+    },
+    {
+     "row": [
+      "23"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.1209167203096588,
+     "exact": true,
+     "display": "1.121"
+    },
+    {
+     "row": [
+      "23"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 97.96524751127194,
+     "exact": true,
+     "display": "97.965"
+    },
+    {
+     "row": [
+      "24"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.26989307768561105,
+     "exact": true,
+     "display": ".270"
+    },
+    {
+     "row": [
+      "24"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 1.0795723107424442,
+     "exact": true,
+     "display": "1.080"
+    },
+    {
+     "row": [
+      "24"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 99.04481982201439,
+     "exact": true,
+     "display": "99.045"
+    },
+    {
+     "row": [
+      "25"
+     ],
+     "col": [
+      "초기 고유값",
+      "총계"
+     ],
+     "layer": [],
+     "value": 0.23879504449640948,
+     "exact": true,
+     "display": ".239"
+    },
+    {
+     "row": [
+      "25"
+     ],
+     "col": [
+      "초기 고유값",
+      "분산의 %"
+     ],
+     "layer": [],
+     "value": 0.9551801779856379,
+     "exact": true,
+     "display": ".955"
+    },
+    {
+     "row": [
+      "25"
+     ],
+     "col": [
+      "초기 고유값",
+      "누적률(%)"
+     ],
+     "layer": [],
+     "value": 100.0,
+     "exact": true,
+     "display": "100.000"
+    }
+   ],
+   "analysis": "R006"
+  },
+  {
+   "id": "factor_analysis#1/factor_matrix#1",
+   "command": "Factor Analysis",
+   "command_index": 1,
+   "subtype": "Factor Matrix",
+   "subtype_index": 1,
+   "title": "성분 행렬",
+   "title_footnotes": [
+    "a"
+   ],
+   "cells": [
+    {
+     "row": [
+      "m1"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6900372615678934,
+     "exact": true,
+     "display": ".690"
+    },
+    {
+     "row": [
+      "m3"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6885520306640952,
+     "exact": true,
+     "display": ".689"
+    },
+    {
+     "row": [
+      "xa4"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6849896338180406,
+     "exact": true,
+     "display": ".685"
+    },
+    {
+     "row": [
+      "y3"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6550312847734105,
+     "exact": true,
+     "display": ".655"
+    },
+    {
+     "row": [
+      "y4"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6545857886067643,
+     "exact": true,
+     "display": ".655"
+    },
+    {
+     "row": [
+      "m5"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6534164214139269,
+     "exact": true,
+     "display": ".653"
+    },
+    {
+     "row": [
+      "y5"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6414211351924227,
+     "exact": true,
+     "display": ".641"
+    },
+    {
+     "row": [
+      "xa1"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6402185138362468,
+     "exact": true,
+     "display": ".640"
+    },
+    {
+     "row": [
+      "xa3 (역코딩)"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6337941253603572,
+     "exact": true,
+     "display": ".634"
+    },
+    {
+     "row": [
+      "y2"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.630845904489808,
+     "exact": true,
+     "display": ".631"
+    },
+    {
+     "row": [
+      "m4 (역코딩)"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6266267621154232,
+     "exact": true,
+     "display": ".627"
+    },
+    {
+     "row": [
+      "m2"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6256633664034879,
+     "exact": true,
+     "display": ".626"
+    },
+    {
+     "row": [
+      "y1"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.6070284835971158,
+     "exact": true,
+     "display": ".607"
+    },
+    {
+     "row": [
+      "xa2"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.5843188306121384,
+     "exact": true,
+     "display": ".584"
+    },
+    {
+     "row": [
+      "xb2"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.513869812369382,
+     "exact": true,
+     "display": ".514"
+    },
+    {
+     "row": [
+      "xc3"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.5056750518601859,
+     "exact": true,
+     "display": ".506"
+    },
+    {
+     "row": [
+      "xc2"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.49909906741481797,
+     "exact": true,
+     "display": ".499"
+    },
+    {
+     "row": [
+      "xb1"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.4712270213545254,
+     "exact": true,
+     "display": ".471"
+    },
+    {
+     "row": [
+      "xb3"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.4573101982318872,
+     "exact": true,
+     "display": ".457"
+    },
+    {
+     "row": [
+      "xb4"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.4533822080579342,
+     "exact": true,
+     "display": ".453"
+    },
+    {
+     "row": [
+      "w1"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.4427585701044477,
+     "exact": true,
+     "display": ".443"
+    },
+    {
+     "row": [
+      "xc1"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.4329906498541609,
+     "exact": true,
+     "display": ".433"
+    },
+    {
+     "row": [
+      "w4"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.4202117667981643,
+     "exact": true,
+     "display": ".420"
+    },
+    {
+     "row": [
+      "w3"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.3809783814757073,
+     "exact": true,
+     "display": ".381"
+    },
+    {
+     "row": [
+      "w2"
+     ],
+     "col": [
+      "구성요소",
+      "1"
+     ],
+     "layer": [],
+     "value": 0.37471133383570776,
+     "exact": true,
+     "display": ".375"
+    }
+   ],
+   "analysis": "R006"
+  }
+ ]
+}

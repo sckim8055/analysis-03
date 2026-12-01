@@ -1,0 +1,1471 @@
+{
+  "aliases": {
+    "columns": [
+      {
+        "alias": "v0001",
+        "label": null,
+        "name": "xa1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0002",
+        "label": null,
+        "name": "xa2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0003",
+        "label": null,
+        "name": "xa3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0004",
+        "label": null,
+        "name": "xa4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0005",
+        "label": null,
+        "name": "xb1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0006",
+        "label": null,
+        "name": "xb2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0007",
+        "label": null,
+        "name": "xb3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0008",
+        "label": null,
+        "name": "xb4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0009",
+        "label": null,
+        "name": "xc1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0010",
+        "label": null,
+        "name": "xc2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0011",
+        "label": null,
+        "name": "xc3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0012",
+        "label": null,
+        "name": "m1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0013",
+        "label": null,
+        "name": "m2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0014",
+        "label": null,
+        "name": "m3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0015",
+        "label": null,
+        "name": "m4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0016",
+        "label": null,
+        "name": "m5",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0017",
+        "label": null,
+        "name": "w1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0018",
+        "label": null,
+        "name": "w2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0019",
+        "label": null,
+        "name": "w3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0020",
+        "label": null,
+        "name": "w4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0021",
+        "label": null,
+        "name": "y1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0022",
+        "label": null,
+        "name": "y2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0023",
+        "label": null,
+        "name": "y3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0024",
+        "label": null,
+        "name": "y4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0025",
+        "label": null,
+        "name": "y5",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0026",
+        "label": null,
+        "name": "gender",
+        "role": "demographic",
+        "scale_max": null,
+        "scale_min": null,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0027",
+        "label": null,
+        "name": "agegrp",
+        "role": "demographic",
+        "scale_max": null,
+        "scale_min": null,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0028",
+        "label": null,
+        "name": "region",
+        "role": "demographic",
+        "scale_max": null,
+        "scale_min": null,
+        "value_labels": {}
+      }
+    ],
+    "reversed": [
+      {
+        "alias": "r0001",
+        "item": "xa3",
+        "item_alias": "v0003",
+        "scale_max": 7.0,
+        "scale_min": 1.0
+      },
+      {
+        "alias": "r0002",
+        "item": "m4",
+        "item_alias": "v0015",
+        "scale_max": 7.0,
+        "scale_min": 1.0
+      }
+    ],
+    "scores": [
+      {
+        "alias": "s0001",
+        "item_aliases": [
+          "v0001",
+          "v0002",
+          "r0001",
+          "v0004"
+        ],
+        "items": [
+          "xa1",
+          "xa2",
+          "xa3",
+          "xa4"
+        ],
+        "name": "xa",
+        "reverse": [
+          "xa3"
+        ]
+      },
+      {
+        "alias": "s0002",
+        "item_aliases": [
+          "v0005",
+          "v0006",
+          "v0007",
+          "v0008"
+        ],
+        "items": [
+          "xb1",
+          "xb2",
+          "xb3",
+          "xb4"
+        ],
+        "name": "xb",
+        "reverse": []
+      },
+      {
+        "alias": "s0003",
+        "item_aliases": [
+          "v0009",
+          "v0010",
+          "v0011"
+        ],
+        "items": [
+          "xc1",
+          "xc2",
+          "xc3"
+        ],
+        "name": "xc",
+        "reverse": []
+      },
+      {
+        "alias": "s0004",
+        "item_aliases": [
+          "v0012",
+          "v0013",
+          "v0014",
+          "r0002",
+          "v0016"
+        ],
+        "items": [
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5"
+        ],
+        "name": "med",
+        "reverse": [
+          "m4"
+        ]
+      },
+      {
+        "alias": "s0005",
+        "item_aliases": [
+          "v0017",
+          "v0018",
+          "v0019",
+          "v0020"
+        ],
+        "items": [
+          "w1",
+          "w2",
+          "w3",
+          "w4"
+        ],
+        "name": "wv",
+        "reverse": []
+      },
+      {
+        "alias": "s0006",
+        "item_aliases": [
+          "v0021",
+          "v0022",
+          "v0023",
+          "v0024",
+          "v0025"
+        ],
+        "items": [
+          "y1",
+          "y2",
+          "y3",
+          "y4",
+          "y5"
+        ],
+        "name": "yv",
+        "reverse": []
+      }
+    ]
+  },
+  "analyses": [
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "C01",
+      "request": {
+        "items": [
+          "xa1",
+          "xa2",
+          "xa3",
+          "xa4",
+          "xb1",
+          "xb2",
+          "xb3",
+          "xb4",
+          "xc1",
+          "xc2",
+          "xc3",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "w1",
+          "w2",
+          "w3",
+          "w4",
+          "y1",
+          "y2",
+          "y3",
+          "y4",
+          "y5"
+        ],
+        "reverse": [
+          "xa3",
+          "m4"
+        ],
+        "type": "harman"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "C02",
+      "request": {
+        "factors": null,
+        "items": [
+          "xa1",
+          "xa2",
+          "xa3",
+          "xa4",
+          "xb1",
+          "xb2",
+          "xb3",
+          "xb4",
+          "xc1",
+          "xc2",
+          "xc3",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "w1",
+          "w2",
+          "w3",
+          "w4",
+          "y1",
+          "y2",
+          "y3",
+          "y4",
+          "y5"
+        ],
+        "mineigen": 1.0,
+        "reverse": [
+          "xa3",
+          "m4"
+        ],
+        "type": "factor"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "C03",
+      "request": {
+        "items": [
+          "xa1",
+          "xa2",
+          "xa3",
+          "xa4"
+        ],
+        "reverse": [
+          "xa3"
+        ],
+        "scale_name": "xa",
+        "type": "reliability"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "C04",
+      "request": {
+        "type": "descriptives",
+        "variables": [
+          "xa",
+          "xb",
+          "xc",
+          "med",
+          "wv",
+          "yv"
+        ]
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "C05",
+      "request": {
+        "type": "correlations",
+        "variables": [
+          "xa",
+          "xb",
+          "xc",
+          "med",
+          "wv",
+          "yv"
+        ]
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "C06",
+      "request": {
+        "ci": 0.9,
+        "pairs": [
+          [
+            "xa",
+            "xb"
+          ]
+        ],
+        "type": "ttest_paired"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "C07",
+      "request": {
+        "ci": 0.95,
+        "group": "gender",
+        "type": "ttest_independent",
+        "values": [
+          1.0,
+          2.0
+        ],
+        "variables": [
+          "yv"
+        ]
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "C08",
+      "request": {
+        "blocks": [
+          [
+            "xa",
+            "xb",
+            "xc"
+          ],
+          [
+            "med"
+          ]
+        ],
+        "collin": true,
+        "durbin": true,
+        "dv": "yv",
+        "type": "regression"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {
+        "break": "one",
+        "mean_w": "mw0001",
+        "mean_x": "mx0001",
+        "product": "xw0001",
+        "w": "cw0001",
+        "x": "cx0001"
+      },
+      "group": null,
+      "id": "C09",
+      "request": {
+        "collin": true,
+        "durbin": false,
+        "dv": "yv",
+        "type": "moderated_regression",
+        "w": "wv",
+        "w_transform": "center",
+        "x": "med",
+        "x_transform": "center"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {
+        "break": "one",
+        "dataset": "dg0001",
+        "mean_w": "mw0002",
+        "mean_x": "mx0002",
+        "product": "xw0002",
+        "w": "cw0002",
+        "x": "cx0002"
+      },
+      "group": {
+        "alias": "v0026",
+        "value": 1.0,
+        "variable": "gender"
+      },
+      "id": "C10",
+      "request": {
+        "collin": true,
+        "durbin": false,
+        "dv": "yv",
+        "type": "moderated_regression",
+        "w": "wv",
+        "w_transform": "center",
+        "x": "med",
+        "x_transform": "center"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {
+        "break": "one",
+        "dataset": "dg0002",
+        "mean_w": "mw0003",
+        "mean_x": "mx0003",
+        "product": "xw0003",
+        "w": "cw0003",
+        "x": "cx0003"
+      },
+      "group": {
+        "alias": "v0026",
+        "value": 2.0,
+        "variable": "gender"
+      },
+      "id": "C11",
+      "request": {
+        "collin": true,
+        "durbin": false,
+        "dv": "yv",
+        "type": "moderated_regression",
+        "w": "wv",
+        "w_transform": "center",
+        "x": "med",
+        "x_transform": "center"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {
+        "dataset": "dg0003"
+      },
+      "group": {
+        "alias": "v0026",
+        "value": 2.0,
+        "variable": "gender"
+      },
+      "id": "C12",
+      "request": {
+        "boot": null,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": true,
+        "m": [],
+        "mcw": 0,
+        "model": 1,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {
+        "dataset": "dg0004"
+      },
+      "group": {
+        "alias": "v0026",
+        "value": 2.0,
+        "variable": "gender"
+      },
+      "id": "C13",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 7,
+        "moments": true,
+        "normal": false,
+        "seed": 20261129,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261129,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B01",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1001,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1001,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B02",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1002,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1002,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B03",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1003,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1003,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B04",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1004,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1004,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B05",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1005,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1005,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B06",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1006,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1006,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B07",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1007,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1007,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B08",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1008,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1008,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B09",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1009,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1009,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B10",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1010,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1010,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B11",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1011,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1011,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B12",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1012,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1012,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B13",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1013,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1013,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B14",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1014,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1014,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B15",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1015,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1015,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B16",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1016,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1016,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B17",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1017,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1017,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B18",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1018,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1018,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B19",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1019,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1019,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "B20",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": false,
+        "seed": 1020,
+        "stand": true,
+        "total": false,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 1020,
+      "title": null
+    }
+  ],
+  "engine_version": "0.1.0",
+  "files": {
+    "README.txt": "sha256:d1fbb4d995c974087079e50e447949571631283974f9a6cd4ee10401f35f6164",
+    "analysis.sps": "sha256:a73406cf3a687d1bd80fec81c8472e5ac2f399376fb7de2cafbd0b0a09e0ce8e",
+    "data.sav": "sha256:dd061a658cc44f83212e021b19f323aba2b1515ad9afaf8d2256b57347291646"
+  },
+  "format": "repro.settings.v1",
+  "generated_at": "2026-11-29T12:00:00Z",
+  "sample": {
+    "n": 320,
+    "sample_hash": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
+    "snapshot_hash": "1ea606a14a002b243b9dc506f57c2249bab409e08d749c0977684301a8620bfa"
+  },
+  "seeds": {
+    "B01": 1001,
+    "B02": 1002,
+    "B03": 1003,
+    "B04": 1004,
+    "B05": 1005,
+    "B06": 1006,
+    "B07": 1007,
+    "B08": 1008,
+    "B09": 1009,
+    "B10": 1010,
+    "B11": 1011,
+    "B12": 1012,
+    "B13": 1013,
+    "B14": 1014,
+    "B15": 1015,
+    "B16": 1016,
+    "B17": 1017,
+    "B18": 1018,
+    "B19": 1019,
+    "B20": 1020,
+    "C13": 20261129
+  },
+  "spss": {
+    "main_dataset": "dmain",
+    "process_version": "4.3.1",
+    "version": "22"
+  }
+}

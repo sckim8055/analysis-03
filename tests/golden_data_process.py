@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -189,7 +190,35 @@ _JN = {"Value": "value", "% below": "pct_below", "% above": "pct_above"}
 _NORMAL = {"Effect": "effect", "se": "se", "Z": "z", "p": "p"}
 
 
-def _focal_table(result: dict, model: int, role: str) -> tuple[str, list[str]]:
+_CONTRAST_RE = re.compile(r"\(C\d+\)")
+INTPROBE = 0.10  # PROCESS 기본 /intprobe: 상호작용 검정 p 가 이 값보다 작을 때만 조건부 효과를 출력
+
+# 식 안의 상호작용 라벨 → 그 상호작용의 초점 예측변수 조건부 효과 표 (식 역할별)
+_FOCAL_BY_LABEL = {
+    "y": {"X*W": ("conditional_direct", []), "M*W": ("conditional_m_on_y", ["m1"]),
+          "M1*W": ("conditional_m_on_y", ["m1"]), "M2*W": ("conditional_m_on_y", ["m2"])},
+    "m2": {"X*W": ("conditional_x_on_m", ["m2"]), "M1*W": ("conditional_m1_on_m2", [])},
+}
+
+
+def printed_focal_tables(result: dict, role: str) -> list[tuple[str, list[str]]]:
+    """식 ``role`` 에서 PROCESS 가 출력하는 초점 예측변수 조건부 효과 표 (출력 순서).
+
+    상호작용이 둘 이상인 식(모형 15·59 의 Y 식, 모형 92 의 M2·Y 식)에서는 PROCESS 가 상호작용
+    검정 표의 순서대로, p < INTPROBE 인 상호작용만 조건부 효과 표를 출력한다 (S4 D021·D025·D031 등에서
+    확인: 출력된 표의 값이 그 상호작용의 우리 표와 같고, p ≥ .10 인 상호작용의 표는 없음).
+    """
+    table = f"eq_{role}_interactions"
+    out = []
+    for row in _rows(result, table, []):
+        p = _cell(result, table, row, "p")
+        target = _FOCAL_BY_LABEL.get(role, {}).get(row[0])
+        if target is not None and p is not None and p < INTPROBE:
+            out.append(target)
+    return out
+
+
+def _focal_table(result: dict, model: int, role: str, occurrence: int = 1) -> tuple[str, list[str]]:
     """'Conditional effects of the focal predictor' 블록이 가리키는 우리 표."""
     if role == "y" and model in (1, 2, 3):
         return "conditional_x_on_y", []
@@ -205,6 +234,11 @@ def _focal_table(result: dict, model: int, role: str) -> tuple[str, list[str]]:
         for mm in ("m1", "m2"):
             if _rows(result, "conditional_m_on_y", [mm]):
                 candidates.append(("conditional_m_on_y", [mm]))
+    if len(candidates) > 1:
+        # 상호작용이 여럿인 식: 출력 규칙(p < INTPROBE, 검정 표 순서)으로 몇 번째 블록인지 정한다
+        printed = [c for c in printed_focal_tables(result, role) if c in candidates]
+        if occurrence <= len(printed):
+            return printed[occurrence - 1]
     if len(candidates) != 1:
         raise Unmapped(f"초점 예측변수를 정할 수 없음: {role} {candidates}")
     return candidates[0]
@@ -244,7 +278,7 @@ def block_targets(result: dict, block: dict) -> list[tuple[int, str, list[str], 
         if head == "Test(s) of highest order unconditional interaction(s):":
             return [(i, f"{prefix}_interactions", [lab], _INTER) for i, lab in enumerate(labels)]
         if head == "Conditional effects of the focal predictor at values of the moderator(s):":
-            table, h = _focal_table(result, model, tag)
+            table, h = _focal_table(result, model, tag, block["occurrence"])
             mods = block["header"][: block["header"].index("Effect")]
             return _by_order(result, table, h, block, _EFFECT, {c: _mod_col(opts, c) for c in mods})
         if head == "Moderator value(s) defining Johnson-Neyman significance region(s):":
@@ -269,7 +303,9 @@ def block_targets(result: dict, block: dict) -> list[tuple[int, str, list[str], 
             return _path_key(opts, [opts["x"], lab, opts["y"]])
 
         if head == "Indirect effect(s) of X on Y:":
-            return [(i, "indirect", [label_path(lab)], {"Effect": "effect"}) for i, lab in enumerate(labels)]
+            # contrast=1 이면 같은 블록에 대비 행 (C1), (C2) … 가 이어진다 (우리 표 contrasts [c1 …])
+            return [(i, "contrasts", [f"c{lab[2:-1]}"], {"Effect": "effect"}) if _CONTRAST_RE.fullmatch(lab)
+                    else (i, "indirect", [label_path(lab)], {"Effect": "effect"}) for i, lab in enumerate(labels)]
         if head == "Normal theory test for indirect effect(s):":
             return [(i, "normal_theory", [label_path(lab)], _NORMAL) for i, lab in enumerate(labels)]
         if head == "Completely standardized indirect effect(s) of X on Y:":

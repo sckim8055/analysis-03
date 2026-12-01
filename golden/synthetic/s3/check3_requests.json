@@ -1,0 +1,683 @@
+{
+ "format": "golden-bundle-requests/1",
+ "bundle": 3,
+ "sample": "golden/synthetic/s1/syn_a.sav",
+ "scores": [
+  {
+   "name": "xa",
+   "items": [
+    "xa1",
+    "xa2",
+    "xa3",
+    "xa4"
+   ],
+   "reverse": [
+    "xa3"
+   ]
+  },
+  {
+   "name": "xb",
+   "items": [
+    "xb1",
+    "xb2",
+    "xb3",
+    "xb4"
+   ]
+  },
+  {
+   "name": "xc",
+   "items": [
+    "xc1",
+    "xc2",
+    "xc3"
+   ]
+  },
+  {
+   "name": "med",
+   "items": [
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "m5"
+   ],
+   "reverse": [
+    "m4"
+   ]
+  },
+  {
+   "name": "wv",
+   "items": [
+    "w1",
+    "w2",
+    "w3",
+    "w4"
+   ]
+  },
+  {
+   "name": "yv",
+   "items": [
+    "y1",
+    "y2",
+    "y3",
+    "y4",
+    "y5"
+   ]
+  }
+ ],
+ "analyses": [
+  {
+   "id": "C01",
+   "request": {
+    "type": "harman",
+    "items": [
+     "xa1",
+     "xa2",
+     "xa3",
+     "xa4",
+     "xb1",
+     "xb2",
+     "xb3",
+     "xb4",
+     "xc1",
+     "xc2",
+     "xc3",
+     "m1",
+     "m2",
+     "m3",
+     "m4",
+     "m5",
+     "w1",
+     "w2",
+     "w3",
+     "w4",
+     "y1",
+     "y2",
+     "y3",
+     "y4",
+     "y5"
+    ],
+    "reverse": [
+     "xa3",
+     "m4"
+    ]
+   }
+  },
+  {
+   "id": "C02",
+   "request": {
+    "type": "factor",
+    "items": [
+     "xa1",
+     "xa2",
+     "xa3",
+     "xa4",
+     "xb1",
+     "xb2",
+     "xb3",
+     "xb4",
+     "xc1",
+     "xc2",
+     "xc3",
+     "m1",
+     "m2",
+     "m3",
+     "m4",
+     "m5",
+     "w1",
+     "w2",
+     "w3",
+     "w4",
+     "y1",
+     "y2",
+     "y3",
+     "y4",
+     "y5"
+    ],
+    "reverse": [
+     "xa3",
+     "m4"
+    ]
+   }
+  },
+  {
+   "id": "C03",
+   "request": {
+    "type": "reliability",
+    "items": [
+     "xa1",
+     "xa2",
+     "xa3",
+     "xa4"
+    ],
+    "reverse": [
+     "xa3"
+    ],
+    "scale_name": "xa"
+   }
+  },
+  {
+   "id": "C04",
+   "request": {
+    "type": "descriptives",
+    "variables": [
+     "xa",
+     "xb",
+     "xc",
+     "med",
+     "wv",
+     "yv"
+    ]
+   }
+  },
+  {
+   "id": "C05",
+   "request": {
+    "type": "correlations",
+    "variables": [
+     "xa",
+     "xb",
+     "xc",
+     "med",
+     "wv",
+     "yv"
+    ]
+   }
+  },
+  {
+   "id": "C06",
+   "request": {
+    "type": "ttest_paired",
+    "pairs": [
+     [
+      "xa",
+      "xb"
+     ]
+    ],
+    "ci": 0.9
+   }
+  },
+  {
+   "id": "C07",
+   "request": {
+    "type": "ttest_independent",
+    "group": "gender",
+    "values": [
+     1,
+     2
+    ],
+    "variables": [
+     "yv"
+    ]
+   }
+  },
+  {
+   "id": "C08",
+   "request": {
+    "type": "regression",
+    "dv": "yv",
+    "blocks": [
+     [
+      "xa",
+      "xb",
+      "xc"
+     ],
+     [
+      "med"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "C09",
+   "request": {
+    "type": "moderated_regression",
+    "dv": "yv",
+    "x": "med",
+    "w": "wv"
+   }
+  },
+  {
+   "id": "C10",
+   "request": {
+    "type": "moderated_regression",
+    "dv": "yv",
+    "x": "med",
+    "w": "wv"
+   },
+   "group": {
+    "variable": "gender",
+    "value": 1
+   }
+  },
+  {
+   "id": "C11",
+   "request": {
+    "type": "moderated_regression",
+    "dv": "yv",
+    "x": "med",
+    "w": "wv"
+   },
+   "group": {
+    "variable": "gender",
+    "value": 2
+   }
+  },
+  {
+   "id": "C12",
+   "request": {
+    "type": "process",
+    "model": 1,
+    "y": "yv",
+    "x": "med",
+    "w": "wv",
+    "moments": true,
+    "jn": true
+   },
+   "group": {
+    "variable": "gender",
+    "value": 2
+   }
+  },
+  {
+   "id": "C13",
+   "request": {
+    "type": "process",
+    "model": 7,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "w": "wv",
+    "moments": true,
+    "boot": 5000,
+    "seed": 20261129
+   },
+   "group": {
+    "variable": "gender",
+    "value": 2
+   }
+  },
+  {
+   "id": "B01",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1001
+   }
+  },
+  {
+   "id": "B02",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1002
+   }
+  },
+  {
+   "id": "B03",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1003
+   }
+  },
+  {
+   "id": "B04",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1004
+   }
+  },
+  {
+   "id": "B05",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1005
+   }
+  },
+  {
+   "id": "B06",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1006
+   }
+  },
+  {
+   "id": "B07",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1007
+   }
+  },
+  {
+   "id": "B08",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1008
+   }
+  },
+  {
+   "id": "B09",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1009
+   }
+  },
+  {
+   "id": "B10",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1010
+   }
+  },
+  {
+   "id": "B11",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1011
+   }
+  },
+  {
+   "id": "B12",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1012
+   }
+  },
+  {
+   "id": "B13",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1013
+   }
+  },
+  {
+   "id": "B14",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1014
+   }
+  },
+  {
+   "id": "B15",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1015
+   }
+  },
+  {
+   "id": "B16",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1016
+   }
+  },
+  {
+   "id": "B17",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1017
+   }
+  },
+  {
+   "id": "B18",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1018
+   }
+  },
+  {
+   "id": "B19",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1019
+   }
+  },
+  {
+   "id": "B20",
+   "request": {
+    "type": "process",
+    "model": 4,
+    "y": "yv",
+    "x": "xa",
+    "m": [
+     "med"
+    ],
+    "cov": [
+     "xb",
+     "xc"
+    ],
+    "stand": true,
+    "boot": 5000,
+    "seed": 1020
+   }
+  }
+ ]
+}

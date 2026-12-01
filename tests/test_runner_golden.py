@@ -519,7 +519,14 @@ def _dedup(items) -> list:
     return out
 
 
-def check_verification(result: dict, plan, compared: set) -> None:
+# 같은 갈래의 다른 골든 실행에서 출력·대조한 표 (이 실행에서는 PROCESS 가 출력하지 않음; T-51 등록부의 갈래 단위
+# 합집합 규칙, tests/test_verified.py). 케이스 id → (표 id들, 그 표를 대조한 골든 실행)
+COMPARED_ELSEWHERE = {
+    "s2_process_run2": (("conditional_x_on_y", "jn_points", "jn_table"), ("s4", "D004")),
+}
+
+
+def check_verification(result: dict, plan, compared: set, case_id: str | None = None) -> None:
     v = result["verification"]
     assert v["level"] == v["status"] == "verified", v
     cells = {(t["id"], tuple(c["row"]), c["col"]): c for t in result["tables"] for c in t["cells"]}
@@ -527,7 +534,8 @@ def check_verification(result: dict, plan, compared: set) -> None:
     assert compared <= set(cells), sorted(compared - set(cells))[:5]
     marked = marked_cells(result)
     unmarked = {a for a, c in cells.items() if c["value"] is not None and a not in marked}
-    assert unmarked <= compared, sorted(unmarked - compared)[:10]
+    elsewhere = COMPARED_ELSEWHERE.get(case_id, ((), None))[0]
+    assert {a for a in unmarked if a[0] not in elsewhere} <= compared, sorted(unmarked - compared)[:10]
     assert not (marked & compared), sorted(marked & compared)[:5]
     # verification dict: 부분이 하나이면 그대로 (runner 근거만 basis 에 덧붙음), 여럿이면 합친 것
     pv = [p.result["verification"] for p in plan.parts]
@@ -560,7 +568,7 @@ def check_verification(result: dict, plan, compared: set) -> None:
 
 
 @pytest.mark.parametrize("case", CASES)
-def test_full_chain_numbers_and_syntax(case, monkeypatch):
+def test_full_chain_numbers_and_syntax(case, monkeypatch, request):
     """같은 요청 dict 하나로 (1) 엔진 결과 ↔ SPSS/PROCESS 기대값, (2) 재현 신택스 ↔ 골든 .sps,
     (3) 검증 표시: statcore 의 표시가 runner 를 지나도 남고 표시 없는 수치 셀은 모두 대조한 셀 (T-39)."""
     plans = []
@@ -582,7 +590,7 @@ def test_full_chain_numbers_and_syntax(case, monkeypatch):
     compared = case["check"](result, load_expected(set_name), set_name)
     assert compared
     (plan,) = plans
-    check_verification(result, plan, compared)
+    check_verification(result, plan, compared, request.node.callspec.id)
     check_syntax(case)
 
 

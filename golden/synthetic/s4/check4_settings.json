@@ -1,0 +1,2655 @@
+{
+  "aliases": {
+    "columns": [
+      {
+        "alias": "v0001",
+        "label": null,
+        "name": "xa1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0002",
+        "label": null,
+        "name": "xa2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0003",
+        "label": null,
+        "name": "xa3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0004",
+        "label": null,
+        "name": "xa4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0005",
+        "label": null,
+        "name": "xb1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0006",
+        "label": null,
+        "name": "xb2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0007",
+        "label": null,
+        "name": "xb3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0008",
+        "label": null,
+        "name": "xb4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0009",
+        "label": null,
+        "name": "xc1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0010",
+        "label": null,
+        "name": "xc2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0011",
+        "label": null,
+        "name": "xc3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0012",
+        "label": null,
+        "name": "m1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0013",
+        "label": null,
+        "name": "m2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0014",
+        "label": null,
+        "name": "m3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0015",
+        "label": null,
+        "name": "m4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0016",
+        "label": null,
+        "name": "m5",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0017",
+        "label": null,
+        "name": "w1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0018",
+        "label": null,
+        "name": "w2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0019",
+        "label": null,
+        "name": "w3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0020",
+        "label": null,
+        "name": "w4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0021",
+        "label": null,
+        "name": "y1",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0022",
+        "label": null,
+        "name": "y2",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0023",
+        "label": null,
+        "name": "y3",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0024",
+        "label": null,
+        "name": "y4",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0025",
+        "label": null,
+        "name": "y5",
+        "role": "item",
+        "scale_max": 7.0,
+        "scale_min": 1.0,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0026",
+        "label": null,
+        "name": "gender",
+        "role": "demographic",
+        "scale_max": null,
+        "scale_min": null,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0027",
+        "label": null,
+        "name": "agegrp",
+        "role": "demographic",
+        "scale_max": null,
+        "scale_min": null,
+        "value_labels": {}
+      },
+      {
+        "alias": "v0028",
+        "label": null,
+        "name": "region",
+        "role": "demographic",
+        "scale_max": null,
+        "scale_min": null,
+        "value_labels": {}
+      }
+    ],
+    "reversed": [
+      {
+        "alias": "r0001",
+        "item": "xa3",
+        "item_alias": "v0003",
+        "scale_max": 7.0,
+        "scale_min": 1.0
+      },
+      {
+        "alias": "r0002",
+        "item": "m4",
+        "item_alias": "v0015",
+        "scale_max": 7.0,
+        "scale_min": 1.0
+      }
+    ],
+    "scores": [
+      {
+        "alias": "s0001",
+        "item_aliases": [
+          "v0001",
+          "v0002",
+          "r0001",
+          "v0004"
+        ],
+        "items": [
+          "xa1",
+          "xa2",
+          "xa3",
+          "xa4"
+        ],
+        "name": "xa",
+        "reverse": [
+          "xa3"
+        ]
+      },
+      {
+        "alias": "s0002",
+        "item_aliases": [
+          "v0005",
+          "v0006",
+          "v0007",
+          "v0008"
+        ],
+        "items": [
+          "xb1",
+          "xb2",
+          "xb3",
+          "xb4"
+        ],
+        "name": "xb",
+        "reverse": []
+      },
+      {
+        "alias": "s0003",
+        "item_aliases": [
+          "v0009",
+          "v0010",
+          "v0011"
+        ],
+        "items": [
+          "xc1",
+          "xc2",
+          "xc3"
+        ],
+        "name": "xc",
+        "reverse": []
+      },
+      {
+        "alias": "s0004",
+        "item_aliases": [
+          "v0012",
+          "v0013",
+          "v0014",
+          "r0002",
+          "v0016"
+        ],
+        "items": [
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5"
+        ],
+        "name": "med",
+        "reverse": [
+          "m4"
+        ]
+      },
+      {
+        "alias": "s0005",
+        "item_aliases": [
+          "v0017",
+          "v0018",
+          "v0019",
+          "v0020"
+        ],
+        "items": [
+          "w1",
+          "w2",
+          "w3",
+          "w4"
+        ],
+        "name": "wv",
+        "reverse": []
+      },
+      {
+        "alias": "s0006",
+        "item_aliases": [
+          "v0021",
+          "v0022",
+          "v0023",
+          "v0024",
+          "v0025"
+        ],
+        "items": [
+          "y1",
+          "y2",
+          "y3",
+          "y4",
+          "y5"
+        ],
+        "name": "yv",
+        "reverse": []
+      }
+    ]
+  },
+  "analyses": [
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D001",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": true,
+        "seed": 20261130,
+        "stand": false,
+        "total": true,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m4"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D002",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 1,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": true,
+        "seed": 20261130,
+        "stand": false,
+        "total": true,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m4 parallel2 contrast"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D003",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 6,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": true,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m6"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D004",
+      "request": {
+        "boot": null,
+        "center": 1,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": true,
+        "m": [],
+        "mcw": 0,
+        "model": 1,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m1 cont jn c1"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D005",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": true,
+        "m": [],
+        "mcw": 0,
+        "model": 1,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m1 cont jn c2"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D006",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [],
+        "mcw": 0,
+        "model": 1,
+        "moments": false,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m1 dich"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D007",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [],
+        "mcw": 1,
+        "model": 1,
+        "moments": false,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "agegrp",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m1 multicat"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D008",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [],
+        "mcw": 0,
+        "model": 2,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": "xc"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m2 cont cont"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D009",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [],
+        "mcw": 0,
+        "model": 3,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": "xc"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m3 cont cont"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D010",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 5,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m5 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D011",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 5,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m5 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D012",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 7,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m7 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D013",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 7,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m7 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D014",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 1,
+        "model": 7,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "agegrp",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m7 Wm"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D015",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 8,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m8 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D016",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 8,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m8 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D017",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 1,
+        "model": 8,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "agegrp",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m8 Wm"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D018",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 14,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m14 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D019",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 14,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m14 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D020",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 1,
+        "model": 14,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "agegrp",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m14 Wm"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D021",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 15,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m15 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D022",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 15,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m15 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D023",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 58,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m58 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D024",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 58,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m58 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D025",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 59,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m59 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D026",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 59,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m59 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D027",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 83,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m83 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D028",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 83,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m83 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D029",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 85,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m85 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D030",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 85,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m85 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D031",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 92,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m92 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D032",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 92,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m92 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D033",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": true,
+        "seed": 20261130,
+        "stand": false,
+        "total": true,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m4"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D034",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 1,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 4,
+        "moments": false,
+        "normal": true,
+        "seed": 20261130,
+        "stand": false,
+        "total": true,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m4 parallel2 contrast"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D035",
+      "request": {
+        "boot": 5000,
+        "center": 0,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 6,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": true,
+        "type": "process",
+        "w": null,
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m6"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D036",
+      "request": {
+        "boot": null,
+        "center": 1,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": true,
+        "m": [],
+        "mcw": 0,
+        "model": 1,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m1 cont jn c1"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D037",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": true,
+        "m": [],
+        "mcw": 0,
+        "model": 1,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m1 cont jn c2"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D038",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [],
+        "mcw": 0,
+        "model": 1,
+        "moments": false,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m1 dich"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D039",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [],
+        "mcw": 1,
+        "model": 1,
+        "moments": false,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "agegrp",
+        "x": "med",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m1 multicat"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D040",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [],
+        "mcw": 0,
+        "model": 2,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": "xc"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m2 cont cont"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D041",
+      "request": {
+        "boot": null,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [],
+        "mcw": 0,
+        "model": 3,
+        "moments": true,
+        "normal": false,
+        "seed": null,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "med",
+        "y": "yv",
+        "z": "xc"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": "m3 cont cont"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D042",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 5,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m5 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D043",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 5,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m5 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D044",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 7,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m7 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D045",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 7,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m7 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D046",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 1,
+        "model": 7,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "agegrp",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m7 Wm"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D047",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 8,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m8 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D048",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 8,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m8 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D049",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 1,
+        "model": 8,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "agegrp",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m8 Wm"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D050",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 14,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m14 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D051",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 14,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m14 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D052",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 1,
+        "model": 14,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "agegrp",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m14 Wm"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D053",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 15,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m15 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D054",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 15,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m15 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D055",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 58,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m58 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D056",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 58,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m58 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D057",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 59,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m59 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D058",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med"
+        ],
+        "mcw": 0,
+        "model": 59,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m59 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D059",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 83,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m83 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D060",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 83,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m83 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D061",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 85,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m85 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D062",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 85,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m85 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D063",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 92,
+        "moments": true,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "wv",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m92 Wc"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "D064",
+      "request": {
+        "boot": 5000,
+        "center": 2,
+        "conf": 95.0,
+        "contrast": 0,
+        "cov": [
+          "xb"
+        ],
+        "jn": false,
+        "m": [
+          "med",
+          "xc"
+        ],
+        "mcw": 0,
+        "model": 92,
+        "moments": false,
+        "normal": false,
+        "seed": 20261130,
+        "stand": false,
+        "total": false,
+        "type": "process",
+        "w": "gender",
+        "x": "xa",
+        "y": "yv",
+        "z": null
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": 20261130,
+      "title": "m92 Wd"
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "R001",
+      "request": {
+        "alpha": 0.05,
+        "compare": "beta",
+        "cov": [],
+        "m": "med",
+        "sobel_order": 2,
+        "type": "baron_kenny",
+        "x": "xa",
+        "y": "yv"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "R002",
+      "request": {
+        "alpha": 0.05,
+        "compare": "beta",
+        "cov": [
+          "xb",
+          "xc"
+        ],
+        "m": "med",
+        "sobel_order": 2,
+        "type": "baron_kenny",
+        "x": "xa",
+        "y": "yv"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "R003",
+      "request": {
+        "blocks": [
+          [
+            "xa",
+            "xb",
+            "xc"
+          ]
+        ],
+        "collin": true,
+        "durbin": true,
+        "dv": "yv",
+        "type": "regression"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {
+        "dataset": "dg0001"
+      },
+      "group": {
+        "alias": "v0026",
+        "value": 1.0,
+        "variable": "gender"
+      },
+      "id": "R004",
+      "request": {
+        "blocks": [
+          [
+            "xa",
+            "xb",
+            "xc"
+          ]
+        ],
+        "collin": true,
+        "durbin": true,
+        "dv": "yv",
+        "type": "regression"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {
+        "dataset": "dg0002"
+      },
+      "group": {
+        "alias": "v0026",
+        "value": 2.0,
+        "variable": "gender"
+      },
+      "id": "R005",
+      "request": {
+        "blocks": [
+          [
+            "xa",
+            "xb",
+            "xc"
+          ]
+        ],
+        "collin": true,
+        "durbin": true,
+        "dv": "yv",
+        "type": "regression"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    },
+    {
+      "generated_names": {},
+      "group": null,
+      "id": "R006",
+      "request": {
+        "items": [
+          "xa1",
+          "xa2",
+          "xa3",
+          "xa4",
+          "xb1",
+          "xb2",
+          "xb3",
+          "xb4",
+          "xc1",
+          "xc2",
+          "xc3",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "w1",
+          "w2",
+          "w3",
+          "w4",
+          "y1",
+          "y2",
+          "y3",
+          "y4",
+          "y5"
+        ],
+        "reverse": [
+          "xa3",
+          "m4"
+        ],
+        "type": "harman"
+      },
+      "result_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "seed": null,
+      "title": null
+    }
+  ],
+  "engine_version": "0.1.0",
+  "files": {
+    "README.txt": "sha256:a8ca04b382532701318963263047e86a2c8df5677dab6cd752f5fb1655a4d5bb",
+    "analysis.sps": "sha256:bcefbe9590f901225940c42863333d0ef444fdf94fc04d2c4a9d8abafe71db30",
+    "data.sav": "sha256:dd061a658cc44f83212e021b19f323aba2b1515ad9afaf8d2256b57347291646"
+  },
+  "format": "repro.settings.v1",
+  "generated_at": "2026-11-30T03:00:00Z",
+  "sample": {
+    "n": 320,
+    "sample_hash": "5e4fec058628569b3f3adf6ec2395878072b56ed1af004b8740d41d4f36ff4a3",
+    "snapshot_hash": "1ea606a14a002b243b9dc506f57c2249bab409e08d749c0977684301a8620bfa"
+  },
+  "seeds": {
+    "D001": 20261130,
+    "D002": 20261130,
+    "D003": 20261130,
+    "D010": 20261130,
+    "D011": 20261130,
+    "D012": 20261130,
+    "D013": 20261130,
+    "D014": 20261130,
+    "D015": 20261130,
+    "D016": 20261130,
+    "D017": 20261130,
+    "D018": 20261130,
+    "D019": 20261130,
+    "D020": 20261130,
+    "D021": 20261130,
+    "D022": 20261130,
+    "D023": 20261130,
+    "D024": 20261130,
+    "D025": 20261130,
+    "D026": 20261130,
+    "D027": 20261130,
+    "D028": 20261130,
+    "D029": 20261130,
+    "D030": 20261130,
+    "D031": 20261130,
+    "D032": 20261130,
+    "D033": 20261130,
+    "D034": 20261130,
+    "D035": 20261130,
+    "D042": 20261130,
+    "D043": 20261130,
+    "D044": 20261130,
+    "D045": 20261130,
+    "D046": 20261130,
+    "D047": 20261130,
+    "D048": 20261130,
+    "D049": 20261130,
+    "D050": 20261130,
+    "D051": 20261130,
+    "D052": 20261130,
+    "D053": 20261130,
+    "D054": 20261130,
+    "D055": 20261130,
+    "D056": 20261130,
+    "D057": 20261130,
+    "D058": 20261130,
+    "D059": 20261130,
+    "D060": 20261130,
+    "D061": 20261130,
+    "D062": 20261130,
+    "D063": 20261130,
+    "D064": 20261130
+  },
+  "spss": {
+    "main_dataset": "dmain",
+    "process_version": "4.3.1",
+    "version": "22"
+  }
+}

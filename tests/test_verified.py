@@ -38,7 +38,8 @@ def cases():
 
 
 def test_every_golden_case_is_verified(cases):
-    assert len(cases) == 117  # 골든 테스트 실행 수 (줄어들면 대조 범위가 준 것)
+    # 골든 테스트 실행 수 (줄어들면 대조 범위가 준 것): S1·S2 117 + 검증 묶음 S3·S4 의 SPSS 16 + PROCESS 86
+    assert len(cases) == 219
     for case in cases:
         assert_valid_result(case.result)
         v = case.result["verification"]
@@ -56,7 +57,14 @@ def test_every_registry_entry_has_a_golden_case(cases):
 # 같은 갈래의 다른 골든 실행에서 대조한 (표, 열) 이면 이 실행에서 대조하지 않았어도 된다:
 # SPSS REGRESSION 은 신택스에 TOL·COLLIN·DURBIN 이 없으면 그 셀을 출력하지 않는데 (S1 REGRESSION 2·3),
 # 엔진은 항상 계산하고 그 열은 S1 REGRESSION 1·S2 REGRESSION 1 에서 대조했다.
-CLASS_UNION_ANALYSES = frozenset({"regression.hierarchical"})
+# T-51: Baron–Kenny 의 수정 R²·(공변량 없는) 표준화 계수는 PROCESS 가 출력하지 않아 S1·S2 에서는 대조하지 못했고
+# 검증 묶음 4 의 SPSS REGRESSION (S4 R001·R002) 에서 대조했다. PROCESS 의 조건부 효과 표는 상호작용 p ≥ .10 이면
+# 출력되지 않는데 (예: S2 실행 2), 같은 갈래의 다른 실행(S4 D004)에서 출력·대조했다.
+CLASS_UNION_ANALYSES = frozenset({"regression.hierarchical", "mediation.baron_kenny"})
+
+
+def _class_union(analysis: str) -> bool:
+    return analysis in CLASS_UNION_ANALYSES or analysis.startswith("process.model")
 
 
 def test_unmarked_cells_were_compared_and_marked_were_not(cases):
@@ -82,12 +90,12 @@ def test_unmarked_cells_were_compared_and_marked_were_not(cases):
                 unmarked_total += 1
                 if addr in case.compared:
                     continue
-                assert case.result["analysis"] in CLASS_UNION_ANALYSES, (case.case_id, addr)
+                assert _class_union(case.result["analysis"]), (case.case_id, addr)
                 assert (table["id"], cell["col"]) in by_entry[key], (case.case_id, addr)
         # 대조한 셀은 모두 결과에 있는 수치 셀
         cells = {(t["id"], tuple(c["row"]), c["col"]) for t in case.result["tables"] for c in t["cells"]}
         assert case.compared <= cells, (case.case_id, sorted(case.compared - cells)[:5])
-    assert (unmarked_total, marked_total) == (8481, 1040)
+    assert (unmarked_total, marked_total) == (20189, 2119)  # T-51 전: S1·S2 만 (8481, 1040)
 
 
 def test_regression_tied_eigenvalue_cells_are_the_excluded_cells(cases):
@@ -131,17 +139,22 @@ def test_process_off_golden_options_unverified():
     kw1, data1, n1 = _process_golden_kwargs("s1", 26)
     assert process_model(make_context(n1), data1, **kw1)["verification"]["status"] == "verified"
     _unverified(process_model(make_context(n1), data1, **{**kw1, "conf": 90.0}), "conf=90.0 (골든: 95.0)")
-    # 다범주 W + center=2: 골든에는 center=0 뿐 (S1 실행 19·20, S2 실행 3)
+    # 다범주 W + center=1: 골든에는 center=0 (S1 실행 19·20, S2 실행 3) 과 center=2 (S4 D007 등) 뿐
     kw3, data3, n3 = _process_golden_kwargs("s2", 3)
     assert kw3.get("mcw") == 1
-    _unverified(process_model(make_context(n3), data3, **{**kw3, "center": 2}), "center=2")
-    # 공변량 추가: 모형 4 + 공변량은 /stand=1 조합(S1 실행 1)만 골든에 있음 → 가장 가까운 갈래와의 차이를 이유로
+    _unverified(process_model(make_context(n3), data3, **{**kw3, "center": 1}), "center=1")
+    # 공변량 추가: 모형 4 + 공변량 + total·normal 은 골든(S4 D033)이므로 verified, 거기에 conf=90 이면 미검증
+    # (가장 가까운 갈래와의 차이를 이유로)
     kw4, data4, n4 = _process_golden_kwargs("s2", 1)
-    _unverified(process_model(make_context(n4), data4, **{**kw4, "cov": ["g3"]}), "stand=0 (골든: 1)")
-    # contrast=1 (매개변수 2개 모형 4): 골든에 없음
+    assert process_model(make_context(n4), data4, **{**kw4, "cov": ["g3"]})["verification"]["status"] == "verified"
+    _unverified(process_model(make_context(n4), data4, **{**kw4, "cov": ["g3"], "conf": 90.0}),
+                "conf=90.0 (골든: 95.0)", "S4 D033")
+    # contrast=1 (매개변수 2개 모형 4): 골든은 total·normal 과 함께인 조합(S4 D002)뿐 — total·normal 없이는 미검증
     d = _toy()
+    assert process_model(make_context(80), d, model=4, y="y", x="x", m=["m1", "m2"], contrast=1, total=1,
+                         normal=1)["verification"]["status"] == "verified"
     _unverified(process_model(make_context(80), d, model=4, y="y", x="x", m=["m1", "m2"], contrast=1),
-                "contrast=1", "mediators=2")
+                "normal=0 (골든: 1)", "total=0 (골든: 1)", "S4 D002")
 
 
 def test_efa_off_golden_unverified():

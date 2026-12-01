@@ -54,7 +54,8 @@ basis 에 덧붙이며, 그 밖에는 해당 부분(또는 전체)을 unverified
 - 셀 빼기 (collin, durbin): (True, False) 는 S1 REGRESSION 2, (False, False) 는 S1 REGRESSION 3 으로 확인.
   (False, True) 는 unverified.
 - 조절 항: (x center, w center) 는 S1 REGRESSION 2, (x center, w subtract) 는 S1 REGRESSION 3 으로 확인
-  (상수 값은 같은 계산이라 갈래로 나누지 않음). 그 밖의 조합, 집단 선택 뒤의 중심화는 unverified.
+  (상수 값은 같은 계산이라 갈래로 나누지 않음). 집단 선택 뒤의 중심화는 (x center, w center) 만 검증 묶음 3
+  (S3 C10·C11: 집단 안 평균으로 중심화) 으로 확인. 그 밖의 조합은 unverified.
 """
 
 from __future__ import annotations
@@ -130,8 +131,13 @@ MODERATION_VERIFIED = {
 }
 R_MODERATION = ("runner 가 만든 조절 항 (x {x}, w {w}) 은 골든 조절 회귀에 없는 조합 (골든: x center·w center, "
                 "x center·w subtract) — 대조되지 않음")
-R_MODERATION_GROUP = ("집단 선택 뒤에 runner 가 평균중심화함 — 골든 조절 회귀는 집단 선택 없이 실행되어 이 경로는 "
-                      "대조되지 않음")
+R_MODERATION_GROUP = ("집단 선택 뒤에 runner 가 만든 조절 항 (x {x}, w {w}) — 골든의 집단 선택 조절 회귀는 "
+                      "x center·w center 뿐이라 이 경로는 대조되지 않음")
+# 집단 선택(SELECT IF) 뒤의 조절 항 (x 변환, w 변환) → 근거. AGGREGATE 평균이 고른 집단 안의 평균인지 확인한 케이스.
+MODERATION_GROUP_VERIFIED = {
+    ("center", "center"): ("집단 선택 뒤 runner 의 집단 안 평균중심화(DATASET COPY·SELECT IF 뒤 AGGREGATE MEAN)·곱항: "
+                           "골든 S3 C10 (gender = 1), C11 (gender = 2) (tests/test_golden_bundles.py)"),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -425,7 +431,10 @@ def _moderated(r, data: Data, ctx: Ctx, opts) -> Plan:
     else:
         plan.unverified.append((None, R_MODERATION.format(x=path[0], w=path[1])))
     if "center" in path and ctx(data.n)["inputs"]["group"] is not None:
-        plan.unverified.append((None, R_MODERATION_GROUP))
+        if path in MODERATION_GROUP_VERIFIED:
+            plan.basis.append(MODERATION_GROUP_VERIFIED[path])
+        else:
+            plan.unverified.append((None, R_MODERATION_GROUP.format(x=path[0], w=path[1])))
     terms: dict[str, tuple[str, np.ndarray]] = {}
     info: dict[str, dict] = {}
     for role in ("x", "w"):

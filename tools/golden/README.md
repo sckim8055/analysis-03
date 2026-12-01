@@ -9,6 +9,8 @@ JSON 으로 쓰는 관리자용 도구다. 비교 실행기(다음 티켓)와 CI
 ```
 python tools/golden/extract_spv.py golden_s1_result.spv --out-dir golden/synthetic/s1
 python tools/golden/extract_spv.py golden_s2_result.spv --out-dir golden/synthetic/s2
+python tools/golden/extract_spv.py check3.spv --out-dir golden/synthetic/s3 --sps golden/synthetic/s3/check3_analysis.sps
+python tools/golden/extract_spv.py check4.spv --out-dir golden/synthetic/s4 --sps golden/synthetic/s4/check4_analysis.sps
 ```
 
 | 옵션 | 뜻 |
@@ -101,6 +103,20 @@ PROCESS 출력은 `Matrix` 명령 그룹의 텍스트 항목(HTML, 고정폭 글
 - 어디에도 넣지 못한 줄은 그 실행의 `unparsed` 에 모은다 (조용히 버리지 않음).
   4자리 소수가 든 줄은 제목으로 쓰지 않고 `unparsed` 로 보낸다.
 
+### 4. 분석 id (재현 패키지 신택스)
+
+신택스에 repro 패키지 형식의 주석 `* 분석 <id> 결과 해시 …` 가 있으면 그 뒤의 출력 명령(FACTOR, REGRESSION,
+RELIABILITY, DESCRIPTIVES, CORRELATIONS, T-TEST, process …)에 그 id 를 붙인다. 명령 그룹 이름별로 k 번째 명령 ↔
+k 번째 명령 그룹(`command_index` = k), k 번째 process 명령 ↔ k 번째 실행으로 짝짓고, 수가 다르거나 출력 여부를
+모르는 명령이 있으면 멈춘다. 결과: SPSS 표와 PROCESS 실행의 `analysis` 키. 주석이 없는 신택스(S1·S2)에는 아무것도
+붙이지 않으므로 출력이 이전과 같다.
+
+### 5. 개인 정보 검사
+
+쓰기 전에 두 JSON 의 텍스트에서 드라이브 문자 경로(`X:\` `X:/`), '내 드라이브', 'Papers', 경로를 준 `CD` 명령을
+찾고(`private_findings`), 하나라도 있으면 아무 파일도 쓰지 않고 멈춘다. `tests/test_golden_bundles.py` 가 같은
+함수로 `golden/` 아래 모든 파일을 검사한다.
+
 ## 한계
 
 - light 표 버전 3 만 실제 파일로 확인했다 (버전 1 분기는 문법대로 썼지만 시험하지 않음).
@@ -113,5 +129,5 @@ PROCESS 출력은 `Matrix` 명령 그룹의 텍스트 항목(HTML, 고정폭 글
 - 범주 이름의 숫자(예: `1.00`)는 이 도구가 F/COMMA/PCT 형식만 흉내 내어 그린다.
   S1·S2 에서는 모든 셀이 PSPP 격자와 이름으로 짝지어졌으므로 이름이 일치함을 확인했다.
 - PROCESS 해석 규칙은 S1·S2 에 나온 모형(1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 58, 59, 83, 85, 92)의
-  출력 형태에 맞춘 것이다. 다른 옵션(`/plot`, `/contrast`, `/covmy` …)의 출력은
+  출력 형태에 맞춘 것이다 (S3·S4 의 /contrast=1, /stand=1, /mcw=1 + center=2, 공변량 출력도 파싱 못 한 줄 0개). 다른 옵션(`/plot`, `/contrast`, `/covmy` …)의 출력은
   `unparsed` 로 떨어질 수 있으니 실행 후 출력되는 '파싱 못 한 줄' 수를 확인한다.

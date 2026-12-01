@@ -16,6 +16,7 @@ from golden_runner import assert_valid_result
 from runner import execute
 from runner.compose import Part, Plan, build
 from runner.execute import (
+    MODERATION_GROUP_VERIFIED,
     MODERATION_VERIFIED,
     OMITTED_VERIFIED,
     R_MODERATION_GROUP,
@@ -85,7 +86,10 @@ def test_process_bootstrap_tables_marked_after_runner(index):
 
 
 def test_all_five_bootstrap_tables_are_unverified():
-    """다섯 부트스트랩 표 모두: 골든 갈래이면 표 단위 표시, 골든 밖(contrast=1)이면 결과 전체가 미검증."""
+    """다섯 부트스트랩 표 모두: 골든 갈래이면 표 단위 표시, 골든 밖이면 결과 전체가 미검증.
+
+    T-51: 매개변수 2개 모형 4 + contrast=1 은 total·normal 과 함께일 때 골든(S4 D002)이 되었다 — 대비 부트스트랩
+    표도 표 단위 표시로 확인하고, total·normal 없는 contrast=1 은 여전히 골든 밖."""
     seen = set()
     for index in (1, 7):
         res = _golden({**S1_PROCESS[index - 1], "boot": 1000})
@@ -95,9 +99,16 @@ def test_all_five_bootstrap_tables_are_unverified():
                 assert t["verification"]["status"] == "unverified"
                 seen.add(t["id"])
     res = _golden({"type": "process", "y": "yv", "x": "xa", "m": ["med", "wv"], "model": 4, "contrast": 1,
-                   "boot": 1000, "seed": 1})
-    _unverified(res, "contrast=1")
-    seen |= {t["id"] for t in res["tables"] if t["id"] in BOOT_TABLES}
+                   "total": True, "normal": True, "boot": 1000, "seed": 1})
+    _verified(res)
+    for t in res["tables"]:
+        if t["id"] in BOOT_TABLES:
+            assert t["verification"]["status"] == "unverified"
+            seen.add(t["id"])
+    res = _golden({"type": "process", "y": "yv", "x": "xa", "m": ["med", "wv"], "model": 4, "contrast": 1,
+                   "total": False, "normal": False, "boot": 1000, "seed": 1})
+    _unverified(res, "normal=0 (골든: 1)", "total=0 (골든: 1)")
+    assert {"indirect_boot", "contrasts_boot", "bootstrap"} <= {t["id"] for t in res["tables"]}
     assert seen == set(BOOT_TABLES)
 
 
@@ -119,7 +130,8 @@ def test_parts_mixing_verified_and_unverified():
 def test_merge_of_verified_parts_dedups_golden_and_basis_and_keeps_marks():
     res = _golden({"type": "baron_kenny", "x": "xa", "m": "med", "y": "yv", "cov": ["xb", "xc"]})
     v = _verified(res)
-    assert v["golden"] == ["S1 PROCESS 1"]  # 두 부분 (baron_kenny, sobel) 의 golden 이 같음
+    # 두 부분 (baron_kenny, sobel) 의 golden 을 중복 없이 이음 (S1 PROCESS 1 은 양쪽에 있음)
+    assert v["golden"] == ["S1 PROCESS 1", "S4 R002"]
     bk = next(e for e in registry.REGISTRY
               if e.analysis == "mediation.baron_kenny" and e.feature_dict() == {"covariates": True})
     sob = next(e for e in registry.REGISTRY
@@ -128,8 +140,10 @@ def test_merge_of_verified_parts_dedups_golden_and_basis_and_keeps_marks():
     assert v["basis"] == f"{bk.basis}; {sob.basis}"
     tables = {t["id"]: t for t in res["tables"]}
     assert tables["judgment"]["verification"]["reason"] == registry.R_RULE
+    assert all("verification" in c or "verification" in tables["judgment"] for c in tables["judgment"]["cells"])
+    # 수정 R² 는 T-51 에서 SPSS REGRESSION (S4 R002) 과 대조되어 더는 표시하지 않는다
     adj = [c for c in tables["model_summary"]["cells"] if c["col"] == "adj_r2"]
-    assert adj and all(c["verification"]["status"] == "unverified" for c in adj)
+    assert adj and all("verification" not in c for c in adj)
 
 
 def _toy_result(name: str, *, verified: bool, table_mark: str | None = None, cell_mark: str | None = None,
@@ -271,10 +285,15 @@ def test_moderation_centering_registered_by_golden_coverage():
     assert MODERATION_VERIFIED[("center", "subtract")] in v["basis"]
     _unverified(_run({**req, "x_transform": "none"}), "x none, w center")
     _unverified(_run({**req, "w_transform": "none"}), "x center, w none")
-    _unverified(_run(req, group={"variable": "grp3", "value": 2}), R_MODERATION_GROUP)
+    # 집단 선택 뒤의 평균중심화: (center, center) 는 골든 S3 C10·C11 로 확인 (T-51), 그 밖은 미검증
+    v = _verified(_run(req, group={"variable": "grp3", "value": 2}))
+    assert MODERATION_GROUP_VERIFIED[("center", "center")] in v["basis"]
+    _unverified(_run({**req, "w": "gender", "w_transform": {"subtract": 1}}, group={"variable": "grp3", "value": 2}),
+                R_MODERATION_GROUP.format(x="center", w="subtract"))
     # 중심화가 없으면 집단 선택만으로는 미검증으로 보지 않는다 (SELECT IF 뒤 같은 계산)
-    assert R_MODERATION_GROUP not in _run({**req, "x_transform": {"subtract": 3}, "w_transform": {"subtract": 0}},
-                                          group={"variable": "grp3", "value": 2})["verification"]["reason"]
+    group_reason = R_MODERATION_GROUP.format(x="subtract", w="subtract")
+    assert group_reason not in _run({**req, "x_transform": {"subtract": 3}, "w_transform": {"subtract": 0}},
+                                    group={"variable": "grp3", "value": 2})["verification"]["reason"]
 
 
 # ---------------------------------------------------------------------------

@@ -1341,13 +1341,127 @@ def extract_process(spv: Path, sps: Path, stats: dict) -> dict:
 
 
 # ----------------------------------------------------------------------
+# 분석 id (재현 패키지 신택스의 '* 분석 <id> 결과 해시 …' 주석)
+# ----------------------------------------------------------------------
+
+ANALYSIS_COMMENT_RE = re.compile(r"^\*\s*분석\s+([A-Za-z0-9_-]+)\s+결과 해시")
+# 신택스 명령 첫 낱말 → .spv 명령 그룹 이름 (commandName). 표·PROCESS 출력을 내는 명령만.
+OUTPUT_COMMANDS = {
+    "FACTOR": "Factor Analysis",
+    "REGRESSION": "Regression",
+    "RELIABILITY": "Reliability",
+    "DESCRIPTIVES": "Descriptives",
+    "CORRELATIONS": "Correlations",
+    "T-TEST": "T-Test",
+    "FREQUENCIES": "Frequencies",
+    "EXAMINE": "Explore",
+    "ONEWAY": "Oneway",
+    "CROSSTABS": "Crosstabs",
+    "SHOW": "SHOW",
+    "PROCESS": "Matrix",
+}
+# 표를 내지 않는 명령 (이 밖의 명령이 나오면 짝짓기를 믿을 수 없으므로 멈춘다)
+SILENT_COMMANDS = frozenset({
+    "GET", "DATASET", "SPLIT", "FILTER", "USE", "WEIGHT", "INSERT", "COMPUTE", "EXECUTE",
+    "VARIABLE", "AGGREGATE", "SELECT", "RECODE", "VALUE", "MISSING", "FORMATS",
+})
+
+
+def read_analysis_commands(sps: Path) -> list[tuple[str | None, str]]:
+    """.sps 의 출력 명령을 순서대로 (분석 id, .spv 명령 그룹 이름) 로.
+
+    분석 id 는 바로 앞의 ``* 분석 <id> 결과 해시 …`` 주석 (repro 패키지 형식). 주석이 없으면 None.
+    """
+    text = sps.read_text(encoding="utf-8-sig")
+    out: list[tuple[str | None, str]] = []
+    current: str | None = None
+    in_command = False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if in_command:
+            in_command = not line.endswith(".")
+            continue
+        if line.startswith("*"):
+            m = ANALYSIS_COMMENT_RE.match(line)
+            if m:
+                current = m.group(1)
+            continue
+        word = line.split()[0].rstrip(".").upper()
+        in_command = not line.endswith(".")
+        if word in OUTPUT_COMMANDS:
+            out.append((current, OUTPUT_COMMANDS[word]))
+        elif word not in SILENT_COMMANDS:
+            raise SystemExit(f"{sps.name}: 출력 여부를 모르는 명령 {word!r}")
+    return out
+
+
+def assign_analysis_ids(spss: dict, proc: dict, sps: Path) -> bool:
+    """신택스 주석의 분석 id 를 표(``analysis``)와 PROCESS 실행(``analysis``)에 붙인다.
+
+    명령 그룹 이름별로 k 번째 명령 ↔ k 번째 명령 그룹(command_index = k) 으로 짝짓는다.
+    수가 다르면 멈춘다. 주석이 하나도 없으면(S1·S2 신택스) 아무것도 붙이지 않고 False.
+    """
+    commands = read_analysis_commands(sps)
+    if not any(aid for aid, _ in commands):
+        return False
+    by_name: dict[str, list[str | None]] = {}
+    for aid, name in commands:
+        by_name.setdefault(name, []).append(aid)
+    seen: dict[str, set[int]] = {}
+    for table in spss["tables"]:
+        seen.setdefault(table["command"], set()).add(table["command_index"])
+    for name, indexes in seen.items():
+        if name == "Matrix":
+            continue
+        if sorted(indexes) != list(range(1, len(by_name.get(name, [])) + 1)):
+            raise SystemExit(f"명령 그룹 {name!r}: 출력 {len(indexes)}개와 신택스 명령 "
+                             f"{len(by_name.get(name, []))}개가 맞지 않습니다")
+    for name, ids in by_name.items():
+        if name != "Matrix" and len(ids) != len(seen.get(name, ())):
+            raise SystemExit(f"명령 그룹 {name!r}: 신택스 명령 {len(ids)}개에 출력이 {len(seen.get(name, ()))}개")
+    for table in spss["tables"]:
+        aid = by_name[table["command"]][table["command_index"] - 1]
+        if aid is not None:
+            table["analysis"] = aid
+    process_ids = by_name.get("Matrix", [])
+    if len(process_ids) != len(proc["runs"]):
+        raise SystemExit(f"process 명령 {len(process_ids)}개와 실행 {len(proc['runs'])}개가 맞지 않습니다")
+    for run, aid in zip(proc["runs"], process_ids):
+        if aid is not None:
+            run["analysis"] = aid
+    return True
+
+
+# ----------------------------------------------------------------------
+# 개인 정보 검사 (쓰기 전에; tests/test_golden_bundles.py 도 같은 함수로 golden/ 전체를 검사)
+# ----------------------------------------------------------------------
+
+PRIVATE_MARKERS = ("내 드라이브", "Papers")
+DRIVE_PATH_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]")
+CD_COMMAND_RE = re.compile(r"(?im)^\s*CD\s+['\"]")
+
+
+def private_findings(text: str) -> list[str]:
+    """개인 경로의 흔적: 드라이브 문자 경로, '내 드라이브', 'Papers', 경로를 준 CD 명령."""
+    found = [f"표지 {m!r}" for m in PRIVATE_MARKERS if m in text]
+    found += [f"드라이브 경로 {m.group(0)!r} (위치 {m.start()})" for m in DRIVE_PATH_RE.finditer(text)]
+    found += [f"CD 명령 (위치 {m.start()})" for m in CD_COMMAND_RE.finditer(text)]
+    return found
+
+
+# ----------------------------------------------------------------------
 # 진입점
 # ----------------------------------------------------------------------
 
 
+def json_text(data: dict) -> str:
+    return json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False) + "\n"
+
+
 def write_json(path: Path, data: dict) -> None:
-    text = json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False) + "\n"
-    path.write_text(text, encoding="utf-8", newline="\n")
+    path.write_text(json_text(data), encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1379,6 +1493,12 @@ def main(argv: list[str] | None = None) -> int:
     spss = extract_spss(spv, pspp, st)
     pst: dict = {"runs": []}
     proc = extract_process(spv, sps, pst)
+    with_ids = assign_analysis_ids(spss, proc, sps)
+    # 쓰기 전에 개인 경로 흔적 검사 (하나라도 있으면 아무 파일도 쓰지 않고 멈춘다)
+    for name, data in (("expected_spss.json", spss), ("expected_process.json", proc)):
+        found = private_findings(json_text(data))
+        if found:
+            raise SystemExit(f"{name}: 개인 경로 흔적 {len(found)}개 — 쓰지 않음: {found[:5]}")
     write_json(out_dir / "expected_spss.json", spss)
     write_json(out_dir / "expected_process.json", proc)
 
@@ -1395,6 +1515,11 @@ def main(argv: list[str] | None = None) -> int:
           f"파싱 못 한 줄 {total_unparsed}개")
     for idx, nb, nu in pst["runs"]:
         print(f"[PROCESS]   run {idx:2d}: 블록 {nb}개, 파싱 못 한 줄 {nu}개")
+    if with_ids:
+        n_tables = sum(1 for t in spss["tables"] if "analysis" in t)
+        n_runs = sum(1 for r in proc["runs"] if "analysis" in r)
+        print(f"[분석 id] 표 {n_tables}개, PROCESS 실행 {n_runs}개에 신택스 주석의 분석 id 를 붙임")
+    print("[개인 정보] 드라이브 경로·'내 드라이브'·'Papers'·CD 명령 없음")
     return 0
 
 

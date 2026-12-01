@@ -6,6 +6,8 @@
 - 요인분석 sort_order: 값이 아니라 /FORMAT SORT 행 순서를 기대 표와 대조하므로 대조 셀로 센다.
 - Harman: factor.pca 골든 셀(초기 고유값 1행)과 같은 값임을 확인하는 eigenvalue, percent_of_variance.
 - PROCESS: 부트스트랩 열(BootSE·BootLLCI·BootULCI)을 뺀 모든 출력 토큰 (golden_data_process.block_targets).
+- 검증 묶음 3·4 (S3·S4, T-51): tests/test_golden_bundles.py 의 엔진 직접 호출(engine_spss, engine_process)과
+  mapping (Baron–Kenny 는 회귀 셀만 — Sobel 은 엔진에서 따로 계산되는 분석이라 S1 의 Sobel 케이스가 맡음).
 """
 
 from __future__ import annotations
@@ -192,6 +194,21 @@ def _process_cases() -> list[Case]:
     return out
 
 
+def _bundle_cases() -> list[Case]:
+    import golden_data_bundles as gb
+    import test_golden_bundles as tb
+
+    out = []
+    for s, aid in tb.SPSS_IDS:
+        res = tb.engine_spss(s, aid)
+        check = tb.spss_check(s, aid, res)
+        out.append(Case(f"{s.upper()} {aid}", res, tb.ours_addresses(check)))
+    for s, aid in tb.PROCESS_KEYS:
+        res = tb.engine_process(s, aid)
+        out.append(Case(f"{s.upper()} {aid}", res, tb.process_compared(res, gb.process_run(s, aid))))
+    return out
+
+
 @cache
 def golden_cases() -> tuple[Case, ...]:
     """모든 골든 테스트 실행 (부트스트랩 없는 호출; 부트스트랩 표는 test_verified 가 따로 본다)."""
@@ -205,4 +222,5 @@ def golden_cases() -> tuple[Case, ...]:
         + _factor_cases()
         + _mediation_cases()
         + _process_cases()
+        + _bundle_cases()
     )
