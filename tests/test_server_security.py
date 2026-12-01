@@ -78,8 +78,9 @@ def test_host_header_allow_list(api):
 def test_token_required(api):
     good = api.headers["Authorization"]
     h = api.get(f"{API}/health", headers={"Authorization": ""})
-    assert h.status_code == 200 and h.json() == {"status": "ok", "version": h.json()["version"]}
-    assert set(h.json()) == {"status", "version"}
+    assert h.status_code == 200 and h.json() == {"status": "ok", "version": h.json()["version"], "worker": "external",
+                                                 "worker_seen_s": None}
+    assert set(h.json()) == {"status", "version", "worker", "worker_seen_s"}  # F9: 워커 상태·생존 기록
     for value in ("", "Bearer", "Bearer wrong-token", "Basic " + good.split()[1], good + "x", good[:-1],
                   ("Bearer " + "가" * 10).encode("utf-8")):
         r = api.get(f"{API}/projects", headers={"Authorization": value})

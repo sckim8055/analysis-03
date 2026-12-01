@@ -321,6 +321,13 @@ RETURNING id, project_id, kind, payload, status, progress, total, attempts, max_
 # heartbeat 가 오래된 running 작업: 시도 횟수가 남으면 queued, 다 쓰면 failed,
 # 취소 요청이 있었으면 cancelled. SET 의 오른쪽은 모두 바꾸기 전 값을 본다.
 # failed 가 된 작업의 error (암호화) 는 같은 트랜잭션에서 행마다 따로 넣는다 (프로젝트마다 키가 다름).
+# F9: 워커 생존 기록 (행 하나; migrations/0004_worker_heartbeat.sql)
+_WORKER_TOUCH = """
+INSERT INTO worker_heartbeat (id, seen_at) VALUES (1, now())
+ON CONFLICT (id) DO UPDATE SET seen_at = EXCLUDED.seen_at
+"""
+_WORKER_SEEN = "SELECT extract(epoch FROM (now() - seen_at))::float8 FROM worker_heartbeat WHERE id = 1"
+
 _JOB_REQUEUE_STALE = """
 UPDATE job
 SET status = CASE
@@ -1271,6 +1278,18 @@ class Store:
             if row is None:
                 self._illegal(cur, jid, "ack_cancel", "running, 이 워커 소유, 취소 요청됨")
             return self._decode_job(cur, row)
+
+    def touch_worker(self) -> None:
+        """F9: 살아 있는 워커가 부른다 — 워커 생존 시각을 지금으로 (행 하나를 덮어씀; 식별자·자료 없음)."""
+        with self._tx() as cur:
+            cur.execute(_WORKER_TOUCH)
+
+    def worker_seen_s(self) -> float | None:
+        """F9: 어느 워커든 마지막으로 생존을 기록한 뒤 지난 초 (DB 시계 기준). 기록이 없으면 None."""
+        with self._tx() as cur:
+            cur.execute(_WORKER_SEEN)
+            row = cur.fetchone()
+        return None if row is None or row[0] is None else max(0.0, float(row[0]))
 
     def requeue_stale(self, timeout_s: float) -> list[Job]:
         """heartbeat 가 timeout_s 초보다 오래된 running 작업을 되돌린다.

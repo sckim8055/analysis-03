@@ -1,6 +1,6 @@
 // 실제 로컬 서버에서 msw 고정 응답(fixtures)을 모두 한 번에 기록하는 단 하나의 입구
 // (합성 자료 golden/synthetic/s1/syn_a.sav 만 사용): F1(1~3단계) → 같은 프로젝트의 6·7단계(step67_*) →
-// F4(8·9단계, f4_*) → F2(작업 상태·4·5단계, f2_*). 분석을 끝까지 돌리므로 워커도 띄워야 한다.
+// F4(8·9단계, f4_*) → F2(작업 상태·4·5단계, f2_*) → F8 → F9(f9_*). 분석을 끝까지 돌리므로 워커도 띄워야 한다.
 //
 // 사용: 서버(python -m server, 개발 모드 아님)와 워커(python -m server.worker)를 띄운 셸에서
 //   ANALYSIS03_LAUNCH_URL='<서버가 출력한 주소 전체>' npm run fixtures:record
@@ -213,3 +213,5 @@ await import('./record-fixtures-f4.mjs');
 await import('./record-fixtures-f2.mjs');
 // F8 기록 세트 (범주 병합 다시 정의·영향 목록·병합 풀기·되돌리기; 파일 이름 f8_*)
 await import('./record-fixtures-f8.mjs');
+// F9 기록 세트 (launch 방식 서버: 로컬 세션 요청 거절 본문; 파일 이름 f9_*. local 방식은 따로 — 그 파일의 설명)
+await import('./record-fixtures-f9.mjs');

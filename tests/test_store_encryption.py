@@ -383,7 +383,7 @@ def test_encrypt_existing_plaintext_rows(pg_dsn, pg_schema, tmp_path):
     ks = recording_keystore()
     with capture_logs() as logs:
         with psycopg.connect(pg_dsn) as conn:
-            assert migrate(conn, pg_schema) == [2, 3]  # 0003 = 메타데이터 (T-43)
+            assert migrate(conn, pg_schema) == [2, 3, 4]  # 0003 = 메타데이터 (T-43), 0004 = 워커 생존 기록 (F9)
             report = encrypt_existing(conn, ks, pg_schema)
         # 값 11 개 = 10 + 프로젝트 이름 (T-43), 해시 4 개 = 업로드 1 + 스냅숏 2 + 실행 1 (T-43)
         assert report == {"projects": 3, "keys_created": 3, "values_encrypted": 3 * 11, "values_skipped": 0,
@@ -472,6 +472,6 @@ def test_migrate_dsn_runs_encryption_step(pg_dsn, pg_schema, tmp_path):
     with connect_raw(pg_dsn, pg_schema) as raw:
         old = _insert_v1_project(raw, "setup")
     ks = MemoryKeyStore()
-    assert migrate_dsn(pg_dsn, pg_schema, keystore=ks) == [2, 3]
+    assert migrate_dsn(pg_dsn, pg_schema, keystore=ks) == [2, 3, 4]  # 0004 = 워커 생존 기록 (F9)
     with connect_raw(pg_dsn, pg_schema) as raw:
         _assert_no_plaintext(raw, [old["marker"]], _key_ids(raw))

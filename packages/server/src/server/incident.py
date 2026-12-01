@@ -186,6 +186,12 @@ def uvicorn_log_config(level: str = "INFO") -> dict:
     }
 
 
+def log_level_number(name: str) -> int:
+    """F9: --log-level 의 이름 (debug, info, warning, error) → logging 수준."""
+    return {"debug": logging.DEBUG, "info": logging.INFO, "warning": logging.WARNING,
+            "error": logging.ERROR}[name]
+
+
 def install_worker_logging(level: int = logging.INFO) -> None:
     """워커 프로세스 로깅: stderr 하나, 모든 레코드에서 예외 정보를 지운다."""
     handler = logging.StreamHandler()

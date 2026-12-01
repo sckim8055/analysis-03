@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "local_access_off",
+      "message": "로컬 접속 방식이 꺼져 있음 — 서버가 시작할 때 출력한 접속 주소(실행 코드가 붙은 주소)로 여세요",
+      "detail": {}
+    }
+  }
+}

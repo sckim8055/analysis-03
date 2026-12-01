@@ -11,6 +11,13 @@
 - ``ANALYSIS03_KEYSTORE``: 데이터 키 저장소 (T-32). ``windows`` (Windows 자격 증명 관리자; Windows 의 기본값) 또는
   ``file:<저장소 밖의 폴더>`` (Windows 가 아닌 개발 환경). 설정한 저장소를 쓸 수 없으면 서버·워커가 시작하지 않는다
   (다른 저장소로 넘어가지 않음).
+- ``ANALYSIS03_ACCESS`` (``.env`` 에서는 ``ACCESS``): 접속 방식 (F9). ``launch`` (기본) = 시작할 때 출력하는 일회용 실행
+  코드 주소로만 세션을 받는다. ``local`` = 서비스 관리 프로그램이 띄운 서버를 평범한 주소 ``http://127.0.0.1:<포트>/`` 로
+  열 수 있게, 같은 출처의 화면이 ``POST /api/v1/session {"mode": "local"}`` 로 실행 코드 없이 세션을 받는다
+  (server.session 의 ``local_session_allowed`` 가 조건을 검사한다).
+  절충 (분명히): ``local`` 에서는 같은 PC 에서 127.0.0.1:<포트> 에 닿을 수 있는 **모든 프로그램과 다른 Windows 사용자
+  계정**도 세션을 얻을 수 있다 (웹사이트는 못 한다: 동일 출처 정책 + Host·Origin 검사). 혼자 쓰는 PC 에서만 쓴다.
+- 로그 수준 (F9): ``--log-level {debug,info,warning,error}`` (``python -m server`` 의 인자; 기본 info).
 """
 
 from __future__ import annotations
@@ -31,6 +38,10 @@ DEV_ENV = "ANALYSIS03_DEV"
 PORT_ENV = "ANALYSIS03_PORT"
 ORIGINS_ENV = "ANALYSIS03_DEV_ORIGINS"
 WEB_DIST_ENV = "ANALYSIS03_WEB_DIST"
+ACCESS_ENV = "ANALYSIS03_ACCESS"
+ACCESS_FILE_NAME = "ACCESS"  # .env 안의 이름 (server.settings.load_env 가 ANALYSIS03_ACCESS 로 옮김)
+ACCESS_MODES = ("launch", "local")
+LOG_LEVELS = ("debug", "info", "warning", "error")
 # 저장소 루트 (packages/server/src/server/settings.py 에서 네 단계 위) 의 web/dist
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[4] / "web" / "dist"
 MIN_TOKEN_LEN = 32
@@ -69,6 +80,7 @@ class Settings:
     keystore: str | None = field(default=None, repr=False)  # "windows" | "file:<폴더>" (None → 시작 거부)
     dev: bool = False  # T-43: 개발 모드 (ANALYSIS03_DEV=1)
     fixed_token: bool = False  # T-43: 환경 변수에서 받은 고정 토큰인지 (개발 모드에서만 True 가 될 수 있음)
+    access: str = "launch"  # F9: "launch" (일회용 실행 코드) | "local" (같은 출처 화면이 코드 없이 세션; 절충은 모듈 설명)
 
     def __post_init__(self) -> None:
         if not isinstance(self.token, str) or len(self.token) < MIN_TOKEN_LEN or not self.token.isascii() \
@@ -87,11 +99,22 @@ class Settings:
             if not isinstance(self.web_dist, (str, Path)) or str(self.web_dist).strip() == "":
                 raise SettingsError("web_dist 는 폴더 경로 또는 None 이어야 함")
             object.__setattr__(self, "web_dist", Path(self.web_dist))
+        if self.access not in ACCESS_MODES:
+            raise SettingsError(f"{ACCESS_ENV} 는 launch 또는 local 이어야 함")
         if self.keystore is not None:
             try:
                 parse_keystore_setting(self.keystore)
             except KeyStoreUnavailable as exc:
                 raise SettingsError(str(exc)) from None
+
+    @property
+    def local_access(self) -> bool:
+        return self.access == "local"
+
+    @property
+    def plain_url(self) -> str:
+        """F9: 실행 코드 없는 주소 (local 접속 방식에서 출력)."""
+        return f"http://{LOCAL_HOST}:{self.port}/"
 
     @property
     def allowed_hosts(self) -> frozenset[str]:
@@ -122,6 +145,7 @@ class Settings:
         if web_dist:
             kwargs["web_dist"] = Path(web_dist)
         kwargs["keystore"] = (os.environ.get(KEYSTORE_ENV) or "").strip() or default_keystore_setting()
+        kwargs["access"] = (os.environ.get(ACCESS_ENV) or "").strip().lower() or "launch"
         kwargs.update(overrides)
         return cls(**kwargs)
 
@@ -132,3 +156,21 @@ def open_keystore(setting: str | None) -> KeyStore:
         return keystore_from_setting(setting)
     except KeyStoreUnavailable as exc:
         raise SettingsError(f"데이터 키 저장소를 쓸 수 없음: {exc}") from None
+
+
+def load_env(start=None) -> list[str]:
+    """F9: 저장소 폴더의 ``.env`` 를 읽는다 (store.envfile.load_env_file 과 같음) + 파일에 적힌 ``ACCESS`` 를
+    ``ANALYSIS03_ACCESS`` 로 옮긴다 (파일에 적힌 값만; 셸·관리 프로그램이 준 ANALYSIS03_ACCESS 가 우선).
+    값은 출력하지 않고 새로 넣은 이름 목록만 돌려준다. 형식 오류는 store.envfile.EnvFileError."""
+    from store.envfile import find_env_file, load_env_file, parse_env_text
+
+    file = find_env_file(start)
+    if file is None:
+        return []
+    applied = load_env_file(file)
+    values = parse_env_text(file.read_text(encoding="utf-8"))
+    value = (values.get(ACCESS_FILE_NAME) or "").strip()
+    if value and not (values.get(ACCESS_ENV) or "").strip() and ACCESS_ENV not in os.environ:
+        os.environ[ACCESS_ENV] = value
+        applied.append(ACCESS_ENV)
+    return applied

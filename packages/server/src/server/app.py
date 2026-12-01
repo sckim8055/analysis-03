@@ -123,7 +123,7 @@ from server.schemas import (
     SessionRequest,
     SettingsDoc,
 )
-from server.session import LaunchCodes
+from server.session import LOCAL_ACCESS_OFF, LaunchCodes, local_session_check
 from server.settings import LOCAL_HOST, MULTIPART_OVERHEAD_BYTES, Settings
 
 API_PREFIX = "/api/v1"
@@ -221,11 +221,15 @@ class ShieldedApp(ErrorShield):
         return self.app
 
 
-def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache: SnapshotCache | None = None):
+def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache: SnapshotCache | None = None,
+               worker_status=None):
     """앱을 만든다. settings.host 가 127.0.0.1 이 아니면 만들지 않는다 (0.0.0.0 전환 없음).
 
     T-43: 가장 바깥에 ErrorShield 를 두른 앱(ShieldedApp)을 돌려준다. ``app.state``, ``app.routes`` 등은 안쪽
     FastAPI 앱의 것이다.
+
+    F9: ``worker_status`` 는 ``"up"`` | ``"down"`` 를 돌려주는 함수 (``python -m server --with-worker`` 의 워커 감독;
+    server.supervisor). 주지 않으면 워커는 이 프로세스가 관리하지 않음 → ``GET /health`` 의 worker 는 ``"external"``.
     """
     if not isinstance(settings, Settings):
         raise TypeError("settings 는 server.settings.Settings 여야 함")
@@ -239,18 +243,21 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
     cache = snapshot_cache if snapshot_cache is not None else SnapshotCache()
     app.state.snapshot_cache = cache
     app.state.launch_codes = LaunchCodes()  # T-43: 일회용 실행 코드 (server.session)
+    app.state.worker_status = worker_status if worker_status is not None else (lambda: "external")  # F9
     install_errors(app)
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_credentials=False,
                            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                            allow_headers=["Authorization", "Content-Type"])
     app.add_middleware(SecurityMiddleware, settings=settings)
-    app.include_router(_router(settings, store, gsheet_opener, cache, app.state.launch_codes))
+    app.include_router(_router(settings, store, gsheet_opener, cache, app.state.launch_codes,
+                               app.state.worker_status))
     static_ui.install(app, settings.web_dist)  # API 경로 뒤 (폴더가 없으면 API 만)
     return ShieldedApp(app, extra_headers=SECURITY_HEADERS)
 
 
-def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_codes: LaunchCodes) -> APIRouter:
+def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_codes: LaunchCodes,
+            worker_status=lambda: "external") -> APIRouter:
     r = APIRouter(prefix=API_PREFIX, responses={"default": {"model": R.ErrorResponse,
                                                             "description": "오류 (한 가지 형식)"}})
 
@@ -341,11 +348,33 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
     # ---- 상태 ------------------------------------------------------------
     @r.get("/health", tags=["system"], responses={200: {"model": R.Health}})
     def health() -> dict:
-        return {"status": "ok", "version": __version__}
+        """F9: worker = "up" | "down" (이 프로세스가 감독하는 워커; --with-worker) | "external" (관리하지 않음).
+        worker_seen_s = 어느 워커든 마지막으로 생존을 기록한 뒤 지난 초 (null = 기록 없음). 워커를 따로 띄우는 배치에서
+        화면이 "워커가 꺼져 있음" 을 알리는 데 쓴다. 토큰 없이, 자료 없음."""
+        return {"status": "ok", "version": __version__, "worker": worker_status(), "worker_seen_s": worker_seen()}
+
+    def worker_seen() -> float | None:
+        """F9: 어느 워커든 마지막 생존 기록 뒤 지난 초 (store.worker_seen_s; 기록 없음·DB 오류 → None)."""
+        if st is None:
+            return None
+        try:
+            return st.worker_seen_s()
+        except store_pkg.StoreError:
+            return None
 
     @r.post("/session", tags=["system"], responses={200: {"model": R.SessionToken}})
-    def session(body: SessionRequest) -> dict:
-        """T-43: 일회용 실행 코드 → 세션 토큰 (토큰 없이 부름; server.session). 코드는 한 번만, 5분 안에만 쓸 수 있다."""
+    def session(body: SessionRequest, request: Request) -> dict:
+        """T-43: 일회용 실행 코드 → 세션 토큰 (토큰 없이 부름; server.session). 코드는 한 번만, 5분 안에만 쓸 수 있다.
+        F9: ``{"mode": "local"}`` 는 로컬 접속 방식(ANALYSIS03_ACCESS=local)에서 같은 출처의 화면에만 토큰을 준다
+        (조건과 절충은 server.session; launch 방식이면 403 local_access_off)."""
+        if body.mode is not None:
+            refused = local_session_check(settings.access, request.headers)
+            if refused == LOCAL_ACCESS_OFF:
+                raise ApiError(403, LOCAL_ACCESS_OFF,
+                               "로컬 접속 방식이 꺼져 있음 — 서버가 시작할 때 출력한 접속 주소(실행 코드가 붙은 주소)로 여세요")
+            if refused is not None:
+                raise ApiError(403, refused, "로컬 접속을 허용하지 않는 요청 (같은 출처의 화면에서만)")
+            return {"token": settings.token, "token_type": "Bearer"}
         if not launch_codes.redeem(body.code):
             raise ApiError(401, "invalid_launch_code",
                            "실행 코드가 맞지 않거나 이미 썼거나 만료됨 — 서버를 다시 시작해 새 주소로 여세요")
@@ -1482,6 +1511,7 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         from statcore import limits as category_limits
 
         return {"app_version": __version__, "engine_version": ENGINE_VERSION,
+                "access": settings.access,  # F9: "launch" | "local" (server.settings)
                 "max_upload_bytes": settings.max_upload_bytes, "max_json_bytes": settings.max_json_bytes,
                 "max_file_bytes": dp_limits.MAX_FILE_BYTES, "max_rows": dp_limits.MAX_ROWS,
                 "max_columns": dp_limits.MAX_COLUMNS, "upload_kinds": sorted(UPLOAD_KINDS),

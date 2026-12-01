@@ -11,7 +11,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description F9: worker = "up" | "down" (이 프로세스가 감독하는 워커; --with-worker) | "external" (관리하지 않음).
+         *     worker_seen_s = 어느 워커든 마지막으로 생존을 기록한 뒤 지난 초 (null = 기록 없음). 워커를 따로 띄우는 배치에서
+         *     화면이 "워커가 꺼져 있음" 을 알리는 데 쓴다. 토큰 없이, 자료 없음.
+         */
         get: operations["health_api_v1_health_get"];
         put?: never;
         post?: never;
@@ -886,6 +891,8 @@ export interface paths {
         /**
          * Session
          * @description T-43: 일회용 실행 코드 → 세션 토큰 (토큰 없이 부름; server.session). 코드는 한 번만, 5분 안에만 쓸 수 있다.
+         *     F9: ``{"mode": "local"}`` 는 로컬 접속 방식(ANALYSIS03_ACCESS=local)에서 같은 출처의 화면에만 토큰을 준다
+         *     (조건과 절충은 server.session; launch 방식이면 403 local_access_off).
          */
         post: operations["session_api_v1_session_post"];
         delete?: never;
@@ -1636,6 +1643,13 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+            /**
+             * Worker
+             * @enum {string}
+             */
+            worker: "up" | "down" | "external";
+            /** Worker Seen S */
+            worker_seen_s: number | null;
         } & {
             [key: string]: unknown;
         };
@@ -2058,6 +2072,11 @@ export interface components {
         };
         /** Meta */
         Meta: {
+            /**
+             * Access
+             * @enum {string}
+             */
+            access: "launch" | "local";
             /** App Version */
             app_version: string;
             /** Doc Kinds */
@@ -2726,11 +2745,14 @@ export interface components {
         };
         /**
          * SessionRequest
-         * @description T-43: 일회용 실행 코드 (접속 주소의 ``#launch=``).
+         * @description T-43: 일회용 실행 코드 (접속 주소의 ``#launch=``). F9: 또는 ``{"mode": "local"}`` (로컬 접속 방식; server.session).
+         *     둘 중 하나만 준다.
          */
         SessionRequest: {
             /** Code */
-            code: string;
+            code?: string | null;
+            /** Mode */
+            mode?: "local" | null;
         };
         /**
          * SessionToken

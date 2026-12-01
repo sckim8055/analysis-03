@@ -18,6 +18,7 @@ import { useWorkspace } from '../../state/WorkspaceContext';
 import { waitForIngest } from './upload/ingest';
 import './upload/upload.css';
 import './f7/upload.css';
+import { WorkerOfflineNotice } from '../../components/WorkerOfflineNotice';
 
 const ENCODINGS = ['utf-8', 'utf-8-sig', 'cp949', 'euc_kr'];
 const ROLES: Role[] = ['item', 'demographic', 'other'];
@@ -115,6 +116,7 @@ function IngestProgress({ pending, onCancel }: { pending: Pending; onCancel: () 
         {ko.upload.ingestStatus(pending.name, ko.upload.ingestStates[pending.status] ?? pending.status)}
       </p>
       <div className="progress-indeterminate" aria-hidden="true" />
+      <WorkerOfflineNotice waiting={pending.status === 'queued'} />
       <p className="muted">{ko.upload.ingestHint}</p>
       <Button onClick={onCancel} disabled={pending.cancelling} busy={pending.cancelling}>
         {pending.cancelling ? ko.upload.cancelling : ko.upload.cancelIngest}

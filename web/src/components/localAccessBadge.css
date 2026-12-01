@@ -1,0 +1,30 @@
+/* F9: 로컬 접속 모드 배지 (화면 오른쪽 아래에 늘 보임) */
+.local-access {
+  position: fixed;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 50;
+}
+.local-access-badge:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.local-access-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-1));
+  width: 22rem;
+  max-width: 80vw;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-warn);
+  font-size: var(--font-size-sm);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  visibility: hidden;
+}
+.local-access:hover .local-access-tip,
+.local-access:focus-within .local-access-tip {
+  visibility: visible;
+}

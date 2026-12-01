@@ -1,9 +1,25 @@
-// 시작 흐름 (T-43): 주소 조각의 일회용 실행 코드를 세션 토큰과 바꾼다. 토큰 보관은 token.ts 만 한다.
+// 시작 흐름 (T-43 + F9): 토큰 보관은 token.ts 만 한다.
+// 1. 주소 조각에 #launch= 실행 코드가 있으면 → 지금처럼 POST /session {"code"} 로 세션 토큰과 바꾼다.
+// 2. 아니면 저장된 세션 토큰(같은 탭에 둔 것; token.ts)이 있으면 → 그대로 쓴다.
+// 3. 둘 다 없으면 → F9 로컬 접속 방식으로 한 번 시도한다: POST /session {"mode": "local"} (토큰 없이). 서버가
+//    ANALYSIS03_ACCESS=local 이고 같은 출처의 요청이면 토큰을 준다. 403 local_access_off (launch 방식 서버) 이면
+//    "서버가 출력한 주소로 여세요" 화면(missing), 그 밖의 403 이면 local_denied, 서버에 닿지 못하면 local_failed (다시 시도).
 // 코드는 이 모듈의 메모리에만 잠시 둔다 (연결 실패 때 다시 시도하려고; 쓰고 나면 지움). 콘솔에 쓰지 않는다.
 import { ApiError, api } from './client';
-import { acceptSessionToken, defaultEnv, failLaunch, initToken, retryLaunch, type Env } from './token';
+import {
+  acceptSessionToken,
+  beginLocal,
+  clearToken,
+  defaultEnv,
+  failLaunch,
+  initToken,
+  retryLaunch,
+  type Env,
+} from './token';
 
 let pendingCode: string | null = null;
+/** 로컬 세션 요청이 서버에 닿지 못해 다시 시도할 수 있음 */
+let pendingLocal = false;
 
 async function exchange(code: string, env: Env): Promise<void> {
   try {
@@ -21,21 +37,55 @@ async function exchange(code: string, env: Env): Promise<void> {
   }
 }
 
+async function local(env: Env): Promise<void> {
+  beginLocal();
+  pendingLocal = false;
+  try {
+    const res = await api.createLocalSession();
+    if (!acceptSessionToken(res.token, env.storage)) failLaunch('local_denied', env.storage);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'local_access_off') {
+      failLaunch('missing', env.storage); // launch 방식 서버: 출력된 주소로 열어야 함
+    } else if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+      failLaunch('local_denied', env.storage);
+    } else {
+      pendingLocal = true;
+      failLaunch('local_failed', env.storage);
+    }
+  }
+}
+
 /** 앱 시작 때 한 번 (main.tsx). 주소 조각은 동기로 곧바로 지우고, 실행 코드가 있으면 교환을 시작한다. */
 export function startSession(env: Env = defaultEnv()): Promise<void> {
   const plan = initToken(env);
-  if (plan.kind !== 'launch') return Promise.resolve();
-  pendingCode = plan.code;
-  return exchange(plan.code, env);
+  if (plan.kind === 'token') return Promise.resolve();
+  if (plan.kind === 'launch') {
+    pendingCode = plan.code;
+    return exchange(plan.code, env);
+  }
+  return local(env);
 }
 
-/** 서버에 닿지 못했을 때 같은 코드로 다시 시도한다 (코드는 아직 쓰이지 않았음). */
+/** 서버에 닿지 못했을 때 같은 코드(또는 로컬 세션 요청)로 다시 시도한다 (코드는 아직 쓰이지 않았음). */
 export function retrySession(env: Env = defaultEnv()): Promise<void> {
-  if (pendingCode === null) return Promise.resolve();
-  retryLaunch();
-  return exchange(pendingCode, env);
+  if (pendingCode !== null) {
+    retryLaunch();
+    return exchange(pendingCode, env);
+  }
+  if (pendingLocal) return local(env);
+  return Promise.resolve();
 }
 
 export function canRetrySession(): boolean {
-  return pendingCode !== null;
+  return pendingCode !== null || pendingLocal;
+}
+
+/**
+ * F9: 서버가 이 탭의 세션을 받아들이지 않을 때 (서버를 다시 시작해 토큰이 바뀜) 저장된 토큰을 지우고 로컬 세션을
+ * 한 번 다시 요청한다. 서버가 launch 방식이면 "출력된 주소로 여세요" 화면이 된다.
+ */
+export function reconnectLocal(env: Env = defaultEnv()): Promise<void> {
+  pendingCode = null;
+  clearToken(env.storage);
+  return local(env);
 }

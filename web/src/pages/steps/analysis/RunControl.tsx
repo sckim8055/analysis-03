@@ -15,6 +15,7 @@ import { useCategories, useInvalidatePlan, useMeta, usePlan } from '../../../api
 import { useWorkspace } from '../../../state/WorkspaceContext';
 import { usePlanStatus } from './hooks';
 import { analysisVariables, hasActiveJobs, needsRerun, requestSettings } from './logic';
+import { WorkerOfflineNotice } from '../../../components/WorkerOfflineNotice';
 import { F4Error, f4ErrorText } from './parts';
 import type { PlanBody, PlanIssue, PlanSettingsBody, PlanStatusItem } from '../../../api/types-results';
 import type { CategoryVariable } from '../../../api/types-workspace';
@@ -464,6 +465,7 @@ export function RunControl({ pid }: { pid: string }) {
                 {ko.analysis.refresh}
               </Button>
             </p>
+            <WorkerOfflineNotice waiting={(st?.analyses ?? []).some((a) => a.job?.status === 'queued')} />
             {status.error ? <F4Error error={status.error} /> : null}
             {st ? (
               <div className="thesis-scroll">

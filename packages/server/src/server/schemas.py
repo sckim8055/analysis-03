@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator, model_validator
 
 DOC_KINDS = ("mapping", "model", "hypotheses", "settings", "measurement", "verdicts", "measurement_draft")
 DocKind = Literal["mapping", "model", "hypotheses", "settings", "measurement", "verdicts", "measurement_draft"]
@@ -27,9 +27,17 @@ class ProjectRename(Strict):
 
 # ---- 자료 ----
 class SessionRequest(Strict):
-    """T-43: 일회용 실행 코드 (접속 주소의 ``#launch=``)."""
+    """T-43: 일회용 실행 코드 (접속 주소의 ``#launch=``). F9: 또는 ``{"mode": "local"}`` (로컬 접속 방식; server.session).
+    둘 중 하나만 준다."""
 
-    code: StrictStr = Field(min_length=1, max_length=200)
+    code: StrictStr | None = Field(default=None, min_length=1, max_length=200)
+    mode: Literal["local"] | None = None
+
+    @model_validator(mode="after")
+    def _one_of(self):
+        if (self.code is None) == (self.mode is None):
+            raise ValueError("code 와 mode 중 하나만 줘야 함")
+        return self
 
 
 class GoogleSheetUpload(Strict):

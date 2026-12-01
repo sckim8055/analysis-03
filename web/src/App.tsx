@@ -1,8 +1,9 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ApiError } from './api/client';
 import { getSessionPhase, subscribeSession } from './api/token';
+import { LocalAccessBadge } from './components/LocalAccessBadge';
 import { ToastProvider } from './components/Toast';
 import { ProjectListPage } from './pages/ProjectListPage';
 import { TokenPage } from './pages/TokenPage';
@@ -47,12 +48,17 @@ export function App({ initialPath, queryClient }: AppProps) {
   const [unauthorized, setUnauthorized] = useState(false);
   const [client] = useState(() => queryClient ?? makeQueryClient(() => setUnauthorized(true)));
   const phase = useSyncExternalStore(subscribeSession, getSessionPhase);
+  // F9: 다시 접속(새 세션)을 시작하면 예전 거절 상태를 지운다.
+  useEffect(() => {
+    if (phase !== 'ready') setUnauthorized(false);
+  }, [phase]);
   if (phase !== 'ready') return <TokenPage kind={phase} />;
   if (unauthorized) return <TokenPage kind="invalid" />;
   const routes = <AppRoutes />;
   return (
     <QueryClientProvider client={client}>
       <ToastProvider>
+        <LocalAccessBadge />
         {initialPath !== undefined ? (
           <MemoryRouter initialEntries={[initialPath]}>{routes}</MemoryRouter>
         ) : (

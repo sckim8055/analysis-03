@@ -257,11 +257,20 @@ async function uploadRequest(path: string, opts: RequestOptions): Promise<Upload
 const p = encodeURIComponent;
 
 export const api = {
-  health: () => requestJson<{ status: string; version: string }>('GET', '/health'),
+  health: () => requestJson<components['schemas']['Health']>('GET', '/health'),
   /** 일회용 실행 코드 → 세션 토큰 (토큰 없이; 본문에만 코드를 담음 — 쿼리 문자열에 넣지 않음) */
   createSession: (code: string) =>
     requestJson<components['schemas']['SessionToken']>('POST', '/session', {
       json: { code } satisfies components['schemas']['SessionRequest'],
+      anonymous: true,
+    }),
+  /**
+   * F9 로컬 접속 방식: 실행 코드 없이 세션 토큰을 받는다 (토큰 없이). 서버가 local 방식이 아니면 403
+   * local_access_off, 같은 출처가 아니면 403 local_access_denied. 브라우저가 Origin·Sec-Fetch-Site 를 붙인다.
+   */
+  createLocalSession: () =>
+    requestJson<components['schemas']['SessionToken']>('POST', '/session', {
+      json: { mode: 'local' } satisfies components['schemas']['SessionRequest'],
       anonymous: true,
     }),
 

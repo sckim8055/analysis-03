@@ -10,6 +10,7 @@ Object.assign(globalThis, { FormData: NodeFormData, File: NodeFile });
 
 // 접속 (T-43): 서버가 출력한 주소(ANALYSIS03_LAUNCH_URL)의 #launch= 를 브라우저처럼 주소 조각에 두고, 앱의 시작
 // 흐름(startSession: 조각을 지우고 POST /session)을 그대로 돌린다. 개발 모드 서버라면 ANALYSIS03_TOKEN 도 된다.
+// F9: 둘 다 없으면 로컬 접속 방식 서버로 보고 앱의 시작 흐름({"mode":"local"})으로 세션을 받는다.
 const launchUrl = process.env.ANALYSIS03_LAUNCH_URL ?? '';
 const devToken = process.env.ANALYSIS03_TOKEN ?? '';
 if (launchUrl) {
@@ -21,7 +22,25 @@ if (launchUrl) {
 } else if (devToken) {
   setTokenForTests(devToken);
 } else {
-  throw new Error('ANALYSIS03_LAUNCH_URL (서버가 출력한 주소) 또는 개발 모드의 ANALYSIS03_TOKEN 이 필요함');
+  // F9 로컬 접속 방식 (ANALYSIS03_ACCESS=local 서버): 주소 조각도 토큰도 없이 앱의 시작 흐름이 {"mode":"local"} 을
+  // 보낸다. 브라우저는 같은 출처의 POST 에 Origin 을 붙이지만 Node 의 fetch 는 붙이지 않으므로, 같은 출처 요청에만
+  // 브라우저처럼 Origin 을 붙인다 (다른 머리글·본문은 그대로).
+  const origin = window.location.origin;
+  const nativeFetch = globalThis.fetch.bind(globalThis);
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), origin);
+    if (url.origin !== origin) return nativeFetch(input, init);
+    const headers = new Headers(init?.headers);
+    if (!headers.has('Origin')) headers.set('Origin', origin);
+    return nativeFetch(input, { ...init, headers });
+  };
+  await startSession();
+  if (getSessionPhase() !== 'ready') {
+    throw new Error(
+      `로컬 접속 실패 (${getSessionPhase()}) — ANALYSIS03_LAUNCH_URL (서버가 출력한 주소), 개발 모드의 ` +
+        'ANALYSIS03_TOKEN, 또는 ANALYSIS03_ACCESS=local 서버가 필요함',
+    );
+  }
 }
 
 // jsdom 에 없는 브라우저 API (캔버스 라이브러리용)

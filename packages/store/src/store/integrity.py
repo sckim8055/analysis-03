@@ -24,6 +24,7 @@ TABLE_COUNT_SQL: dict[str, str] = {
     "analysis_run": "SELECT count(*) FROM analysis_run",
     "job": "SELECT count(*) FROM job",
     "audit": "SELECT count(*) FROM audit",
+    "worker_heartbeat": "SELECT count(*) FROM worker_heartbeat",  # F9: 워커 생존 기록 (행 0~1)
 }
 _TABLES = """
 SELECT table_name FROM information_schema.tables

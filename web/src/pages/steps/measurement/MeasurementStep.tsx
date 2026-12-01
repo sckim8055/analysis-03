@@ -49,6 +49,7 @@ import { VariableBlock, type BlockItem } from './VariableBlock';
 import { Collapsible } from '../../../components/Collapsible';
 import { ParagraphText, ResultTable, VerificationBadge } from './ResultTable';
 import { isActive, useRunSet, type RunSpec, type RunState } from './useRunSet';
+import { WorkerOfflineNotice } from '../../../components/WorkerOfflineNotice';
 import '../steps-f2.css';
 import '../f7/measurement.css';
 
@@ -385,6 +386,7 @@ function HarmanSection({ mapping, doc }: { mapping: MappingDoc; doc: Measurement
       </h2>
       <p className="muted">{ko.measurement.harmanHint}</p>
       <RunStatusLine st={st} label={ko.measurement.harmanTitle} />
+      <WorkerOfflineNotice waiting={st?.status === 'queued'} />
       {isActive(st) ? <Button onClick={() => void runs.cancel()}>{ko.measurement.cancel}</Button> : null}
       <ErrorNotice error={tables.error} />
       {tables.data?.tables.map((t, i) => (
@@ -583,6 +585,11 @@ function MeasurementWork({
       {!sampleMatches ? <p className="notice notice-danger">{ko.measurement.mappingOtherSample}</p> : null}
       <p className="muted">{ko.measurement.basedOn(String(mapping.version))}</p>
       <SettingsPanel mapping={mapping.body} meta={meta} s={s} set={set} groups={groups} />
+      <WorkerOfflineNotice
+        waiting={[...Object.values(efa.states), ...Object.values(rel.states)].some(
+          (x) => x?.status === 'queued',
+        )}
+      />
       <div className="step-actions mrun-bar">
         {efa.anyActive || rel.anyActive ? (
           <>

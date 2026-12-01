@@ -16,6 +16,11 @@
   이번 서버 시작의 세션 토큰과 바꿉니다 (`src/api/session.ts`). 코드는 한 번만, 5분 안에만 쓸 수 있으며, 거절되면
   (401 `invalid_launch_code`) 서버를 다시 시작하고 새 주소를 열라는 화면이 나옵니다. 개발 모드(`ANALYSIS03_DEV=1`)
   서버의 예전 `#token=` 도 받지만 둘 다 있으면 `launch` 를 씁니다.
+- 로컬 접속 방식 (F9): 주소 조각에 실행 코드도, 저장된 토큰도 없으면 `POST /api/v1/session` `{"mode": "local"}` 을 한 번
+  보냅니다. 서버가 `ANALYSIS03_ACCESS=local` 이면 같은 출처의 화면에 토큰을 주고, `launch` 방식이면 403 `local_access_off`
+  → "서버가 출력한 주소로 여세요" 화면입니다. local 서버에서는 오른쪽 아래에 "로컬 접속 모드" 배지가 늘 보입니다
+  (`docs/service-manager.md`). 작업이 큐에서 10초 넘게 기다리고 워커가 15초 넘게 보이지 않으면 (`GET /health` 의
+  `worker`·`worker_seen_s`) "분석 워커가 꺼져 있습니다" 안내가 나옵니다.
 - 토큰은 메모리와 `sessionStorage`(`analysis03.token`)에만 둡니다 (같은 탭을 새로 고치면 다시 씀; 새 탭은 새 실행 주소가
   필요). 요청에는 `Authorization: Bearer` 머리글로만 보냅니다 (쿼리 문자열·로그·오류 보고에 넣지 않음). 코드도 토큰도
   콘솔에 쓰지 않습니다.

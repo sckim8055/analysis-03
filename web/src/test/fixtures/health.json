@@ -2,6 +2,8 @@
   "status": 200,
   "body": {
     "status": "ok",
-    "version": "0.1.0"
+    "version": "0.1.0",
+    "worker": "external",
+    "worker_seen_s": 21.845287
   }
 }

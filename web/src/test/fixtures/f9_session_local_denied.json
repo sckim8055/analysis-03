@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "local_access_denied",
+      "message": "로컬 접속을 허용하지 않는 요청 (같은 출처의 화면에서만)",
+      "detail": {}
+    }
+  }
+}

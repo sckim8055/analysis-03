@@ -13,8 +13,19 @@ export const TOKEN_STORAGE_KEY = 'analysis03.token';
 /**
  * 시작 단계. pending: 실행 코드를 바꾸는 중 / ready: 토큰 있음 / missing: 토큰도 코드도 없음 /
  * launch_invalid: 서버가 코드를 거절함 (틀림·이미 씀·5분 지남) / launch_failed: 서버에 닿지 못함 (다시 시도 가능).
+ * F9 로컬 접속 방식: local_pending: 코드 없이 세션을 받는 중 / local_denied: 서버가 같은 출처 요청으로 보지 않음 (403
+ * local_access_denied) / local_failed: 서버에 닿지 못함 (다시 시도 가능). 서버가 launch 방식이면 (403
+ * local_access_off) missing.
  */
-export type SessionPhase = 'pending' | 'ready' | 'missing' | 'launch_invalid' | 'launch_failed';
+export type SessionPhase =
+  | 'pending'
+  | 'ready'
+  | 'missing'
+  | 'launch_invalid'
+  | 'launch_failed'
+  | 'local_pending'
+  | 'local_denied'
+  | 'local_failed';
 
 let memoryToken: string | null = null;
 /** null 이면 토큰이 있는지로 정한다 (ready / missing). */
@@ -111,9 +122,16 @@ export function acceptSessionToken(token: string, storage: Env['storage'] = wind
   return true;
 }
 
-/** 실행 코드 교환이 끝나지 못했을 때 (거절 또는 연결 실패). 저장된 예전 토큰은 지운다. */
+/** F9: 실행 코드 없이 로컬 세션을 받는 중으로 둔다. */
+export function beginLocal(): void {
+  memoryToken = null;
+  phase = 'local_pending';
+  notify();
+}
+
+/** 실행 코드 교환(또는 F9 로컬 세션)이 끝나지 못했을 때 (거절 또는 연결 실패). 저장된 예전 토큰은 지운다. */
 export function failLaunch(
-  kind: 'launch_invalid' | 'launch_failed',
+  kind: 'launch_invalid' | 'launch_failed' | 'missing' | 'local_denied' | 'local_failed',
   storage: Pick<Storage, 'removeItem'> = window.sessionStorage,
 ): void {
   memoryToken = null;

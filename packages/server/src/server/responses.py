@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -318,6 +318,8 @@ class RenderedCell(Out):
 class Health(Out):
     status: str
     version: str
+    worker: Literal["up", "down", "external"]  # F9: 감독하는 워커의 상태 (external = 이 프로세스가 관리하지 않음)
+    worker_seen_s: float | None  # F9: 어느 워커든 마지막 생존 기록 뒤 지난 초 (null = 기록 없음)
 
 
 class SessionToken(Out):
@@ -336,6 +338,7 @@ class Encryption(Out):
 
 class Meta(Out):
     app_version: str
+    access: Literal["launch", "local"]  # F9: 접속 방식 (local = 실행 코드 없이 같은 출처 화면이 세션을 받음)
     engine_version: str
     max_upload_bytes: int
     max_json_bytes: int

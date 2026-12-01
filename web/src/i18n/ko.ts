@@ -1707,6 +1707,28 @@ export const ko = {
     } as Record<string, string>,
     unknownIssue: (code: string) => `알 수 없는 문제 (코드: ${code})`,
   },
+  // F9: 서비스 관리 화면에서 실행 — 로컬 접속 방식 (ANALYSIS03_ACCESS=local)
+  serviceAccess: {
+    pendingTitle: '접속하는 중',
+    pendingBody: '로컬 서버에서 이번 접속의 세션을 받고 있습니다…',
+    pages: {
+      local_denied: {
+        title: '로컬 접속이 거부되었습니다',
+        body: '서버가 이 화면의 요청을 같은 출처의 요청으로 받아들이지 않았습니다. 서비스 관리 화면의 링크(http://127.0.0.1:포트/)로 직접 여세요. 다른 주소나 다른 사이트를 거쳐 열면 접속할 수 없습니다.',
+      },
+      local_failed: {
+        title: '서버에 연결할 수 없습니다',
+        body: '로컬 서버에 닿지 못했습니다. 서비스 관리 화면에서 서버가 실행 중인지 확인한 뒤 다시 시도하세요.',
+      },
+    },
+    reconnect: '다시 접속',
+    reconnectHint:
+      '서비스 관리 화면에서 실행한 서버(로컬 접속 모드)라면 "다시 접속" 을 누르면 새 세션을 받습니다.',
+    workerOff: '분석 워커가 꺼져 있습니다 — 서비스 관리 화면에서 워커를 켜세요',
+    badge: '로컬 접속 모드',
+    badgeTip:
+      '이 서버는 실행 코드 없이 접속을 받습니다 (ANALYSIS03_ACCESS=local). 이 PC 에서 127.0.0.1 에 접속할 수 있는 모든 프로그램과 다른 Windows 사용자 계정도 세션을 얻을 수 있습니다 (다른 웹사이트는 못 합니다). 혼자 쓰는 PC 에서만 쓰세요.',
+  },
 } as const;
 
 export type Ko = typeof ko;

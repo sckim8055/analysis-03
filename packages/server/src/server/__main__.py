@@ -18,6 +18,18 @@ KeyboardInterrupt 를 여기서 받는다; 시작 도중의 Ctrl+C 도 같음. S
 
 저장 암호화 (T-32): ``ANALYSIS03_KEYSTORE`` 의 키 저장소를 먼저 연다. 쓸 수 없으면 한국어 이유를 출력하고
 종료 코드 2 로 끝난다 (다른 저장소로 넘어가지 않음). 이어서 마이그레이션과 평문 행 암호화 단계를 돌린다.
+
+F9 (서비스 관리 프로그램에서 실행; docs/service-manager.md) 인자
+- ``--with-worker``: 분석 워커를 이 서버의 하위 프로세스로 띄우고 지킨다 (server.supervisor: 죽으면 다시 띄우고, 서버가
+  끝나면 — Ctrl+C, 강제 종료, PID 트리 종료 모두 — 함께 끝남). 없으면 예전과 같다 (워커는 따로; health 의 worker 는
+  "external").
+- ``--port N``: 포트 (``PORT``/``ANALYSIS03_PORT`` 보다 우선). ``--log-level {debug,info,warning,error}``: 서버와 워커의
+  콘솔 로그 수준 (기본 info). 출력은 모두 stdout·stderr (traceback·자료 값 없음, 예전 형식).
+- ``--migrate-only``: DB 마이그레이션만 하고 한 줄 출력 뒤 끝냄 (= ``python -m server.migrate``).
+- 접속 방식 ``ANALYSIS03_ACCESS=local`` (server.settings, server.session): 실행 코드 주소 대신 평범한 주소
+  ``http://127.0.0.1:<포트>/`` 와 경고 한 줄을 출력한다.
+가상 환경의 파이썬으로 바로 실행할 수 있다 (uv 가 PATH 에 없어도): ``.venv\\Scripts\\python.exe -m server --with-worker
+--port 8765`` (작업 폴더 = 저장소 루트; ``.env`` 는 지금처럼 읽음).
 """
 
 from __future__ import annotations
@@ -28,6 +40,8 @@ import sys
 STARTUP_FAILED = 2
 STARTED_MESSAGE = "서버가 시작되었습니다. 이 창은 닫지 마세요 (끝내려면 Ctrl+C)."
 STOPPED_MESSAGE = "서버를 끝냈습니다."
+LOCAL_WARNING = ("경고: 로컬 접속 모드 (ANALYSIS03_ACCESS=local) — 이 PC 에서 127.0.0.1 에 접속할 수 있는 모든 프로그램과 "
+                 "다른 Windows 사용자 계정이 실행 코드 없이 세션을 얻을 수 있습니다. 혼자 쓰는 PC 에서만 쓰세요.")
 DEV_WARNING = ("경고: 개발 모드 (ANALYSIS03_DEV=1) — 고정 토큰을 쓸 수 있고 접속 주소에 토큰(#token=)이 들어감. "
                "실제 자료로 쓰지 마세요.")
 
@@ -60,8 +74,12 @@ def bind_socket(host: str, port: int) -> socket.socket:
     return sock
 
 
-def serve(settings, app, *, run=None, out=None, err=None) -> int:
-    """소켓을 묶고 (실패하면 주소 없이 2), 실행 코드를 만들어 주소를 출력한 뒤 run(app, sock) 으로 서버를 돌린다."""
+def serve(settings, app, *, run=None, out=None, err=None, supervisor=None, log_level: str = "info") -> int:
+    """소켓을 묶고 (실패하면 주소 없이 2), 실행 코드를 만들어 주소를 출력한 뒤 run(app, sock) 으로 서버를 돌린다.
+
+    F9: local 접속 방식이면 경고 한 줄과 평범한 주소를 출력한다. supervisor (server.supervisor.WorkerSupervisor) 를
+    주면 소켓을 묶은 뒤 워커를 띄우고, 서버가 어떻게 끝나든 (예외·Ctrl+C 포함) 워커를 끝낸다.
+    """
     out = out or sys.stdout
     err = err or sys.stderr
     try:
@@ -74,16 +92,29 @@ def serve(settings, app, *, run=None, out=None, err=None) -> int:
     try:
         if settings.dev:
             print(DEV_WARNING, file=err, flush=True)
-        code = app.state.launch_codes.issue()
-        print(f"analysis-03: {settings.launch_url(code)}", file=out, flush=True)
-        print("이 주소는 한 번만, 5분 안에만 열 수 있습니다 (다시 열려면 서버를 다시 시작).", file=out, flush=True)
-        (run or _run_uvicorn)(app, sock, settings)
+        if settings.local_access:
+            print(LOCAL_WARNING, file=err, flush=True)
+            print(f"analysis-03: {settings.plain_url}", file=out, flush=True)
+        else:
+            code = app.state.launch_codes.issue()
+            print(f"analysis-03: {settings.launch_url(code)}", file=out, flush=True)
+            print("이 주소는 한 번만, 5분 안에만 열 수 있습니다 (다시 열려면 서버를 다시 시작).", file=out, flush=True)
+        if supervisor is not None:
+            supervisor.start()
+        if run is None:
+            _run_uvicorn(app, sock, settings, log_level=log_level)
+        else:
+            run(app, sock, settings)
     finally:
-        sock.close()
+        try:
+            if supervisor is not None:
+                supervisor.stop()
+        finally:
+            sock.close()
     return 0
 
 
-def _run_uvicorn(app, sock, settings) -> None:  # pragma: no cover - 프로세스 진입점
+def _run_uvicorn(app, sock, settings, log_level: str = "info") -> None:  # pragma: no cover - 프로세스 진입점
     import uvicorn
 
     from server.incident import uvicorn_log_config
@@ -96,8 +127,8 @@ def _run_uvicorn(app, sock, settings) -> None:  # pragma: no cover - 프로세�
             if self.started and not self.should_exit:
                 print(STARTED_MESSAGE, flush=True)
 
-    config = uvicorn.Config(app, log_config=uvicorn_log_config(), proxy_headers=False, server_header=False,
-                            host=settings.host, port=settings.port)
+    config = uvicorn.Config(app, log_config=uvicorn_log_config(log_level.upper()), log_level=log_level,
+                            proxy_headers=False, server_header=False, host=settings.host, port=settings.port)
     _Server(config).run(sockets=[sock])
 
 
@@ -113,23 +144,48 @@ def main() -> None:  # pragma: no cover - 프로세스 진입점
         raise SystemExit(0) from None
 
 
+def parse_args(argv=None):
+    """F9: 서비스 관리 프로그램이 넣을 수 있는 인자."""
+    import argparse
+
+    from server.settings import LOG_LEVELS
+
+    parser = argparse.ArgumentParser(prog="python -m server", description="analysis-03 로컬 서버 (127.0.0.1 전용)")
+    parser.add_argument("--with-worker", action="store_true",
+                        help="분석 워커를 이 서버의 하위 프로세스로 함께 실행 (죽으면 다시 시작, 서버와 함께 끝남)")
+    parser.add_argument("--port", type=int, default=None, help="포트 (PORT·ANALYSIS03_PORT 보다 우선)")
+    parser.add_argument("--log-level", choices=LOG_LEVELS, default="info", help="서버·워커 로그 수준 (기본 info)")
+    parser.add_argument("--migrate-only", action="store_true", help="DB 마이그레이션만 하고 끝냄")
+    return parser.parse_args(argv)
+
+
 def _main() -> None:  # pragma: no cover - 프로세스 진입점
+    args = parse_args()
+    if args.migrate_only:
+        from server.migrate import run_migrations
+
+        raise SystemExit(run_migrations())
+
     import store
     from server.app import create_app
-    from server.settings import Settings, SettingsError
+    from server.incident import install_worker_logging, log_level_number
+    from server.settings import Settings, SettingsError, load_env
 
     from store.setup import migrate_from_env
 
-    from store.envfile import EnvFileError, load_env_file
+    from store.envfile import EnvFileError
 
     try:
-        load_env_file()  # 저장소 폴더의 .env (있을 때만; 셸에서 준 값이 우선)
+        load_env()  # 저장소 폴더의 .env (있을 때만; 셸에서 준 값이 우선)
     except EnvFileError as exc:
         print(f"analysis-03: {exc}", file=sys.stderr)
         raise SystemExit(2) from None
+    # uvicorn 이 로깅을 설정하기 전 (마이그레이션·워커 감독) 의 로그도 같은 형식·수준으로 (traceback 없음)
+    install_worker_logging(log_level_number(args.log_level))
 
     try:
-        settings = Settings.from_env()
+        overrides = {} if args.port is None else {"port": args.port}
+        settings = Settings.from_env(**overrides)
     except SettingsError as exc:
         print(f"analysis-03 를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(STARTUP_FAILED) from None
@@ -140,9 +196,22 @@ def _main() -> None:  # pragma: no cover - 프로세스 진입점
     except (store.StoreConnectionError, store.StoreConfigError) as exc:
         print(f"analysis-03 를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(STARTUP_FAILED) from None
+    supervisor = None
+    if args.with_worker:
+        from server.supervisor import WorkerSupervisor, worker_command
+
+        supervisor = WorkerSupervisor(worker_command(args.log_level))
+        # uvicorn 은 정상 종료 뒤 받은 신호를 다시 올린다. SIGTERM 의 기본 처리는 프로세스를 바로 끝내 finally(워커
+        # 끝내기)가 돌지 않으므로, Ctrl+C 와 같은 길(KeyboardInterrupt → 워커를 끝내고 한 줄 안내, 종료 코드 0)로 보낸다.
+        import signal
+
+        def _on_sigterm(_signum, _frame):
+            raise KeyboardInterrupt
+
+        signal.signal(signal.SIGTERM, _on_sigterm)
     try:
-        app = create_app(settings, st)
-        code = serve(settings, app)
+        app = create_app(settings, st, worker_status=None if supervisor is None else supervisor.status)
+        code = serve(settings, app, supervisor=supervisor, log_level=args.log_level)
     finally:
         st.close()
     if code:

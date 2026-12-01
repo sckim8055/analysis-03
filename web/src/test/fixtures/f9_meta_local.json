@@ -1,0 +1,108 @@
+{
+  "status": 200,
+  "body": {
+    "app_version": "0.1.0",
+    "engine_version": "0.1.0",
+    "access": "local",
+    "max_upload_bytes": 52428800,
+    "max_json_bytes": 2097152,
+    "max_file_bytes": 52428800,
+    "max_rows": 200000,
+    "max_columns": 1000,
+    "upload_kinds": [
+      "csv",
+      "sav",
+      "xlsx"
+    ],
+    "google_sheet": true,
+    "doc_kinds": [
+      "mapping",
+      "model",
+      "hypotheses",
+      "settings",
+      "measurement",
+      "verdicts",
+      "measurement_draft"
+    ],
+    "small_group_threshold": {
+      "default": 30,
+      "min": 1,
+      "max": 10000
+    },
+    "efa_thresholds": {
+      "communality": {
+        "default": 0.4,
+        "min": 0,
+        "max": 1
+      },
+      "loading": {
+        "default": 0.5,
+        "min": 0,
+        "max": 1
+      },
+      "cross_loading": {
+        "default": 0.4,
+        "min": 0,
+        "max": 1
+      },
+      "cumulative_variance": {
+        "default": 60,
+        "min": 0,
+        "max": 100
+      },
+      "hide_below": {
+        "default": 0.4,
+        "min": 0,
+        "max": 1
+      }
+    },
+    "report_sections": [
+      "sample",
+      "measurement",
+      "descriptives",
+      "hypotheses",
+      "summary"
+    ],
+    "settings_defaults": {
+      "display": {
+        "p_mode": "C",
+        "decimals": {},
+        "star_target": "statistic"
+      },
+      "alpha": 0.05,
+      "small_group_threshold": 30,
+      "efa_thresholds": {
+        "communality": 0.4,
+        "loading": 0.5,
+        "cross_loading": 0.4,
+        "cumulative_variance": 60,
+        "hide_below": 0.4
+      },
+      "harman_threshold": 50,
+      "report": {
+        "font_name": "맑은 고딕",
+        "font_size": 10
+      },
+      "boot": 5000,
+      "conf": 95
+    },
+    "encryption": {
+      "enabled": true,
+      "keystore": "file"
+    },
+    "max_cells": 5000000,
+    "limits": {
+      "crosstab_categories": 50,
+      "crosstab_cells": 2500,
+      "frequency_categories": 200,
+      "group_categories": 200,
+      "anova_groups": 20,
+      "render_cells": 20000
+    },
+    "efa_eigenvalue": {
+      "default": 1,
+      "min": 0,
+      "max": 5
+    }
+  }
+}
