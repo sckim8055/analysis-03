@@ -5,6 +5,7 @@
 // - F10 계정 모드(src/api/access.ts)에서는 토큰을 붙이지 않고 세션 쿠키(HttpOnly)를 같은 출처로만 보낸다
 //   (credentials: 'same-origin') + 모든 요청에 X-Requested-With: a03 (CSRF).
 // - 업로드는 크기 한도를 먼저 확인하고 File 을 그대로 본문(FormData)으로 흘려보낸다.
+import { RETRY_MAX_TRIES, retryAfterSeconds, retryable, waitForRetry } from './retry';
 import { errorMessage, ko } from '../i18n/ko';
 import { formatBytes, MAX_UPLOAD_BYTES } from '../lib/counts';
 import { isAccountsMode, notifyLoginRequired } from './access';
@@ -167,6 +168,21 @@ export async function send(method: string, path: string, opts: RequestOptions = 
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     throw new ApiError(0, 'network_error');
+  }
+  // T-55 (F4): 429 busy·heavy_budget 는 서버가 알려 준 시간만큼 기다렸다가 다시 (GET·PUT·DELETE 만; 모두 3번까지)
+  for (let tries = 1; !res.ok && accounts && tries < RETRY_MAX_TRIES; tries++) {
+    const err = await toApiError(res);
+    if (!retryable(method, res.status, err.code)) {
+      if (err.code === 'login_required') notifyLoginRequired(); // F10: 로그인 화면으로
+      throw err;
+    }
+    await waitForRetry(retryAfterSeconds(err.detail, res.headers.get('Retry-After')), opts.signal);
+    try {
+      res = await limited(method, path, doFetch);
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') throw e;
+      throw new ApiError(0, 'network_error');
+    }
   }
   if (!res.ok) {
     const err = await toApiError(res);

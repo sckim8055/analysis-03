@@ -47,8 +47,10 @@ T-50 하위 프로세스 격리 (계정 모드 ``ACCESS=accounts`` 에서 ``run_
   heartbeat 가 False (취소 요청·소유권 잃음) 이면 하위 프로세스를 죽이고 취소를 기록한다.
 - 하위 프로세스가 결과 없이 끝나면 (메모리 부족으로 죽음 등) ``job_crashed`` 로 실패 처리한다.
 - claim 은 사용자 사이 공정한 순서 + 사용자마다 동시 실행 한도 (store.Store.claim 의 max_running_per_owner).
-- 메모리: 업로드·분석 예산(dataprep.limits, statcore.limits, 사용자별 셀·행 예산)이 묶는다. 운영체제 수준의 메모리
-  상한(RLIMIT_AS, Windows Job Object)은 걸지 않는다 (docs/accounts.md 의 "막지 못하는 것").
+- 메모리: 업로드·분석 예산(dataprep.limits, statcore.limits, 사용자별 셀·행 예산)이 묶는다. T-55: POSIX 에서는 작업
+  하위 프로세스에도 RLIMIT_AS 상한 (``memory_mb``; 계정 모드 기본 JOB_MEMORY_MB = HEAVY_MEMORY_MB 1024 MiB — 무거운 계산
+  하위 프로세스와 같은 server.heavy._limit_memory). 넘으면 그 작업은 MemoryError → 실패 (또는 죽으면 job_crashed). Windows 에는
+  상한이 없다 (docs/accounts.md 의 "막지 못하는 것").
 """
 
 from __future__ import annotations
@@ -214,7 +216,8 @@ def default_handlers(st) -> dict:
     return {JOB_KIND: make_handler(st), INGEST_JOB: make_ingest_handler(st)}
 
 
-def _child_main(store_factory, kind: str, payload, conn, handler_factory=None) -> None:  # pragma: no cover - 하위 프로세스 (시험은 결과로 확인)
+def _child_main(store_factory, kind: str, payload, conn, handler_factory=None,
+                memory_mb=None) -> None:  # pragma: no cover - 하위 프로세스 (시험은 결과로 확인)
     """하위 프로세스: 처리기 하나를 실행하고 ("result", dict) 또는 ("error", dict) 를 보낸다. 진행은 ("progress", n, total)."""
     import signal
 
@@ -229,6 +232,10 @@ def _child_main(store_factory, kind: str, payload, conn, handler_factory=None) -
     try:
         st = store_factory()
         handlers = (handler_factory or default_handlers)(st)
+        if memory_mb:  # T-55: POSIX 메모리 상한 (라이브러리를 읽은 뒤)
+            from server.heavy import _limit_memory
+
+            _limit_memory(memory_mb)
 
         def progress_cb(done, total=None) -> None:
             conn.send(("progress", int(done), None if total is None else int(total)))
@@ -268,7 +275,7 @@ class IsolatedWorker:
     def __init__(self, st, store_factory, *, timeouts: dict | None = None, worker_id: str | None = None,
                  kinds: tuple[str, ...] | None = None, max_running_per_owner: int | None = None,
                  mp_context=None, poll_s: float = 0.1, heartbeat_s: float = HEARTBEAT_PARENT_S,
-                 handler_factory=None) -> None:
+                 handler_factory=None, memory_mb: int | None = None) -> None:
         import os
 
         self.store = st
@@ -281,6 +288,7 @@ class IsolatedWorker:
         self.poll_s = poll_s
         self.heartbeat_s = heartbeat_s
         self.handler_factory = handler_factory  # 시험용 (모듈 수준 함수여야 함 — spawn 이 이름으로 불러옴)
+        self.memory_mb = memory_mb  # T-55: 작업 하위 프로세스의 메모리 상한 (POSIX RLIMIT_AS; None = 없음)
 
     def _claim(self):
         kw = {} if self.max_running_per_owner is None else {"max_running_per_owner": self.max_running_per_owner}
@@ -307,7 +315,8 @@ class IsolatedWorker:
     def _run(self, job):
         timeout = float(self.timeouts.get(job.kind, DEFAULT_TIMEOUTS[JOB_KIND]))
         parent, child = self.ctx.Pipe(duplex=False)
-        proc = self.ctx.Process(target=_child_main, args=(self.store_factory, job.kind, job.payload, child, self.handler_factory),
+        proc = self.ctx.Process(target=_child_main, args=(self.store_factory, job.kind, job.payload, child,
+                                                          self.handler_factory, self.memory_mb),
                                 name=f"job-{str(job.id)[:8]}", daemon=True)
         proc.start()
         child.close()
@@ -550,7 +559,8 @@ def _main() -> None:  # pragma: no cover - 프로세스 진입점
             raise SystemExit(STARTUP_FAILED) from None
         isolated = {"store_factory": env_store_factory,
                     "timeouts": {JOB_KIND: cfg.job_timeout_analysis_s, INGEST_JOB: cfg.job_timeout_ingest_s},
-                    "max_running_per_owner": cfg.quotas.jobs_running}
+                    "max_running_per_owner": cfg.quotas.jobs_running,
+                    "memory_mb": cfg.heavy_memory_mb}  # T-55: 작업 하위 프로세스에도 메모리 상한 (POSIX)
     _say(SUPERVISED_STARTED_MESSAGE if args.supervised else STARTED_MESSAGE)
     try:
         run_worker(st, stop, console=console, isolated=isolated)

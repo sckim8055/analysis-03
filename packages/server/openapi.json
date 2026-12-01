@@ -4873,7 +4873,8 @@
                 "jobs_per_day",
                 "ingest_queued",
                 "bootstrap",
-                "exports_per_hour"
+                "exports_per_hour",
+                "job_runtime_s_day"
               ]
             },
             "title": "Overrides",

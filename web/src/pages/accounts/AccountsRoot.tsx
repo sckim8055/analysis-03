@@ -16,6 +16,7 @@ import { formatCount } from '../../lib/counts';
 import { workspaceChildRoutes } from '../../routes';
 import { ProjectListPage } from '../ProjectListPage';
 import { WorkspaceLayout } from '../WorkspaceLayout';
+import { RetryNotice } from '../../components/RetryNotice';
 import { AccountBar } from './AccountBar';
 import { AccountPage } from './AccountPage';
 import { AdminPage } from './AdminPage';
@@ -82,6 +83,7 @@ function RequireLogin() {
   return (
     <>
       <AccountBar me={me.data} />
+      <RetryNotice />
       <Outlet />
     </>
   );

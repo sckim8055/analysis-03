@@ -322,6 +322,12 @@ FROM job j JOIN project p ON p.id = j.project_id
 WHERE p.owner_id = %s AND j.status IN ('queued', 'running')
 """
 _QUEUE_LENGTH = "SELECT count(*) FROM job WHERE status = 'queued'"
+# T-55 (F7): 소유자의 지난 24시간 작업 실행 시간 합 (초; 실행 중이면 지금까지)
+_JOB_RUNTIME_OWNER = """
+SELECT COALESCE(sum(extract(epoch FROM (COALESCE(j.finished_at, now()) - j.started_at))), 0)::float8
+FROM job j JOIN project p ON p.id = j.project_id
+WHERE p.owner_id = %s AND j.started_at IS NOT NULL AND COALESCE(j.finished_at, now()) > now() - interval '1 day'
+"""
 # F10: 사용자 한도는 대기(queued) 작업 수로 센다 (실행 중 수는 claim 의 jobs_running 이 따로 막는다).
 # T-52: 업로드 읽기(ingest) 작업은 따로 센다 — (ingest 대기 수, 그 밖의 대기 수).
 _JOBS_QUEUED_OWNER = """
@@ -406,6 +412,9 @@ class JobLimits:
     # T-52: 사이트 전체 대기열 길이는 받아들이는 규칙이 아니다 — 넘으면 관리자 알림(감사 기록 alert.queue_length)만.
     max_queue: int | None = None
     max_ingest_queued: int = 3  # T-52: 업로드 읽기(ingest) 작업의 사용자별 대기 한도 (분석 작업과 따로)
+    # T-55 (F7): 사용자마다 움직이는 24시간에 작업 실행 시간 합 (초; 벽시계 — 작업 하위 프로세스 하나가 코어 하나).
+    # 넘으면 새 작업을 거부 (job_runtime_quota). None = 한도 없음.
+    max_runtime_s_day: int | None = None
 
 
 @dataclass(frozen=True)
@@ -1165,6 +1174,7 @@ class AccountsMixin:
         state = self._rate_moving(cur, day_key, 86400, 3600)  # T-53: 지난 24시간 (움직이는 창)
         if state.current + n_new > limits.max_per_day:
             raise QuotaExceeded("job_day_quota", {"limit": limits.max_per_day, "used": state.current})
+        self._check_runtime(cur, limits)
         if limits.max_queue is not None:
             # T-52: 다른 사용자들이 대기열을 채웠다고 이 사용자의 작업을 거부하지 않는다 — 기준을 넘으면 알림만
             # (한 시간에 한 번 감사 기록 alert.queue_length).
@@ -1175,6 +1185,16 @@ class AccountsMixin:
                 if self._rate_state(cur, "alert:queue_length", 3600).current == 1:
                     self._audit(cur, None, QUEUE_ALERT, {"limit": limits.max_queue, "queued": queued})
         cur.execute(_RATE_ADD, (day_key, 3600, 3600, n_new))
+
+    @staticmethod
+    def _check_runtime(cur, limits: JobLimits) -> None:
+        """T-55 (F7): 하루 작업 실행 시간 예산 (넘으면 job_runtime_quota — 분·한도만)."""
+        if limits.max_runtime_s_day is None:
+            return
+        cur.execute(_JOB_RUNTIME_OWNER, (limits.owner_id,))
+        used = float(cur.fetchone()[0])
+        if used >= limits.max_runtime_s_day:
+            raise QuotaExceeded("job_runtime_quota", {"limit_s": int(limits.max_runtime_s_day), "used_s": int(used)})
 
     def check_job_capacity(self, project_id: Any, limits: JobLimits, n_new: int, kind: str | None = None) -> None:
         """작업 n_new 개를 넣을 수 있는지 미리 본다 (넣지 않음; 계획 실행이 한꺼번에 넣기 전에). 넘으면 QuotaExceeded.
@@ -1189,6 +1209,7 @@ class AccountsMixin:
             state = self._rate_moving(cur, self._day_key(limits, kind), 86400, 3600)
             if state.current + n_new > limits.max_per_day:
                 raise QuotaExceeded("job_day_quota", {"limit": limits.max_per_day, "used": state.current})
+            self._check_runtime(cur, limits)
 
     def _check_storage(self, cur, project_id: uuid.UUID, limits: StorageLimits, n_bytes: int) -> None:
         """T-55: store.storage.StorageMixin._account 로 (예전 호출 호환; 한도는 주어진 StorageLimits)."""

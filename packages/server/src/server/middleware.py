@@ -85,6 +85,7 @@ import asyncio
 import collections
 import hmac
 import json
+import re
 import threading
 import time
 
@@ -107,6 +108,10 @@ LIGHT_JSON_BYTES = MIB  # T-55 (F1)
 MAX_JSON_RESPONSE_BYTES = 8 * MIB
 SEND_CHUNK = 64 * 1024
 DOWNLOAD_SUFFIXES = (".xlsx", ".docx", ".zip")
+# T-55 (F4): GET …/workspace 응답을 부모 프로세스에 기억 (프로젝트 상태 지문이 같으면 무거운 계산 없이)
+_WORKSPACE_RE = re.compile(r"^/api/v1/projects/([0-9a-fA-F-]{36})/workspace$")
+WORKSPACE_CACHE_ENTRIES = 256
+WORKSPACE_CACHE_MAX_BYTES = 256 * 1024
 # T-53: 인증 한도(클라이언트별·전체)에서 빼는 가벼운 인증 요청 (화면이 그리는 데 쓰는 것)
 AUTH_CAP_EXEMPT = frozenset({("GET", "/api/v1/auth/config"), ("GET", "/api/v1/auth/me")})
 # T-52·T-53: launch·local 모드에서 거부하는 프록시·터널 머리글
@@ -147,6 +152,7 @@ class HeavyGate:
         self.served: collections.deque = collections.deque(maxlen=1000)  # 시험·감시용: 자리를 받은 차례
         self.running = 0
         self.peak = 0
+        self.priority = None  # T-55 (F4): user → bool (예산 절반 아래면 True — 먼저 받음)
 
     def penalize(self, user: str) -> float:
         """시간 한도를 넘겨 (또는 프로세스가 죽어) 계산을 죽인 일을 기록한다. T-54 (N2): 한 번의 시간 초과로 정직한 사용자를
@@ -233,11 +239,17 @@ class HeavyGate:
         """(잠금 아래) 빈 자리를 사용자 사이를 돌아가며 각 사용자 줄의 맨 앞 요청에 준다."""
         while self.running < self.total:
             pick = None
-            for _ in range(len(self._order)):
-                user = self._order[0]
-                self._order.rotate(-1)  # 살펴본 사용자는 뒤로 (돌아가며)
-                if self._queues.get(user) and self.users.get(user, 0) < self.per_user:
-                    pick = user
+            # T-55 (F4): 예산 절반 아래인 사용자를 먼저 (그 안에서는 돌아가며), 없으면 아무나 (돌아가며)
+            for preferred in ((True, False) if self.priority is not None else (False,)):
+                for i in range(len(self._order)):
+                    user = self._order[i]
+                    if self._queues.get(user) and self.users.get(user, 0) < self.per_user \
+                            and (not preferred or self.priority(user)):
+                        pick = user
+                        self._order.remove(user)
+                        self._order.append(user)  # 받은 사용자는 뒤로 (돌아가며)
+                        break
+                if pick is not None:
                     break
             if pick is None:
                 break
@@ -266,6 +278,60 @@ class HeavyGate:
                 self.users[user] = n
             self.running = max(0, self.running - 1)
             self._dispatch()
+
+
+class HeavyBudget:
+    """T-55 (F4): 사용자마다 무거운 계산 시간 예산 — 움직이는 ``window_s`` (10분) 동안 계산 자리를 쥔 시간(벽시계) 합이
+    ``budget_s`` (90초) 를 넘으면 그 사용자의 무거운 요청은 429 ``heavy_budget`` (retry_after = 예산 아래로 내려가는 때).
+    예산의 절반을 넘은 사용자는 자리를 기다리는 줄에서 절반 아래인 사용자에게 양보한다 (HeavyGate._dispatch)."""
+
+    def __init__(self, budget_s: float, window_s: float, clock=time.monotonic) -> None:
+        self.budget_s = float(budget_s)
+        self.window_s = float(window_s)
+        self.clock = clock
+        self._spans: dict[str, collections.deque] = {}
+        self._lock = threading.Lock()
+
+    def _prune(self, user: str, now: float) -> collections.deque:
+        q = self._spans.get(user)
+        if q is None:
+            return collections.deque()
+        while q and q[0][0] <= now - self.window_s:
+            q.popleft()
+        if not q:
+            self._spans.pop(user, None)
+        return q
+
+    def record(self, user: str, seconds: float) -> None:
+        if seconds <= 0:
+            return
+        with self._lock:
+            self._spans.setdefault(user, collections.deque()).append((self.clock(), float(seconds)))
+
+    def used(self, user: str) -> float:
+        with self._lock:
+            return sum(d for _t, d in self._prune(user, self.clock()))
+
+    def over(self, user: str) -> bool:
+        return self.used(user) >= self.budget_s
+
+    def under_half(self, user: str) -> bool:
+        return self.used(user) < self.budget_s / 2
+
+    def retry_after(self, user: str) -> int:
+        """예산 아래로 내려갈 때까지 초 (오래된 기록부터 창 밖으로 나감)."""
+        with self._lock:
+            now = self.clock()
+            q = list(self._prune(user, now))
+        total = sum(d for _t, d in q)
+        for t_end, d in q:
+            if total < self.budget_s:
+                break
+            total -= d
+            wait = t_end + self.window_s - now
+            if total < self.budget_s:
+                return max(1, int(wait + 0.999))
+        return 1
 
 
 def _session_cookie(scope, name: str) -> str | None:
@@ -352,6 +418,42 @@ class _Pacer:
         self.sent += len(message.get("body", b"") or b"")
 
 
+class _Capture:
+    """T-55 (F4): 보내는 응답을 그대로 넘기면서 (작으면) 기억한다 (GET …/workspace 기억용)."""
+
+    def __init__(self, send) -> None:
+        self.send = send
+        self.status = None
+        self.headers: list = []
+        self.parts: list[bytes] = []
+        self.size = 0
+        self.done = False
+
+    @property
+    def closed(self) -> bool:
+        return bool(getattr(self.send, "closed", False))
+
+    async def __call__(self, message) -> None:
+        if message["type"] == "http.response.start":
+            self.status = int(message["status"])
+            self.headers = [(bytes(k), bytes(v)) for k, v in message.get("headers", [])
+                            if bytes(k).lower() not in (b"set-cookie", b"strict-transport-security")]
+        elif message["type"] == "http.response.body":
+            part = bytes(message.get("body", b"") or b"")
+            self.size += len(part)
+            if self.size <= WORKSPACE_CACHE_MAX_BYTES:
+                self.parts.append(part)
+            if not message.get("more_body", False):
+                self.done = True
+        await self.send(message)
+
+    def ok(self) -> bool:
+        return self.done and self.status == 200 and self.size <= WORKSPACE_CACHE_MAX_BYTES
+
+    def body(self) -> bytes:
+        return b"".join(self.parts)
+
+
 class ResponseCap:
     """T-55 (F2): JSON 응답 크기 한도 (모든 모드; 앱 안쪽 미들웨어). 넘으면 본문 대신 413 ``response_too_large``."""
 
@@ -415,6 +517,9 @@ class SecurityMiddleware:
             self.heavy.max_user_waiters = cfg.user_waiters
             self.heavy.max_waiters = max(cfg.user_waiters, cfg.global_waiters // 2)
         self.heavy_pool = heavy_pool  # T-53: server.heavy.HeavyPool (계정 모드)
+        self.budget = None if cfg is None else HeavyBudget(cfg.heavy_budget_s, cfg.heavy_budget_window_s)
+        if self.heavy is not None:
+            self.heavy.priority = self.budget.under_half
         self.auth_inflight = 0
         # T-53: 처리 중 요청 수 (이벤트 루프 안에서만 바꿈; 여러 루프(시험 클라이언트)에서도 정수 연산 하나라 안전)
         self.client_active: dict[str, int] = {}
@@ -427,6 +532,9 @@ class SecurityMiddleware:
         self.user_active: dict[str, int] = {}
         self.auth_client_active: dict[str, int] = {}
         self.user_downloads: dict[str, int] = {}  # T-55 (F2): 사용자마다 보내는 중인 내려받기 수
+        # T-55 (F4): (사용자, 프로젝트) → (지문, 상태, 머리글, 본문) — GET …/workspace 를 열 때마다 계산하지 않게
+        self.workspace_cache: collections.OrderedDict = collections.OrderedDict()
+        self.workspace_hits = 0
         self.send_timeouts = 0  # 시험·감시용: 보내기 시간 한도로 닫은 응답 수
 
     def limit_for(self, path: str, method: str = "POST") -> int:
@@ -732,6 +840,7 @@ class SecurityMiddleware:
         if auth_path:
             _inc(self.auth_client_active, bucket)
         counted_auth = False
+        ws_key = ws_fp = None  # T-55 (F4): GET …/workspace 기억
         p_token = account_context.set_principal(found)
         ip_token = account_context.set_client_ip(ip)
         try:
@@ -765,6 +874,24 @@ class SecurityMiddleware:
                     if light_token is not None:
                         reset_light_request(light_token)
                 return
+            ws_match = _WORKSPACE_RE.match(path) if method == "GET" else None
+            if ws_match is not None:  # T-55 (F4): 상태가 그대로면 기억한 응답 (무거운 자리·예산을 쓰지 않음)
+                ws_key = (heavy_user, ws_match.group(1).lower())
+                try:
+                    ws_fp = await anyio.to_thread.run_sync(self.auth.st.project_fingerprint, ws_key[1])
+                except Exception:  # noqa: BLE001 — 없는 프로젝트·저장소 오류: 기억하지 않고 보통처럼
+                    ws_fp = None
+                cached = self.workspace_cache.get(ws_key)
+                if ws_fp is not None and cached is not None and cached[0] == ws_fp:
+                    self.workspace_cache.move_to_end(ws_key)
+                    self.workspace_hits += 1
+                    await send({"type": "http.response.start", "status": cached[1],
+                                "headers": list(cached[2]) + list(extra)})
+                    await send({"type": "http.response.body", "body": cached[3]})
+                    return
+                if ws_fp is not None:
+                    capture = _Capture(send)
+                    send = capture
             left = self.heavy.cooling(heavy_user)
             if left:  # T-54 (N2): 쉬는 동안은 남은 시간을 정직하게 알린다
                 wait = max(1, int(left + 0.999))
@@ -773,15 +900,26 @@ class SecurityMiddleware:
                                    {"retry_after": wait, "reason": "heavy_cooldown"},
                                    [*extra, (b"retry-after", str(wait).encode())])
                 return
+            if self.budget.over(heavy_user):  # T-55 (F4): 사용자마다 10분에 계산 90초
+                wait = self.budget.retry_after(heavy_user)
+                await self._reject(send, 429, "heavy_budget",
+                                   f"짧은 시간에 계산을 많이 했습니다 ({int(self.budget.window_s // 60)}분에 "
+                                   f"{int(self.budget.budget_s)}초까지). {wait}초 뒤 다시 하세요",
+                                   {"retry_after": wait, "budget_s": self.budget.budget_s,
+                                    "window_s": self.budget.window_s},
+                                   [*extra, (b"retry-after", str(wait).encode())])
+                return
             if not await self.heavy.acquire(heavy_user):
                 await self._busy(send, extra, "계산")
                 return
             released = False
+            slot_t0 = loop.time()
 
             def release_slot() -> None:
                 nonlocal released
                 if not released:
                     released = True
+                    self.budget.record(heavy_user, loop.time() - slot_t0)  # 계산 자리를 쥔 시간
                     self.heavy.release(heavy_user)
 
             try:
@@ -791,7 +929,8 @@ class SecurityMiddleware:
                     await self._run_heavy(scope, body, found, ip, send, extra, heavy_user, release_slot)
                     return
                 task = asyncio.ensure_future(run_app(receive_fn))
-                task.add_done_callback(lambda t, u=heavy_user: (self.heavy.release(u),
+                task.add_done_callback(lambda t, u=heavy_user: (self.budget.record(u, loop.time() - slot_t0),
+                                                                 self.heavy.release(u),
                                                                  None if t.cancelled() else t.exception()))
                 done, _ = await asyncio.wait({task}, timeout=cfg.heavy_timeout_s)
                 if task in done:
@@ -808,6 +947,11 @@ class SecurityMiddleware:
                 if self.heavy_pool is not None:
                     release_slot()
         finally:
+            if ws_fp is not None and isinstance(send, _Capture) and send.ok():
+                self.workspace_cache[ws_key] = (ws_fp, send.status, send.headers, send.body())
+                self.workspace_cache.move_to_end(ws_key)
+                while len(self.workspace_cache) > WORKSPACE_CACHE_ENTRIES:
+                    self.workspace_cache.popitem(last=False)
             if pacer is not None and pacer.closed:
                 self.send_timeouts += 1
             if download_user is not None:

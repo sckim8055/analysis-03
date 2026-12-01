@@ -155,6 +155,8 @@ class Quotas:
     ingest_queued: int = 3
     bootstrap: int = 10_000
     exports_per_hour: int = 60
+    # T-55 (F7): 사용자마다 움직이는 24시간 작업 실행 시간 (초; 기본 30분) — 넘으면 새 분석·업로드 작업을 거부
+    job_runtime_s_day: int = 1800
 
     def __post_init__(self) -> None:
         for f in fields(self):
@@ -311,7 +313,11 @@ class AccountSettings:
     # T-54 (N7): 기본 = max(1, 코어 수 − 1), 많아야 3 (워커·API 몫을 남김). N10: 하위 프로세스 메모리 상한 기본 1 GiB.
     heavy_global: int = field(default_factory=lambda: default_heavy_global())
     heavy_timeout_s: float = 20.0
-    heavy_wait_s: float = 3.0
+    # T-55 (F4): 예산 안의 사용자는 자리를 15초까지 기다린다 (줄은 사용자 사이를 돌아가며; 예산 절반을 넘은 사용자는 양보)
+    heavy_wait_s: float = 15.0
+    # T-55 (F4): 사용자마다 무거운 계산 시간 예산 — 움직이는 10분에 90초 (넘으면 429 heavy_budget + retry_after)
+    heavy_budget_s: float = 90.0
+    heavy_budget_window_s: float = 600.0
     heavy_memory_mb: int = 1024
     heavy_cooldown_s: float = 30.0  # T-53: 계산을 죽인(시간 초과·프로세스 죽음) 사용자가 쉬는 시간
     # T-52: 인증 끝점 — 처리 중 요청 수 한도, 비밀번호 해시 동시 수·대기 수, 공개 인증 끝점의 최소 응답 시간(초)
@@ -408,10 +414,18 @@ class AccountSettings:
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 1 <= v <= 3600:
                 raise SettingsError(f"{name.upper()} 는 1~3600 초")
-        for name in ("auth_floor_s", "heavy_wait_s"):
+        for name in ("auth_floor_s",):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 10:
                 raise SettingsError(f"{name} 는 0~10 초")
+        for name in ("heavy_wait_s",):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 60:
+                raise SettingsError(f"{name} 는 0~60 초")
+        for name in ("heavy_budget_s", "heavy_budget_window_s"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 1 <= v <= 86400:
+                raise SettingsError(f"{name.upper()} 는 1~86400 초")
         if not isinstance(self.new_quotas, dict) or any(
                 k not in NEW_ACCOUNT_QUOTA_NAMES or isinstance(v, bool) or not isinstance(v, int) or v < 1
                 for k, v in self.new_quotas.items()):
@@ -461,7 +475,8 @@ class AccountSettings:
         quotas = Quotas(**{n: get_int("QUOTA_" + n.upper(), getattr(Quotas, n)) for n in QUOTA_NAMES})
         new_quotas = {n: get_int("QUOTA_NEW_" + n.upper(), DEFAULT_NEW_QUOTAS[n]) for n in NEW_ACCOUNT_QUOTA_NAMES}
         timeouts = {}
-        for n in ("JOB_TIMEOUT_ANALYSIS_S", "JOB_TIMEOUT_INGEST_S", "HEAVY_TIMEOUT_S", "HEAVY_COOLDOWN_S"):
+        for n in ("JOB_TIMEOUT_ANALYSIS_S", "JOB_TIMEOUT_INGEST_S", "HEAVY_TIMEOUT_S", "HEAVY_COOLDOWN_S",
+                  "HEAVY_WAIT_S", "HEAVY_BUDGET_S", "HEAVY_BUDGET_WINDOW_S"):
             v = get(n)
             if v is not None:
                 try:

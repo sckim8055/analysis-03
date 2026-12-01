@@ -19,3 +19,30 @@ def big_rows_app_factory(settings, st, legal_dir):
 
     app_module.rows_page = big_rows
     return app_module.build_heavy_app(settings, st, legal_dir=legal_dir)
+
+
+HOG_BYTES = 900 * 1024 * 1024  # 시험의 상한(600 MiB → 시작 크기 + 256)보다 큼 — 할당 자체가 거절된다 (실제로 쓰지 않음)
+
+
+def _rlimit(payload, progress_cb):
+    import resource
+
+    soft, _hard = resource.getrlimit(resource.RLIMIT_AS)
+    return {"rlimit_as": soft}
+
+
+def _hog(payload, progress_cb):
+    blob = bytearray(HOG_BYTES)
+    return {"allocated": len(blob)}
+
+
+def _slow(payload, progress_cb):
+    import time
+
+    progress_cb(1, 10)
+    time.sleep(float(payload.get("sleep", 60)))
+    return {"slept": True}
+
+
+def job_handlers_t55(st):
+    return {"analysis": _rlimit, "ingest": _hog, "slow": _slow}

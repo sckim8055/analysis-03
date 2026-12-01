@@ -647,7 +647,8 @@ class AuthService:
 
     def job_limits(self, user) -> JobLimits:
         q = self.quotas_of(user)
-        return JobLimits(user.id, q.jobs_active, q.jobs_per_day, self.cfg.max_queue, q.ingest_queued)
+        return JobLimits(user.id, q.jobs_active, q.jobs_per_day, self.cfg.max_queue, q.ingest_queued,
+                         q.job_runtime_s_day or None)
 
     def new_code(self) -> str:
         return f"{secrets.randbelow(10 ** 6):06d}"

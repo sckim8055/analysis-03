@@ -417,6 +417,18 @@ RETURNING id, project_id, kind, payload, status, progress, total, attempts, max_
           created_at, started_at, finished_at
 """
 
+_PROJECT_FINGERPRINT = """
+SELECT (SELECT string_agg(kind || ':' || v::text, ',' ORDER BY kind)
+        FROM (SELECT kind, max(version) AS v FROM doc WHERE project_id = %s GROUP BY kind) d),
+       (SELECT count(*) FROM snapshot WHERE project_id = %s),
+       (SELECT count(*) FROM change_log WHERE project_id = %s),
+       (SELECT count(*) || ':' || count(*) FILTER (WHERE status IN ('queued', 'running')) || ':'
+               || COALESCE(max(finished_at)::text, '-') || ':' || COALESCE(max(started_at)::text, '-')
+        FROM job WHERE project_id = %s),
+       (SELECT count(*) || ':' || count(*) FILTER (WHERE status = 'done') || ':'
+               || COALESCE(max(finished_at)::text, '-') FROM analysis_run WHERE project_id = %s),
+       (SELECT updated_at FROM project WHERE id = %s)
+"""
 _AUDIT_INSERT = """
 INSERT INTO audit (id, project_id, action, detail, user_id) VALUES (%s, %s, %s, %s::jsonb, %s)
 """
@@ -1608,6 +1620,17 @@ class Store(StorageMixin, AccountsMixin):
                     log.warning("requeue_stale: 프로젝트 %s 의 키를 쓸 수 없어 작업 %s 의 error 를 비워 둠", pid, jid)
                     out.append(Job(*(row[:13] + (None, None) + row[15:])))
         return out
+
+    # -- 상태 지문 (T-55 F4) ----------------------------------------------------
+
+    def project_fingerprint(self, project_id: Any) -> str:
+        """프로젝트의 바뀌는 상태 (문서 종류별 최신 버전, 스냅숏·변경 기록 수, 작업·실행 상태 수와 마지막 시각) 의 해시 —
+        작은 집계 쿼리 하나 (자료를 풀지 않음). 서버가 GET …/workspace 응답을 부모 프로세스에 기억할 때 쓴다."""
+        pid = _as_uuid(project_id, "project_id")
+        with self._tx() as cur:
+            cur.execute(_PROJECT_FINGERPRINT, (pid, pid, pid, pid, pid, pid))
+            row = cur.fetchone()
+        return sha256_hex(canonical_json([str(x) for x in row]).encode("utf-8"))
 
     # -- 감사 기록 -------------------------------------------------------------
 
