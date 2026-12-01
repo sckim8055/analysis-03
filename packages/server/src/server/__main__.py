@@ -28,6 +28,9 @@ F9 (서비스 관리 프로그램에서 실행; docs/service-manager.md) 인자
 - ``--migrate-only``: DB 마이그레이션만 하고 한 줄 출력 뒤 끝냄 (= ``python -m server.migrate``).
 - 접속 방식 ``ANALYSIS03_ACCESS=local`` (server.settings, server.session): 실행 코드 주소 대신 평범한 주소
   ``http://127.0.0.1:<포트>/`` 와 경고 한 줄을 출력한다.
+T-50 계정 모드 (``ACCESS=accounts``; docs/accounts.md): 실행 코드 대신 공개 주소(PUBLIC_ORIGIN)와 로컬 주소를 출력한다.
+시작할 때 서버 키(이메일 암호화·조회용)를 확인하고, 소유자 없는 기존 프로젝트를 첫 관리자에게 넘기고 (멱등, 감사 기록),
+확인하지 않은 오래된 가입을 지운다. uvicorn 시간 제한을 명시한다 (``UVICORN_LIMITS``).
 가상 환경의 파이썬으로 바로 실행할 수 있다 (uv 가 PATH 에 없어도): ``.venv\\Scripts\\python.exe -m server --with-worker
 --port 8765`` (작업 폴더 = 저장소 루트; ``.env`` 는 지금처럼 읽음).
 """
@@ -42,6 +45,11 @@ STARTED_MESSAGE = "서버가 시작되었습니다. 이 창은 닫지 마세요 
 STOPPED_MESSAGE = "서버를 끝냈습니다."
 LOCAL_WARNING = ("경고: 로컬 접속 모드 (ANALYSIS03_ACCESS=local) — 이 PC 에서 127.0.0.1 에 접속할 수 있는 모든 프로그램과 "
                  "다른 Windows 사용자 계정이 실행 코드 없이 세션을 얻을 수 있습니다. 혼자 쓰는 PC 에서만 쓰세요.")
+ACCOUNTS_IP_WARNING = ("경고: 계정 모드인데 TRUSTED_IP_HEADER 가 없습니다 — 터널을 거친 모든 요청이 같은 주소(127.0.0.1)로 "
+                       "보여 주소별 요청 한도를 모든 사용자가 함께 씁니다. Cloudflare Tunnel 이면 cf-connecting-ip 로 설정하세요.")
+# 느린 요청 방어 (T-50): 연결 유지 5초, 동시 연결 100, 대기 연결 64, 요청 머리글 h11 최대 크기 64 KiB.
+UVICORN_LIMITS = {"timeout_keep_alive": 5, "limit_concurrency": 100, "backlog": 64,
+                  "h11_max_incomplete_event_size": 64 * 1024, "timeout_graceful_shutdown": 10}
 DEV_WARNING = ("경고: 개발 모드 (ANALYSIS03_DEV=1) — 고정 토큰을 쓸 수 있고 접속 주소에 토큰(#token=)이 들어감. "
                "실제 자료로 쓰지 마세요.")
 
@@ -55,6 +63,22 @@ def startup_keystore(settings):
     except SettingsError as exc:
         print(f"analysis-03 를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(STARTUP_FAILED) from None
+
+
+def accounts_startup(st, settings) -> None:
+    """T-50 계정 모드 시작 단계: 약관 파일, 서버 키, 기존 프로젝트 넘기기 (멱등, 감사 기록), 오래된 대기 가입 정리."""
+    import logging
+
+    from server.accounts import legal
+
+    legal.load()
+    st.check_server_key()
+    admin, moved = st.assign_orphan_projects()
+    if moved:
+        logging.getLogger("server").warning("소유자 없는 기존 프로젝트 %d 개를 첫 관리자에게 넘김", moved)
+    elif admin is None:
+        logging.getLogger("server").info("관리자가 아직 없음: ADMIN_EMAILS 의 주소로 가입·확인하면 관리자가 됩니다")
+    st.purge_unverified(settings.accounts.unverified_purge_s)
 
 
 def bind_socket(host: str, port: int) -> socket.socket:
@@ -92,7 +116,12 @@ def serve(settings, app, *, run=None, out=None, err=None, supervisor=None, log_l
     try:
         if settings.dev:
             print(DEV_WARNING, file=err, flush=True)
-        if settings.local_access:
+        if settings.accounts_mode:
+            if not settings.accounts.trusted_ip_header:
+                print(ACCOUNTS_IP_WARNING, file=err, flush=True)
+            print(f"analysis-03 (계정 모드): {settings.accounts.public_origin}/ (로컬 {settings.plain_url})", file=out,
+                  flush=True)
+        elif settings.local_access:
             print(LOCAL_WARNING, file=err, flush=True)
             print(f"analysis-03: {settings.plain_url}", file=out, flush=True)
         else:
@@ -128,7 +157,8 @@ def _run_uvicorn(app, sock, settings, log_level: str = "info") -> None:  # pragm
                 print(STARTED_MESSAGE, flush=True)
 
     config = uvicorn.Config(app, log_config=uvicorn_log_config(log_level.upper()), log_level=log_level,
-                            proxy_headers=False, server_header=False, host=settings.host, port=settings.port)
+                            proxy_headers=False, server_header=False, host=settings.host, port=settings.port,
+                            **(UVICORN_LIMITS if settings.accounts_mode else {}))  # T-50: 계정 모드에서만 (예전 모드는 그대로)
     _Server(config).run(sockets=[sock])
 
 
@@ -196,6 +226,13 @@ def _main() -> None:  # pragma: no cover - 프로세스 진입점
     except (store.StoreConnectionError, store.StoreConfigError) as exc:
         print(f"analysis-03 를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(STARTUP_FAILED) from None
+    if settings.accounts_mode:
+        try:
+            accounts_startup(st, settings)
+        except Exception as exc:  # noqa: BLE001 — 한국어 이유만
+            st.close()
+            print(f"analysis-03 를 시작하지 않음 (계정 모드): {exc}", file=sys.stderr, flush=True)
+            raise SystemExit(STARTUP_FAILED) from None
     supervisor = None
     if args.with_worker:
         from server.supervisor import WorkerSupervisor, worker_command

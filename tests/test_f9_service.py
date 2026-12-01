@@ -57,7 +57,7 @@ def test_access_setting_default_env_and_invalid(monkeypatch):
     monkeypatch.setenv("ANALYSIS03_ACCESS", " Local ")
     assert Settings.from_env(keystore="file:/x").access == "local"
     monkeypatch.setenv("ANALYSIS03_ACCESS", "open")
-    with pytest.raises(SettingsError, match="launch 또는 local"):
+    with pytest.raises(SettingsError, match="launch, local, accounts"):  # T-50: accounts 추가
         Settings.from_env(keystore="file:/x")
     with pytest.raises(SettingsError):
         Settings(token="t" * 40, access="LOCAL")

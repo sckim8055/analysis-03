@@ -21,3 +21,28 @@ MAX_SAV_DATA_BYTES = 200 * 1024 * 1024  # sav 자료 부분의 (압축을 푼) �
 GSHEET_MAX_BYTES = 20 * 1024 * 1024  # 20 MB
 GSHEET_TIMEOUT_SECONDS = 15.0
 GSHEET_MAX_REDIRECTS = 5
+
+
+# T-50: 계정 모드의 사용자별 업로드 예산 (셀 수·행 수). 전역 한도보다 작게만 바꿀 수 있다 (min).
+import threading as _threading  # noqa: E402
+from contextlib import contextmanager as _contextmanager  # noqa: E402
+
+_BUDGET_LOCK = _threading.Lock()
+
+
+@_contextmanager
+def budget(max_cells: int | None = None, max_rows: int | None = None):
+    """이 블록 안에서만 MAX_CELLS·MAX_ROWS 를 (전역 한도와의 작은 쪽으로) 줄인다. 리더는 부를 때마다 이 모듈의 값을
+    읽으므로 그대로 적용된다. 같은 프로세스의 다른 읽기와 섞이지 않도록 블록 전체를 잠금 아래에서 돈다 (워커는 작업을
+    하나씩 — 계정 모드에서는 작업마다 하위 프로세스 하나 — 처리하므로 기다림이 생기지 않는다)."""
+    with _BUDGET_LOCK:
+        g = globals()
+        old = (g["MAX_CELLS"], g["MAX_ROWS"])
+        try:
+            if max_cells is not None:
+                g["MAX_CELLS"] = min(old[0], int(max_cells))
+            if max_rows is not None:
+                g["MAX_ROWS"] = min(old[1], int(max_rows))
+            yield
+        finally:
+            g["MAX_CELLS"], g["MAX_ROWS"] = old

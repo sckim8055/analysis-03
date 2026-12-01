@@ -153,7 +153,7 @@ def made_backup(databases, tmp_path, monkeypatch, capsys):
 
 def test_manifest_contents(made_backup):
     m = made_backup["manifest"]
-    assert m["format"] == "analysis-03.backup.v1" and m["schema_version"] == 4 and m["projects"] == 2
+    assert m["format"] == "analysis-03.backup.v1" and m["schema_version"] == 5 and m["projects"] == 2
     assert m["row_counts"]["project"] == 2 and m["row_counts"]["snapshot"] == 4 and m["row_counts"]["job"] == 2
     assert m["dump"]["sha256"] == backup_tool.sha256_file(made_backup["dir"] / "db.dump")
     assert m["key_bundle"]["project_count"] == 2 and m["unknown_tables"] == []

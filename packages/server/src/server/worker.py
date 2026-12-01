@@ -37,11 +37,24 @@ F9: ``run_worker`` 는 도는 동안 ``HEARTBEAT_EVERY_S`` 초마다 워커 생�
 가 띄운 하위 프로세스; server.supervisor). 감독받는 워커는 Ctrl+C(SIGINT)를 무시하고 (서버가 끝낸다), stdin(서버가
 쥔 파이프)이 닫히면 — 서버가 정상으로 끝나든 강제로 죽든 — 지금 작업 뒤 끝난다. ``PARENT_GONE_GRACE_S`` 초 안에
 끝나지 못하면 (긴 분석 중) 바로 끝낸다 (기록되지 않은 작업은 다음 시작의 ``requeue_stale`` 이 다시 맡음).
+
+T-50 하위 프로세스 격리 (계정 모드 ``ACCESS=accounts`` 에서 ``run_worker`` 의 기본; ``IsolatedWorker``)
+- 워커(부모)는 작업을 claim 한 뒤 작업마다 **하위 프로세스** 하나(``multiprocessing`` spawn; Windows 와 같은 방식)를
+  띄워 처리기를 실행한다. 하위 프로세스는 자기 저장소 연결을 연다 (같은 DSN·키 저장소; ``store_factory``).
+- 벽시계 한도: 작업 종류마다 (분석 ``JOB_TIMEOUT_ANALYSIS_S``, 업로드 읽기 ``JOB_TIMEOUT_INGEST_S``; 기본 120초). 넘으면
+  하위 프로세스를 죽이고 작업을 ``job_timeout`` 코드로 실패 처리한다. 부모 워커는 계속 돈다.
+- 진행 상황: 하위 프로세스가 파이프로 보내고 부모가 받아 heartbeat 로 기록한다 (부모가 1초마다 heartbeat).
+  heartbeat 가 False (취소 요청·소유권 잃음) 이면 하위 프로세스를 죽이고 취소를 기록한다.
+- 하위 프로세스가 결과 없이 끝나면 (메모리 부족으로 죽음 등) ``job_crashed`` 로 실패 처리한다.
+- claim 은 사용자 사이 공정한 순서 + 사용자마다 동시 실행 한도 (store.Store.claim 의 max_running_per_owner).
+- 메모리: 업로드·분석 예산(dataprep.limits, statcore.limits, 사용자별 셀·행 예산)이 묶는다. 운영체제 수준의 메모리
+  상한(RLIMIT_AS, Windows Job Object)은 걸지 않는다 (docs/accounts.md 의 "막지 못하는 것").
 """
 
 from __future__ import annotations
 
 import logging
+import multiprocessing
 import sys
 import threading
 import time
@@ -159,7 +172,7 @@ def make_handler(st):
 def make_ingest_handler(st):
     def handle_ingest(payload, progress_cb) -> dict:
         progress_cb(0, None)
-        return ingest_upload(st, uuid.UUID(str(payload["upload_id"])))
+        return ingest_upload(st, uuid.UUID(str(payload["upload_id"])), payload.get("limits"))
 
     return handle_ingest
 
@@ -186,6 +199,177 @@ def make_worker(st, *, poll_interval: float = 0.5, worker_id: str | None = None,
                             error_formatter=error_formatter, kinds=kinds)
 
 
+JOB_TIMEOUT_CODE = "job_timeout"
+JOB_CRASHED_CODE = "job_crashed"
+DEFAULT_TIMEOUTS = {JOB_KIND: 120.0, INGEST_JOB: 120.0}
+HEARTBEAT_PARENT_S = 1.0
+
+
+def default_handlers(st) -> dict:
+    return {JOB_KIND: make_handler(st), INGEST_JOB: make_ingest_handler(st)}
+
+
+def _child_main(store_factory, kind: str, payload, conn, handler_factory=None) -> None:  # pragma: no cover - 하위 프로세스 (시험은 결과로 확인)
+    """하위 프로세스: 처리기 하나를 실행하고 ("result", dict) 또는 ("error", dict) 를 보낸다. 진행은 ("progress", n, total)."""
+    import signal
+
+    try:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C 는 부모가 받는다
+    except (ValueError, OSError):
+        pass
+    from server.incident import install_worker_logging
+
+    install_worker_logging(logging.WARNING)
+    st = None
+    try:
+        st = store_factory()
+        handlers = (handler_factory or default_handlers)(st)
+
+        def progress_cb(done, total=None) -> None:
+            conn.send(("progress", int(done), None if total is None else int(total)))
+
+        handler = handlers.get(kind)
+        if handler is None:
+            conn.send(("error", {"type": "UnknownJobKind", "message": f"핸들러 없는 작업 종류: {kind}"}))
+            return
+        try:
+            out = handler(payload, progress_cb)
+        except Exception as exc:  # noqa: BLE001 — 형식·코드만 (error_formatter 규칙)
+            conn.send(("error", error_formatter(exc)))
+            return
+        conn.send(("result", out))
+    finally:
+        try:
+            if st is not None:
+                st.close()
+        finally:
+            conn.close()
+
+
+def env_store_factory():  # pragma: no cover - 실제 실행 (시험은 tests 의 factory)
+    """하위 프로세스용: 환경 변수(ANALYSIS03_DSN, ANALYSIS03_KEYSTORE)로 저장소를 연다 (부모와 같은 값을 물려받음)."""
+    import os
+
+    from server.settings import open_keystore
+    from store.keystore import KEYSTORE_ENV, default_keystore_setting
+
+    keystore = open_keystore((os.environ.get(KEYSTORE_ENV) or "").strip() or default_keystore_setting())
+    return store_pkg.Store.from_env(keystore=keystore, min_size=1, max_size=2)
+
+
+class IsolatedWorker:
+    """작업마다 하위 프로세스에서 처리기를 실행한다 (T-50; 모듈 설명). ``run_once`` 는 store.Worker 와 같은 뜻."""
+
+    def __init__(self, st, store_factory, *, timeouts: dict | None = None, worker_id: str | None = None,
+                 kinds: tuple[str, ...] | None = None, max_running_per_owner: int | None = None,
+                 mp_context=None, poll_s: float = 0.1, heartbeat_s: float = HEARTBEAT_PARENT_S,
+                 handler_factory=None) -> None:
+        import os
+
+        self.store = st
+        self.store_factory = store_factory
+        self.timeouts = {**DEFAULT_TIMEOUTS, **(timeouts or {})}
+        self.worker_id = worker_id or f"worker-{os.getpid()}-{uuid.uuid4().hex[:12]}"
+        self.kinds = kinds
+        self.max_running_per_owner = max_running_per_owner
+        self.ctx = mp_context or multiprocessing.get_context("spawn")
+        self.poll_s = poll_s
+        self.heartbeat_s = heartbeat_s
+        self.handler_factory = handler_factory  # 시험용 (모듈 수준 함수여야 함 — spawn 이 이름으로 불러옴)
+
+    def _claim(self):
+        kw = {} if self.max_running_per_owner is None else {"max_running_per_owner": self.max_running_per_owner}
+        if self.kinds is None:
+            return self.store.claim(self.worker_id, **kw)
+        return self.store.claim(self.worker_id, self.kinds, **kw)
+
+    @staticmethod
+    def _kill(proc) -> None:
+        if proc.is_alive():
+            proc.kill()
+        proc.join(10)
+
+    def run_once(self):
+        job = self._claim()
+        if job is None:
+            return None
+        try:
+            return self._run(job)
+        except (store_pkg.IllegalTransition, store_pkg.NotFound):
+            log.warning("작업 %s: 소유권을 잃어 결과를 기록하지 않음", job.id)
+            return None
+
+    def _run(self, job):
+        timeout = float(self.timeouts.get(job.kind, DEFAULT_TIMEOUTS[JOB_KIND]))
+        parent, child = self.ctx.Pipe(duplex=False)
+        proc = self.ctx.Process(target=_child_main, args=(self.store_factory, job.kind, job.payload, child, self.handler_factory),
+                                name=f"job-{str(job.id)[:8]}", daemon=True)
+        proc.start()
+        child.close()
+        deadline = time.monotonic() + timeout
+        next_beat = 0.0
+        progress, total = 0, None
+        outcome = None
+        try:
+            while True:
+                if parent.poll(self.poll_s):
+                    try:
+                        msg = parent.recv()
+                    except (EOFError, OSError):
+                        msg = None
+                    if msg is None:
+                        break
+                    if msg[0] == "progress":
+                        progress, total = max(0, msg[1]), msg[2]
+                        next_beat = 0.0
+                    else:
+                        outcome = msg
+                        break
+                now = time.monotonic()
+                if now >= next_beat:
+                    next_beat = now + self.heartbeat_s
+                    if not self.store.heartbeat(job.id, self.worker_id, progress, total):
+                        self._kill(proc)
+                        return self._cancelled(job)
+                if now > deadline:
+                    self._kill(proc)
+                    log.warning("작업 %s: 시간 한도 %.0f초를 넘어 중단", job.id, timeout)
+                    return self.store.fail(job.id, self.worker_id, {
+                        "type": "JobTimeout", "code": JOB_TIMEOUT_CODE,
+                        "message": f"작업이 시간 한도({timeout:.0f}초)를 넘어 중단되었습니다",
+                        "detail": {"timeout_s": timeout}})
+                if not proc.is_alive() and not parent.poll():
+                    break
+        finally:
+            parent.close()
+        proc.join(10)
+        self._kill(proc)
+        if outcome is None:
+            log.warning("작업 %s: 작업 프로세스가 결과 없이 끝남 (종료 코드 %s)", job.id, proc.exitcode)
+            return self.store.fail(job.id, self.worker_id, {
+                "type": "JobCrashed", "code": JOB_CRASHED_CODE,
+                "message": "작업 프로세스가 비정상으로 끝났습니다 (메모리 부족 등)", "detail": {}})
+        kind, value = outcome
+        if kind == "error":
+            return self.store.fail(job.id, self.worker_id, value)
+        if not isinstance(value, dict):
+            return self.store.fail(job.id, self.worker_id,
+                                   {"type": "InvalidHandlerResult", "message": "핸들러가 dict 를 반환하지 않음"})
+        try:
+            return self.store.finish(job.id, self.worker_id, result=value, run_id=value.get("run_id"))
+        except store_pkg.StoreError as exc:
+            if isinstance(exc, (store_pkg.IllegalTransition, store_pkg.NotFound)):
+                raise
+            return self.store.fail(job.id, self.worker_id, {"type": type(exc).__name__, "message": "결과를 저장할 수 없음"})
+
+    def _cancelled(self, job):
+        try:
+            return self.store.ack_cancel(job.id, self.worker_id)
+        except (store_pkg.IllegalTransition, store_pkg.NotFound):
+            log.warning("작업 %s: 소유권을 잃음 (취소 확인 기록 안 함)", job.id)
+            return None
+
+
 def start_heartbeat(st, stop_event: threading.Event, every_s: float = HEARTBEAT_EVERY_S) -> threading.Thread:
     """F9: stop_event 가 켜질 때까지 every_s 초마다 ``st.touch_worker()`` (실패하면 형식만 경고하고 계속)."""
 
@@ -206,11 +390,17 @@ def start_heartbeat(st, stop_event: threading.Event, every_s: float = HEARTBEAT_
 def run_worker(st, stop_event: threading.Event, *, poll_interval: float = 0.5,
                stale_timeout_s: float = DEFAULT_STALE_TIMEOUT_S,
                requeue_every_s: float = DEFAULT_REQUEUE_EVERY_S, kinds: tuple[str, ...] | None = None,
-               console: JobConsole | None = None, heartbeat_every_s: float | None = HEARTBEAT_EVERY_S) -> None:
+               console: JobConsole | None = None, heartbeat_every_s: float | None = HEARTBEAT_EVERY_S,
+               isolated: dict | None = None) -> None:
     """stop_event 가 켜질 때까지 작업을 처리하고, requeue_every_s 마다 오래된 작업을 되돌린다.
     console 을 주면 작업마다 시작·끝 한 줄을 출력한다 (F8). heartbeat_every_s 마다 생존 시각을 기록한다 (F9;
-    None 이면 기록하지 않음)."""
-    worker = make_worker(st, poll_interval=poll_interval, kinds=kinds, console=console)
+    None 이면 기록하지 않음). T-50: ``isolated`` = IsolatedWorker 의 인자 dict (store_factory, timeouts,
+    max_running_per_owner, …) 를 주면 작업마다 하위 프로세스에서 실행한다 (계정 모드)."""
+    if isolated is not None:
+        queue = st if console is None else _ClaimReporter(st, console)
+        worker = IsolatedWorker(queue, kinds=kinds, **isolated)
+    else:
+        worker = make_worker(st, poll_interval=poll_interval, kinds=kinds, console=console)
     if heartbeat_every_s is not None:
         start_heartbeat(st, stop_event, heartbeat_every_s)
     last_requeue = 0.0
@@ -343,9 +533,22 @@ def _main() -> None:  # pragma: no cover - 프로세스 진입점
         signal.signal(sig, on_signal)
     if args.supervised:
         watch_parent(sys.stdin.buffer, stop, busy=lambda: console.current is not None)
+    isolated = None
+    if (os.environ.get("ANALYSIS03_ACCESS") or "").strip().lower() == "accounts":  # T-50: 작업마다 하위 프로세스
+        from server.settings import AccountSettings
+
+        try:
+            cfg = AccountSettings.from_env()
+        except SettingsError as exc:
+            print(f"analysis-03 워커를 시작하지 않음: {exc}", file=sys.stderr, flush=True)
+            st.close()
+            raise SystemExit(STARTUP_FAILED) from None
+        isolated = {"store_factory": env_store_factory,
+                    "timeouts": {JOB_KIND: cfg.job_timeout_analysis_s, INGEST_JOB: cfg.job_timeout_ingest_s},
+                    "max_running_per_owner": cfg.quotas.jobs_running}
     _say(SUPERVISED_STARTED_MESSAGE if args.supervised else STARTED_MESSAGE)
     try:
-        run_worker(st, stop, console=console)
+        run_worker(st, stop, console=console, isolated=isolated)
     finally:
         st.close()
     _say(STOPPED_MESSAGE)

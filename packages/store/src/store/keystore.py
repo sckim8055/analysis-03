@@ -31,6 +31,10 @@ from store.errors import KeyStoreUnavailable, KeyUnavailable, StoreError
 KEYSTORE_ENV = "ANALYSIS03_KEYSTORE"
 SERVICE_NAME = "analysis-03"
 INDEX_ENTRY = "__index__"
+# T-50: 프로젝트가 아닌 서버 수준 키 (계정 모드의 이메일·표시 이름 암호화와 이메일 조회용 HMAC). 프로젝트 키와 같은
+# 저장소에 이 이름으로 둔다 (파일: ``__server__.key``, Windows: 항목 ``__server__``). ``list_ids`` 에는 나오지 않는다
+# (uuid 가 아니므로) — 그래서 고아 키 정리(purge_orphan_keys)가 지우지 않는다.
+SERVER_KEY_NAME = "__server__"
 _KEY_SUFFIX = ".key"
 
 
@@ -42,9 +46,12 @@ class KeyExists(StoreError):
         super().__init__(f"프로젝트 {self.project_id} 의 데이터 키가 이미 있음 (덮어쓰지 않음)")
 
 
-def _pid(project_id: object) -> uuid.UUID:
+def _pid(project_id: object) -> uuid.UUID | str:
+    """프로젝트 id (uuid) 또는 서버 키 이름 ``SERVER_KEY_NAME`` (T-50)."""
     if isinstance(project_id, uuid.UUID):
         return project_id
+    if project_id == SERVER_KEY_NAME:
+        return SERVER_KEY_NAME
     try:
         return uuid.UUID(str(project_id))
     except ValueError:
@@ -123,7 +130,7 @@ class MemoryKeyStore(KeyStore):
 
     def list_ids(self) -> list[uuid.UUID]:
         with self._lock:
-            return sorted(self._keys, key=str)
+            return sorted((k for k in self._keys if isinstance(k, uuid.UUID)), key=str)
 
 
 # ---------------------------------------------------------------------------

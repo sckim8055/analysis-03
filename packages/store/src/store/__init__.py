@@ -17,6 +17,8 @@ from store.errors import (
     MigrationError,
     NotFound,
     PayloadTooLarge,
+    QuotaExceeded,
+    ServerKeyUnavailable,
     StoreConfigError,
     StoreConnectionError,
     StoreDatabaseError,
@@ -34,6 +36,7 @@ from store.keystore import (
     keystore_from_setting,
 )
 from store.migrate import load_migrations, migrate
+from store.accounts import JobLimits, RateState
 from store.models import (
     AnalysisRun,
     AuditEntry,
@@ -43,8 +46,10 @@ from store.models import (
     Project,
     Snapshot,
     SnapshotInfo,
+    Session,
     Upload,
     UploadInfo,
+    User,
 )
 from store.repository import DEFAULT_MAX_PAYLOAD_BYTES, DSN_ENV, ENCRYPTED_COLUMNS, InvalidArgument, Store
 from store.worker import Worker
@@ -72,7 +77,13 @@ __all__ = [
     "MemoryKeyStore",
     "MigrationError",
     "NotFound",
+    "JobLimits",
     "PayloadTooLarge",
+    "QuotaExceeded",
+    "RateState",
+    "ServerKeyUnavailable",
+    "Session",
+    "User",
     "Project",
     "Snapshot",
     "SnapshotInfo",

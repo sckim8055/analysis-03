@@ -27,6 +27,10 @@ class StoreDatabaseError(StoreError):
         self.sqlstate = sqlstate
 
 
+class InvalidArgument(StoreError, ValueError):
+    """인자 형식이 잘못됨."""
+
+
 class MigrationError(StoreError):
     """마이그레이션 오류 (적용된 파일의 체크섬 불일치, 알 수 없는 버전 등)."""
 
@@ -72,3 +76,18 @@ class JobCancelled(Exception):
 
     핸들러가 잡지 않고 그대로 올려 보내야 한다.
     """
+
+
+class QuotaExceeded(StoreError):
+    """사용자·사이트 한도를 넘음 (T-50). ``code`` 는 API 오류 코드 (예: project_quota, job_quota), ``detail`` 은
+    한도와 사용량 같은 수만 (자료 값·개인 정보 없음)."""
+
+    def __init__(self, code: str, detail: dict | None = None) -> None:
+        self.code = code
+        self.detail = dict(detail or {})
+        super().__init__(f"한도를 넘음: {code}")
+
+
+class ServerKeyUnavailable(StoreConfigError):
+    """계정 모드의 서버 키(키 저장소의 ``__server__``)가 없거나 기록된 키 id 와 맞지 않음 (T-50). 계정이 이미 있는데
+    키를 잃었으면 이메일을 복호화할 수도, 이메일로 계정을 찾을 수도 없다 (새 키를 만들지 않는다)."""

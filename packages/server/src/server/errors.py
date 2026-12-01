@@ -30,26 +30,42 @@ class BodyTooLarge(Exception):
     """요청 본문이 한도를 넘음 (미들웨어의 receive 가 던진다)."""
 
 
+class BodyTimeout(Exception):
+    """본문 조각을 너무 오래 기다림 (T-50 계정 모드; 미들웨어의 receive 가 던진다)."""
+
+
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str, detail: Any = None) -> None:
+    def __init__(self, status: int, code: str, message: str, detail: Any = None,
+                 headers: dict[str, str] | None = None) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.message = message
         self.detail = {} if detail is None else detail
+        self.headers = dict(headers or {})  # T-50: 예) 429 의 Retry-After
 
 
 def error_body(code: str, message: str, detail: Any = None) -> dict:
     return {"error": {"code": code, "message": message, "detail": {} if detail is None else detail}}
 
 
-def error_response(status: int, code: str, message: str, detail: Any = None) -> JSONResponse:
-    return JSONResponse(error_body(code, message, detail), status_code=status)
+def error_response(status: int, code: str, message: str, detail: Any = None,
+                   headers: dict[str, str] | None = None) -> JSONResponse:
+    return JSONResponse(error_body(code, message, detail), status_code=status, headers=headers)
 
 
 def not_found(what: str) -> ApiError:
     return ApiError(404, "not_found", f"{what} 을(를) 찾을 수 없음")
 
+
+# T-50: 한도 코드 → (HTTP 상태, 문구)
+QUOTA_STATUS = {
+    "project_quota": (403, "프로젝트 수 한도에 닿았습니다. 쓰지 않는 프로젝트를 지우세요"),
+    "job_quota": (429, "동시에 대기·실행할 수 있는 분석 작업 수를 넘었습니다. 앞 작업이 끝난 뒤 다시 하세요"),
+    "job_day_quota": (429, "오늘 넣을 수 있는 분석 작업 수를 넘었습니다"),
+    "queue_full": (503, "서버의 작업 대기열이 가득 찼습니다. 잠시 뒤 다시 하세요"),
+    "site_user_cap": (403, "가입자 수 한도에 닿아 지금은 가입할 수 없습니다"),
+}
 
 _HTTP_CODES = {
     400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed",
@@ -83,11 +99,15 @@ def _store_error(exc: store.StoreError) -> tuple[int, str, str]:
 def install(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api(_req: Request, exc: ApiError):
-        return error_response(exc.status, exc.code, exc.message, exc.detail)
+        return error_response(exc.status, exc.code, exc.message, exc.detail, exc.headers or None)
 
     @app.exception_handler(BodyTooLarge)
     async def _too_large(_req: Request, _exc: BodyTooLarge):
         return error_response(413, "payload_too_large", "요청 본문이 크기 한도를 넘음")
+
+    @app.exception_handler(BodyTimeout)
+    async def _body_timeout(_req: Request, _exc: BodyTimeout):
+        return error_response(408, "request_timeout", "요청 본문을 너무 오래 기다림")
 
     @app.exception_handler(DataprepError)
     async def _dataprep(_req: Request, exc: DataprepError):
@@ -100,6 +120,12 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(RunnerError)
     async def _runner(_req: Request, exc: RunnerError):
         return error_response(422, exc.code, "분석 입력 오류", exc.detail)
+
+    @app.exception_handler(store.QuotaExceeded)
+    async def _quota(_req: Request, exc: store.QuotaExceeded):
+        # T-50: 한도 (수만; 개인 정보 없음)
+        status, message = QUOTA_STATUS.get(exc.code, (429, "한도를 넘음"))
+        return error_response(status, exc.code, message, exc.detail)
 
     @app.exception_handler(store.KeyUnavailable)
     async def _key_unavailable(_req: Request, exc: store.KeyUnavailable):

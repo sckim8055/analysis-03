@@ -21,6 +21,12 @@ T-43: 업로드 파일도 API 프로세스에서 읽지(파싱하지) 않는다.
    (또는 ``GET /projects/{id}/jobs/{job_id}``) 로 상태를 본다: status ∈ queued | running | done | failed | cancelled.
    done 이면 201 과 같은 필드, failed 이면 ``error`` {code, message, detail}.
 
+T-50 계정 모드 (``ACCESS=accounts``; server.accounts, docs/accounts.md): 로그인 세션은 SecurityMiddleware 가 확인하고,
+프로젝트에 딸린 모든 경로의 소유자 검사는 **한 곳** — 이 라우터 전체에 건 의존성 ``project_guard`` — 에서 한다
+(경로에 ``project_id`` 가 있으면 그 프로젝트의 소유자가 로그인한 사용자여야 하고, 아니면 없는 프로젝트와 같은 404).
+새 경로를 이 라우터에 더하면 저절로 검사를 받는다 (tests/test_t50_routes_authz.py 가 앱의 모든 경로를 훑어 확인).
+목록은 자기 것만, 한도(프로젝트 수·업로드·저장 용량·작업 수·부트스트랩·내보내기)는 서버에서 검사한다.
+
 T-41: 다중 X·Y 모형, 열 변수(인구통계), 수동 판정·판정 기준은 문서 종류 ``verdicts`` (실행을 낡게 하지 않음),
 낡음은 계획한 요청 해시로 판단 (server.planning), 가설 표시 순서·번호(display_number), 실행 기록·비교, 선택 분석만
 실행, 프로젝트 설정 문서를 쓰는 곳 (표시·α·소수 집단 기준·요인분석 제안 기준값·Harman 기준·보고서 글꼴·
@@ -37,10 +43,10 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, FastAPI, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -123,6 +129,8 @@ from server.schemas import (
     SessionRequest,
     SettingsDoc,
 )
+from server.accounts import context as account_context
+from server.accounts import legal as legal_texts
 from server.session import LOCAL_ACCESS_OFF, LaunchCodes, local_session_check
 from server.settings import LOCAL_HOST, MULTIPART_OVERHEAD_BYTES, Settings
 
@@ -222,7 +230,7 @@ class ShieldedApp(ErrorShield):
 
 
 def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache: SnapshotCache | None = None,
-               worker_status=None):
+               worker_status=None, mailer=None, outbox=None, turnstile=None, legal_dir=None, auth_service=None):
     """앱을 만든다. settings.host 가 127.0.0.1 이 아니면 만들지 않는다 (0.0.0.0 전환 없음).
 
     T-43: 가장 바깥에 ErrorShield 를 두른 앱(ShieldedApp)을 돌려준다. ``app.state``, ``app.routes`` 등은 안쪽
@@ -245,21 +253,108 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
     app.state.launch_codes = LaunchCodes()  # T-43: 일회용 실행 코드 (server.session)
     app.state.worker_status = worker_status if worker_status is not None else (lambda: "external")  # F9
     install_errors(app)
+    # T-50: 계정 모드의 인증 서비스 (아니면 None — 계정 경로는 403 accounts_off)
+    service = auth_service
+    if settings.accounts_mode and service is None:
+        service = make_auth_service(settings, store, mailer=mailer, outbox=outbox, turnstile=turnstile,
+                                    legal_dir=legal_dir)
+    app.state.auth_service = service
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_credentials=False,
                            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                            allow_headers=["Authorization", "Content-Type"])
-    app.add_middleware(SecurityMiddleware, settings=settings)
+    app.add_middleware(SecurityMiddleware, settings=settings, auth_service=service)
     app.include_router(_router(settings, store, gsheet_opener, cache, app.state.launch_codes,
-                               app.state.worker_status))
+                               app.state.worker_status, lambda: app.state.auth_service, legal_dir))
+    from server.accounts.routes import build_router as build_account_routers
+
+    auth_router, admin_router = build_account_routers(settings, store, lambda: app.state.auth_service)
+    app.include_router(auth_router)
+    app.include_router(admin_router)
+    if settings.accounts_mode:
+        @app.get("/robots.txt", include_in_schema=False)
+        def robots() -> PlainTextResponse:
+            return PlainTextResponse("User-agent: *\nDisallow: /\n")
     static_ui.install(app, settings.web_dist)  # API 경로 뒤 (폴더가 없으면 API 만)
     return ShieldedApp(app, extra_headers=SECURITY_HEADERS)
 
 
+def make_auth_service(settings: Settings, st, *, mailer=None, outbox=None, turnstile=None, legal_dir=None):
+    """계정 모드의 AuthService (T-50). mailer 를 주지 않으면 설정의 MAIL_BACKEND (resend | log)."""
+    from server.accounts.mailer import LogMailer, Outbox, ResendMailer
+    from server.accounts.service import AuthService
+    from server.accounts.turnstile import TurnstileVerifier
+
+    cfg = settings.accounts
+    if outbox is None:
+        if mailer is None:
+            mailer = LogMailer() if cfg.mail_backend == "log" else ResendMailer(cfg.resend_api_key, cfg.mail_from)
+        outbox = Outbox(mailer)
+    if turnstile is None and cfg.turnstile_enabled:
+        turnstile = TurnstileVerifier(cfg.turnstile_secret)
+    return AuthService(settings, st, outbox, turnstile=turnstile, legal=legal_texts.load(legal_dir))
+
+
+EXPORT_SUFFIXES = (".xlsx", ".docx", ".zip")
+
+
 def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_codes: LaunchCodes,
-            worker_status=lambda: "external") -> APIRouter:
+            worker_status=lambda: "external", service_of=lambda: None, legal_dir=None) -> APIRouter:
+
+    def project_guard(request: Request) -> None:
+        """T-50: 프로젝트 소유자 검사 — 이 라우터의 모든 경로가 거치는 한 곳. 계정 모드가 아니면 아무것도 하지 않는다.
+
+        - 경로에 project_id 가 있으면: 로그인한 사용자가 그 프로젝트의 소유자여야 한다. 아니면 (다른 사람의 것이든
+          없는 것이든 형식이 틀렸든) 같은 404 (store.NotFound → 같은 본문).
+        - 내보내기 경로(.xlsx·.docx·.zip)는 사용자마다 한 시간 한도를 센다.
+        """
+        if not settings.accounts_mode:
+            return
+        p = account_context.principal()
+        raw = request.path_params.get("project_id")
+        path = request.url.path
+        public = path in (f"{API_PREFIX}/health", f"{API_PREFIX}/legal", f"{API_PREFIX}/session")
+        if p is None:
+            if public:
+                return
+            raise ApiError(401, "login_required", "로그인이 필요합니다")
+        if raw is not None:
+            try:
+                pid = uuid.UUID(str(raw))
+            except ValueError:
+                raise store_pkg.NotFound("프로젝트 없음") from None
+            if st.project_owner(pid) != p.user.id:
+                raise store_pkg.NotFound("프로젝트 없음")
+        route = request.scope.get("route")
+        template = getattr(route, "path", "") or ""
+        if template.endswith(EXPORT_SUFFIXES):
+            svc = service_of()
+            limit = svc.quotas_of(p.user).exports_per_hour
+            state = st.rate_add(f"exports:{p.user.id}", 3600)
+            if state.current > limit:
+                raise ApiError(429, "export_quota", "한 시간에 만들 수 있는 내보내기 수를 넘었습니다",
+                               {"limit": limit}, headers={"Retry-After": "600"})
+
     r = APIRouter(prefix=API_PREFIX, responses={"default": {"model": R.ErrorResponse,
-                                                            "description": "오류 (한 가지 형식)"}})
+                                                            "description": "오류 (한 가지 형식)"}},
+                  dependencies=[Depends(project_guard)])
+
+    def owner():
+        """T-50: 계정 모드면 로그인한 사용자, 아니면 None."""
+        if not settings.accounts_mode:
+            return None
+        p = account_context.principal()
+        if p is None:
+            raise ApiError(401, "login_required", "로그인이 필요합니다")
+        return p.user
+
+    def quotas():
+        user = owner()
+        return None if user is None else service_of().quotas_of(user)
+
+    def job_limits():
+        user = owner()
+        return None if user is None else service_of().job_limits(user)
 
     def project_of(project_id: uuid.UUID):
         return st.get_project(project_id)
@@ -347,10 +442,13 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
 
     # ---- 상태 ------------------------------------------------------------
     @r.get("/health", tags=["system"], responses={200: {"model": R.Health}})
-    def health() -> dict:
+    def health(request: Request) -> dict:
         """F9: worker = "up" | "down" (이 프로세스가 감독하는 워커; --with-worker) | "external" (관리하지 않음).
         worker_seen_s = 어느 워커든 마지막으로 생존을 기록한 뒤 지난 초 (null = 기록 없음). 워커를 따로 띄우는 배치에서
         화면이 "워커가 꺼져 있음" 을 알리는 데 쓴다. 토큰 없이, 자료 없음."""
+        if settings.accounts_mode and request is not None and (request.headers.get("host") or "").lower() \
+                in settings.accounts.public_hosts:
+            return {"status": "ok"}  # T-50: 공개 호스트에는 버전·엔진 정보 없음
         return {"status": "ok", "version": __version__, "worker": worker_status(), "worker_seen_s": worker_seen()}
 
     def worker_seen() -> float | None:
@@ -383,11 +481,25 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
     # ---- 프로젝트 --------------------------------------------------------
     @r.get("/projects", tags=["projects"], responses={200: {"model": R.ProjectList}})
     def list_projects() -> dict:
-        return {"projects": [_project(p) for p in st.list_projects()]}
+        user = owner()
+        return {"projects": [_project(p) for p in (st.list_projects() if user is None
+                                                   else st.list_projects(owner_id=user.id))]}
 
     @r.post("/projects", status_code=201, tags=["projects"], responses={201: {"model": R.Project}})
     def create_project(body: ProjectCreate) -> dict:
-        return _project(st.create_project(body.name))
+        user = owner()
+        if user is None:
+            return _project(st.create_project(body.name))
+        return _project(st.create_project(body.name, owner_id=user.id, max_projects=quotas().projects))
+
+    @r.get("/legal", tags=["system"])
+    def legal() -> dict:
+        """T-50: 이용 약관·개인정보 처리방침 (docs/legal/*.ko.md) 과 버전 id. 로그인 없이."""
+        try:
+            texts = legal_texts.load(legal_dir)
+        except legal_texts.LegalMissing:
+            raise not_found("약관") from None
+        return {"version": texts.version, "terms": texts.terms, "privacy": texts.privacy}
 
     @r.get("/projects/{project_id}", tags=["projects"], responses={200: {"model": R.Project}})
     def get_project(project_id: uuid.UUID) -> dict:
@@ -482,8 +594,25 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         return body
 
     def store_upload(project_id: uuid.UUID, kind: str, original: str, data: bytes, meta: dict):
+        payload = {"upload_id": None}
+        limits = job_limits()
+        q = quotas()
+        if q is not None:  # T-50: 사용자 한도 (크기·저장 용량·사이트 용량·작업 수) — 저장하기 전에
+            cfg = settings.accounts
+            if len(data) > q.upload_bytes:
+                raise ApiError(413, "payload_too_large", "업로드 파일이 크기 한도를 넘음", {"max_bytes": q.upload_bytes})
+            used = st.user_usage(limits.owner_id)["stored_bytes"]
+            if used + len(data) > q.stored_bytes:
+                raise ApiError(413, "storage_quota", "저장 용량 한도를 넘습니다. 쓰지 않는 프로젝트를 지우세요",
+                               {"limit_bytes": q.stored_bytes, "used_bytes": used})
+            if st.site_storage_bytes() + len(data) > cfg.site_storage_bytes:
+                st.audit_user("alert.site_storage", {"limit_bytes": cfg.site_storage_bytes})
+                raise ApiError(507, "site_storage_full", "서버 저장 공간 한도에 닿았습니다. 운영자에게 알려 주세요")
+            st.check_job_capacity(project_id, limits, 1)
+            payload["limits"] = {"max_cells": q.upload_cells, "max_rows": q.upload_rows}
         up = st.add_upload(project_id, kind, original[:MAX_NAME_LEN] or "upload", data, meta)
-        job = st.enqueue(project_id, INGEST_JOB, {"upload_id": str(up.id)}, max_attempts=1)
+        payload["upload_id"] = str(up.id)
+        job = st.enqueue(project_id, INGEST_JOB, payload, max_attempts=1, limits=limits)
         return up, job
 
     async def wait_for_job(job_id: uuid.UUID, seconds: float):
@@ -922,11 +1051,35 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
     def submit(project, snapshot_id: uuid.UUID, sample, analysis_id: str, request: dict, group: dict | None,
                mapping, measurement=None) -> dict:
         """분석 하나를 실행으로 만들고 (같은 요청이면 같은 실행) 끝나지 않았으면 작업을 넣는다."""
+        prepared = prepare_run(project, snapshot_id, sample, analysis_id, request, group, mapping, measurement)
+        return finish_submit(project, prepared)
+
+    def finish_submit(project, prepared: dict) -> dict:
+        run = prepared.pop("run")
+        job = None
+        if run.status == "pending":
+            active = [j for j in st.list_jobs(project.id) if j.run_id == run.id and j.status in ("queued", "running")]
+            job = active[0] if active else st.enqueue(project.id, JOB_KIND, {"run_id": str(run.id)}, run_id=run.id,
+                                                      limits=job_limits())
+        return {"run_id": run.id, "job_id": None if job is None else job.id, "status": run.status, **prepared}
+
+    def needs_job(project, run) -> bool:
+        if run.status != "pending":
+            return False
+        return not any(j.run_id == run.id and j.status in ("queued", "running") for j in st.list_jobs(project.id))
+
+    def prepare_run(project, snapshot_id: uuid.UUID, sample, analysis_id: str, request: dict, group: dict | None,
+                    mapping, measurement=None) -> dict:
+        """실행 행을 찾거나 만든다 (작업은 넣지 않음). {run, created, seed, seed_derived}."""
         req = dict(request)
         seed_derived = needs_seed(req)
         if seed_derived:
             req["seed"] = request_seed(project.project_seed, analysis_id, group)
         normalized = repro.normalize_request(req)
+        q = quotas()
+        if q is not None and isinstance(normalized.get("boot"), int) and normalized["boot"] > q.bootstrap:
+            raise ApiError(422, "bootstrap_quota", "부트스트랩 표본 수가 한도를 넘습니다",
+                           {"limit": q.bootstrap, "boot": normalized["boot"], "analysis_id": analysis_id})
         request_hash(normalized, group)  # group 검사 (runner 규칙)
         scores = [] if mapping is None else mapping_scores(effective_body(mapping, measurement))
         # T-43: 범주 수 한도 (큐에 넣기 전에; 엔진도 스스로 다시 검사한다)
@@ -941,12 +1094,7 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         }
         seed = normalized.get("seed") if normalized["type"] == "process" else None
         run, created = st.get_or_create_run(project.id, sample.sample_hash, stored_request, ENGINE_VERSION, seed)
-        job = None
-        if run.status == "pending":
-            active = [j for j in st.list_jobs(project.id) if j.run_id == run.id and j.status in ("queued", "running")]
-            job = active[0] if active else st.enqueue(project.id, JOB_KIND, {"run_id": str(run.id)}, run_id=run.id)
-        return {"run_id": run.id, "job_id": None if job is None else job.id, "status": run.status,
-                "created": created, "seed": seed, "seed_derived": seed_derived}
+        return {"run": run, "created": created, "seed": seed, "seed_derived": seed_derived}
 
     @r.post("/projects/{project_id}/analyses", status_code=202, tags=["analyses"], responses={202: {"model": R.SubmitResult}})
     def submit_analysis(project_id: uuid.UUID, body: AnalysisSubmit) -> dict:
@@ -1245,11 +1393,15 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
             check_mapping(effective_body(mapping, measurement), sample)
         sections = ("standard", "hypotheses") if body.which == "all" else (body.which,)
         out, entries = {}, []
-        for a in plan.analyses:
-            if a["section"] not in sections or (wanted is not None and a["id"] not in wanted):
-                continue
-            sub = submit(project, body.sample_snapshot_id, sample, a["id"], a["request"], a.get("group"), mapping,
-                         measurement)
+        selected = [a for a in plan.analyses
+                    if a["section"] in sections and (wanted is None or a["id"] in wanted)]
+        prepared = [prepare_run(project, body.sample_snapshot_id, sample, a["id"], a["request"], a.get("group"),
+                                mapping, measurement) for a in selected]
+        limits = job_limits()
+        if limits is not None:  # T-50: 넣을 작업 수를 한꺼번에 미리 검사 (일부만 넣고 멈추지 않게)
+            st.check_job_capacity(project.id, limits, sum(1 for pr in prepared if needs_job(project, pr["run"])))
+        for a, pr in zip(selected, prepared):
+            sub = finish_submit(project, pr)
             out[a["id"]] = {"run_id": sub["run_id"], "job_id": sub["job_id"], "status": sub["status"],
                             "created": sub["created"]}
             entries.append({"analysis_id": a["id"], "run_id": str(sub["run_id"]),

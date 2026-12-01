@@ -1,0 +1,212 @@
+"""메일 보내기 (T-50): ``Mailer`` 인터페이스, ``ResendMailer`` (Resend HTTPS API, SDK 없음), ``LogMailer`` (개발용),
+한국어 메일 본문, 보내기 대기열(``Outbox``).
+
+- ResendMailer: ``POST https://api.resend.com/emails`` (JSON; ``Authorization: Bearer <RESEND_API_KEY>``), 시간 제한 10초,
+  리디렉션을 따라가지 않는다 (3xx 는 실패). 실패하면 로그에 HTTP 상태 코드(또는 예외 형식)만 쓴다 — 응답 본문, 받는
+  주소, API 키는 쓰지 않는다.
+- LogMailer (``MAIL_BACKEND=log``): 받는 사람 없이 링크·코드를 서버 로그에 쓴다. PUBLIC_ORIGIN 이 localhost·127.0.0.1
+  일 때만 쓸 수 있다 (server.settings 가 거부).
+- 본문: 제목 + 일반 텍스트 + 최소한의 HTML (원격 이미지·글꼴·스크립트 없음; 값은 HTML 이스케이프).
+- Outbox: 요청 처리 시간이 메일 발송에 따라 달라지지 않도록 (있는 주소·없는 주소의 응답 시간을 같게) 메일은 대기열에
+  넣고 스레드 하나가 보낸다. 대기열이 차면 버리고 경고만 남긴다 (주소 없이).
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import logging
+import queue
+import threading
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+
+log = logging.getLogger("server.accounts.mail")
+
+RESEND_URL = "https://api.resend.com/emails"
+TIMEOUT_S = 10.0
+OUTBOX_MAX = 500
+
+
+@dataclass(frozen=True)
+class Message:
+    to: str = field(repr=False)
+    subject: str
+    text: str = field(repr=False)
+    html: str = field(repr=False)
+    kind: str = "mail"  # verify | reset | code | notice (로그·시험용; 개인 정보 아님)
+
+
+class MailError(Exception):
+    """메일을 보내지 못함 (메시지에 주소·키·응답 본문 없음)."""
+
+
+class Mailer:
+    def send(self, message: Message) -> None:  # pragma: no cover - 인터페이스
+        raise NotImplementedError
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401
+        return None  # 따라가지 않음 → HTTPError(3xx)
+
+
+def https_opener() -> urllib.request.OpenerDirector:
+    """리디렉션을 따르지 않는 HTTPS 전용 opener (Resend·Turnstile 공통)."""
+    return urllib.request.build_opener(_NoRedirect())
+
+
+class ResendMailer(Mailer):
+    def __init__(self, api_key: str, sender: str, *, opener=None, url: str = RESEND_URL,
+                 timeout_s: float = TIMEOUT_S) -> None:
+        if not url.startswith("https://"):
+            raise ValueError("Resend 주소는 https 여야 함")
+        self._key = api_key
+        self._sender = sender
+        self._opener = opener or https_opener()
+        self._url = url
+        self._timeout = timeout_s
+
+    def __repr__(self) -> str:
+        return "<ResendMailer>"
+
+    def send(self, message: Message) -> None:
+        body = json.dumps({"from": self._sender, "to": [message.to], "subject": message.subject,
+                           "text": message.text, "html": message.html}, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(self._url, data=body, method="POST", headers={
+            "Authorization": "Bearer " + self._key, "Content-Type": "application/json",
+            "User-Agent": "analysis-03-mailer"})
+        try:
+            with self._opener.open(req, timeout=self._timeout) as resp:
+                status = getattr(resp, "status", 200)
+                resp.read(4096)  # 본문은 쓰지 않는다 (기록하지 않음)
+        except urllib.error.HTTPError as exc:
+            log.warning("메일 발송 실패: HTTP %s", exc.code)
+            raise MailError(f"메일 발송 실패 (HTTP {exc.code})") from None
+        except Exception as exc:  # noqa: BLE001 — 네트워크·시간 초과: 형식만
+            log.warning("메일 발송 실패: %s", type(exc).__name__)
+            raise MailError(f"메일 발송 실패 ({type(exc).__name__})") from None
+        if not 200 <= int(status) < 300:
+            log.warning("메일 발송 실패: HTTP %s", status)
+            raise MailError(f"메일 발송 실패 (HTTP {status})")
+
+
+class LogMailer(Mailer):
+    """개발용: 받는 사람 없이 제목과 본문(링크·코드)을 로그에 쓴다."""
+
+    def send(self, message: Message) -> None:
+        logging.getLogger("server.accounts.devmail").warning("[개발용 메일 — 보내지 않음] %s\n%s", message.subject,
+                                                             message.text)
+
+
+class RecordingMailer(Mailer):
+    """시험용: 보낸 메일을 메모리에 모은다."""
+
+    def __init__(self) -> None:
+        self.sent: list[Message] = []
+        self._lock = threading.Lock()
+
+    def send(self, message: Message) -> None:
+        with self._lock:
+            self.sent.append(message)
+
+
+class Outbox:
+    """메일 대기열 + 보내는 스레드 하나. ``sync=True`` 이면 대기열 없이 바로 보낸다 (시험)."""
+
+    def __init__(self, mailer: Mailer, *, sync: bool = False, maxsize: int = OUTBOX_MAX) -> None:
+        self.mailer = mailer
+        self.sync = sync
+        self._q: queue.Queue[Message | None] = queue.Queue(maxsize=maxsize)
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+
+    def put(self, message: Message) -> None:
+        if self.sync:
+            self._send(message)
+            return
+        self._ensure_thread()
+        try:
+            self._q.put_nowait(message)
+        except queue.Full:
+            log.warning("메일 대기열이 가득 차 메일 하나를 버림 (%s)", message.kind)
+
+    def _send(self, message: Message) -> None:
+        try:
+            self.mailer.send(message)
+        except MailError:
+            pass
+        except Exception as exc:  # noqa: BLE001
+            log.warning("메일 발송 오류: %s", type(exc).__name__)
+
+    def _ensure_thread(self) -> None:
+        with self._lock:
+            if self._thread is None or not self._thread.is_alive():
+                self._thread = threading.Thread(target=self._run, name="mail-outbox", daemon=True)
+                self._thread.start()
+
+    def _run(self) -> None:
+        while True:
+            message = self._q.get()
+            try:
+                if message is None:
+                    return
+                self._send(message)
+            finally:
+                self._q.task_done()
+
+    def drain(self, timeout_s: float = 10.0) -> None:
+        """대기열의 메일을 다 보낼 때까지 기다린다 (시험·종료)."""
+        if self.sync or self._thread is None:
+            return
+        done = threading.Event()
+
+        def wait():
+            self._q.join()
+            done.set()
+
+        threading.Thread(target=wait, daemon=True).start()
+        done.wait(timeout_s)
+
+
+# ---------------------------------------------------------------------------
+# 본문 (한국어)
+# ---------------------------------------------------------------------------
+
+_FOOTER = "이 메일을 요청하지 않았다면 무시하세요. 이 메일에 답장하지 마세요."
+
+
+def _html(paragraphs: list[str], link: str | None = None, code: str | None = None) -> str:
+    parts = ["<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\"></head><body>"]
+    for p in paragraphs:
+        parts.append(f"<p>{html.escape(p)}</p>")
+    if code is not None:
+        parts.append(f"<p style=\"font-size:24px;font-family:monospace;letter-spacing:4px\"><b>{html.escape(code)}</b></p>")
+    if link is not None:
+        safe = html.escape(link, quote=True)
+        parts.append(f"<p><a href=\"{safe}\">{safe}</a></p>")
+    parts.append(f"<p style=\"color:#666\">{html.escape(_FOOTER)}</p></body></html>")
+    return "".join(parts)
+
+
+def verify_message(to: str, link: str) -> Message:
+    subject = "[analysis-03] 이메일 주소를 확인해 주세요"
+    lines = ["analysis-03 가입을 마치려면 아래 링크를 여세요 (24시간 안에, 한 번만 쓸 수 있음)."]
+    text = "\n\n".join([*lines, link, _FOOTER])
+    return Message(to, subject, text, _html(lines, link=link), "verify")
+
+
+def reset_message(to: str, link: str) -> Message:
+    subject = "[analysis-03] 비밀번호 재설정"
+    lines = ["비밀번호를 새로 정하려면 아래 링크를 여세요 (30분 안에, 한 번만 쓸 수 있음).",
+             "재설정하면 이 계정의 모든 로그인이 끊깁니다."]
+    text = "\n\n".join([*lines, link, _FOOTER])
+    return Message(to, subject, text, _html(lines, link=link), "reset")
+
+
+def code_message(to: str, code: str) -> Message:
+    subject = "[analysis-03] 로그인 코드"
+    lines = ["analysis-03 로그인 코드입니다 (10분 안에, 한 번만 쓸 수 있음). 이 코드를 다른 사람에게 알려 주지 마세요."]
+    text = "\n\n".join([*lines, code, _FOOTER])
+    return Message(to, subject, text, _html(lines, code=code), "code")

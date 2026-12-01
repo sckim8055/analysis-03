@@ -18,13 +18,22 @@
   절충 (분명히): ``local`` 에서는 같은 PC 에서 127.0.0.1:<포트> 에 닿을 수 있는 **모든 프로그램과 다른 Windows 사용자
   계정**도 세션을 얻을 수 있다 (웹사이트는 못 한다: 동일 출처 정책 + Host·Origin 검사). 혼자 쓰는 PC 에서만 쓴다.
 - 로그 수준 (F9): ``--log-level {debug,info,warning,error}`` (``python -m server`` 의 인자; 기본 info).
+- T-50: ``ACCESS=accounts`` = 인터넷에 (Cloudflare Tunnel 로) 내놓는 다중 사용자 계정 모드. 설정은 ``AccountSettings``
+  (``.env`` 의 PUBLIC_ORIGIN, TRUSTED_IP_HEADER, SESSION_PEPPER, RESEND_API_KEY, MAIL_FROM, ADMIN_EMAILS, MAIL_SITE_DAY,
+  MAIL_BACKEND, TURNSTILE_SITE_KEY, TURNSTILE_SECRET, JOB_TIMEOUT_*_S, QUOTA_*; ``.env`` 에서 읽으면 ``ANALYSIS03_`` 를 붙인
+  이름으로 옮긴다 — store.envfile). 필요한 값이 없거나 약하면 시작하지 않는다 (한국어 이유; 값은 출력하지 않음).
+  서버는 계정 모드에서도 127.0.0.1 에만 묶는다 (터널이 로컬로 접속). docs/accounts.md 참고.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import os
+import re
 import secrets
-from dataclasses import dataclass, field
+import unicodedata
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -40,7 +49,14 @@ ORIGINS_ENV = "ANALYSIS03_DEV_ORIGINS"
 WEB_DIST_ENV = "ANALYSIS03_WEB_DIST"
 ACCESS_ENV = "ANALYSIS03_ACCESS"
 ACCESS_FILE_NAME = "ACCESS"  # .env 안의 이름 (server.settings.load_env 가 ANALYSIS03_ACCESS 로 옮김)
-ACCESS_MODES = ("launch", "local")
+ACCESS_MODES = ("launch", "local", "accounts")
+ACCOUNTS = "accounts"
+ENV_PREFIX = "ANALYSIS03_"
+LOOPBACK_NAMES = ("127.0.0.1", "localhost")
+MIN_PEPPER_BYTES = 32
+MAIL_BACKENDS = ("resend", "log")
+_HEADER_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$")
 LOG_LEVELS = ("debug", "info", "warning", "error")
 # 저장소 루트 (packages/server/src/server/settings.py 에서 네 단계 위) 의 web/dist
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[4] / "web" / "dist"
@@ -52,6 +68,229 @@ MULTIPART_OVERHEAD_BYTES = 64 * 1024  # 파일 한도 위에 허용하는 multip
 
 class SettingsError(ValueError):
     """잘못된 서버 설정 (값은 메시지에 넣지 않는다)."""
+
+
+def normalize_email(value: object) -> str | None:
+    """이메일 정규화 (T-50): NFKC → 앞뒤 공백 제거 → 소문자. 형식이 맞지 않으면 None (이유는 알리지 않음)."""
+    if not isinstance(value, str) or len(value) > 320:
+        return None
+    email = unicodedata.normalize("NFKC", value).strip().lower()
+    if len(email) > 254 or _EMAIL.match(email) is None or any(ord(c) < 32 or c in "<>()[]\\,;:\"" for c in email):
+        return None
+    return email
+
+
+def decode_pepper(text: object) -> bytes:
+    """SESSION_PEPPER (16진수 또는 base64) → 바이트. 32 바이트 미만, 같은 바이트가 많은 값(무작위가 아님)은 거부."""
+    if not isinstance(text, str) or not text.strip():
+        raise SettingsError("SESSION_PEPPER 가 없음 (python -c \"import secrets; print(secrets.token_hex(32))\" 로 만듦)")
+    t = text.strip()
+    raw: bytes | None = None
+    if re.fullmatch(r"[0-9a-fA-F]+", t) and len(t) % 2 == 0:
+        raw = bytes.fromhex(t)
+    else:
+        try:
+            padded = t + "=" * (-len(t) % 4)
+            raw = base64.b64decode(padded.replace("-", "+").replace("_", "/"), validate=True)
+        except (binascii.Error, ValueError):
+            raw = None
+    if raw is None:
+        raise SettingsError("SESSION_PEPPER 는 16진수 또는 base64 여야 함")
+    if len(raw) < MIN_PEPPER_BYTES:
+        raise SettingsError(f"SESSION_PEPPER 가 너무 짧음 ({MIN_PEPPER_BYTES} 바이트 이상의 무작위 값)")
+    if len(set(raw)) < len(raw) // 2:
+        raise SettingsError("SESSION_PEPPER 가 무작위 값이 아님 (같은 바이트가 너무 많음) — secrets.token_hex(32) 로 다시 만듦")
+    return raw
+
+
+def _parse_origin(origin: object) -> tuple[str, str, frozenset[str]]:
+    """PUBLIC_ORIGIN → (정규 출처, 호스트 이름, Host 머리글로 허용할 값들). https 필수 (루프백 이름만 http 허용)."""
+    if not isinstance(origin, str) or not origin.strip():
+        raise SettingsError("PUBLIC_ORIGIN 이 없음 (예: https://a03.example.org)")
+    parts = urlsplit(origin.strip())
+    if parts.path not in ("", "/") or parts.query or parts.fragment or parts.username or parts.password \
+            or not parts.hostname:
+        raise SettingsError("PUBLIC_ORIGIN 은 https://<호스트>[:포트] 꼴이어야 함 (경로·쿼리 없이)")
+    host = parts.hostname.lower()
+    if parts.scheme != "https" and not (parts.scheme == "http" and host in LOOPBACK_NAMES):
+        raise SettingsError("PUBLIC_ORIGIN 은 https 여야 함 (http 는 127.0.0.1·localhost 개발에서만)")
+    try:
+        port = parts.port
+    except ValueError:
+        raise SettingsError("PUBLIC_ORIGIN 의 포트가 올바르지 않음") from None
+    if not re.fullmatch(r"[a-z0-9.-]{1,253}", host):
+        raise SettingsError("PUBLIC_ORIGIN 의 호스트 이름이 올바르지 않음")
+    default_port = 443 if parts.scheme == "https" else 80
+    canonical = f"{parts.scheme}://{host}" + ("" if port in (None, default_port) else f":{port}")
+    hosts = {host if port in (None, default_port) else f"{host}:{port}"}
+    if port in (None, default_port):
+        hosts.add(f"{host}:{default_port}")
+    return canonical, host, frozenset(hosts)
+
+
+@dataclass(frozen=True)
+class Quotas:
+    """사용자별 한도 기본값 (T-50; 관리자가 사용자마다 바꿀 수 있음 — app_user.quota_overrides). 모두 정수."""
+
+    projects: int = 5
+    upload_bytes: int = 20 * 1024 * 1024
+    upload_cells: int = 1_000_000
+    upload_rows: int = 50_000
+    stored_bytes: int = 300 * 1024 * 1024
+    jobs_active: int = 3  # 대기 + 실행 중
+    jobs_running: int = 1
+    jobs_per_day: int = 500
+    bootstrap: int = 10_000
+    exports_per_hour: int = 60
+
+    def __post_init__(self) -> None:
+        for f in fields(self):
+            v = getattr(self, f.name)
+            if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                raise SettingsError(f"QUOTA_{f.name.upper()} 는 0 이상의 정수여야 함")
+        if self.jobs_running < 1 or self.jobs_active < 1:
+            raise SettingsError("QUOTA_JOBS_RUNNING·QUOTA_JOBS_ACTIVE 는 1 이상")
+
+    def with_overrides(self, overrides: dict | None) -> "Quotas":
+        known = {f.name for f in fields(self)}
+        values = {k: v for k, v in (overrides or {}).items() if k in known and isinstance(v, int)
+                  and not isinstance(v, bool) and v >= 0}
+        try:
+            return Quotas(**{**{f.name: getattr(self, f.name) for f in fields(self)}, **values})
+        except SettingsError:
+            return self
+
+    def as_dict(self) -> dict[str, int]:
+        return {f.name: getattr(self, f.name) for f in fields(self)}
+
+
+QUOTA_NAMES = tuple(f.name for f in fields(Quotas))
+
+
+@dataclass(frozen=True)
+class AccountSettings:
+    """계정 모드 설정 (T-50). 비밀 값(pepper, API 키, Turnstile 비밀)은 repr 에 넣지 않는다."""
+
+    public_origin: str
+    session_pepper: bytes = field(repr=False)
+    mail_from: str
+    admin_emails: tuple[str, ...]
+    resend_api_key: str | None = field(default=None, repr=False)
+    mail_backend: str = "resend"
+    trusted_ip_header: str | None = None
+    mail_site_day: int = 300
+    mail_address_day: int = 10
+    turnstile_site_key: str | None = None
+    turnstile_secret: str | None = field(default=None, repr=False)
+    quotas: Quotas = field(default_factory=Quotas)
+    requests_per_minute: int = 600  # 클라이언트 주소마다
+    auth_per_minute: int = 30  # 클라이언트 주소마다 (인증 끝점)
+    max_users: int = 500
+    site_storage_bytes: int = 20 * 1024 * 1024 * 1024
+    max_queue: int = 200
+    job_timeout_analysis_s: float = 120.0
+    job_timeout_ingest_s: float = 120.0
+    session_idle_s: int = 12 * 3600
+    session_absolute_s: int = 14 * 86400
+    reauth_s: int = 15 * 60
+    unverified_purge_s: int = 7 * 86400
+
+    def __post_init__(self) -> None:
+        canonical, host, hosts = _parse_origin(self.public_origin)
+        object.__setattr__(self, "public_origin", canonical)
+        object.__setattr__(self, "_public_host", host)
+        object.__setattr__(self, "_public_hosts", hosts)
+        if not isinstance(self.session_pepper, (bytes, bytearray)):
+            object.__setattr__(self, "session_pepper", decode_pepper(self.session_pepper))
+        elif len(self.session_pepper) < MIN_PEPPER_BYTES or len(set(self.session_pepper)) < len(self.session_pepper) // 2:
+            raise SettingsError("SESSION_PEPPER 가 약함 (32 바이트 이상의 무작위 값)")
+        if not isinstance(self.mail_from, str) or not self.mail_from.strip() or any(c in self.mail_from for c in "\r\n") \
+                or "@" not in self.mail_from:
+            raise SettingsError("MAIL_FROM 이 없거나 올바르지 않음 (예: analysis-03 <noreply@example.org>)")
+        admins = tuple(normalize_email(a) for a in self.admin_emails)
+        if not admins or any(a is None for a in admins):
+            raise SettingsError("ADMIN_EMAILS 가 없거나 올바르지 않음 (쉼표로 구분한 이메일 주소)")
+        object.__setattr__(self, "admin_emails", tuple(dict.fromkeys(admins)))
+        if self.mail_backend not in MAIL_BACKENDS:
+            raise SettingsError("MAIL_BACKEND 는 resend 또는 log")
+        if self.mail_backend == "resend" and not (self.resend_api_key or "").strip():
+            raise SettingsError("RESEND_API_KEY 가 없음 (메일 발송에 필요)")
+        if self.mail_backend == "log" and host not in LOOPBACK_NAMES:
+            raise SettingsError("MAIL_BACKEND=log 는 PUBLIC_ORIGIN 이 localhost·127.0.0.1 일 때만 (링크·코드가 로그에 남음)")
+        if self.trusted_ip_header is not None:
+            h = self.trusted_ip_header.strip().lower()
+            if not _HEADER_NAME.match(h) or h in ("host", "cookie", "authorization"):
+                raise SettingsError("TRUSTED_IP_HEADER 는 머리글 이름이어야 함 (예: cf-connecting-ip)")
+            object.__setattr__(self, "trusted_ip_header", h)
+        if bool(self.turnstile_site_key) != bool(self.turnstile_secret):
+            raise SettingsError("TURNSTILE_SITE_KEY 와 TURNSTILE_SECRET 은 함께 설정 (또는 둘 다 비움)")
+        for name in ("mail_site_day", "mail_address_day", "requests_per_minute", "auth_per_minute", "max_users",
+                     "site_storage_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
+                     "unverified_purge_s"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+                raise SettingsError(f"{name} 는 1 이상의 정수여야 함")
+        for name in ("job_timeout_analysis_s", "job_timeout_ingest_s"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 1 <= v <= 3600:
+                raise SettingsError(f"{name.upper()} 는 1~3600 초")
+        if not isinstance(self.quotas, Quotas):
+            raise SettingsError("quotas 는 Quotas 여야 함")
+
+    @property
+    def public_host(self) -> str:
+        return self._public_host  # type: ignore[attr-defined]
+
+    @property
+    def public_hosts(self) -> frozenset[str]:
+        """Host 머리글로 받는 공개 호스트 값 (포트 없음·기본 포트)."""
+        return self._public_hosts  # type: ignore[attr-defined]
+
+    @property
+    def turnstile_enabled(self) -> bool:
+        return bool(self.turnstile_secret)
+
+    @classmethod
+    def from_env(cls, environ=None) -> "AccountSettings":
+        env = os.environ if environ is None else environ
+
+        def get(name: str) -> str | None:
+            v = env.get(ENV_PREFIX + name)
+            return v.strip() if isinstance(v, str) and v.strip() else None
+
+        def get_int(name: str, default: int) -> int:
+            v = get(name)
+            if v is None:
+                return default
+            try:
+                return int(v)
+            except ValueError:
+                raise SettingsError(f"{name} 는 정수여야 함") from None
+
+        missing = [n for n in ("PUBLIC_ORIGIN", "SESSION_PEPPER", "MAIL_FROM", "ADMIN_EMAILS") if get(n) is None]
+        backend = (get("MAIL_BACKEND") or "resend").lower()
+        if backend == "resend" and get("RESEND_API_KEY") is None:
+            missing.append("RESEND_API_KEY")
+        if missing:
+            raise SettingsError("계정 모드(ACCESS=accounts)에 필요한 설정이 없음: " + ", ".join(missing)
+                                + " (.env.example, docs/accounts.md)")
+        quotas = Quotas(**{n: get_int("QUOTA_" + n.upper(), getattr(Quotas, n)) for n in QUOTA_NAMES})
+        timeouts = {}
+        for n in ("JOB_TIMEOUT_ANALYSIS_S", "JOB_TIMEOUT_INGEST_S"):
+            v = get(n)
+            if v is not None:
+                try:
+                    timeouts[n.lower()] = float(v)
+                except ValueError:
+                    raise SettingsError(f"{n} 는 수여야 함") from None
+        return cls(public_origin=get("PUBLIC_ORIGIN"), session_pepper=decode_pepper(get("SESSION_PEPPER")),
+                   mail_from=get("MAIL_FROM"), admin_emails=tuple(a for a in get("ADMIN_EMAILS").split(",") if a.strip()),
+                   resend_api_key=get("RESEND_API_KEY"), mail_backend=backend,
+                   trusted_ip_header=get("TRUSTED_IP_HEADER"), mail_site_day=get_int("MAIL_SITE_DAY", 300),
+                   turnstile_site_key=get("TURNSTILE_SITE_KEY"), turnstile_secret=get("TURNSTILE_SECRET"),
+                   quotas=quotas, max_users=get_int("SITE_MAX_USERS", 500),
+                   site_storage_bytes=get_int("SITE_STORAGE_BYTES", 20 * 1024 * 1024 * 1024),
+                   max_queue=get_int("SITE_MAX_QUEUE", 200), **timeouts)
 
 
 def _check_origin(origin: str) -> str:
@@ -81,6 +320,7 @@ class Settings:
     dev: bool = False  # T-43: 개발 모드 (ANALYSIS03_DEV=1)
     fixed_token: bool = False  # T-43: 환경 변수에서 받은 고정 토큰인지 (개발 모드에서만 True 가 될 수 있음)
     access: str = "launch"  # F9: "launch" (일회용 실행 코드) | "local" (같은 출처 화면이 코드 없이 세션; 절충은 모듈 설명)
+    accounts: AccountSettings | None = None  # T-50: access == "accounts" 일 때만 (그때는 꼭 필요)
 
     def __post_init__(self) -> None:
         if not isinstance(self.token, str) or len(self.token) < MIN_TOKEN_LEN or not self.token.isascii() \
@@ -100,7 +340,17 @@ class Settings:
                 raise SettingsError("web_dist 는 폴더 경로 또는 None 이어야 함")
             object.__setattr__(self, "web_dist", Path(self.web_dist))
         if self.access not in ACCESS_MODES:
-            raise SettingsError(f"{ACCESS_ENV} 는 launch 또는 local 이어야 함")
+            raise SettingsError(f"{ACCESS_ENV} 는 launch, local, accounts 중 하나여야 함")
+        if self.access == ACCOUNTS:
+            if not isinstance(self.accounts, AccountSettings):
+                raise SettingsError("계정 모드(ACCESS=accounts)에는 계정 설정이 필요함")
+            if self.dev or self.fixed_token:
+                raise SettingsError("계정 모드에서는 개발 모드(ANALYSIS03_DEV)·고정 토큰을 쓸 수 없음")
+            if self.cors_origins:
+                raise SettingsError("계정 모드에서는 교차 출처(ANALYSIS03_DEV_ORIGINS)를 쓸 수 없음")
+            object.__setattr__(self, "max_upload_bytes", min(self.max_upload_bytes, self.accounts.quotas.upload_bytes))
+        elif self.accounts is not None:
+            raise SettingsError("계정 설정은 ACCESS=accounts 에서만")
         if self.keystore is not None:
             try:
                 parse_keystore_setting(self.keystore)
@@ -117,8 +367,19 @@ class Settings:
         return f"http://{LOCAL_HOST}:{self.port}/"
 
     @property
-    def allowed_hosts(self) -> frozenset[str]:
+    def accounts_mode(self) -> bool:
+        return self.access == ACCOUNTS
+
+    @property
+    def local_hosts(self) -> frozenset[str]:
         return frozenset({f"127.0.0.1:{self.port}", f"localhost:{self.port}"})
+
+    @property
+    def allowed_hosts(self) -> frozenset[str]:
+        """Host 머리글 허용 목록: 로컬 호스트 (+ 계정 모드에서는 PUBLIC_ORIGIN 의 호스트)."""
+        if self.accounts is not None:
+            return self.local_hosts | self.accounts.public_hosts
+        return self.local_hosts
 
     def launch_url(self, code: str) -> str:
         """접속 주소 (T-43): 일회용 실행 코드 ``#launch=<코드>``. 개발 모드에서만 예전 UI 용 ``token=`` 도 붙인다."""
@@ -146,6 +407,8 @@ class Settings:
             kwargs["web_dist"] = Path(web_dist)
         kwargs["keystore"] = (os.environ.get(KEYSTORE_ENV) or "").strip() or default_keystore_setting()
         kwargs["access"] = (os.environ.get(ACCESS_ENV) or "").strip().lower() or "launch"
+        if kwargs["access"] == ACCOUNTS and "accounts" not in overrides:
+            kwargs["accounts"] = AccountSettings.from_env()
         kwargs.update(overrides)
         return cls(**kwargs)
 

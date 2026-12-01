@@ -43,14 +43,17 @@ from store.errors import (
     IllegalTransition,
     ImmutableError,
     IntegrityError,
+    InvalidArgument,
     KeyUnavailable,
     NotFound,
     PayloadTooLarge,
+    QuotaExceeded,
     StoreConfigError,
     StoreConnectionError,
     StoreDatabaseError,
     StoreError,
 )
+from store.accounts import _PROJECT_COUNT_OWNER, AccountsMixin, JobLimits
 from store.models import (
     UPLOAD_KINDS,
     AnalysisRun,
@@ -99,22 +102,28 @@ KEY_UNAVAILABLE_NAME = "(암호 키를 찾을 수 없음)"  # 목록에서 이�
 _SET_SEARCH_PATH = "SELECT set_config('search_path', %s, false)"
 
 _PROJECT_INSERT = """
-INSERT INTO project (id, name, settings, project_seed, key_id)
-VALUES (%s, %s, %s::jsonb, %s, %s)
-RETURNING id, name, settings, project_seed, created_at, updated_at
+INSERT INTO project (id, name, settings, project_seed, key_id, owner_id)
+VALUES (%s, %s, %s::jsonb, %s, %s, %s)
+RETURNING id, name, settings, project_seed, created_at, updated_at, owner_id
 """
 _PROJECT_GET = """
-SELECT id, name, settings, project_seed, created_at, updated_at FROM project WHERE id = %s
+SELECT id, name, settings, project_seed, created_at, updated_at, owner_id FROM project WHERE id = %s
 """
 _PROJECT_LIST = """
-SELECT id, name, settings, project_seed, created_at, updated_at FROM project
+SELECT id, name, settings, project_seed, created_at, updated_at, owner_id FROM project
 ORDER BY created_at, id
 """
+# T-50: 한 사용자의 프로젝트만
+_PROJECT_LIST_OWNER = """
+SELECT id, name, settings, project_seed, created_at, updated_at, owner_id FROM project
+WHERE owner_id = %s ORDER BY created_at, id
+"""
+_PROJECT_OWNER = "SELECT owner_id FROM project WHERE id = %s"
 _PROJECT_UPDATE = """
 UPDATE project
 SET name = COALESCE(%s, name), settings = COALESCE(%s::jsonb, settings), updated_at = now()
 WHERE id = %s
-RETURNING id, name, settings, project_seed, created_at, updated_at
+RETURNING id, name, settings, project_seed, created_at, updated_at, owner_id
 """
 _PROJECT_LOCK = "SELECT id FROM project WHERE id = %s FOR UPDATE"
 _PROJECT_LOCK_SHARED = "SELECT id FROM project WHERE id = %s FOR NO KEY UPDATE"
@@ -265,15 +274,37 @@ FROM job WHERE project_id = %s ORDER BY created_at, id
 _JOB_STATUS = "SELECT status, locked_by, cancel_requested FROM job WHERE id = %s"
 _JOB_PROJECT = "SELECT project_id FROM job WHERE id = %s"
 _JOB_SET_ERROR = "UPDATE job SET error = %s WHERE id = %s AND status = 'failed'"
-# 가장 오래된 queued 작업 하나를 잠그고 running 으로 바꾼다 (다른 워커가 잠근 행은 건너뜀).
+# queued 작업 하나를 잠그고 running 으로 바꾼다 (다른 워커가 잠근 행은 건너뜀).
+# T-50 공정한 순서 (사용자 사이 돌아가며): 실행 중인 작업이 가장 적은 소유자 → 그중 가장 오래전에 작업을 시작한
+# 소유자 (최근 하루 기준; 기록 없음이 먼저) → 그 소유자의 가장 오래된 작업. 소유자가 없는 프로젝트(launch·local
+# 모드)는 소유자 하나로 본다 (그때는 예전과 같은 가장 오래된 것 먼저). 소유자마다 동시 실행 한도
+# (quota_overrides.jobs_running 또는 인자의 기본값)를 넘는 작업은 건너뛴다. 동시에 부르는 claim 이 같은 소유자의
+# 실행 수를 함께 보고 한도를 넘기지 않도록 트랜잭션 권고 잠금(_CLAIM_LOCK)으로 claim 을 한 줄로 세운다.
+_CLAIM_LOCK = "SELECT pg_advisory_xact_lock(%s)"
+_CLAIM_LOCK_KEY = 0x0A03_0050
 _JOB_CLAIM = """
 UPDATE job
 SET status = 'running', locked_by = %s, locked_at = now(), heartbeat_at = now(),
     started_at = COALESCE(started_at, now())
 WHERE id = (
-    SELECT id FROM job WHERE status = 'queued' AND (%s::text[] IS NULL OR kind = ANY(%s::text[]))
-    ORDER BY created_at, id
-    FOR UPDATE SKIP LOCKED
+    WITH stats AS (
+        SELECT p.owner_id,
+               count(*) FILTER (WHERE j.status = 'running') AS n_running,
+               max(j.started_at) AS last_started
+        FROM job j JOIN project p ON p.id = j.project_id
+        WHERE j.status = 'running' OR j.started_at > now() - interval '1 day'
+        GROUP BY p.owner_id
+    )
+    SELECT j.id
+    FROM job j
+    JOIN project p ON p.id = j.project_id
+    LEFT JOIN app_user u ON u.id = p.owner_id
+    LEFT JOIN stats s ON s.owner_id IS NOT DISTINCT FROM p.owner_id
+    WHERE j.status = 'queued' AND (%s::text[] IS NULL OR j.kind = ANY(%s::text[]))
+      AND (p.owner_id IS NULL OR %s::int IS NULL
+           OR COALESCE(s.n_running, 0) < COALESCE((u.quota_overrides->>'jobs_running')::int, %s::int))
+    ORDER BY COALESCE(s.n_running, 0), s.last_started NULLS FIRST, j.created_at, j.id
+    FOR UPDATE OF j SKIP LOCKED
     LIMIT 1
 )
 RETURNING id, project_id, kind, payload, status, progress, total, attempts, max_attempts,
@@ -352,21 +383,17 @@ RETURNING id, project_id, kind, payload, status, progress, total, attempts, max_
 """
 
 _AUDIT_INSERT = """
-INSERT INTO audit (id, project_id, action, detail) VALUES (%s, %s, %s, %s::jsonb)
+INSERT INTO audit (id, project_id, action, detail, user_id) VALUES (%s, %s, %s, %s::jsonb, %s)
 """
 _AUDIT_LIST_PROJECT = """
-SELECT id, project_id, at, action, detail FROM audit WHERE project_id = %s ORDER BY at, id
+SELECT id, project_id, at, action, detail, user_id FROM audit WHERE project_id = %s ORDER BY at, id
 """
-_AUDIT_LIST_ALL = "SELECT id, project_id, at, action, detail FROM audit ORDER BY at, id"
+_AUDIT_LIST_ALL = "SELECT id, project_id, at, action, detail, user_id FROM audit ORDER BY at, id"
 
 
 # ---------------------------------------------------------------------------
 # 보조 함수
 # ---------------------------------------------------------------------------
-
-
-class InvalidArgument(StoreError, ValueError):
-    """인자 형식이 잘못됨."""
 
 
 def _as_uuid(value: Any, what: str) -> uuid.UUID:
@@ -410,7 +437,7 @@ def _error_dict(error: Any) -> dict[str, Any]:
     return error
 
 
-class Store:
+class Store(AccountsMixin):
     """PostgreSQL 저장소. 스레드 안전 (연결 풀을 공유한다).
 
     ``keystore`` (store.keystore.KeyStore) 는 꼭 줘야 한다. 프로젝트 데이터 키는 처음 쓸 때 키 저장소에서 읽어
@@ -441,6 +468,7 @@ class Store:
         self.keystore = keystore
         self._keys: dict[uuid.UUID, DataKey] = {}
         self._keys_lock = threading.Lock()
+        self._server_key_cache = None  # T-50: 계정 모드의 서버 키 (store.accounts)
 
         def _configure(conn: psycopg.Connection) -> None:
             if schema is not None:
@@ -490,6 +518,7 @@ class Store:
         """메모리에 둔 데이터 키를 버린다 (다음에 쓸 때 키 저장소에서 다시 읽음)."""
         with self._keys_lock:
             self._keys.clear()
+        self._server_key_cache = None
 
     # -- 트랜잭션 --------------------------------------------------------------
 
@@ -595,11 +624,12 @@ class Store:
             if not tolerant:
                 raise
             name = KEY_UNAVAILABLE_NAME
-        return Project(pid, name, row[2], row[3], row[4], row[5])
+        return Project(pid, name, row[2], row[3], row[4], row[5], row[6] if len(row) > 6 else None)
 
     @staticmethod
-    def _audit(cur: psycopg.Cursor, project_id: uuid.UUID | None, action: str, detail: dict) -> None:
-        cur.execute(_AUDIT_INSERT, (uuid.uuid4(), project_id, action, canonical_json(detail)))
+    def _audit(cur: psycopg.Cursor, project_id: uuid.UUID | None, action: str, detail: dict,
+               user_id: uuid.UUID | None = None) -> None:
+        cur.execute(_AUDIT_INSERT, (uuid.uuid4(), project_id, action, canonical_json(detail), user_id))
 
     @staticmethod
     def _require_project(cur: psycopg.Cursor, project_id: uuid.UUID, lock_sql: str = _PROJECT_EXISTS) -> None:
@@ -616,9 +646,13 @@ class Store:
     # -- 프로젝트 --------------------------------------------------------------
 
     def create_project(
-        self, name: str, settings: dict[str, Any] | None = None, project_seed: int | None = None
+        self, name: str, settings: dict[str, Any] | None = None, project_seed: int | None = None,
+        *, owner_id: Any = None, max_projects: int | None = None,
     ) -> Project:
         """프로젝트와 그 데이터 키(32 무작위 바이트)를 만든다.
+
+        T-50: ``owner_id`` = 계정 모드의 소유자. ``max_projects`` 를 주면 그 소유자의 프로젝트가 이미 그만큼 있을 때
+        QuotaExceeded("project_quota") (소유자별 권고 잠금 아래에서 세므로 동시에 만들어도 넘지 않는다).
 
         키는 프로젝트 행을 넣은 트랜잭션 안에서 키 저장소에 쓴다: 키를 쓰지 못하면 행도 남지 않고, 커밋이
         실패하면 쓴 키를 지운다.
@@ -633,15 +667,22 @@ class Store:
         if project_seed >= 2**63:
             raise InvalidArgument("project_seed 는 2**63 미만이어야 함")
         settings_json = self._json(settings, "settings")
+        owner = _opt_uuid(owner_id, "owner_id")
         pid = uuid.uuid4()
         key = DataKey(pid, new_key_bytes())
         key_written = False
         try:
             with self._tx() as cur:
+                if owner is not None and max_projects is not None:
+                    self._lock_owner(cur, owner)
+                    cur.execute(_PROJECT_COUNT_OWNER, (owner,))
+                    n = int(cur.fetchone()[0])
+                    if n >= max_projects:
+                        raise QuotaExceeded("project_quota", {"limit": max_projects, "used": n})
                 sealed = self._seal(key, "project", pid, "name", name.encode("utf-8"))
-                cur.execute(_PROJECT_INSERT, (pid, sealed, settings_json, project_seed, key.key_id))
+                cur.execute(_PROJECT_INSERT, (pid, sealed, settings_json, project_seed, key.key_id, owner))
                 row = cur.fetchone()
-                project = Project(row[0], name, row[2], row[3], row[4], row[5])
+                project = Project(row[0], name, row[2], row[3], row[4], row[5], row[6])
                 self._audit(cur, pid, "project.create", {})
                 self.keystore.create(pid, key.raw())
                 key_written = True
@@ -666,12 +707,26 @@ class Store:
                 raise NotFound(f"프로젝트 없음: {pid}")
             return self._project_from_row(cur, row)
 
-    def list_projects(self) -> list[Project]:
-        """모든 프로젝트. 키를 쓸 수 없는 프로젝트는 이름 대신 ``KEY_UNAVAILABLE_NAME`` (목록 전체가 실패하지 않게)."""
+    def list_projects(self, owner_id: Any = None) -> list[Project]:
+        """모든 프로젝트. 키를 쓸 수 없는 프로젝트는 이름 대신 ``KEY_UNAVAILABLE_NAME`` (목록 전체가 실패하지 않게).
+        T-50: ``owner_id`` 를 주면 그 사용자의 프로젝트만."""
         with self._tx() as cur:
-            cur.execute(_PROJECT_LIST)
+            if owner_id is None:
+                cur.execute(_PROJECT_LIST)
+            else:
+                cur.execute(_PROJECT_LIST_OWNER, (_as_uuid(owner_id, "owner_id"),))
             rows = cur.fetchall()
             return [self._project_from_row(cur, r, tolerant=True) for r in rows]
+
+    def project_owner(self, project_id: Any) -> uuid.UUID | None:
+        """T-50: 프로젝트의 소유자 id (없으면 None). 프로젝트가 없으면 NotFound. 이름을 복호화하지 않는다 (키 불필요)."""
+        pid = _as_uuid(project_id, "project_id")
+        with self._tx() as cur:
+            cur.execute(_PROJECT_OWNER, (pid,))
+            row = cur.fetchone()
+        if row is None:
+            raise NotFound(f"프로젝트 없음: {pid}")
+        return row[0]
 
     def update_project(
         self, project_id: Any, *, name: str | None = None, settings: dict[str, Any] | None = None
@@ -1171,8 +1226,11 @@ class Store:
         return self._key(cur, row[0])
 
     def enqueue(
-        self, project_id: Any, kind: str, payload: Any, max_attempts: int = 2, run_id: Any = None
+        self, project_id: Any, kind: str, payload: Any, max_attempts: int = 2, run_id: Any = None, *,
+        limits: JobLimits | None = None,
     ) -> Job:
+        """작업을 넣는다. T-50: ``limits`` 를 주면 같은 트랜잭션에서 (소유자별 권고 잠금 아래) 소유자의 대기+실행 작업
+        수, 오늘 넣은 작업 수, 사이트 전체 대기열 길이를 세어 넘으면 QuotaExceeded 를 던진다 (넣지 않음)."""
         pid = _as_uuid(project_id, "project_id")
         if not isinstance(kind, str) or _JOB_KIND_RE.match(kind) is None:
             raise InvalidArgument("kind 는 소문자·숫자·밑줄·점 식별자여야 함")
@@ -1182,6 +1240,8 @@ class Store:
         jid = uuid.uuid4()
         with self._tx() as cur:
             self._require_project(cur, pid)
+            if limits is not None:
+                self._check_job_limits(cur, pid, limits, 1)
             cur.execute(_JOB_INSERT, (jid, pid, kind, payload_json, max_attempts, rid))
             return self._decode_job(cur, cur.fetchone())
 
@@ -1200,11 +1260,16 @@ class Store:
             cur.execute(_JOB_LIST, (pid,))
             return [self._decode_job(cur, r) for r in cur.fetchall()]
 
-    def claim(self, worker_id: str, kinds: tuple[str, ...] | list[str] | None = None) -> Job | None:
-        """가장 오래된 queued 작업 하나를 running 으로 바꿔 반환한다 (없으면 None).
+    def claim(self, worker_id: str, kinds: tuple[str, ...] | list[str] | None = None, *,
+              max_running_per_owner: int | None = None) -> Job | None:
+        """queued 작업 하나를 running 으로 바꿔 반환한다 (없으면 None). 순서는 ``_JOB_CLAIM`` 의 설명 (T-50: 사용자
+        사이 공정; 소유자 없는 프로젝트만 있으면 예전과 같이 가장 오래된 것 먼저).
 
         kinds (T-43): 주면 그 종류의 작업만 가져온다 (예: 업로드 읽기 전용 워커).
+        max_running_per_owner (T-50): 주면 소유자마다 동시에 running 인 작업을 그 수(또는 그 사용자의
+        quota_overrides.jobs_running) 아래로 둔다.
         """
+        _check_int(max_running_per_owner, "max_running_per_owner", minimum=1, allow_none=True)
         _check_text(worker_id, "worker_id", max_len=200)
         kind_list = None
         if kinds is not None:
@@ -1212,7 +1277,8 @@ class Store:
             if not kind_list or any(not isinstance(k, str) or _JOB_KIND_RE.match(k) is None for k in kind_list):
                 raise InvalidArgument("kinds 는 작업 종류 식별자 목록이어야 함")
         with self._tx() as cur:
-            cur.execute(_JOB_CLAIM, (worker_id, kind_list, kind_list))
+            cur.execute(_CLAIM_LOCK, (_CLAIM_LOCK_KEY,))
+            cur.execute(_JOB_CLAIM, (worker_id, kind_list, kind_list, max_running_per_owner, max_running_per_owner))
             return self._decode_job(cur, cur.fetchone())
 
     def heartbeat(self, job_id: Any, worker_id: str, progress: int, total: int | None = None) -> bool:
@@ -1324,7 +1390,8 @@ class Store:
 
     # -- 감사 기록 -------------------------------------------------------------
 
-    def append_audit(self, action: str, detail: dict[str, Any] | None = None, project_id: Any = None) -> None:
+    def append_audit(self, action: str, detail: dict[str, Any] | None = None, project_id: Any = None,
+                     user_id: Any = None) -> None:
         """감사 기록을 추가한다. detail 에 자료 값을 넣지 말 것 (호출자 책임).
 
         T-43: detail 의 ``sha256``·``sample_hash`` 는 프로젝트 키의 HMAC (``sha256_hmac``·``sample_hash_hmac``) 으로 바꿔 쓴다.
@@ -1335,6 +1402,7 @@ class Store:
         if not isinstance(detail, dict):
             raise InvalidArgument("detail 은 dict 여야 함")
         pid = _opt_uuid(project_id, "project_id")
+        uid = _opt_uuid(user_id, "user_id")
         hashed = [k for k in _AUDIT_HASH_KEYS if isinstance(detail.get(k), str)]
         if hashed and pid is None:
             raise InvalidArgument("평문 해시가 든 감사 기록에는 project_id 가 필요함 (HMAC 으로 바꿈)")
@@ -1346,7 +1414,7 @@ class Store:
                     new_key, label = _AUDIT_HASH_KEYS[k]
                     detail[new_key] = key.mac(label, detail.pop(k))
             detail_json = self._json(detail, "detail")
-            cur.execute(_AUDIT_INSERT, (uuid.uuid4(), pid, action, detail_json))
+            cur.execute(_AUDIT_INSERT, (uuid.uuid4(), pid, action, detail_json, uid))
 
     def list_audit(self, project_id: Any = None) -> list[AuditEntry]:
         with self._tx() as cur:

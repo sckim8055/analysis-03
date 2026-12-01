@@ -3,8 +3,9 @@ name = "server"
 version = "0.1.0"
 description = "analysis-03 로컬 웹 API (FastAPI) 와 분석 워커 프로세스 (통계·SQL 없음)"
 requires-python = ">=3.14,<3.15"
-# 웹 API 는 fastapi·uvicorn·python-multipart 만 새로 쓴다. 나머지는 작업 공간 패키지.
+# 웹 API 는 fastapi·uvicorn·python-multipart 만 새로 쓴다 (T-50: 계정 비밀번호 해시용 argon2-cffi 추가). 나머지는 작업 공간 패키지.
 dependencies = [
+    "argon2-cffi",
     "dataprep",
     "exporting",
     "fastapi",

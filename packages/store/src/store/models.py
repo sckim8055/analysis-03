@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -20,6 +20,7 @@ class Project:
     project_seed: int
     created_at: datetime
     updated_at: datetime
+    owner_id: uuid.UUID | None = None  # T-50: 계정 모드의 소유자 (launch·local 모드에서는 None)
 
 
 @dataclass(frozen=True)
@@ -149,3 +150,43 @@ class AuditEntry:
     at: datetime
     action: str
     detail: dict[str, Any]
+    user_id: uuid.UUID | None = None  # T-50
+
+
+USER_STATUSES = ("pending_verification", "active", "disabled", "deleted")
+USER_ROLES = ("user", "admin")
+TOKEN_PURPOSES = ("verify_email", "reset_password", "login_code")
+
+
+@dataclass(frozen=True)
+class User:
+    """계정 (T-50). email·display_name 은 복호화한 값. password_hash 는 API 응답에 넣지 않는다 (repr 에도 없음)."""
+
+    id: uuid.UUID
+    email: str
+    display_name: str | None
+    password_hash: str | None = field(repr=False)
+    status: str
+    role: str
+    terms_version: str | None
+    terms_accepted_at: datetime | None
+    quota_overrides: dict[str, Any]
+    created_at: datetime
+    verified_at: datetime | None
+    last_login_at: datetime | None
+
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash is not None
+
+
+@dataclass(frozen=True)
+class Session:
+    """로그인 세션 (T-50). 토큰은 HMAC 만 저장한다 (이 객체에도 토큰 없음)."""
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+    created_at: datetime
+    last_seen_at: datetime
+    expires_at: datetime
+    auth_at: datetime

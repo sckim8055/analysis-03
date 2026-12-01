@@ -328,14 +328,21 @@ def read_upload_bytes(kind: str, data: bytes, sheet: str | None, encoding: str |
     raise ApiError(415, "unsupported_file_type", "csv, xlsx, sav 파일만 받음")
 
 
-def ingest_upload(st, upload_id: uuid.UUID) -> dict:
+def ingest_upload(st, upload_id: uuid.UUID, limits: dict | None = None) -> dict:
     """저장된 업로드를 읽어 원자료 스냅숏·감사 기록·작업 상태를 만든다. 반환은 작업 결과 (id·인코딩·시트).
 
     감사 기록 ``upload.ingest`` 에는 시트 이름을 넣지 않는다 (시트 이름은 암호화한 작업 결과와 upload.meta 에만).
+    T-50: ``limits`` {"max_cells", "max_rows"} (계정 모드의 사용자 예산; 작업 payload) 를 주면 그 예산으로 읽는다
+    (dataprep.limits.budget — 전역 한도보다 작게만).
     """
     up = st.get_upload(upload_id)
     project_id, kind, meta = up.project_id, up.kind, (up.meta or {})
-    raw, dataset = read_upload_bytes(kind, up.content, meta.get("sheet"), meta.get("encoding"))
+    lim = limits if isinstance(limits, dict) else {}
+    cells, rows = lim.get("max_cells"), lim.get("max_rows")
+    cells = cells if isinstance(cells, int) and not isinstance(cells, bool) and cells > 0 else None
+    rows = rows if isinstance(rows, int) and not isinstance(rows, bool) and rows > 0 else None
+    with dataprep.limits.budget(max_cells=cells, max_rows=rows):
+        raw, dataset = read_upload_bytes(kind, up.content, meta.get("sheet"), meta.get("encoding"))
     del up
     info, created = store_raw_snapshot(st, project_id, dataset)
     del dataset

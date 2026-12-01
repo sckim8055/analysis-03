@@ -56,5 +56,8 @@ def test_missing_file_is_noop_and_find_walks_up(tmp_path):
     deep = tmp_path / "a" / "b"
     deep.mkdir(parents=True)
     assert find_env_file(deep) == tmp_path / ".env"
+    from store.envfile import ACCOUNT_NAMES  # T-50: 계정 모드 설정 이름 (파일의 값만 ANALYSIS03_ 이름으로)
+
     assert set(ALIASES.values()) <= {"ANALYSIS03_DSN", "ANALYSIS03_PORT", "ANALYSIS03_PG_BIN", "ANALYSIS03_KEYSTORE",
-                                     "ANALYSIS03_BACKUP_PASSPHRASE", "ANALYSIS03_WEB_DIST"}
+                                     "ANALYSIS03_BACKUP_PASSPHRASE", "ANALYSIS03_WEB_DIST",
+                                     *("ANALYSIS03_" + n for n in ACCOUNT_NAMES)}
