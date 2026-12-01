@@ -6,7 +6,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import { ko } from '../src/i18n/ko';
 
-const SAV = resolve(process.cwd(), '../golden/synthetic/s1/syn_a.sav'); // npm 스크립트는 web/ 에서 실행
+// npm 스크립트는 web/ 에서 실행. T-55: ANALYSIS03_E2E_SAV 로 다른 합성 자료 (같은 변수 + 열을 더한 것; 행 수는 같아야 함)
+const SAV = resolve(process.cwd(), process.env.ANALYSIS03_E2E_SAV || '../golden/synthetic/s1/syn_a.sav');
 export const projectIds: string[] = [];
 
 export async function openNewProject(name: string): Promise<void> {
@@ -69,7 +70,10 @@ export async function runSteps1to9(): Promise<void> {
   goStep(/클린징/);
   await screen.findByRole('heading', { name: '2단계 · 클린징' });
   // F7: 자동 탐지는 개수 칩 한 줄 — 칩을 누르면 그 목록만 펼친다
-  fireEvent.click(await screen.findByRole('button', { name: /역코딩 후보/ }, { timeout: 20000 }));
+  // T-55: 새 스냅숏의 탐지 결과가 올 때까지 (앞 스냅숏의 결과로 꺼진 칩을 누르지 않게) — 켜진 칩을 기다린다
+  const reverseChip = await screen.findByRole('button', { name: /역코딩 후보/ }, { timeout: 20000 });
+  await waitFor(() => expect(reverseChip).toHaveProperty('disabled', false), { timeout: 20000 });
+  fireEvent.click(reverseChip);
   const reverse = await screen.findByRole('region', { name: /역코딩 후보/ }, { timeout: 20000 });
   expect(reverse.textContent).toContain('xa3');
   fireEvent.click(screen.getByRole('button', { name: '클린징 완료' }));

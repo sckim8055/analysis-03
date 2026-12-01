@@ -1,6 +1,6 @@
 // F10 계정 모드 연기 시험 (`ANALYSIS03_E2E_MODE=accounts npm run e2e:local`; CI 에서 돌리지 않음).
 // 실제 계정 모드 서버(MAIL_BACKEND=log)와 워커에 붙어 화면으로: 가입 → 확인(서버 로그의 링크; 앱의 시작 흐름으로 주소에서
-// 지움; T-52: 가입은 비밀번호 없이, 확인 뒤 "비밀번호를 만들까요?" 에서 만듦; T-53: 가입은 이메일만, 확인 화면은 가린 주소를
+// 지움; T-55: 가입은 이메일만, 비밀번호는 확인 화면에서 함께 정함; T-53: 확인 화면은 가린 주소를
 // 보여 주고 약관에 동의해 [가입 확인] 을 눌러야 보냄) → 비밀번호 로그인 → 로그아웃 → 이메일 코드 로그인 → 프로젝트 만들기 → 1 → 9단계 → 두 번째 사용자는 첫 사용자의
 // 프로젝트를 보지 못함(목록·주소 모두) → 계정 삭제. 이메일은 *@example.org, 자료는 합성 자료만.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -51,12 +51,10 @@ async function signUpAndVerify(email: string): Promise<void> {
   fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
   // T-54 (N9): 로그인하지 않았으면 링크를 받은 주소 전체를 입력
   fireEvent.change(input(ko.accounts.verify.emailLabel), { target: { value: email } });
-  fireEvent.click(screen.getByRole('button', { name: ko.accounts.verify.confirm }));
-  // T-52: 처음 확인한 뒤 한 번 — 메일 코드 없이 첫 비밀번호 만들기
-  await screen.findByRole('heading', { name: ko.accounts.firstPassword.title }, MID);
+  // T-55 (F3a): 가입은 이 확인 화면에서 비밀번호를 정해야 끝난다
   fireEvent.change(input(ko.accounts.fields.newPassword), { target: { value: PASSWORD } });
   fireEvent.change(input(ko.accounts.fields.confirmPassword), { target: { value: PASSWORD } });
-  fireEvent.click(screen.getByRole('button', { name: ko.accounts.firstPassword.submit }));
+  fireEvent.click(screen.getByRole('button', { name: ko.accounts.verify.confirm }));
   await screen.findByText(ko.accounts.projectsUsage('0', NEW_PROJECTS), undefined, MID);
 }
 
