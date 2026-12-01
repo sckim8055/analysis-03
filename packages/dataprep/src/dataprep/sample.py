@@ -119,7 +119,11 @@ class AnalysisSample:
             numeric[name] = _readonly(out)
         if offenses:
             return SampleRefusal(tuple(offenses))
-        columns = {n: tuple(ds.column(n)[i] for i in idx) for n in ds.names}
+        # T-54 (N1): 열은 한 번만 꺼낸다 (예전에는 생성식 안에서 행마다 ds.column(n) 으로 열 전체를 복사 — O(행²×열))
+        columns = {}
+        for n in ds.names:
+            values = ds.column(n)
+            columns[n] = tuple(values[i] for i in idx)
         return cls(
             snapshot_hash=snapshot.snapshot_hash,
             row_ids=tuple(included),

@@ -242,7 +242,7 @@ def _get(ds: Dataset, slot: tuple):
         return ds._get_meta_field(slot[1], slot[2])
     if kind == "excluded":
         ds._require_row(slot[1])
-        return ds.excluded.get(slot[1])
+        return ds._excluded.get(slot[1])  # T-54: 제외 목록 전체를 복사하지 않음 (작업마다 O(제외 행))
     if kind == "column":
         return _column_state(ds, slot[1])
     raise AssertionError(slot)
