@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "csrf_failed",
+      "message": "요청 출처를 확인할 수 없음 (x-requested-with: a03 머리글과 같은 출처 필요)",
+      "detail": {}
+    }
+  }
+}

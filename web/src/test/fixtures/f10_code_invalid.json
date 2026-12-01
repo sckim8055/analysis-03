@@ -1,0 +1,10 @@
+{
+  "status": 401,
+  "body": {
+    "error": {
+      "code": "invalid_code",
+      "message": "코드가 맞지 않거나 만료되었습니다 (새 코드를 받으세요)",
+      "detail": {}
+    }
+  }
+}

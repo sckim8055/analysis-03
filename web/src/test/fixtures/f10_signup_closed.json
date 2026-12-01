@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "signup_closed",
+      "message": "지금은 가입을 받지 않습니다",
+      "detail": {}
+    }
+  }
+}

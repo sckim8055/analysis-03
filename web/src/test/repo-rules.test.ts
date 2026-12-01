@@ -63,6 +63,24 @@ describe('고정 응답 위생', () => {
       JSON.parse(text);
     }
   });
+
+  it('F10: 계정 모드 응답에 링크 토큰·코드·쿠키가 없고, 이메일은 *@example.org 뿐이다', () => {
+    const dir = new URL('src/test/fixtures/', WEB);
+    let f10 = 0;
+    for (const name of readdirSync(dir)) {
+      const text = readFileSync(new URL(name, dir), 'utf8');
+      expect(text, name).not.toMatch(/__Host-a03_session|set-cookie|token=|"code":\s*"\d{6}"|"turnstile":/i);
+      for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g)) {
+        expect(m[1]!.toLowerCase(), `${name}: ${m[0]}`).toBe('example.org');
+      }
+      if (name.startsWith('f10_')) {
+        f10 += 1;
+        // 6자리 숫자 문자열(로그인 코드 꼴)이 값으로 들어 있지 않다
+        expect(text, name).not.toMatch(/"\d{6}"/);
+      }
+    }
+    expect(f10).toBeGreaterThan(50);
+  });
 });
 
 describe('브라우저 저장소 (T-43 보안 검토)', () => {

@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "body": {
+    "signup_open": false,
+    "terms_version": "b460b9c3ee8b3eba",
+    "turnstile_site_key": null,
+    "public_origin": "http://127.0.0.1:8791",
+    "password_min_length": 10,
+    "password_max_length": 200
+  }
+}

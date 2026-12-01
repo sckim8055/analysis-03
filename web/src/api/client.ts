@@ -2,9 +2,12 @@
 // - 서버의 한 가지 오류 형식 {"error": {code, message, detail}} 을 ApiError 로 바꾼다.
 // - 한국어 문구는 코드로 고른다 (모르는 코드는 코드를 그대로 보여 줌).
 // - 토큰은 Authorization 머리글로만 보내고, 오류 객체·메시지에 넣지 않는다.
+// - F10 계정 모드(src/api/access.ts)에서는 토큰을 붙이지 않고 세션 쿠키(HttpOnly)를 같은 출처로만 보낸다
+//   (credentials: 'same-origin') + 모든 요청에 X-Requested-With: a03 (CSRF).
 // - 업로드는 크기 한도를 먼저 확인하고 File 을 그대로 본문(FormData)으로 흘려보낸다.
 import { errorMessage, ko } from '../i18n/ko';
 import { formatBytes, MAX_UPLOAD_BYTES } from '../lib/counts';
+import { isAccountsMode, notifyLoginRequired } from './access';
 import { getToken } from './token';
 import type { components } from './schema';
 import type {
@@ -132,8 +135,10 @@ interface RequestOptions {
 
 export async function send(method: string, path: string, opts: RequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  const token = opts.anonymous === true ? null : getToken();
+  const accounts = isAccountsMode();
+  const token = opts.anonymous === true || accounts ? null : getToken();
   if (token !== null) headers.Authorization = `Bearer ${token}`;
+  if (accounts) headers['X-Requested-With'] = 'a03';
   let body: BodyInit | undefined;
   if (opts.form !== undefined) {
     body = opts.form; // 브라우저가 multipart 경계를 정한다
@@ -151,7 +156,7 @@ export async function send(method: string, path: string, opts: RequestOptions = 
       headers,
       body,
       signal: opts.signal,
-      credentials: 'omit',
+      credentials: accounts ? 'same-origin' : 'omit',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
     });
@@ -159,7 +164,11 @@ export async function send(method: string, path: string, opts: RequestOptions = 
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     throw new ApiError(0, 'network_error');
   }
-  if (!res.ok) throw await toApiError(res);
+  if (!res.ok) {
+    const err = await toApiError(res);
+    if (accounts && err.code === 'login_required') notifyLoginRequired(); // F10: 로그인 화면으로
+    throw err;
+  }
   return res;
 }
 

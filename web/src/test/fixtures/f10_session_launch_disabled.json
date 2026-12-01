@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "launch_disabled",
+      "message": "계정 모드에서는 실행 코드·로컬 세션을 쓰지 않습니다 (로그인)",
+      "detail": {}
+    }
+  }
+}

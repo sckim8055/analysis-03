@@ -1,0 +1,10 @@
+{
+  "status": 401,
+  "body": {
+    "error": {
+      "code": "unauthorized",
+      "message": "로컬 토큰이 없거나 맞지 않음",
+      "detail": {}
+    }
+  }
+}

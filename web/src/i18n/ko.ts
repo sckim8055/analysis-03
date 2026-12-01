@@ -1,6 +1,6 @@
 // 화면 문자열 (한국어). 컴포넌트에는 문구를 직접 쓰지 않고 여기서 가져온다.
 // 수를 넣는 문구는 이미 만들어진 문자열(개수는 src/lib/counts.ts, 통계는 서버 문자열)만 받는다.
-import { formatCount } from '../lib/counts';
+import { formatBytes, formatCount } from '../lib/counts';
 
 export const ko = {
   app: {
@@ -1729,13 +1729,298 @@ export const ko = {
     badgeTip:
       '이 서버는 실행 코드 없이 접속을 받습니다 (ANALYSIS03_ACCESS=local). 이 PC 에서 127.0.0.1 에 접속할 수 있는 모든 프로그램과 다른 Windows 사용자 계정도 세션을 얻을 수 있습니다 (다른 웹사이트는 못 합니다). 혼자 쓰는 PC 에서만 쓰세요.',
   },
+  // F10: 계정 모드 (로그인·가입·확인·재설정·내 계정·관리자). 서버 문자열은 쓰지 않고 오류 코드로 고른다.
+  accounts: {
+    brand: 'analysis-03',
+    boot: {
+      pendingTitle: '접속하는 중',
+      pendingBody: '서버의 접속 방식을 확인하고 있습니다…',
+      failedTitle: '서버에 연결할 수 없습니다',
+      failedBody: '서버에 닿지 못했습니다. 인터넷 연결이나 서버 상태를 확인한 뒤 다시 시도하세요.',
+    },
+    nav: {
+      label: '사용자 메뉴',
+      account: '내 계정',
+      admin: '관리자',
+      logout: '로그아웃',
+      projects: '프로젝트',
+      adminBadge: '관리자',
+    },
+    fields: {
+      email: '이메일',
+      password: '비밀번호',
+      newPassword: '새 비밀번호',
+      confirmPassword: '새 비밀번호 확인',
+      currentPassword: '지금 비밀번호',
+      displayName: '표시 이름',
+      code: '6자리 코드',
+    },
+    passwordRules: (min: string, max: string) => [
+      `${min}자 이상 ${max}자 이하`,
+      '이메일 주소와 비슷하지 않게',
+      '흔히 쓰는 비밀번호(예: password1234)는 쓸 수 없음',
+      '공백·한글도 쓸 수 있습니다 (긴 문장을 권합니다)',
+    ],
+    passwordRulesTitle: '비밀번호 규칙',
+    passwordMismatch: '두 비밀번호가 같지 않습니다.',
+    login: {
+      title: '로그인',
+      tabsLabel: '로그인 방법',
+      tabPassword: '비밀번호',
+      tabCode: '이메일 인증코드',
+      submit: '로그인',
+      sendCode: '코드 보내기',
+      codeHint: '메일로 받은 6자리 숫자를 입력하거나 붙여 넣으세요. 6자리가 되면 바로 확인합니다.',
+      codeSent: '가입한 주소라면 로그인 코드가 담긴 메일이 곧 옵니다 (10분 안에, 한 번만 쓸 수 있음).',
+      verifyCode: '확인',
+      resend: '코드 다시 보내기',
+      resendIn: (sec: string) => `${sec}초 뒤 다시 보낼 수 있습니다`,
+      changeEmail: '다른 이메일로',
+      forgot: '비밀번호를 잊으셨나요?',
+      toSignup: '처음이신가요? 회원가입',
+      notVerified:
+        '이메일 확인을 마치지 않은 계정입니다. 메일의 확인 링크를 열거나, 이메일 인증코드로 로그인하세요.',
+      resendVerification: '확인 메일 다시 받기',
+      resentVerification: '요청을 받았습니다. 가입한 주소라면 확인 메일이 곧 옵니다.',
+      sessionEnded: '로그인이 끝났습니다. 다시 로그인하세요.',
+      deleted: '계정을 지웠습니다. 모든 프로젝트와 자료가 지워졌습니다.',
+      loggedOut: '로그아웃했습니다.',
+      turnstileNeeded: '사람 확인이 필요합니다. 아래 확인을 마친 뒤 다시 로그인하세요.',
+    },
+    turnstile: {
+      label: '사람 확인 (Cloudflare Turnstile)',
+      loading: '사람 확인을 불러오는 중…',
+      failed: '사람 확인을 불러오지 못했습니다. 새로 고친 뒤 다시 하세요.',
+      required: '사람 확인을 먼저 마치세요.',
+    },
+    signup: {
+      title: '회원가입',
+      closedTitle: '지금은 가입을 받지 않습니다',
+      closedBody: '운영자가 가입을 닫아 두었습니다. 이미 계정이 있으면 로그인하세요.',
+      passwordOptional: '비밀번호 (선택)',
+      passwordHint: '비워 두면 비밀번호 없이 가입하고, 로그인할 때마다 이메일 인증코드를 받습니다.',
+      displayNameOptional: '표시 이름 (선택)',
+      agree: '이용약관과 개인정보 처리방침을 읽었고 동의합니다 (필수)',
+      viewTerms: '약관 보기',
+      termsTitle: '이용약관과 개인정보 처리방침',
+      termsHeading: '이용약관',
+      privacyHeading: '개인정보 처리방침',
+      termsVersion: (v: string) => `약관 버전 ${v}`,
+      termsLoading: '약관을 불러오는 중…',
+      termsChanged: '약관이 바뀌었습니다. 새 약관을 읽고 다시 동의하세요.',
+      mustAgree: '약관과 개인정보 처리방침에 동의해야 가입할 수 있습니다.',
+      submit: '가입하기',
+      checkTitle: '메일을 확인하세요',
+      checkBody:
+        '입력한 주소로 안내 메일을 보냈습니다. 가입을 마치려면 메일의 확인 링크를 24시간 안에 여세요. 메일이 오지 않으면 주소를 확인하고 잠시 뒤 다시 보내세요.',
+      resend: '메일 다시 보내기',
+      resent: '요청을 받았습니다. 메일이 곧 오지 않으면 주소를 확인하고 잠시 뒤 다시 하세요.',
+      toLogin: '로그인 화면으로',
+      haveAccount: '이미 계정이 있나요? 로그인',
+    },
+    verify: {
+      title: '이메일 확인',
+      working: '이메일을 확인하는 중…',
+      noToken: '확인 링크가 없습니다. 메일의 링크를 다시 여세요 (주소창의 링크는 한 번 연 뒤 지워집니다).',
+      invalid: '확인 링크가 맞지 않거나, 이미 썼거나, 만료되었습니다 (24시간).',
+      invalidHelp:
+        '이미 확인을 마쳤다면 로그인하세요. 아니면 로그인 화면에서 확인 메일을 다시 받거나 이메일 인증코드로 로그인하세요.',
+    },
+    forgot: {
+      title: '비밀번호 재설정',
+      body: '가입한 이메일 주소를 넣으면 비밀번호를 새로 정하는 링크를 보냅니다 (30분 안에, 한 번만).',
+      submit: '재설정 링크 보내기',
+      sentTitle: '메일을 확인하세요',
+      sentBody:
+        '요청을 받았습니다. 가입한 주소라면 재설정 링크가 곧 옵니다. 메일이 오지 않으면 주소를 확인하고 잠시 뒤 다시 하세요.',
+    },
+    reset: {
+      title: '새 비밀번호 설정',
+      body: '새 비밀번호를 정하면 이 계정의 다른 모든 로그인이 끊깁니다.',
+      submit: '비밀번호 정하기',
+      noToken: '재설정 링크가 없습니다. 메일의 링크를 다시 열거나 재설정을 다시 요청하세요.',
+      invalid: '재설정 링크가 맞지 않거나, 이미 썼거나, 만료되었습니다 (30분). 재설정을 다시 요청하세요.',
+      again: '재설정 다시 요청',
+    },
+    account: {
+      title: '내 계정',
+      profile: '프로필',
+      saveName: '이름 저장',
+      nameSaved: '표시 이름을 저장했습니다.',
+      noName: '(없음)',
+      role: '권한',
+      roles: { user: '사용자', admin: '관리자' } as Record<string, string>,
+      createdAt: '가입',
+      lastLoginAt: '마지막 로그인',
+      passwordTitle: '비밀번호 바꾸기',
+      passwordCreateTitle: '비밀번호 만들기',
+      codeOnly:
+        '이 계정은 비밀번호 없이 이메일 인증코드로 로그인합니다. 비밀번호를 만들려면 먼저 이메일 코드를 받아 본인임을 확인하세요.',
+      requestCode: '이메일 코드 받기',
+      codeRequested: '가입한 주소로 6자리 코드를 보냈습니다 (10분 안에).',
+      changePassword: '비밀번호 바꾸기',
+      passwordChanged: '비밀번호를 바꿨습니다. 다른 기기의 로그인은 끊겼습니다.',
+      sessionsTitle: '로그인한 기기',
+      logoutAll: '모든 기기에서 로그아웃',
+      logoutAllHint: '이 기기를 포함한 모든 기기의 로그인이 끊깁니다.',
+      usageTitle: '사용량과 한도',
+      usageNote: '수는 서버가 센 값입니다.',
+      usageItem: '항목',
+      usageUsed: '사용',
+      usageLimit: '한도',
+      usageRows: {
+        projects: '프로젝트',
+        stored_bytes: '저장 용량',
+        jobs_today: '오늘 넣은 분석 작업',
+        jobs_queued: '대기 중인 분석 작업',
+        jobs_running: '실행 중인 분석 작업',
+        exports_this_hour: '이번 시간 내보내기',
+      } as Record<string, string>,
+      deleteTitle: '계정 삭제',
+      deleteWarning:
+        '계정을 지우면 모든 프로젝트(올린 자료, 정리한 표본, 분석 결과, 보고서)가 영구히 지워집니다. 암호화 키도 함께 지우므로 운영자도 되살릴 수 없습니다.',
+      deleteTypePrompt: (email: string) => `확인을 위해 이메일 주소 "${email}" 를 그대로 입력하세요.`,
+      deleteTypeLabel: '이메일 주소 입력',
+      deleteProofPassword: '본인 확인: 지금 비밀번호를 입력하세요.',
+      deleteProofCode: '본인 확인: 이메일 코드를 받아 입력하세요.',
+      deleteButton: '계정과 모든 프로젝트 영구 삭제',
+    },
+    admin: {
+      title: '관리자',
+      forbidden: '관리자만 볼 수 있는 화면입니다.',
+      reauthTitle: '본인 확인',
+      reauthBody: '관리자 기능은 15분마다 본인 확인이 필요합니다. 비밀번호 또는 이메일 코드를 넣으세요.',
+      reauthSubmit: '확인',
+      useCode: '이메일 코드로 확인',
+      usePassword: '비밀번호로 확인',
+      siteTitle: '사이트 사용량',
+      siteRows: {
+        users_active: '사용 중인 계정',
+        users_pending: '확인 대기 계정',
+        users_disabled: '중지된 계정',
+        projects: '프로젝트',
+        storage_bytes: '저장 용량',
+        jobs_last_24h: '24시간 분석 작업',
+        jobs_queued: '대기 중인 작업',
+        jobs_running: '실행 중인 작업',
+        mail_today: '오늘 보낸 메일',
+      } as Record<string, string>,
+      siteLimit: '한도',
+      siteValue: '값',
+      siteItem: '항목',
+      signupTitle: '가입',
+      signupOpen: '새 가입 받기',
+      signupOpenNow: '지금 가입을 받고 있습니다.',
+      signupClosedNow: '지금 가입을 받지 않습니다.',
+      usersTitle: '사용자',
+      filter: '불러온 목록에서 이메일로 찾기',
+      filterHint: '서버에 검색 기능이 없어, 서버가 준 전체 목록 안에서만 찾습니다.',
+      noUsers: '찾는 사용자가 없습니다.',
+      cols: {
+        email: '이메일',
+        name: '이름',
+        status: '상태',
+        role: '권한',
+        createdAt: '가입',
+        lastLogin: '마지막 로그인',
+        projects: '프로젝트',
+        storage: '저장',
+        actions: '작업',
+      },
+      statuses: {
+        active: '사용 중',
+        pending_verification: '확인 대기',
+        disabled: '중지',
+      } as Record<string, string>,
+      disable: '사용 중지',
+      enable: '다시 사용',
+      disabled: '계정을 중지했습니다 (그 사용자의 로그인이 끊겼습니다).',
+      enabled: '계정을 다시 쓸 수 있게 했습니다.',
+      unchanged: '바뀐 것이 없습니다 (이미 그 상태).',
+      quotas: '한도',
+      quotaTitle: (email: string) => `한도 바꾸기 — ${email}`,
+      quotaHint: '비워 두면 기본값을 씁니다. 0 이상의 정수.',
+      quotaDefault: (v: string) => `기본 ${v}`,
+      quotaInvalid: '0 이상의 정수를 넣으세요.',
+      quotaSaved: '한도를 저장했습니다.',
+      quotaNames: {
+        projects: '프로젝트 수',
+        upload_bytes: '업로드 파일 크기 (바이트)',
+        upload_cells: '업로드 셀 수',
+        upload_rows: '업로드 행 수',
+        stored_bytes: '저장 용량 (바이트)',
+        jobs_active: '대기 작업 수',
+        jobs_running: '동시 실행 작업 수',
+        jobs_per_day: '하루 작업 수',
+        bootstrap: '부트스트랩 표본 수',
+        exports_per_hour: '시간당 내보내기 수',
+      } as Record<string, string>,
+      auditTitle: '최근 보안 기록',
+      auditCols: { at: '시각', action: '동작', user: '사용자 id', detail: '내용' },
+      noAudit: '기록이 없습니다.',
+    },
+    projectsUsage: (n: string, m: string) => `프로젝트 ${n} / 한도 ${m}`,
+    retryIn: (minutes: string) => `${minutes}분 뒤 다시 시도하세요.`,
+    limits: {
+      project_quota: (limit: string) =>
+        `프로젝트는 ${limit}개까지 만들 수 있습니다. 쓰지 않는 프로젝트를 지운 뒤 다시 하세요.`,
+      payload_too_large: (limit: string) => `파일이 업로드 한도(${limit})를 넘습니다.`,
+      storage_quota: (limit: string, used: string) =>
+        `저장 용량 한도(${limit})를 넘습니다 (지금 ${used} 사용). 쓰지 않는 프로젝트를 지우세요.`,
+      job_quota: (limit: string, queued: string, requested: string) =>
+        `분석 작업은 ${limit}개까지 대기열에 넣을 수 있습니다 (지금 대기 ${queued}개, 이번 요청 ${requested}개). 아무 작업도 넣지 않았습니다 — 앞 작업이 끝난 뒤 다시 하세요.`,
+      job_day_quota: (limit: string) => `분석 작업은 하루 ${limit}개까지 넣을 수 있습니다. 내일 다시 하세요.`,
+      export_quota: (limit: string) => `내보내기는 한 시간에 ${limit}번까지입니다. 잠시 뒤 다시 하세요.`,
+      bootstrap_quota: (limit: string, boot: string) =>
+        `부트스트랩 표본 수는 ${limit}까지입니다 (요청 ${boot}). 표본 수를 줄이세요.`,
+      queue_full: (limit: string) => `서버의 작업 대기열(${limit}개)이 가득 찼습니다. 잠시 뒤 다시 하세요.`,
+    },
+    errors: {
+      accounts_off: '이 서버는 계정 모드가 아닙니다.',
+      login_required: '로그인이 필요합니다.',
+      bearer_not_accepted: '이 서버는 로그인 세션만 받습니다. 새로 고친 뒤 로그인하세요.',
+      csrf_failed: '요청 출처를 확인할 수 없습니다. 새로 고친 뒤 다시 하세요.',
+      launch_disabled: '계정 모드에서는 실행 코드로 접속하지 않습니다. 로그인하세요.',
+      forbidden: '권한이 없습니다.',
+      reauth_required: '관리자 기능은 15분마다 본인 확인이 필요합니다.',
+      invalid_credentials: '이메일 또는 비밀번호(또는 코드)가 맞지 않습니다.',
+      email_not_verified: '이메일 확인을 마치지 않은 계정입니다.',
+      account_disabled: '사용이 중지된 계정입니다. 운영자에게 문의하세요.',
+      invalid_code: '코드가 맞지 않거나 만료되었습니다. 새 코드를 받으세요.',
+      invalid_token: '링크가 맞지 않거나, 이미 썼거나, 만료되었습니다.',
+      signup_closed: '지금은 가입을 받지 않습니다.',
+      terms_outdated: '약관이 바뀌었습니다. 새 약관을 읽고 다시 동의하세요.',
+      terms_not_accepted: '약관과 개인정보 처리방침에 동의해야 가입할 수 있습니다.',
+      invalid_email: '이메일 주소 형식이 올바르지 않습니다.',
+      password_too_short: '비밀번호가 너무 짧습니다.',
+      password_too_long: '비밀번호가 너무 깁니다.',
+      password_like_email: '비밀번호가 이메일 주소와 너무 비슷합니다.',
+      password_too_common: '너무 흔한 비밀번호입니다. 다른 비밀번호를 쓰세요.',
+      turnstile_failed: '사람 확인에 실패했습니다. 다시 하세요.',
+      turnstile_required: '사람 확인이 필요합니다.',
+      too_many_attempts: '시도가 너무 많습니다.',
+      too_many_requests: '요청이 너무 많습니다.',
+      request_timeout: '요청이 너무 오래 걸렸습니다. 다시 하세요.',
+      cannot_disable_self: '자기 계정은 중지할 수 없습니다.',
+      project_quota: '프로젝트 수 한도에 닿았습니다. 쓰지 않는 프로젝트를 지우세요.',
+      storage_quota: '저장 용량 한도를 넘습니다. 쓰지 않는 프로젝트를 지우세요.',
+      site_storage_full: '서버 저장 공간 한도에 닿았습니다. 운영자에게 알려 주세요.',
+      job_quota: '대기열에 넣을 수 있는 분석 작업 수를 넘습니다. 앞 작업이 끝난 뒤 다시 하세요.',
+      job_day_quota: '오늘 넣을 수 있는 분석 작업 수를 넘었습니다.',
+      queue_full: '서버의 작업 대기열이 가득 찼습니다. 잠시 뒤 다시 하세요.',
+      export_quota: '한 시간에 만들 수 있는 내보내기 수를 넘었습니다.',
+      bootstrap_quota: '부트스트랩 표본 수가 한도를 넘습니다.',
+      job_timeout: '분석이 시간 한도를 넘어 멈췄습니다.',
+      job_crashed: '분석 작업 프로세스가 비정상으로 끝났습니다. 다시 실행하세요.',
+    } as Record<string, string>,
+  },
 } as const;
 
 export type Ko = typeof ko;
 
 /** 오류 코드 → 한국어 문구. 모르는 코드는 코드를 그대로 보여 준다. */
 export function errorText(code: string): string {
-  return ko.errors[code] ?? ko.errorUi.unknown(code);
+  return ko.errors[code] ?? ko.accounts.errors[code] ?? ko.errorUi.unknown(code);
 }
 
 type Detail = Record<string, unknown>;
@@ -1751,6 +2036,8 @@ export function errorMessage(code: string, detail: unknown): string {
   const d: Detail =
     typeof detail === 'object' && detail !== null && !Array.isArray(detail) ? (detail as Detail) : {};
   const e = ko.errorUi;
+  const limit = accountsLimitMessage(code, d); // F10: 계정 모드 한도·재시도 시간
+  if (limit !== null) return limit;
   if (code === 'internal_error') {
     const id = str(d, 'incident_id');
     if (id !== null) return e.internal(id);
@@ -1787,6 +2074,55 @@ export function errorMessage(code: string, detail: unknown): string {
     if (t !== null && cells !== null && max !== null) return e.tableTooLarge(t, cells, max);
   }
   return errorText(code);
+}
+
+/** F10: 한도 오류(detail 의 한도 값)와 429 의 재시도 시간 ("n분 뒤 다시 시도"). 값이 없으면 null. */
+function accountsLimitMessage(code: string, d: Detail): string | null {
+  const L = ko.accounts.limits;
+  const bytes = (k: string): string | null =>
+    typeof d[k] === 'number' && Number.isInteger(d[k]) ? formatBytes(d[k] as number) : null;
+  const limit = int(d, 'limit');
+  switch (code) {
+    case 'project_quota':
+      return limit === null ? null : L.project_quota(limit);
+    case 'payload_too_large': {
+      const max = bytes('max_bytes');
+      return max === null ? null : L.payload_too_large(max);
+    }
+    case 'storage_quota': {
+      const [lim, used] = [bytes('limit_bytes'), bytes('used_bytes')];
+      return lim === null || used === null ? null : L.storage_quota(lim, used);
+    }
+    case 'job_quota': {
+      const [queued, requested] = [int(d, 'queued'), int(d, 'requested')];
+      return limit === null || queued === null || requested === null
+        ? null
+        : L.job_quota(limit, queued, requested);
+    }
+    case 'job_day_quota':
+      return limit === null ? null : L.job_day_quota(limit);
+    case 'export_quota':
+      return limit === null ? null : L.export_quota(limit);
+    case 'queue_full':
+      return limit === null ? null : L.queue_full(limit);
+    case 'bootstrap_quota': {
+      const boot = int(d, 'boot');
+      return limit === null || boot === null ? null : L.bootstrap_quota(limit, boot);
+    }
+    case 'too_many_attempts':
+    case 'too_many_requests': {
+      const wait = retryMinutes(d.retry_after);
+      return wait === null ? null : `${errorText(code)} ${ko.accounts.retryIn(wait)}`;
+    }
+    default:
+      return null;
+  }
+}
+
+/** 재시도까지 남은 초 → 올림한 분 (1분 이상). 값이 없으면 null. */
+export function retryMinutes(seconds: unknown): string | null {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return null;
+  return formatCount(Math.max(1, Math.ceil(seconds / 60)));
 }
 
 /**

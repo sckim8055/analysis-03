@@ -1,0 +1,34 @@
+{
+  "status": 200,
+  "body": {
+    "site": {
+      "users_active": 2,
+      "users_pending": 0,
+      "users_disabled": 0,
+      "projects": 1,
+      "storage_bytes": 0,
+      "jobs_last_24h": 0,
+      "jobs_queued": 0,
+      "jobs_running": 0,
+      "mail_today": 3
+    },
+    "limits": {
+      "max_users": 500,
+      "site_storage_bytes": 21474836480,
+      "max_queue": 3000,
+      "mail_site_day": 300
+    },
+    "default_quotas": {
+      "projects": 5,
+      "upload_bytes": 20971520,
+      "upload_cells": 1000000,
+      "upload_rows": 50000,
+      "stored_bytes": 314572800,
+      "jobs_active": 300,
+      "jobs_running": 1,
+      "jobs_per_day": 500,
+      "bootstrap": 10000,
+      "exports_per_hour": 60
+    }
+  }
+}
