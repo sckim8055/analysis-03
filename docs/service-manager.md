@@ -44,11 +44,11 @@ analysis-03 은 이렇게 맞춥니다.
       "\".venv\\Scripts\\python.exe\" -m server.migrate"
     ],
     "start": "\".venv\\Scripts\\python.exe\" -m server --port {port}",
-    "env": [
-      "PATH+={NODE}",
-      "ANALYSIS03_ACCESS=local",
-      "npm_config_cache={WORKS}\\_npm-cache"
-    ],
+    "env": {
+      "PATH+": "{NODE}",
+      "ANALYSIS03_ACCESS": "local",
+      "npm_config_cache": "{WORKS}\\_npm-cache"
+    },
     "dependsOn": [
       "stck-db"
     ],
@@ -115,11 +115,11 @@ analysis-03 은 이렇게 맞춥니다.
     "\".venv\\Scripts\\python.exe\" -m server.migrate"
   ],
   "start": "\".venv\\Scripts\\python.exe\" -m server --with-worker --port {port}",
-  "env": [
-    "PATH+={NODE}",
-    "ANALYSIS03_ACCESS=local",
-    "npm_config_cache={WORKS}\\_npm-cache"
-  ],
+  "env": {
+      "PATH+": "{NODE}",
+      "ANALYSIS03_ACCESS": "local",
+      "npm_config_cache": "{WORKS}\\_npm-cache"
+    },
   "dependsOn": [
     "stck-db"
   ],
