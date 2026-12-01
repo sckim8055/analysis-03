@@ -9,6 +9,10 @@
 - 본문: 제목 + 일반 텍스트 + 최소한의 HTML (원격 이미지·글꼴·스크립트 없음; 값은 HTML 이스케이프).
 - Outbox: 요청 처리 시간이 메일 발송에 따라 달라지지 않도록 (있는 주소·없는 주소의 응답 시간을 같게) 메일은 대기열에
   넣고 스레드 하나가 보낸다. 대기열이 차면 버리고 경고만 남긴다 (주소 없이).
+- T-52 ``DbOutbox``: 대기열을 데이터베이스(``mail_outbox``; 주소·본문은 서버 키로 암호화)에 둔다. 요청은 넣기만 하고,
+  서버의 배경 스레드가 ``poll_s`` 마다 꺼내 보낸다. 실패하면 30초·60초·… 뒤 다시 (``max_attempts`` 번까지; 그 뒤 지우고
+  감사 기록 alert.mail_failed). 서버가 다시 시작해도 메일이 사라지지 않는다. 한도(용도별·주소별·클라이언트별)는 넣을 때
+  센다 (server.accounts.service.AuthService.queue_mail).
 """
 
 from __future__ import annotations
@@ -168,6 +172,86 @@ class Outbox:
 
         threading.Thread(target=wait, daemon=True).start()
         done.wait(timeout_s)
+
+
+class DbOutbox:
+    """T-52: 데이터베이스 메일 대기열 + 배경 스레드. ``sync=True`` 이면 넣자마자 같은 스레드에서 보낸다 (시험)."""
+
+    def __init__(self, st, mailer: Mailer, *, sync: bool = False, poll_s: float = 2.0, max_attempts: int = 5,
+                 on_tick=None) -> None:
+        self.st = st
+        self.mailer = mailer
+        self.sync = sync
+        self.poll_s = poll_s
+        self.max_attempts = max_attempts
+        self.on_tick = on_tick
+        self._stop = threading.Event()
+        self._wake = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+
+    def __repr__(self) -> str:
+        return "<DbOutbox>"
+
+    def put(self, message: Message, purpose: str) -> None:
+        self.st.outbox_put(purpose, message.kind, {"to": message.to, "subject": message.subject, "text": message.text,
+                                                   "html": message.html, "kind": message.kind})
+        if self.sync:
+            self.process()
+        else:
+            self._wake.set()
+
+    def process(self, limit: int = 20) -> int:
+        """보낼 때가 된 메일을 보낸다. 보낸 수를 돌려준다 (실패는 다시 시도하도록 기록)."""
+        sent = 0
+        for mid, kind, data, attempts in self.st.outbox_claim(limit):
+            try:
+                message = Message(data["to"], data["subject"], data["text"], data["html"], data.get("kind", kind))
+                self.mailer.send(message)
+            except Exception as exc:  # noqa: BLE001 — 형식만 기록 (주소·본문 없음)
+                err = str(exc) if isinstance(exc, MailError) else type(exc).__name__
+                if not isinstance(exc, MailError):
+                    log.warning("메일 발송 오류: %s", type(exc).__name__)
+                self.st.outbox_retry(mid, err, 30 * 2 ** min(attempts, 6), self.max_attempts)
+                continue
+            self.st.outbox_done(mid)
+            sent += 1
+        return sent
+
+    def start(self) -> None:
+        with self._lock:
+            if self.sync or (self._thread is not None and self._thread.is_alive()):
+                return
+            self._stop.clear()
+            self._thread = threading.Thread(target=self._run, name="mail-outbox-db", daemon=True)
+            self._thread.start()
+
+    def stop(self, timeout_s: float = 5.0) -> None:
+        self._stop.set()
+        self._wake.set()
+        t = self._thread
+        if t is not None:
+            t.join(timeout_s)
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                while self.process():
+                    if self._stop.is_set():
+                        return
+                if self.on_tick is not None:
+                    self.on_tick()
+            except Exception as exc:  # noqa: BLE001 — 저장소 오류 등: 형식만, 다음 차례에 다시
+                log.warning("메일 대기열 처리 실패: %s", type(exc).__name__)
+            self._wake.wait(self.poll_s)
+            self._wake.clear()
+
+    def drain(self, timeout_s: float = 10.0) -> None:
+        import time
+
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline and self.process():
+            pass
 
 
 # ---------------------------------------------------------------------------

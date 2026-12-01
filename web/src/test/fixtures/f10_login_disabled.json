@@ -1,9 +1,9 @@
 {
-  "status": 403,
+  "status": 401,
   "body": {
     "error": {
-      "code": "account_disabled",
-      "message": "사용이 중지된 계정입니다",
+      "code": "invalid_credentials",
+      "message": "이메일 또는 비밀번호가 맞지 않습니다",
       "detail": {}
     }
   }

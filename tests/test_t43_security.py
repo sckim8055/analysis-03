@@ -538,7 +538,7 @@ def test_migration_0003_converts_existing_rows(pg_dsn, pg_schema, tmp_path):
                         (uuid.uuid4(), pid, action, json.dumps(detail)))
     ks = MemoryKeyStore()
     with psycopg.connect(pg_dsn) as conn:
-        assert migrate(conn, pg_schema) == [3, 4, 5]  # 0004 = 워커 생존 기록 (F9), 0005 = 계정 (T-50)
+        assert migrate(conn, pg_schema) == [3, 4, 5, 6]  # 0006 = T-52, 0004 = 워커 생존 기록 (F9), 0005 = 계정 (T-50)
         report = encrypt_existing(conn, ks, pg_schema)
         assert report["hashes_protected"] == 3 and report["audit_rewritten"] == 4
         again = encrypt_existing(conn, ks, pg_schema)

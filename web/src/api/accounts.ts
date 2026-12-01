@@ -22,9 +22,9 @@ const p = encodeURIComponent;
 /** 본인 확인 (재인증·계정 삭제): 비밀번호 또는 방금 받은 이메일 코드 */
 export type Proof = { password: string } | { code: string };
 
+/** T-52: 가입은 비밀번호를 받지 않는다 (확인 링크로 로그인한 뒤 만든다). */
 export interface SignupBody {
   email: string;
-  password?: string;
   display_name?: string;
   accept_terms: true;
   terms_version: string;

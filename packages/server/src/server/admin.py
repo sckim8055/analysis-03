@@ -1,0 +1,155 @@
+"""운영자용 로컬 관리 명령 (T-52): ``python -m server.admin <명령>``.
+
+인터넷으로 열린 API 가 아니라 이 PC 에서만 쓰는 도구다. 저장소 루트의 ``.env`` 를 읽고 (서버와 같음) 데이터베이스와 키
+저장소에 직접 접속한다. 비밀 값(DSN, 키, pepper, 토큰)은 출력하지 않는다. 모든 변경은 감사 기록에 남는다
+(``admin.cli.*``; 사용자 id 만).
+
+명령
+- ``list-users``                   계정 목록 (id, 이메일, 역할, 권한 출처, 상태, 확인 여부·시각, 프로젝트 수)
+- ``promote <email> [--create]``   관리자로 (권한 출처 cli — ADMIN_EMAILS 와 관계없이 유지). ``--create`` 를 주면 그 주소의
+                                   계정이 없을 때 비밀번호 없는 활성 관리자 계정을 만든다 (공개 전 로컬에서; 터널을 연 뒤
+                                   메일 코드로 로그인하고 내 계정에서 비밀번호를 만든다). 주소를 잘못 적으면 그 메일함의
+                                   주인이 관리자가 되므로, 만들기 전에 주소를 그대로 다시 출력한다.
+- ``demote <email>``               관리자 해제
+- ``assign-orphans <email>``       소유자 없는 기존 프로젝트(launch·local 시절)를 이 활성 관리자에게 넘김
+- ``disable <email>``              계정 사용 중지 (세션을 모두 끊음)
+- ``signup open|close``            가입 받기·닫기 (사이트 설정)
+
+종료 코드: 0 성공, 1 대상 없음·할 수 없음, 2 설정·연결 오류.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+EXIT_OK = 0
+EXIT_FAILED = 1
+EXIT_CONFIG = 2
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m server.admin",
+                                     description="analysis-03 계정 모드 관리 (이 PC 에서만; .env 를 읽음)")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("list-users", help="계정 목록")
+    for name, text in (("promote", "관리자로"), ("demote", "관리자 해제"),
+                       ("assign-orphans", "소유자 없는 프로젝트를 이 관리자에게"), ("disable", "계정 사용 중지")):
+        p = sub.add_parser(name, help=text)
+        p.add_argument("email")
+        if name == "promote":
+            p.add_argument("--create", action="store_true",
+                           help="계정이 없으면 비밀번호 없는 활성 관리자 계정을 만듦 (공개 전 로컬에서)")
+    p = sub.add_parser("signup", help="가입 받기(open)·닫기(close)")
+    p.add_argument("state", choices=("open", "close"))
+    return parser
+
+
+def open_store():  # pragma: no cover - 실제 환경 (시험은 run(..., st=) 로 store 를 넘김)
+    import store
+    from server.settings import Settings, SettingsError, load_env, open_keystore
+    from store.envfile import EnvFileError
+
+    try:
+        load_env()
+        settings = Settings.from_env()
+        keystore = open_keystore(settings.keystore)
+        st = store.Store.from_env(keystore=keystore, min_size=1, max_size=2)
+    except (SettingsError, EnvFileError, store.StoreConnectionError, store.StoreConfigError) as exc:
+        print(f"설정·연결 오류: {exc}", file=sys.stderr, flush=True)
+        raise SystemExit(EXIT_CONFIG) from None
+    return st
+
+
+def _user(st, email: str):
+    from server.settings import normalize_email
+
+    norm = normalize_email(email)
+    return None if norm is None else st.find_user(norm)
+
+
+def _create_admin(st, email: str, out, err):
+    from server.accounts import legal
+    from server.settings import normalize_email
+
+    norm = normalize_email(email)
+    if norm is None:
+        print("이메일 주소 형식이 올바르지 않습니다", file=err)
+        return None
+    user, _created = st.create_user(norm, display_name=None, terms_version=legal.load().version)
+    user, _changed = st.activate_user(user.id)
+    st.audit_user("admin.cli.create", {"target": str(user.id)})
+    print(f"계정을 만들었습니다: {norm} (비밀번호 없음 — 공개 뒤 메일 코드로 로그인)", file=out)
+    return user
+
+
+def run(argv, *, st, out=None, err=None) -> int:
+    """명령 하나를 실행한다. st = store.Store (계정 표가 있는 데이터베이스)."""
+    from store.errors import InvalidArgument
+
+    out = out or sys.stdout
+    err = err or sys.stderr
+    args = build_parser().parse_args(argv)
+    cmd = args.command
+    if cmd == "list-users":
+        users = st.list_users()
+        for u in users:
+            projects = st.user_usage(u.id)["projects"]
+            verified = "-" if u.verified_at is None else u.verified_at.isoformat(timespec="seconds")
+            print(f"{u.id}  {u.email}  {u.role}  {u.status}  확인:{verified}  프로젝트:{projects}", file=out)
+        print(f"계정 {len(users)}개, 소유자 없는 프로젝트 {st.count_orphan_projects()}개", file=out)
+        st.audit_user("admin.cli.list_users", {"count": len(users)})
+        return EXIT_OK
+    if cmd == "signup":
+        st.set_site_setting("signup_open", args.state == "open")
+        st.audit_user("admin.cli.signup", {"open": args.state == "open"})
+        print(f"가입: {'받음' if args.state == 'open' else '닫음'}", file=out)
+        return EXIT_OK
+    user = _user(st, args.email)
+    if user is None and cmd == "promote" and args.create:
+        user = _create_admin(st, args.email, out, err)
+        if user is None:
+            return EXIT_FAILED
+    if user is None:
+        print("그 이메일의 계정이 없습니다" + (" (만들려면 --create)" if cmd == "promote" else ""), file=err)
+        return EXIT_FAILED
+    if cmd == "promote":
+        if user.status != "active":
+            print("활성(이메일을 확인한) 계정만 관리자로 만들 수 있습니다", file=err)
+            return EXIT_FAILED
+        changed = st.set_user_role(user.id, "admin", source="cli", action="admin.cli.promote")
+        print("관리자로 만들었습니다" if changed else "이미 관리자입니다", file=out)
+        return EXIT_OK
+    if cmd == "demote":
+        changed = st.set_user_role(user.id, "user", source=None, action="admin.cli.demote")
+        print("관리자 권한을 해제했습니다" if changed else "관리자가 아닙니다", file=out)
+        return EXIT_OK
+    if cmd == "assign-orphans":
+        try:
+            moved = st.assign_orphan_projects(user.id)
+        except InvalidArgument:
+            print("활성 관리자에게만 넘길 수 있습니다 (먼저 promote)", file=err)
+            return EXIT_FAILED
+        st.audit_user("admin.cli.assign_orphans", {"projects": moved, "target": str(user.id)})
+        print(f"소유자 없는 프로젝트 {moved}개를 넘겼습니다", file=out)
+        return EXIT_OK
+    if cmd == "disable":
+        changed = st.set_user_status(user.id, "disabled", expected="active")
+        if changed:
+            st.audit_user("admin.cli.disable", {"target": str(user.id)})
+        print("사용을 중지했습니다 (세션을 모두 끊음)" if changed else "활성 계정이 아닙니다", file=out)
+        return EXIT_OK if changed else EXIT_FAILED
+    return EXIT_FAILED  # pragma: no cover
+
+
+def main(argv=None) -> None:  # pragma: no cover - 프로세스 진입점
+    st = open_store()
+    try:
+        code = run(sys.argv[1:] if argv is None else argv, st=st)
+    finally:
+        st.close()
+    raise SystemExit(code)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()

@@ -119,10 +119,16 @@ API 계약이 바뀌면 `npm run gen:api` 로 `src/api/schema.d.ts` 를 다시 �
   `https://challenges.cloudflare.com` 스크립트를 불러온다 (서버 CSP 도 그때만 그 출처를 허용).
 - 고정 응답 `src/test/fixtures/f10_*.json`: 계정 모드 로컬 서버(MAIL_BACKEND=log)에서 `scripts/record-fixtures-accounts.mjs`
   로 기록 (그 파일 머리의 준비; 메일 대신 서버 로그에서 링크·코드를 읽음). 이메일은 `*@example.org` 만, 토큰·코드·쿠키는
-  없다 (`src/test/repo-rules.test.ts`).
+  없다 (`src/test/repo-rules.test.ts`). T-52: 기록 서버는 `ANALYSIS03_AUTH_INFLIGHT=2` 로 띄우고 (429 `busy` 기록),
+  가입 정원 응답은 `SITE_MAX_USERS=1` 서버에 `ANALYSIS03_F10_FULL=1`, 프록시 머리글 거절은 launch 서버에
+  `ANALYSIS03_F10_LEGACY=launch` 로 기록한다.
+- T-52: 가입 화면에는 비밀번호 칸이 없다. 확인 링크로 로그인한 직후 서버가 `first_password_allowed` 라고 하면 한 번
+  "비밀번호를 만들까요? (나중에 내 계정에서도 가능)" 을 묻는다 (메일 코드 없이 `new_password` 만; 15분 안). 내 계정의
+  비밀번호 만들기도 그동안은 코드 없이. 새 오류 코드 문구: `busy`(재시도 초), `signup_full`, `heavy_timeout`,
+  `proxied_request`, `proof_required`, 업로드 읽기 대기 한도(`job_quota` + `detail.kind = ingest`).
 - 연기 시험: 계정 모드 서버와 워커를 띄운 셸에서
   `ANALYSIS03_E2E_MODE=accounts ANALYSIS03_API=http://127.0.0.1:<포트> ANALYSIS03_SERVER_LOG=<서버 로그 파일> npm run e2e:local`
-  — 가입 → 확인(로그의 링크) → 비밀번호 로그인 → 로그아웃 → 코드 로그인 → 1 → 9단계 → 두 번째 사용자 격리 → 계정 삭제
+  — 가입(비밀번호 없이) → 확인(로그의 링크) → 첫 비밀번호 만들기 → 비밀번호 로그인 → 로그아웃 → 코드 로그인 → 1 → 9단계 → 두 번째 사용자 격리 → 계정 삭제
   (`e2e/accounts.e2e.test.tsx`; jsdom 에는 쿠키 저장이 없어 `e2e/cookies.ts` 가 같은 출처 요청에 쿠키를 붙임). 인증 경로는
   주소마다 분당 30번이라 연달아 여러 번 돌리면 429 가 날 수 있다 (1분 기다림).
 

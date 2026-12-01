@@ -1797,8 +1797,8 @@ export const ko = {
       title: '회원가입',
       closedTitle: '지금은 가입을 받지 않습니다',
       closedBody: '운영자가 가입을 닫아 두었습니다. 이미 계정이 있으면 로그인하세요.',
-      passwordOptional: '비밀번호 (선택)',
-      passwordHint: '비워 두면 비밀번호 없이 가입하고, 로그인할 때마다 이메일 인증코드를 받습니다.',
+      noPasswordHint:
+        '가입할 때는 비밀번호를 정하지 않습니다. 메일의 확인 링크를 열면 로그인되고, 그때 비밀번호를 만들 수 있습니다 (나중에 내 계정에서도 가능; 비밀번호 없이 이메일 인증코드로만 로그인해도 됩니다).',
       displayNameOptional: '표시 이름 (선택)',
       agree: '이용약관과 개인정보 처리방침을 읽었고 동의합니다 (필수)',
       viewTerms: '약관 보기',
@@ -1812,9 +1812,10 @@ export const ko = {
       submit: '가입하기',
       checkTitle: '메일을 확인하세요',
       checkBody:
-        '입력한 주소로 안내 메일을 보냈습니다. 가입을 마치려면 메일의 확인 링크를 24시간 안에 여세요. 메일이 오지 않으면 주소를 확인하고 잠시 뒤 다시 보내세요.',
+        '입력한 주소로 안내 메일을 보냈습니다. 가입을 마치려면 메일의 확인 링크를 24시간 안에 여세요 (링크를 열면 로그인됩니다). 메일이 오지 않으면 주소를 확인하고 10분 뒤 다시 보내세요.',
       resend: '메일 다시 보내기',
-      resent: '요청을 받았습니다. 메일이 곧 오지 않으면 주소를 확인하고 잠시 뒤 다시 하세요.',
+      resent:
+        '요청을 받았습니다. 같은 주소로는 10분에 한 번만 보냅니다. 앞서 받은 링크도 그대로 쓸 수 있습니다.',
       toLogin: '로그인 화면으로',
       haveAccount: '이미 계정이 있나요? 로그인',
     },
@@ -1825,6 +1826,13 @@ export const ko = {
       invalid: '확인 링크가 맞지 않거나, 이미 썼거나, 만료되었습니다 (24시간).',
       invalidHelp:
         '이미 확인을 마쳤다면 로그인하세요. 아니면 로그인 화면에서 확인 메일을 다시 받거나 이메일 인증코드로 로그인하세요.',
+    },
+    firstPassword: {
+      title: '비밀번호를 만들까요? (나중에 내 계정에서도 가능)',
+      body: (email: string) =>
+        `${email} 의 확인을 마쳤고 로그인되었습니다. 비밀번호를 만들면 다음부터 비밀번호로 로그인할 수 있습니다. 만들지 않으면 이메일 인증코드로 로그인합니다.`,
+      submit: '비밀번호 만들기',
+      later: '나중에',
     },
     forgot: {
       title: '비밀번호 재설정',
@@ -1856,6 +1864,8 @@ export const ko = {
       passwordCreateTitle: '비밀번호 만들기',
       codeOnly:
         '이 계정은 비밀번호 없이 이메일 인증코드로 로그인합니다. 비밀번호를 만들려면 먼저 이메일 코드를 받아 본인임을 확인하세요.',
+      firstPassword:
+        '방금 메일의 확인 링크로 로그인했으므로 15분 동안은 이메일 코드 없이 비밀번호를 만들 수 있습니다.',
       requestCode: '이메일 코드 받기',
       codeRequested: '가입한 주소로 6자리 코드를 보냈습니다 (10분 안에).',
       changePassword: '비밀번호 바꾸기',
@@ -1904,7 +1914,11 @@ export const ko = {
         jobs_queued: '대기 중인 작업',
         jobs_running: '실행 중인 작업',
         mail_today: '오늘 보낸 메일',
+        mail_signup_today: '오늘 가입·확인 메일',
+        mail_auth_today: '오늘 로그인 코드·재설정 메일',
+        mail_outbox: '보내기 대기 중인 메일',
       } as Record<string, string>,
+      queueAlert: (n: string) => `${n} (알림 기준)`,
       siteLimit: '한도',
       siteValue: '값',
       siteItem: '항목',
@@ -1952,6 +1966,7 @@ export const ko = {
         jobs_active: '대기 작업 수',
         jobs_running: '동시 실행 작업 수',
         jobs_per_day: '하루 작업 수',
+        ingest_queued: '업로드 읽기 대기 수',
         bootstrap: '부트스트랩 표본 수',
         exports_per_hour: '시간당 내보내기 수',
       } as Record<string, string>,
@@ -1974,6 +1989,9 @@ export const ko = {
       bootstrap_quota: (limit: string, boot: string) =>
         `부트스트랩 표본 수는 ${limit}까지입니다 (요청 ${boot}). 표본 수를 줄이세요.`,
       queue_full: (limit: string) => `서버의 작업 대기열(${limit}개)이 가득 찼습니다. 잠시 뒤 다시 하세요.`,
+      job_quota_ingest: (limit: string) =>
+        `업로드 읽기는 ${limit}개까지 기다릴 수 있습니다. 앞 업로드가 끝난 뒤 다시 하세요.`,
+      busy: (sec: string) => `서버가 바쁩니다. ${sec}초쯤 뒤 다시 하세요.`,
     },
     errors: {
       accounts_off: '이 서버는 계정 모드가 아닙니다.',
@@ -1989,6 +2007,12 @@ export const ko = {
       invalid_code: '코드가 맞지 않거나 만료되었습니다. 새 코드를 받으세요.',
       invalid_token: '링크가 맞지 않거나, 이미 썼거나, 만료되었습니다.',
       signup_closed: '지금은 가입을 받지 않습니다.',
+      signup_full: '가입 정원이 찼습니다. 나중에 다시 하세요.',
+      busy: '서버가 바쁩니다. 잠시 뒤 다시 하세요.',
+      heavy_timeout: '계산이 시간 한도(20초)를 넘었습니다. 자료나 요청을 줄여 다시 하세요.',
+      proxied_request:
+        '이 서버(로컬 모드)는 프록시·터널을 거친 요청을 받지 않습니다. 이 PC 에서 http://127.0.0.1 주소로 여세요.',
+      proof_required: '지금 비밀번호 또는 방금 받은 이메일 코드가 필요합니다.',
       terms_outdated: '약관이 바뀌었습니다. 새 약관을 읽고 다시 동의하세요.',
       terms_not_accepted: '약관과 개인정보 처리방침에 동의해야 가입할 수 있습니다.',
       invalid_email: '이메일 주소 형식이 올바르지 않습니다.',
@@ -2094,6 +2118,7 @@ function accountsLimitMessage(code: string, d: Detail): string | null {
       return lim === null || used === null ? null : L.storage_quota(lim, used);
     }
     case 'job_quota': {
+      if (str(d, 'kind') === 'ingest' && limit !== null) return L.job_quota_ingest(limit);
       const [queued, requested] = [int(d, 'queued'), int(d, 'requested')];
       return limit === null || queued === null || requested === null
         ? null
@@ -2108,6 +2133,10 @@ function accountsLimitMessage(code: string, d: Detail): string | null {
     case 'bootstrap_quota': {
       const boot = int(d, 'boot');
       return limit === null || boot === null ? null : L.bootstrap_quota(limit, boot);
+    }
+    case 'busy': {
+      const sec = int(d, 'retry_after');
+      return sec === null ? null : L.busy(sec);
     }
     case 'too_many_attempts':
     case 'too_many_requests': {

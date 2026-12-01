@@ -19,10 +19,14 @@
   계정**도 세션을 얻을 수 있다 (웹사이트는 못 한다: 동일 출처 정책 + Host·Origin 검사). 혼자 쓰는 PC 에서만 쓴다.
 - 로그 수준 (F9): ``--log-level {debug,info,warning,error}`` (``python -m server`` 의 인자; 기본 info).
 - T-50: ``ACCESS=accounts`` = 인터넷에 (Cloudflare Tunnel 로) 내놓는 다중 사용자 계정 모드. 설정은 ``AccountSettings``
-  (``.env`` 의 PUBLIC_ORIGIN, TRUSTED_IP_HEADER, SESSION_PEPPER, RESEND_API_KEY, MAIL_FROM, ADMIN_EMAILS, MAIL_SITE_DAY,
-  MAIL_BACKEND, TURNSTILE_SITE_KEY, TURNSTILE_SECRET, JOB_TIMEOUT_*_S, QUOTA_*; ``.env`` 에서 읽으면 ``ANALYSIS03_`` 를 붙인
-  이름으로 옮긴다 — store.envfile). 필요한 값이 없거나 약하면 시작하지 않는다 (한국어 이유; 값은 출력하지 않음).
+  (``.env`` 의 PUBLIC_ORIGIN, TRUSTED_IP_HEADER, SESSION_PEPPER, RESEND_API_KEY, MAIL_FROM, ADMIN_EMAILS,
+  MAIL_SIGNUP_DAY, MAIL_AUTH_DAY, MAIL_SIGNUP_PER_CLIENT_DAY, MAIL_BACKEND, TURNSTILE_SITE_KEY, TURNSTILE_SECRET,
+  JOB_TIMEOUT_*_S, QUOTA_*, SITE_*, HEAVY_*; ``.env`` 에서 읽으면 ``ANALYSIS03_`` 를 붙인 이름으로 옮긴다 — store.envfile).
+  필요한 값이 없거나 약하면 시작하지 않는다 (한국어 이유; 값은 출력하지 않음).
   서버는 계정 모드에서도 127.0.0.1 에만 묶는다 (터널이 로컬로 접속). docs/accounts.md 참고.
+- T-52: PUBLIC_ORIGIN 이 공개 주소(루프백이 아닌 호스트)면 TRUSTED_IP_HEADER 와 Turnstile 두 키(TURNSTILE_SITE_KEY,
+  TURNSTILE_SECRET)가 **반드시** 있어야 한다 (없으면 시작하지 않음; 끄는 설정 없음). 루프백 PUBLIC_ORIGIN (로컬 시험)
+  에서만 둘을 비울 수 있다. 예전 MAIL_SITE_DAY 는 읽지 않는다 (용도별 MAIL_SIGNUP_DAY·MAIL_AUTH_DAY 로 나뉨).
 """
 
 from __future__ import annotations
@@ -139,9 +143,12 @@ class Quotas:
     stored_bytes: int = 300 * 1024 * 1024
     # F10: 사용자마다 대기(queued) 작업 수 한도 (계획 실행은 분석 수십 개를 한꺼번에 넣는다). 이름은 예전 그대로
     # (QUOTA_JOBS_ACTIVE, 관리자 재정의 키). 동시에 실행하는 작업 수는 jobs_running (워커의 claim 이 막음; 사용자 사이 공정).
-    jobs_active: int = 300
+    # T-52: 300 → 120 (사이트 전체 대기열 한도를 없앴으므로 한 사용자의 대기 작업 수를 줄임)
+    jobs_active: int = 120
     jobs_running: int = 1
     jobs_per_day: int = 500
+    # T-52: 업로드 읽기(ingest) 작업은 분석 작업과 따로 센다 (사용자마다 대기 3개; 분석 대기열이 가득 차도 업로드 가능)
+    ingest_queued: int = 3
     bootstrap: int = 10_000
     exports_per_hour: int = 60
 
@@ -150,8 +157,8 @@ class Quotas:
             v = getattr(self, f.name)
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise SettingsError(f"QUOTA_{f.name.upper()} 는 0 이상의 정수여야 함")
-        if self.jobs_running < 1 or self.jobs_active < 1:
-            raise SettingsError("QUOTA_JOBS_RUNNING·QUOTA_JOBS_ACTIVE 는 1 이상")
+        if self.jobs_running < 1 or self.jobs_active < 1 or self.ingest_queued < 1:
+            raise SettingsError("QUOTA_JOBS_RUNNING·QUOTA_JOBS_ACTIVE·QUOTA_INGEST_QUEUED 는 1 이상")
 
     def with_overrides(self, overrides: dict | None) -> "Quotas":
         known = {f.name for f in fields(self)}
@@ -167,6 +174,13 @@ class Quotas:
 
 
 QUOTA_NAMES = tuple(f.name for f in fields(Quotas))
+# T-52: 확인한 지 NEW_ACCOUNT_HOURS(기본 24) 시간이 안 된 새 계정의 낮은 한도 (기본값과 견줘 작은 쪽; 관리자 재정의가 우선)
+NEW_ACCOUNT_QUOTA_NAMES = ("projects", "jobs_active", "jobs_per_day")
+DEFAULT_NEW_QUOTAS = {"projects": 2, "jobs_active": 40, "jobs_per_day": 150}
+
+
+def is_loopback_host(host: str) -> bool:
+    return host in LOOPBACK_NAMES
 
 
 @dataclass(frozen=True)
@@ -180,22 +194,39 @@ class AccountSettings:
     resend_api_key: str | None = field(default=None, repr=False)
     mail_backend: str = "resend"
     trusted_ip_header: str | None = None
-    mail_site_day: int = 300
+    # T-52: 메일 한도를 용도별로 (가입 메일이 로그인 코드·재설정 메일을 굶기지 못하게) + 요청한 클라이언트 주소(/64)별
+    mail_signup_day: int = 100
+    mail_auth_day: int = 300
+    mail_signup_per_client_day: int = 5
+    mail_auth_per_client_day: int = 20
     mail_address_day: int = 10
     turnstile_site_key: str | None = None
     turnstile_secret: str | None = field(default=None, repr=False)
     quotas: Quotas = field(default_factory=Quotas)
     requests_per_minute: int = 600  # 클라이언트 주소마다
     auth_per_minute: int = 30  # 클라이언트 주소마다 (인증 끝점)
-    max_users: int = 500
+    max_users: int = 500  # T-52: 확인한(verified) 계정만 센다
+    max_pending: int = 200  # T-52: 확인하지 않은 가입 수 한도 (넘으면 202 로 답하되 아무것도 만들지·보내지 않음 + 관리자 알림)
     site_storage_bytes: int = 20 * 1024 * 1024 * 1024
-    max_queue: int = 3000  # F10: 사이트 전체 대기열 (사용자 한도 300 보다 커야 계획 실행이 들어감)
+    max_queue: int = 3000  # T-52: 사이트 전체 대기열 — 받아들이는 규칙이 아니라 관리자 알림 기준일 뿐
+    new_quotas: dict = field(default_factory=lambda: dict(DEFAULT_NEW_QUOTAS))
+    new_account_s: int = 24 * 3600
+    # T-52: 무거운 동기 끝점 (server.middleware.HEAVY_ROUTES) — 사용자마다 동시 2, 전체 동시 3, 응답 시간 한도 20초
+    heavy_per_user: int = 2
+    heavy_global: int = 3
+    heavy_timeout_s: float = 20.0
+    heavy_wait_s: float = 3.0
+    # T-52: 인증 끝점 — 처리 중 요청 수 한도, 비밀번호 해시 동시 수·대기 수, 공개 인증 끝점의 최소 응답 시간(초)
+    auth_inflight: int = 32
+    hash_concurrency: int = 2
+    hash_queue: int = 4
+    auth_floor_s: float = 0.25
     job_timeout_analysis_s: float = 120.0
     job_timeout_ingest_s: float = 120.0
     session_idle_s: int = 12 * 3600
     session_absolute_s: int = 14 * 86400
     reauth_s: int = 15 * 60
-    unverified_purge_s: int = 7 * 86400
+    unverified_purge_s: int = 24 * 3600  # T-52: 7일 → 24시간
 
     def __post_init__(self) -> None:
         canonical, host, hosts = _parse_origin(self.public_origin)
@@ -210,8 +241,8 @@ class AccountSettings:
                 or "@" not in self.mail_from:
             raise SettingsError("MAIL_FROM 이 없거나 올바르지 않음 (예: analysis-03 <noreply@example.org>)")
         admins = tuple(normalize_email(a) for a in self.admin_emails)
-        if not admins or any(a is None for a in admins):
-            raise SettingsError("ADMIN_EMAILS 가 없거나 올바르지 않음 (쉼표로 구분한 이메일 주소)")
+        if any(a is None for a in admins):  # T-52: 비워도 됨 (관리자는 python -m server.admin promote 로도)
+            raise SettingsError("ADMIN_EMAILS 가 올바르지 않음 (쉼표로 구분한 이메일 주소)")
         object.__setattr__(self, "admin_emails", tuple(dict.fromkeys(admins)))
         if self.mail_backend not in MAIL_BACKENDS:
             raise SettingsError("MAIL_BACKEND 는 resend 또는 log")
@@ -226,16 +257,34 @@ class AccountSettings:
             object.__setattr__(self, "trusted_ip_header", h)
         if bool(self.turnstile_site_key) != bool(self.turnstile_secret):
             raise SettingsError("TURNSTILE_SITE_KEY 와 TURNSTILE_SECRET 은 함께 설정 (또는 둘 다 비움)")
-        for name in ("mail_site_day", "mail_address_day", "requests_per_minute", "auth_per_minute", "max_users",
+        if not is_loopback_host(host):  # T-52: 공개 주소면 둘 다 반드시
+            if self.trusted_ip_header is None:
+                raise SettingsError("PUBLIC_ORIGIN 이 공개 주소인데 TRUSTED_IP_HEADER 가 없음 — 터널을 거친 모든 요청이 "
+                                    "127.0.0.1 로 보여 한 사람이 모두의 로그인을 막을 수 있음 (Cloudflare Tunnel 이면 "
+                                    "TRUSTED_IP_HEADER=cf-connecting-ip)")
+            if not self.turnstile_secret:
+                raise SettingsError("PUBLIC_ORIGIN 이 공개 주소인데 Turnstile 키가 없음 — 공개 서버에서는 TURNSTILE_SITE_KEY 와 "
+                                    "TURNSTILE_SECRET 이 반드시 필요함 (Cloudflare 대시보드 → Turnstile 에서 만듦; 끄는 설정 없음)")
+        for name in ("mail_signup_day", "mail_auth_day", "mail_signup_per_client_day", "mail_auth_per_client_day",
+                     "mail_address_day", "requests_per_minute", "auth_per_minute", "max_users", "max_pending",
                      "site_storage_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
-                     "unverified_purge_s"):
+                     "unverified_purge_s", "new_account_s", "heavy_per_user", "heavy_global", "auth_inflight",
+                     "hash_concurrency", "hash_queue"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, int) or v < 1:
                 raise SettingsError(f"{name} 는 1 이상의 정수여야 함")
-        for name in ("job_timeout_analysis_s", "job_timeout_ingest_s"):
+        for name in ("job_timeout_analysis_s", "job_timeout_ingest_s", "heavy_timeout_s"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not 1 <= v <= 3600:
                 raise SettingsError(f"{name.upper()} 는 1~3600 초")
+        for name in ("auth_floor_s", "heavy_wait_s"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 10:
+                raise SettingsError(f"{name} 는 0~10 초")
+        if not isinstance(self.new_quotas, dict) or any(
+                k not in NEW_ACCOUNT_QUOTA_NAMES or isinstance(v, bool) or not isinstance(v, int) or v < 1
+                for k, v in self.new_quotas.items()):
+            raise SettingsError("새 계정 한도(QUOTA_NEW_*)는 1 이상의 정수")
         if not isinstance(self.quotas, Quotas):
             raise SettingsError("quotas 는 Quotas 여야 함")
 
@@ -269,7 +318,7 @@ class AccountSettings:
             except ValueError:
                 raise SettingsError(f"{name} 는 정수여야 함") from None
 
-        missing = [n for n in ("PUBLIC_ORIGIN", "SESSION_PEPPER", "MAIL_FROM", "ADMIN_EMAILS") if get(n) is None]
+        missing = [n for n in ("PUBLIC_ORIGIN", "SESSION_PEPPER", "MAIL_FROM") if get(n) is None]
         backend = (get("MAIL_BACKEND") or "resend").lower()
         if backend == "resend" and get("RESEND_API_KEY") is None:
             missing.append("RESEND_API_KEY")
@@ -277,8 +326,9 @@ class AccountSettings:
             raise SettingsError("계정 모드(ACCESS=accounts)에 필요한 설정이 없음: " + ", ".join(missing)
                                 + " (.env.example, docs/accounts.md)")
         quotas = Quotas(**{n: get_int("QUOTA_" + n.upper(), getattr(Quotas, n)) for n in QUOTA_NAMES})
+        new_quotas = {n: get_int("QUOTA_NEW_" + n.upper(), DEFAULT_NEW_QUOTAS[n]) for n in NEW_ACCOUNT_QUOTA_NAMES}
         timeouts = {}
-        for n in ("JOB_TIMEOUT_ANALYSIS_S", "JOB_TIMEOUT_INGEST_S"):
+        for n in ("JOB_TIMEOUT_ANALYSIS_S", "JOB_TIMEOUT_INGEST_S", "HEAVY_TIMEOUT_S"):
             v = get(n)
             if v is not None:
                 try:
@@ -286,13 +336,20 @@ class AccountSettings:
                 except ValueError:
                     raise SettingsError(f"{n} 는 수여야 함") from None
         return cls(public_origin=get("PUBLIC_ORIGIN"), session_pepper=decode_pepper(get("SESSION_PEPPER")),
-                   mail_from=get("MAIL_FROM"), admin_emails=tuple(a for a in get("ADMIN_EMAILS").split(",") if a.strip()),
+                   mail_from=get("MAIL_FROM"),
+                   admin_emails=tuple(a for a in (get("ADMIN_EMAILS") or "").split(",") if a.strip()),
                    resend_api_key=get("RESEND_API_KEY"), mail_backend=backend,
-                   trusted_ip_header=get("TRUSTED_IP_HEADER"), mail_site_day=get_int("MAIL_SITE_DAY", 300),
+                   trusted_ip_header=get("TRUSTED_IP_HEADER"),
+                   mail_signup_day=get_int("MAIL_SIGNUP_DAY", 100), mail_auth_day=get_int("MAIL_AUTH_DAY", 300),
+                   mail_signup_per_client_day=get_int("MAIL_SIGNUP_PER_CLIENT_DAY", 5),
                    turnstile_site_key=get("TURNSTILE_SITE_KEY"), turnstile_secret=get("TURNSTILE_SECRET"),
-                   quotas=quotas, max_users=get_int("SITE_MAX_USERS", 500),
+                   quotas=quotas, new_quotas=new_quotas, new_account_s=get_int("NEW_ACCOUNT_HOURS", 24) * 3600,
+                   max_users=get_int("SITE_MAX_USERS", 500), max_pending=get_int("SITE_MAX_PENDING", 200),
                    site_storage_bytes=get_int("SITE_STORAGE_BYTES", 20 * 1024 * 1024 * 1024),
-                   max_queue=get_int("SITE_MAX_QUEUE", 3000), **timeouts)
+                   max_queue=get_int("SITE_MAX_QUEUE", 3000),
+                   heavy_per_user=get_int("HEAVY_PER_USER", 2), heavy_global=get_int("HEAVY_GLOBAL", 3),
+                   auth_inflight=get_int("AUTH_INFLIGHT", 32), hash_concurrency=get_int("HASH_CONCURRENCY", 2),
+                   **timeouts)
 
 
 def _check_origin(origin: str) -> str:

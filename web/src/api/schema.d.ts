@@ -1412,6 +1412,7 @@ export interface components {
         /**
          * ChangePasswordRequest
          * @description 비밀번호가 있으면 current_password, 없으면 (코드 전용 계정) 방금 받은 이메일 코드 ``code`` 가 필요하다.
+         *     T-52: 이메일 확인 링크로 로그인한 세션은 15분 안에 (비밀번호가 아직 없을 때) 둘 다 없이 첫 비밀번호를 만들 수 있다.
          */
         ChangePasswordRequest: {
             /** Code */
@@ -3226,7 +3227,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** SignupRequest */
+        /**
+         * SignupRequest
+         * @description T-52: 비밀번호 없음 (모르는 필드 ``password`` 는 422).
+         */
         SignupRequest: {
             /** Accept Terms */
             accept_terms: boolean;
@@ -3234,8 +3238,6 @@ export interface components {
             display_name?: string | null;
             /** Email */
             email: string;
-            /** Password */
-            password?: string | null;
             /** Terms Version */
             terms_version: string;
             /** Turnstile */

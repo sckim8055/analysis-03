@@ -1,5 +1,7 @@
 // F10: 메일 링크 화면 — 이메일 확인(#/verify?token=…) · 새 비밀번호 설정(#/reset?token=…), 그리고 재설정 요청.
 // 링크 토큰은 시작 때 주소에서 곧바로 지우고 메모리에만 둔다 (src/api/boot.ts). 화면은 그것을 한 번만 꺼내 쓴다.
+// T-52: 처음 확인한 뒤 (서버가 first_password_allowed 라고 하면) 한 번만 "비밀번호를 만들까요?" 를 묻는다 — 만들거나
+// "나중에" 를 누르면 프로젝트 화면으로 (나중에는 내 계정에서도 만들 수 있음).
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -7,6 +9,7 @@ import { getAccountsConfig } from '../../api/access';
 import { accountsApi } from '../../api/accounts';
 import { takeAccountLink } from '../../api/boot';
 import { ApiError } from '../../api/client';
+import type { Me } from '../../api/types-accounts';
 import { Button } from '../../components/Button';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { Field } from '../../components/Field';
@@ -22,12 +25,84 @@ function useLinkToken(kind: 'verify' | 'reset'): string | null {
   return ref.current.token;
 }
 
+/** T-52: 확인 직후 한 번 — 메일 코드 없이 첫 비밀번호 만들기 (서버가 15분 동안만 허용). */
+function FirstPasswordPrompt({ me, onDone }: { me: Me; onDone: () => void }) {
+  const qc = useQueryClient();
+  const cfg = getAccountsConfig();
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const mismatch = confirm !== '' && confirm !== next;
+  const F = ko.accounts.firstPassword;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (next === '' || confirm !== next) return;
+    setBusy(true);
+    setError(null);
+    try {
+      signedIn(qc, await accountsApi.changePassword({ new_password: next }));
+      setNext('');
+      setConfirm('');
+      onDone();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthCard title={F.title}>
+      <p>{F.body(me.email)}</p>
+      <form onSubmit={submit} className="auth-form">
+        <Field label={ko.accounts.fields.newPassword}>
+          {(c) => (
+            <input
+              {...c}
+              type="password"
+              autoComplete="new-password"
+              maxLength={cfg?.password_max_length}
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+            />
+          )}
+        </Field>
+        <PasswordRules />
+        <Field
+          label={ko.accounts.fields.confirmPassword}
+          error={mismatch ? ko.accounts.passwordMismatch : undefined}
+        >
+          {(c) => (
+            <input
+              {...c}
+              type="password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+          )}
+        </Field>
+        <ErrorNotice error={error} />
+        <div className="auth-links">
+          <Button type="submit" variant="primary" busy={busy} disabled={next === '' || confirm !== next}>
+            {F.submit}
+          </Button>
+          <Button onClick={onDone}>{F.later}</Button>
+        </div>
+      </form>
+    </AuthCard>
+  );
+}
+
 export function VerifyPage() {
   const token = useLinkToken('verify');
   const qc = useQueryClient();
   const navigate = useNavigate();
   const started = useRef(false);
   const [error, setError] = useState<unknown>(token === null ? 'no_token' : null);
+  const [prompt, setPrompt] = useState<Me | null>(null);
 
   useEffect(() => {
     if (token === null || started.current) return;
@@ -36,10 +111,14 @@ export function VerifyPage() {
       .verify(token)
       .then((me) => {
         signedIn(qc, me);
-        navigate('/', { replace: true });
+        if (me.first_password_allowed === true) setPrompt(me);
+        else navigate('/', { replace: true });
       })
       .catch((err: unknown) => setError(err));
   }, [token, qc, navigate]);
+
+  if (prompt !== null)
+    return <FirstPasswordPrompt me={prompt} onDone={() => navigate('/', { replace: true })} />;
 
   const invalid = error instanceof ApiError && error.code === 'invalid_token';
   return (

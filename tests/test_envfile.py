@@ -55,7 +55,24 @@ def test_missing_file_is_noop_and_find_walks_up(tmp_path):
     (tmp_path / ".env").write_text("A=1\n", encoding="utf-8")
     deep = tmp_path / "a" / "b"
     deep.mkdir(parents=True)
+    # T-52: 저장소 루트 (루트 pyproject.toml — [tool.uv.workspace]) 의 .env 만. 루트가 없으면 읽지 않는다.
+    assert find_env_file(deep) is None
+    (tmp_path / "pyproject.toml").write_text("[project]\nname='x'\n\n[tool.uv.workspace]\nmembers=[]\n",
+                                             encoding="utf-8")
     assert find_env_file(deep) == tmp_path / ".env"
+
+
+def test_env_lookup_never_goes_above_repo_root(tmp_path):
+    """T-52: 저장소 루트 위 폴더(사용자 폴더 등)의 .env 는 쓰지 않는다 (루트에 .env 가 없어도)."""
+    (tmp_path / ".env").write_text("A=1\n", encoding="utf-8")  # 저장소 밖 (위)
+    repo = tmp_path / "repo"
+    (repo / "packages" / "p").mkdir(parents=True)
+    (repo / "pyproject.toml").write_text("[tool.uv.workspace]\nmembers=[]\n", encoding="utf-8")
+    (repo / "packages" / "p" / "pyproject.toml").write_text("[project]\nname='p'\n", encoding="utf-8")
+    (repo / "packages" / "p" / ".env").write_text("B=1\n", encoding="utf-8")  # 하위 폴더의 .env 도 아님
+    assert find_env_file(repo / "packages" / "p") is None
+    (repo / ".env").write_text("C=1\n", encoding="utf-8")
+    assert find_env_file(repo / "packages" / "p") == repo / ".env"
     from store.envfile import ACCOUNT_NAMES  # T-50: 계정 모드 설정 이름 (파일의 값만 ANALYSIS03_ 이름으로)
 
     assert set(ALIASES.values()) <= {"ANALYSIS03_DSN", "ANALYSIS03_PORT", "ANALYSIS03_PG_BIN", "ANALYSIS03_KEYSTORE",

@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "signup_full",
+      "message": "가입 정원이 찼습니다. 나중에 다시 하세요",
+      "detail": {}
+    }
+  }
+}

@@ -1,6 +1,8 @@
 """`.env` 파일 읽기 (다른 프로젝트와 같은 형식: 한 줄에 ``이름=값``, ``#`` 줄은 설명, 값은 큰따옴표로 감쌀 수 있음).
 
-- 파일은 현재 폴더에서 위로 올라가며 처음 만나는 ``.env`` 를 쓴다 (없으면 아무 일도 하지 않음).
+- 파일은 **저장소 루트**(루트 ``pyproject.toml`` — ``[tool.uv.workspace]`` 가 있는 것 — 이 든 폴더)의 ``.env`` 만 쓴다
+  (T-52). 현재 폴더에서 위로 올라가며 저장소 루트를 찾고, 루트를 찾으면 그 위로는 올라가지 않는다. 루트를 찾지 못하면
+  ``.env`` 를 읽지 않는다 (사용자 폴더·드라이브 루트의 낯선 ``.env`` 를 주워 쓰지 않게).
 - 이미 환경 변수로 설정된 이름은 덮어쓰지 않는다 (셸에서 준 값이 우선).
 - 공통 이름을 이 프로그램의 이름으로 옮긴다. 옮기는 것은 **파일에 적힌 값만**이다
   (컴퓨터 전체에 ``PORT`` 같은 흔한 이름이 설정되어 있어도 그것을 주워 쓰지 않는다).
@@ -26,8 +28,10 @@ ALIASES = {
 # T-50: 계정 모드 설정 (server.settings.AccountSettings). 파일의 ``이름`` → ``ANALYSIS03_이름``.
 ACCOUNT_NAMES = (
     "PUBLIC_ORIGIN", "TRUSTED_IP_HEADER", "SESSION_PEPPER", "RESEND_API_KEY", "MAIL_FROM", "ADMIN_EMAILS",
-    "MAIL_SITE_DAY", "MAIL_BACKEND", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET", "JOB_TIMEOUT_ANALYSIS_S",
-    "JOB_TIMEOUT_INGEST_S", "SITE_MAX_USERS", "SITE_STORAGE_BYTES", "SITE_MAX_QUEUE",
+    "MAIL_SIGNUP_DAY", "MAIL_AUTH_DAY", "MAIL_SIGNUP_PER_CLIENT_DAY", "MAIL_BACKEND", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET", "JOB_TIMEOUT_ANALYSIS_S",
+    "JOB_TIMEOUT_INGEST_S", "SITE_MAX_USERS", "SITE_MAX_PENDING", "SITE_STORAGE_BYTES", "SITE_MAX_QUEUE",
+    "HEAVY_PER_USER", "HEAVY_GLOBAL", "HEAVY_TIMEOUT_S", "AUTH_INFLIGHT", "HASH_CONCURRENCY",
+    "QUOTA_INGEST_QUEUED", "QUOTA_NEW_PROJECTS", "QUOTA_NEW_JOBS_ACTIVE", "QUOTA_NEW_JOBS_PER_DAY", "NEW_ACCOUNT_HOURS",
     "QUOTA_PROJECTS", "QUOTA_UPLOAD_BYTES", "QUOTA_UPLOAD_CELLS", "QUOTA_UPLOAD_ROWS", "QUOTA_STORED_BYTES",
     "QUOTA_JOBS_ACTIVE", "QUOTA_JOBS_RUNNING", "QUOTA_JOBS_PER_DAY", "QUOTA_BOOTSTRAP", "QUOTA_EXPORTS_PER_HOUR",
 )
@@ -55,13 +59,33 @@ def parse_env_text(text: str) -> dict[str, str]:
     return out
 
 
-def find_env_file(start: str | os.PathLike | None = None) -> Path | None:
-    here = Path(start) if start is not None else Path.cwd()
-    for folder in (here, *here.resolve().parents):
-        candidate = Path(folder) / ENV_FILE_NAME
-        if candidate.is_file():
-            return candidate
+ROOT_MARKER = "[tool.uv.workspace]"
+
+
+def is_repo_root(folder: Path) -> bool:
+    """루트 ``pyproject.toml`` (``[tool.uv.workspace]`` 가 있는 것) 이 든 폴더인지."""
+    project = folder / "pyproject.toml"
+    try:
+        return project.is_file() and ROOT_MARKER in project.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def find_repo_root(start: str | os.PathLike | None = None) -> Path | None:
+    here = (Path(start) if start is not None else Path.cwd()).resolve()
+    for folder in (here, *here.parents):
+        if is_repo_root(folder):
+            return folder
     return None
+
+
+def find_env_file(start: str | os.PathLike | None = None) -> Path | None:
+    """저장소 루트의 ``.env`` (없으면 None). 루트 위 폴더는 보지 않는다 (T-52)."""
+    root = find_repo_root(start)
+    if root is None:
+        return None
+    candidate = root / ENV_FILE_NAME
+    return candidate if candidate.is_file() else None
 
 
 def load_env_file(path: str | os.PathLike | None = None, *, environ: dict | None = None) -> list[str]:

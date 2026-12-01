@@ -3,6 +3,7 @@
 // config_legacy_* 는 launch·local 방식 서버의 GET /auth/config 응답 (토큰 없는 요청 → 401).
 import type { Recorded } from './fixtures';
 import adminAudit from './fixtures/f10_admin_audit.json';
+import authBusy from './fixtures/f10_auth_busy.json';
 import adminDisable from './fixtures/f10_admin_disable.json';
 import adminDisableSelf from './fixtures/f10_admin_disable_self.json';
 import adminEnable from './fixtures/f10_admin_enable.json';
@@ -16,6 +17,7 @@ import adminUsers from './fixtures/f10_admin_users.json';
 import codeInvalid from './fixtures/f10_code_invalid.json';
 import codeLoginOk from './fixtures/f10_code_login_ok.json';
 import codeLoginPending from './fixtures/f10_code_login_pending.json';
+import codeRequestOverLimit from './fixtures/f10_code_request_over_limit.json';
 import codeRequested from './fixtures/f10_code_requested.json';
 import codeTooMany from './fixtures/f10_code_too_many.json';
 import config from './fixtures/f10_config.json';
@@ -35,6 +37,7 @@ import logout from './fixtures/f10_logout.json';
 import meAdmin from './fixtures/f10_me_admin.json';
 import meAfterDelete from './fixtures/f10_me_after_delete.json';
 import meAfterResetOldSession from './fixtures/f10_me_after_reset_old_session.json';
+import meAfterVerify from './fixtures/f10_me_after_verify.json';
 import meAnonymous from './fixtures/f10_me_anonymous.json';
 import meCodeOnly from './fixtures/f10_me_code_only.json';
 import meDisabledSession from './fixtures/f10_me_disabled_session.json';
@@ -45,11 +48,15 @@ import passwordChangeInvalid from './fixtures/f10_password_change_invalid.json';
 import passwordChangeTooShort from './fixtures/f10_password_change_too_short.json';
 import passwordChanged from './fixtures/f10_password_changed.json';
 import passwordCreateNoCode from './fixtures/f10_password_create_no_code.json';
+import passwordFirstOk from './fixtures/f10_password_first_ok.json';
+import passwordFirstTooCommon from './fixtures/f10_password_first_too_common.json';
+import passwordFirstTooShort from './fixtures/f10_password_first_too_short.json';
 import projectOfOtherUser from './fixtures/f10_project_of_other_user.json';
 import projectQuota from './fixtures/f10_project_quota.json';
 import projectsAnonymous from './fixtures/f10_projects_anonymous.json';
 import projectsList from './fixtures/f10_projects_list.json';
 import projectsOtherUser from './fixtures/f10_projects_other_user.json';
+import proxiedRequest from './fixtures/f10_proxied_request.json';
 import reauthInvalid from './fixtures/f10_reauth_invalid.json';
 import reauthOk from './fixtures/f10_reauth_ok.json';
 import resendAccepted from './fixtures/f10_resend_accepted.json';
@@ -62,8 +69,8 @@ import sessionLaunchDisabled from './fixtures/f10_session_launch_disabled.json';
 import signupAccepted from './fixtures/f10_signup_accepted.json';
 import signupClosed from './fixtures/f10_signup_closed.json';
 import signupInvalidEmail from './fixtures/f10_signup_invalid_email.json';
-import signupPasswordTooCommon from './fixtures/f10_signup_password_too_common.json';
-import signupPasswordTooShort from './fixtures/f10_signup_password_too_short.json';
+import signupFull from './fixtures/f10_signup_full.json';
+import signupPasswordRejected from './fixtures/f10_signup_password_rejected.json';
 import signupTermsOutdated from './fixtures/f10_signup_terms_outdated.json';
 import uploadTooLarge from './fixtures/f10_upload_too_large.json';
 import verifyInvalid from './fixtures/f10_verify_invalid.json';
@@ -74,6 +81,7 @@ const r = (x: unknown) => x as Recorded<any>;
 
 export const fx10 = {
   adminAudit: r(adminAudit),
+  authBusy: r(authBusy),
   adminDisable: r(adminDisable),
   adminDisableSelf: r(adminDisableSelf),
   adminEnable: r(adminEnable),
@@ -87,6 +95,7 @@ export const fx10 = {
   codeInvalid: r(codeInvalid),
   codeLoginOk: r(codeLoginOk),
   codeLoginPending: r(codeLoginPending),
+  codeRequestOverLimit: r(codeRequestOverLimit),
   codeRequested: r(codeRequested),
   codeTooMany: r(codeTooMany),
   config: r(config),
@@ -106,6 +115,7 @@ export const fx10 = {
   meAdmin: r(meAdmin),
   meAfterDelete: r(meAfterDelete),
   meAfterResetOldSession: r(meAfterResetOldSession),
+  meAfterVerify: r(meAfterVerify),
   meAnonymous: r(meAnonymous),
   meCodeOnly: r(meCodeOnly),
   meDisabledSession: r(meDisabledSession),
@@ -116,11 +126,15 @@ export const fx10 = {
   passwordChangeTooShort: r(passwordChangeTooShort),
   passwordChanged: r(passwordChanged),
   passwordCreateNoCode: r(passwordCreateNoCode),
+  passwordFirstOk: r(passwordFirstOk),
+  passwordFirstTooCommon: r(passwordFirstTooCommon),
+  passwordFirstTooShort: r(passwordFirstTooShort),
   projectOfOtherUser: r(projectOfOtherUser),
   projectQuota: r(projectQuota),
   projectsAnonymous: r(projectsAnonymous),
   projectsList: r(projectsList),
   projectsOtherUser: r(projectsOtherUser),
+  proxiedRequest: r(proxiedRequest),
   reauthInvalid: r(reauthInvalid),
   reauthOk: r(reauthOk),
   resendAccepted: r(resendAccepted),
@@ -133,8 +147,8 @@ export const fx10 = {
   signupAccepted: r(signupAccepted),
   signupClosed: r(signupClosed),
   signupInvalidEmail: r(signupInvalidEmail),
-  signupPasswordTooCommon: r(signupPasswordTooCommon),
-  signupPasswordTooShort: r(signupPasswordTooShort),
+  signupFull: r(signupFull),
+  signupPasswordRejected: r(signupPasswordRejected),
   signupTermsOutdated: r(signupTermsOutdated),
   uploadTooLarge: r(uploadTooLarge),
   verifyInvalid: r(verifyInvalid),

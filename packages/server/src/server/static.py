@@ -26,8 +26,9 @@ from fastapi.responses import Response
 
 from server.errors import not_found
 
+# T-52: base-uri 'none'; form-action 'self' 추가 (<base> 주입·양식 가로채기 차단)
 STATIC_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-              "connect-src 'self'; frame-ancestors 'none'")
+              "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
 
 
@@ -36,7 +37,8 @@ def static_csp(turnstile: bool = False) -> str:
     if not turnstile:
         return STATIC_CSP
     return (f"default-src 'self'; script-src 'self' {TURNSTILE_ORIGIN}; style-src 'self' 'unsafe-inline'; "
-            f"img-src 'self' data:; connect-src 'self'; frame-src {TURNSTILE_ORIGIN}; frame-ancestors 'none'")
+            f"img-src 'self' data:; connect-src 'self'; frame-src {TURNSTILE_ORIGIN}; frame-ancestors 'none'; "
+            "base-uri 'none'; form-action 'self'")
 INDEX = "index.html"
 
 

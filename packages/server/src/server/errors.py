@@ -64,9 +64,17 @@ QUOTA_STATUS = {
     "job_quota": (429, "대기열에 넣어 둘 수 있는 분석 작업 수(사용자마다)를 넘습니다. 아무 작업도 넣지 않았습니다 — 앞 작업이 "
                        "끝난 뒤 다시 하거나 나누어 실행하세요"),
     "job_day_quota": (429, "오늘 넣을 수 있는 분석 작업 수를 넘었습니다"),
-    "queue_full": (503, "서버의 작업 대기열이 가득 찼습니다. 잠시 뒤 다시 하세요"),
-    "site_user_cap": (403, "가입자 수 한도에 닿아 지금은 가입할 수 없습니다"),
+    "queue_full": (503, "서버의 작업 대기열이 가득 찼습니다. 잠시 뒤 다시 하세요"),  # T-52 부터 쓰지 않음 (알림만)
+    "site_user_cap": (403, "가입 정원이 찼습니다. 나중에 다시 하세요"),
+    "storage_quota": (413, "저장 용량 한도를 넘습니다. 쓰지 않는 프로젝트를 지우세요"),
+    "site_storage_full": (507, "서버 저장 공간 한도에 닿았습니다. 운영자에게 알려 주세요"),
 }
+
+
+def busy_error(retry_after: int = 5, what: str = "요청") -> ApiError:
+    """T-52: 서버가 바쁨 (동시 처리 한도) — 429 ``busy`` + Retry-After."""
+    return ApiError(429, "busy", f"서버가 바쁩니다 ({what} 동시 처리 한도). 잠시 뒤 다시 하세요",
+                    {"retry_after": retry_after}, headers={"Retry-After": str(retry_after)})
 
 _HTTP_CODES = {
     400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed",

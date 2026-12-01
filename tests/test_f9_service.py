@@ -69,6 +69,7 @@ def test_env_file_access_alias_only_from_file(tmp_path, monkeypatch):
     for name in ("ANALYSIS03_ACCESS", "ACCESS"):
         monkeypatch.delenv(name, raising=False)
     (tmp_path / ".env").write_text("# 설명\nACCESS=local\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text("[tool.uv.workspace]\nmembers=[]\n", encoding="utf-8")  # T-52: 루트만
     assert "ANALYSIS03_ACCESS" in load_env(tmp_path)
     assert os.environ["ANALYSIS03_ACCESS"] == "local"
     # 셸·관리 프로그램이 준 값이 우선
@@ -81,6 +82,7 @@ def test_env_file_access_alias_only_from_file(tmp_path, monkeypatch):
     empty = tmp_path / "other"
     empty.mkdir()
     (empty / ".env").write_text("PORT=8765\n", encoding="utf-8")
+    (empty / "pyproject.toml").write_text("[tool.uv.workspace]\nmembers=[]\n", encoding="utf-8")
     load_env(empty)
     assert "ANALYSIS03_ACCESS" not in os.environ
 

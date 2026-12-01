@@ -139,7 +139,8 @@ def test_plaintext_columns_are_what_the_ticket_allows(store, raw_conn):
         "ORDER BY table_name, column_name").fetchall()
     bytea = {(t, c) for t, c, d in rows if d == "bytea"}
     encrypted = {(t, c) for t, cols in ENCRYPTED_COLUMNS.items() for c, _f in cols}
-    assert bytea == encrypted | {("project", "key_id")} | set(SERVER_ENCRYPTED_COLUMNS)
+    # T-52: 메일 대기열의 본문도 서버 키로 암호화 (주소·링크·코드)
+    assert bytea == encrypted | {("project", "key_id")} | set(SERVER_ENCRYPTED_COLUMNS) | {("mail_outbox", "payload_enc")}
     json_cols = {(t, c) for t, c, d in rows if d in ("json", "jsonb")}
     assert json_cols == {("project", "settings"), ("job", "payload"), ("audit", "detail"),
                          ("app_user", "quota_overrides"), ("site_setting", "value")}
@@ -388,7 +389,7 @@ def test_encrypt_existing_plaintext_rows(pg_dsn, pg_schema, tmp_path):
     ks = recording_keystore()
     with capture_logs() as logs:
         with psycopg.connect(pg_dsn) as conn:
-            assert migrate(conn, pg_schema) == [2, 3, 4, 5]  # 0003 = 메타데이터 (T-43), 0004 = 워커 생존 기록 (F9), 0005 = 계정 (T-50)
+            assert migrate(conn, pg_schema) == [2, 3, 4, 5, 6]  # 0006 = T-52, 0003 = 메타데이터 (T-43), 0004 = 워커 생존 기록 (F9), 0005 = 계정 (T-50)
             report = encrypt_existing(conn, ks, pg_schema)
         # 값 11 개 = 10 + 프로젝트 이름 (T-43), 해시 4 개 = 업로드 1 + 스냅숏 2 + 실행 1 (T-43)
         assert report == {"projects": 3, "keys_created": 3, "values_encrypted": 3 * 11, "values_skipped": 0,
@@ -477,6 +478,6 @@ def test_migrate_dsn_runs_encryption_step(pg_dsn, pg_schema, tmp_path):
     with connect_raw(pg_dsn, pg_schema) as raw:
         old = _insert_v1_project(raw, "setup")
     ks = MemoryKeyStore()
-    assert migrate_dsn(pg_dsn, pg_schema, keystore=ks) == [2, 3, 4, 5]  # 0004 = 워커 생존 기록 (F9), 0005 = 계정 (T-50)
+    assert migrate_dsn(pg_dsn, pg_schema, keystore=ks) == [2, 3, 4, 5, 6]  # 0006 = T-52, 0004 = 워커 생존 기록 (F9), 0005 = 계정 (T-50)
     with connect_raw(pg_dsn, pg_schema) as raw:
         _assert_no_plaintext(raw, [old["marker"]], _key_ids(raw))

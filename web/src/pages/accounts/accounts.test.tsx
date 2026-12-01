@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest';
 import { setAccountLinkForTests } from '../../api/boot';
 import type { Me } from '../../api/types-accounts';
-import { errorMessage, ko } from '../../i18n/ko';
+import { errorMessage, ko, retryMinutes } from '../../i18n/ko';
 import { fx10 } from '../../test/fixtures-f10';
 import { meOf, useAccounts } from '../../test/handlers-accounts';
 import { renderAccounts } from '../../test/render-accounts';
@@ -50,14 +50,15 @@ describe('로그인', () => {
     );
   });
 
-  it('중지된 계정은 그 문구', async () => {
+  it('중지된 계정도 틀린 비밀번호와 같은 문구 (T-52: 비밀번호가 맞았는지 알리지 않음)', async () => {
     useAccounts({ login: fx10.loginDisabled });
     renderAccounts('/login');
     await screen.findByRole('heading', { name: L.title });
     type(ko.accounts.fields.email, 'user-two@example.org');
     type(ko.accounts.fields.password, 'synthetic passphrase for tests 1');
     fireEvent.click(screen.getByRole('button', { name: L.submit }));
-    expect((await screen.findByRole('alert')).textContent).toContain(ko.accounts.errors.account_disabled);
+    expect(fx10.loginDisabled.status).toBe(401);
+    expect((await screen.findByRole('alert')).textContent).toContain(ko.accounts.errors.invalid_credentials);
   });
 
   it('탭은 화살표 키로 옮기고, 코드 탭: 코드 보내기 → 붙여 넣은 6자리로 바로 로그인', async () => {
@@ -75,7 +76,7 @@ describe('로그인', () => {
     expect(screen.getByRole('button', { name: L.resendIn('60') })).toHaveProperty('disabled', true);
     const input = screen.getByLabelText(ko.accounts.fields.code);
     fireEvent.paste(input, { clipboardData: { getData: () => ' 123-456 ' } });
-    await screen.findByText(/프로젝트 \d+ \/ 한도 5/);
+    await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
     expect(mock.last('POST', '/auth/code/request')!.body).toEqual({ email: 'admin@example.org' });
     expect(mock.last('POST', '/auth/code/login')!.body).toEqual({
       email: 'admin@example.org',
@@ -84,7 +85,7 @@ describe('로그인', () => {
     expect(mock.count('POST', '/auth/code/login')).toBe(1);
   });
 
-  it('틀린 코드 → 문구, 코드 요청이 너무 많으면 "15분 뒤"', async () => {
+  it('틀린 코드 → 문구, 인증 요청이 너무 많으면 "n분 뒤" (서버 retry_after), 코드 요청 한도는 같은 202', async () => {
     useAccounts({ codeLogin: fx10.codeInvalid });
     renderAccounts('/login');
     fireEvent.click(await screen.findByRole('tab', { name: L.tabCode }));
@@ -93,18 +94,26 @@ describe('로그인', () => {
     const input = await screen.findByLabelText(ko.accounts.fields.code);
     fireEvent.change(input, { target: { value: '000000' } });
     expect((await screen.findByRole('alert')).textContent).toContain(ko.accounts.errors.invalid_code);
-    expect(errorMessage('too_many_requests', fx10.codeTooMany.body.error.detail)).toBe(
-      `${ko.accounts.errors.too_many_requests} ${ko.accounts.retryIn('15')}`,
+    const detail = fx10.codeTooMany.body.error.detail as { retry_after: number };
+    expect(errorMessage('too_many_requests', detail)).toBe(
+      `${ko.accounts.errors.too_many_requests} ${ko.accounts.retryIn(retryMinutes(detail.retry_after)!)}`,
     );
+    // T-52: (주소, 클라이언트)별 코드 요청 한도를 넘어도 같은 202 — 앞서 보낸 코드는 그대로 쓸 수 있음
+    expect(fx10.codeRequestOverLimit).toEqual(fx10.codeRequested);
+    // T-52: 서버가 바쁨 (인증 경로 동시 처리 한도) → 재시도 초
+    const busy = fx10.authBusy.body.error as { code: string; detail: { retry_after: number } };
+    expect(busy.code).toBe('busy');
+    expect(errorMessage('busy', busy.detail)).toBe(ko.accounts.limits.busy(String(busy.detail.retry_after)));
   });
 });
 
 describe('가입', () => {
-  it('API 의 비밀번호 규칙, 약관(글자 그대로), 동의해야 가입, 보낸 뒤 언제나 같은 "메일을 확인하세요"', async () => {
+  it('비밀번호 칸 없음(T-52), 약관(글자 그대로), 동의해야 가입, 보낸 뒤 언제나 같은 "메일을 확인하세요"', async () => {
     const mock = useAccounts();
     renderAccounts('/signup');
     await screen.findByRole('heading', { name: ko.accounts.signup.title });
-    expect(screen.getByText(ko.accounts.passwordRules('10', '200')[0]!)).toBeTruthy();
+    expect(screen.getByText(ko.accounts.signup.noPasswordHint)).toBeTruthy();
+    expect(document.querySelector('input[type="password"]')).toBeNull();
     type(ko.accounts.fields.email, 'new-user@example.org');
     const submit = screen.getByRole('button', { name: ko.accounts.signup.submit });
     expect(submit).toHaveProperty('disabled', true);
@@ -133,7 +142,7 @@ describe('가입', () => {
     await screen.findByRole('heading', { name: ko.accounts.signup.closedTitle });
   });
 
-  it('약관이 바뀌면 다시 동의, 비밀번호 규칙 오류', async () => {
+  it('약관이 바뀌면 다시 동의, 비밀번호 규칙 오류, 가입 정원·비밀번호 필드 거절', async () => {
     useAccounts({ signup: fx10.signupTermsOutdated });
     renderAccounts('/signup');
     await screen.findByRole('heading', { name: ko.accounts.signup.title });
@@ -143,20 +152,52 @@ describe('가입', () => {
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.signup.submit }));
     expect((await screen.findByRole('alert')).textContent).toContain(ko.accounts.errors.terms_outdated);
     expect(agree.checked).toBe(false);
-    expect(errorMessage('password_too_short', fx10.signupPasswordTooShort.body.error.detail)).toBe(
+    expect(errorMessage('password_too_short', fx10.passwordFirstTooShort.body.error.detail)).toBe(
       ko.accounts.errors.password_too_short,
+    );
+    expect(fx10.passwordFirstTooCommon.body.error.code).toBe('password_too_common');
+    expect(fx10.signupPasswordRejected.status).toBe(422); // T-52: 가입은 비밀번호를 받지 않음
+    expect(errorMessage(fx10.signupFull.body.error.code, fx10.signupFull.body.error.detail)).toBe(
+      ko.accounts.errors.signup_full,
     );
   });
 });
 
 describe('메일 링크', () => {
-  it('확인 링크: 한 번만 보내고 로그인된 프로젝트 목록으로 (StrictMode)', async () => {
+  it('확인 링크: 한 번만 보내고, 첫 비밀번호를 물은 뒤 "나중에" → 로그인된 프로젝트 목록 (StrictMode)', async () => {
     const mock = useAccounts();
     setAccountLinkForTests({ kind: 'verify', token: LINK });
     renderAccounts('/verify');
-    await screen.findByText(/프로젝트 \d+ \/ 한도 5/);
+    await screen.findByRole('heading', { name: ko.accounts.firstPassword.title });
     expect(mock.count('POST', '/auth/verify')).toBe(1);
     expect(mock.last('POST', '/auth/verify')!.body).toEqual({ token: LINK });
+    fireEvent.click(screen.getByRole('button', { name: ko.accounts.firstPassword.later }));
+    await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
+    expect(mock.count('POST', '/auth/password/change')).toBe(0);
+  });
+
+  it('확인 링크 뒤 첫 비밀번호 만들기: 메일 코드 없이 new_password 만 (T-52)', async () => {
+    const mock = useAccounts({ passwordChange: fx10.passwordFirstOk });
+    setAccountLinkForTests({ kind: 'verify', token: LINK });
+    renderAccounts('/verify');
+    await screen.findByRole('heading', { name: ko.accounts.firstPassword.title });
+    const submit = screen.getByRole('button', { name: ko.accounts.firstPassword.submit });
+    expect(submit).toHaveProperty('disabled', true);
+    type(ko.accounts.fields.newPassword, 'synthetic passphrase for tests 1');
+    type(ko.accounts.fields.confirmPassword, 'synthetic passphrase for tests 1');
+    fireEvent.click(submit);
+    await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
+    expect(mock.last('POST', '/auth/password/change')!.body).toEqual({
+      new_password: 'synthetic passphrase for tests 1',
+    });
+  });
+
+  it('비밀번호가 이미 있으면 (first_password_allowed 아님) 묻지 않는다', async () => {
+    useAccounts({ verify: fx10.loginOk });
+    setAccountLinkForTests({ kind: 'verify', token: LINK });
+    renderAccounts('/verify');
+    await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
+    expect(screen.queryByRole('heading', { name: ko.accounts.firstPassword.title })).toBeNull();
   });
 
   it('이미 쓴·만료된 링크, 링크 없음', async () => {
@@ -251,8 +292,8 @@ describe('위 막대·내 계정', () => {
       within(row)
         .getAllByRole('cell')
         .map((c) => c.textContent),
-    ).toEqual(['1', '5']);
-    expect(within(usage).getByRole('row', { name: /대기 중인 분석 작업/ }).textContent).toContain('300');
+    ).toEqual(['1', '2']); // T-52: 새 계정(확인 24시간 안)의 프로젝트 한도
+    expect(within(usage).getByRole('row', { name: /대기 중인 분석 작업/ }).textContent).toContain('40');
 
     type(ko.accounts.fields.displayName, '새 이름');
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.account.saveName }));
@@ -322,7 +363,10 @@ describe('관리자', () => {
     expect(within(users).getByText('admin@example.org')).toBeTruthy();
     expect(within(users).getByText('user-two@example.org')).toBeTruthy();
     const site = screen.getByRole('region', { name: ko.accounts.admin.siteTitle });
-    expect(within(site).getByRole('row', { name: /오늘 보낸 메일/ }).textContent).toContain('300');
+    expect(within(site).getByRole('row', { name: /오늘 가입·확인 메일/ }).textContent).toContain('100');
+    expect(within(site).getByRole('row', { name: /오늘 로그인 코드·재설정 메일/ }).textContent).toContain(
+      '300',
+    );
     await screen.findByRole('region', { name: ko.accounts.admin.auditTitle });
     expect(screen.getAllByText('auth.reauth').length).toBeGreaterThan(0);
 
@@ -394,7 +438,7 @@ describe('401 과 한도', () => {
   it('프로젝트 수 한도 → 한도 값이 든 문구; 다른 한도도 detail 의 값으로', async () => {
     useAccounts({ me: meOf(fx10.meWithProject), createProject: fx10.projectQuota });
     renderAccounts('/');
-    await screen.findByText(ko.accounts.projectsUsage('1', '5'));
+    await screen.findByText(ko.accounts.projectsUsage('1', '2'));
     fireEvent.change(screen.getByLabelText(ko.projects.newName), { target: { value: '새 프로젝트' } });
     fireEvent.click(screen.getByRole('button', { name: ko.projects.createButton }));
     expect((await screen.findByRole('alert')).textContent).toContain(ko.accounts.limits.project_quota('1'));
@@ -412,6 +456,15 @@ describe('401 과 한도', () => {
     expect(errorMessage('storage_quota', { limit_bytes: 1048576, used_bytes: 0 })).toBe(
       ko.accounts.limits.storage_quota('1 MB', '0 B'),
     );
+    // T-52: 업로드 읽기 대기 한도, 무거운 요청의 바쁨·시간 한도, launch·local 의 프록시 머리글 거절
+    expect(errorMessage('job_quota', { limit: 3, queued: 3, requested: 1, kind: 'ingest' })).toBe(
+      ko.accounts.limits.job_quota_ingest('3'),
+    );
+    expect(errorMessage('busy', { retry_after: 5 })).toBe(ko.accounts.limits.busy('5'));
+    expect(errorMessage('heavy_timeout', { timeout_s: 20 })).toBe(ko.accounts.errors.heavy_timeout);
+    const proxied = fx10.proxiedRequest.body.error as { code: string; detail: unknown };
+    expect(fx10.proxiedRequest.status).toBe(403);
+    expect(errorMessage(proxied.code, proxied.detail)).toBe(ko.accounts.errors.proxied_request);
   });
 });
 

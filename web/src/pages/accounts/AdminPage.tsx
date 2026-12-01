@@ -88,9 +88,15 @@ function SiteSection() {
   const limitOf: Record<string, string> = u
     ? {
         users_active: formatCount(u.limits.max_users),
+        ...(u.limits.max_pending === undefined ? {} : { users_pending: formatCount(u.limits.max_pending) }),
         storage_bytes: formatBytes(u.limits.site_storage_bytes),
-        jobs_queued: formatCount(u.limits.max_queue),
-        mail_today: formatCount(u.limits.mail_site_day),
+        jobs_queued: A.queueAlert(formatCount(u.limits.max_queue)),
+        ...(u.limits.mail_signup_day === undefined
+          ? {}
+          : { mail_signup_today: formatCount(u.limits.mail_signup_day) }),
+        ...(u.limits.mail_auth_day === undefined
+          ? {}
+          : { mail_auth_today: formatCount(u.limits.mail_auth_day) }),
       }
     : {};
   return (
@@ -200,7 +206,9 @@ function QuotaDialog({
             <Field
               key={n}
               label={A.quotaNames[n] ?? n}
-              hint={defaults ? A.quotaDefault(formatCount(defaults[n])) : undefined}
+              hint={
+                defaults && defaults[n] !== undefined ? A.quotaDefault(formatCount(defaults[n])) : undefined
+              }
               error={invalid.includes(n) ? A.quotaInvalid : undefined}
             >
               {(c) => (

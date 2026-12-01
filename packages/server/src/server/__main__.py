@@ -29,8 +29,12 @@ F9 (서비스 관리 프로그램에서 실행; docs/service-manager.md) 인자
 - 접속 방식 ``ANALYSIS03_ACCESS=local`` (server.settings, server.session): 실행 코드 주소 대신 평범한 주소
   ``http://127.0.0.1:<포트>/`` 와 경고 한 줄을 출력한다.
 T-50 계정 모드 (``ACCESS=accounts``; docs/accounts.md): 실행 코드 대신 공개 주소(PUBLIC_ORIGIN)와 로컬 주소를 출력한다.
-시작할 때 서버 키(이메일 암호화·조회용)를 확인하고, 소유자 없는 기존 프로젝트를 첫 관리자에게 넘기고 (멱등, 감사 기록),
-확인하지 않은 오래된 가입을 지운다. uvicorn 시간 제한을 명시한다 (``UVICORN_LIMITS``).
+시작할 때 서버 키(이메일 암호화·조회용)를 확인하고, 확인하지 않은 오래된 가입을 지운다. uvicorn 시간 제한을 명시한다
+(``UVICORN_LIMITS``).
+T-52: 소유자 없는 기존 프로젝트를 시작할 때 넘기지 않는다 (``python -m server.admin assign-orphans <email>``; 남아 있으면
+수만 알림). ADMIN_EMAILS 에서 빠진 주소의 (ADMIN_EMAILS 로 된) 관리자 권한은 시작할 때 해제한다 (로그·감사 기록).
+요청 머리글 읽기 시간 한도 (server.httpproto). ``--check-config``: 설정만 검사하고 OK 또는 문제를 출력한 뒤 끝냄 (서버를
+띄우지 않음; 데이터베이스에 접속하지 않음).
 가상 환경의 파이썬으로 바로 실행할 수 있다 (uv 가 PATH 에 없어도): ``.venv\\Scripts\\python.exe -m server --with-worker
 --port 8765`` (작업 폴더 = 저장소 루트; ``.env`` 는 지금처럼 읽음).
 """
@@ -45,8 +49,8 @@ STARTED_MESSAGE = "서버가 시작되었습니다. 이 창은 닫지 마세요 
 STOPPED_MESSAGE = "서버를 끝냈습니다."
 LOCAL_WARNING = ("경고: 로컬 접속 모드 (ANALYSIS03_ACCESS=local) — 이 PC 에서 127.0.0.1 에 접속할 수 있는 모든 프로그램과 "
                  "다른 Windows 사용자 계정이 실행 코드 없이 세션을 얻을 수 있습니다. 혼자 쓰는 PC 에서만 쓰세요.")
-ACCOUNTS_IP_WARNING = ("경고: 계정 모드인데 TRUSTED_IP_HEADER 가 없습니다 — 터널을 거친 모든 요청이 같은 주소(127.0.0.1)로 "
-                       "보여 주소별 요청 한도를 모든 사용자가 함께 씁니다. Cloudflare Tunnel 이면 cf-connecting-ip 로 설정하세요.")
+ACCOUNTS_IP_WARNING = ("경고: 계정 모드인데 TRUSTED_IP_HEADER 가 없습니다 (PUBLIC_ORIGIN 이 로컬 주소라 허용) — 공개 주소로 "
+                       "바꾸면 TRUSTED_IP_HEADER 와 Turnstile 키 없이 시작하지 않습니다.")
 # 느린 요청 방어 (T-50): 연결 유지 5초, 동시 연결 100, 대기 연결 64, 요청 머리글 h11 최대 크기 64 KiB.
 UVICORN_LIMITS = {"timeout_keep_alive": 5, "limit_concurrency": 100, "backlog": 64,
                   "h11_max_incomplete_event_size": 64 * 1024, "timeout_graceful_shutdown": 10}
@@ -66,18 +70,28 @@ def startup_keystore(settings):
 
 
 def accounts_startup(st, settings) -> None:
-    """T-50 계정 모드 시작 단계: 약관 파일, 서버 키, 기존 프로젝트 넘기기 (멱등, 감사 기록), 오래된 대기 가입 정리."""
+    """T-50 계정 모드 시작 단계: 약관 파일, 서버 키, 오래된 대기 가입 정리.
+    T-52: ADMIN_EMAILS 에서 빠진 주소의 env 관리자 해제 (로그·감사), 소유자 없는 프로젝트는 넘기지 않고 수만 알림."""
     import logging
 
     from server.accounts import legal
 
+    logger = logging.getLogger("server")
     legal.load()
     st.check_server_key()
-    admin, moved = st.assign_orphan_projects()
-    if moved:
-        logging.getLogger("server").warning("소유자 없는 기존 프로젝트 %d 개를 첫 관리자에게 넘김", moved)
-    elif admin is None:
-        logging.getLogger("server").info("관리자가 아직 없음: ADMIN_EMAILS 의 주소로 가입·확인하면 관리자가 됩니다")
+    keep = set(settings.accounts.admin_emails)
+    demoted = 0
+    for user in st.env_admins():
+        if user.email not in keep:
+            demoted += int(st.set_user_role(user.id, "user", source=None, action="accounts.admin_emails_demote"))
+    if demoted:
+        logger.warning("ADMIN_EMAILS 에서 빠진 관리자 %d 명의 관리자 권한을 해제함", demoted)
+    if not any(u.role == "admin" and u.status == "active" for u in st.env_admins()) and not keep:
+        logger.info("ADMIN_EMAILS 가 비어 있음: 관리자는 python -m server.admin promote <email> 로 정합니다")
+    orphans = st.count_orphan_projects()
+    if orphans:
+        logger.warning("소유자 없는 기존 프로젝트 %d 개가 있음 (자동으로 넘기지 않음): "
+                       "python -m server.admin assign-orphans <관리자 email>", orphans)
     st.purge_unverified(settings.accounts.unverified_purge_s)
 
 
@@ -156,9 +170,13 @@ def _run_uvicorn(app, sock, settings, log_level: str = "info") -> None:  # pragm
             if self.started and not self.should_exit:
                 print(STARTED_MESSAGE, flush=True)
 
+    extra = {}
+    if settings.accounts_mode:  # T-50: 계정 모드에서만 (예전 모드는 그대로). T-52: 머리글 읽기 시간 한도
+        from server.httpproto import HeaderTimeoutH11Protocol
+
+        extra = {**UVICORN_LIMITS, "http": HeaderTimeoutH11Protocol}
     config = uvicorn.Config(app, log_config=uvicorn_log_config(log_level.upper()), log_level=log_level,
-                            proxy_headers=False, server_header=False, host=settings.host, port=settings.port,
-                            **(UVICORN_LIMITS if settings.accounts_mode else {}))  # T-50: 계정 모드에서만 (예전 모드는 그대로)
+                            proxy_headers=False, server_header=False, host=settings.host, port=settings.port, **extra)
     _Server(config).run(sockets=[sock])
 
 
@@ -186,11 +204,44 @@ def parse_args(argv=None):
     parser.add_argument("--port", type=int, default=None, help="포트 (PORT·ANALYSIS03_PORT 보다 우선)")
     parser.add_argument("--log-level", choices=LOG_LEVELS, default="info", help="서버·워커 로그 수준 (기본 info)")
     parser.add_argument("--migrate-only", action="store_true", help="DB 마이그레이션만 하고 끝냄")
+    parser.add_argument("--check-config", action="store_true",
+                        help="설정(.env, 계정 모드 설정, 키 저장소)만 검사하고 OK 또는 문제를 출력한 뒤 끝냄")
     return parser.parse_args(argv)
+
+
+def check_config(out=None, err=None) -> int:
+    """T-52: ``python -m server --check-config``. .env 를 읽고 설정을 검사한다 (서버를 띄우지 않고 DB 에 접속하지 않음).
+    값(비밀)은 출력하지 않는다. 문제가 없으면 'OK' 로 시작하는 줄과 요약, 종료 코드 0. 있으면 '문제:' 줄과 2."""
+    from server.settings import Settings, SettingsError, is_loopback_host, load_env, open_keystore
+    from store.envfile import EnvFileError
+
+    out = out or sys.stdout
+    err = err or sys.stderr
+    try:
+        load_env()
+        settings = Settings.from_env()
+        open_keystore(settings.keystore)
+    except (SettingsError, EnvFileError) as exc:
+        print(f"문제: {exc}", file=err, flush=True)
+        return STARTUP_FAILED
+    lines = [f"OK: 접속 방식 {settings.access}, 포트 {settings.port}"]
+    acct = settings.accounts
+    if acct is not None:
+        public = not is_loopback_host(acct.public_host)
+        lines.append(f"  공개 주소 {acct.public_origin} ({'공개' if public else '로컬 시험'}), "
+                     f"TRUSTED_IP_HEADER {'있음' if acct.trusted_ip_header else '없음'}, "
+                     f"Turnstile {'있음' if acct.turnstile_enabled else '없음'}, 메일 {acct.mail_backend}")
+        lines.append(f"  ADMIN_EMAILS {len(acct.admin_emails)}개, 사용자 한도 {acct.max_users} (확인한 계정), "
+                     f"확인 대기 한도 {acct.max_pending}, 메일 하루 가입 {acct.mail_signup_day}·인증 {acct.mail_auth_day}")
+    for line in lines:
+        print(line, file=out, flush=True)
+    return 0
 
 
 def _main() -> None:  # pragma: no cover - 프로세스 진입점
     args = parse_args()
+    if args.check_config:
+        raise SystemExit(check_config())
     if args.migrate_only:
         from server.migrate import run_migrations
 

@@ -59,6 +59,7 @@ import planner
 import repro
 import statcore
 import store as store_pkg
+from store.accounts import StorageLimits
 from dataprep.snapshot_io import codebook_dict, rows_page
 from interpret import catalog as interpret_catalog
 from interpret import hypotheses as interpret_hypotheses
@@ -284,18 +285,27 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
 
 def make_auth_service(settings: Settings, st, *, mailer=None, outbox=None, turnstile=None, legal_dir=None):
     """계정 모드의 AuthService (T-50). mailer 를 주지 않으면 설정의 MAIL_BACKEND (resend | log)."""
-    from server.accounts.mailer import LogMailer, Outbox, ResendMailer
+    from server.accounts.mailer import DbOutbox, LogMailer, Outbox, ResendMailer
     from server.accounts.service import AuthService
     from server.accounts.turnstile import TurnstileVerifier
 
     cfg = settings.accounts
-    if outbox is None:
-        if mailer is None:
-            mailer = LogMailer() if cfg.mail_backend == "log" else ResendMailer(cfg.resend_api_key, cfg.mail_from)
-        outbox = Outbox(mailer)
+    # T-52: 메일은 데이터베이스 대기열(DbOutbox)을 거친다. 예전 Outbox 를 주면 (시험) 그 mailer 와 sync 를 그대로 쓴다.
+    sync = False
+    if isinstance(outbox, Outbox):
+        mailer, sync = outbox.mailer, outbox.sync
+    elif outbox is not None:
+        raise TypeError("outbox 는 server.accounts.mailer.Outbox 여야 함")
+    if mailer is None:
+        mailer = LogMailer() if cfg.mail_backend == "log" else ResendMailer(cfg.resend_api_key, cfg.mail_from)
+    db_outbox = DbOutbox(st, mailer, sync=sync)
     if turnstile is None and cfg.turnstile_enabled:
         turnstile = TurnstileVerifier(cfg.turnstile_secret)
-    return AuthService(settings, st, outbox, turnstile=turnstile, legal=legal_texts.load(legal_dir))
+    service = AuthService(settings, st, db_outbox, turnstile=turnstile, legal=legal_texts.load(legal_dir))
+    db_outbox.on_tick = service.maybe_purge  # 배경 작업: 메일 보내기 + 한 시간에 한 번 정리
+    if not sync:
+        db_outbox.start()
+    return service
 
 
 EXPORT_SUFFIXES = (".xlsx", ".docx", ".zip")
@@ -600,20 +610,21 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         payload = {"upload_id": None}
         limits = job_limits()
         q = quotas()
+        storage = None
         if q is not None:  # T-50: 사용자 한도 (크기·저장 용량·사이트 용량·작업 수) — 저장하기 전에
             cfg = settings.accounts
             if len(data) > q.upload_bytes:
                 raise ApiError(413, "payload_too_large", "업로드 파일이 크기 한도를 넘음", {"max_bytes": q.upload_bytes})
-            used = st.user_usage(limits.owner_id)["stored_bytes"]
-            if used + len(data) > q.stored_bytes:
-                raise ApiError(413, "storage_quota", "저장 용량 한도를 넘습니다. 쓰지 않는 프로젝트를 지우세요",
-                               {"limit_bytes": q.stored_bytes, "used_bytes": used})
-            if st.site_storage_bytes() + len(data) > cfg.site_storage_bytes:
-                st.audit_user("alert.site_storage", {"limit_bytes": cfg.site_storage_bytes})
-                raise ApiError(507, "site_storage_full", "서버 저장 공간 한도에 닿았습니다. 운영자에게 알려 주세요")
-            st.check_job_capacity(project_id, limits, 1)
+            st.check_job_capacity(project_id, limits, 1, INGEST_JOB)
             payload["limits"] = {"max_cells": q.upload_cells, "max_rows": q.upload_rows}
-        up = st.add_upload(project_id, kind, original[:MAX_NAME_LEN] or "upload", data, meta)
+            # T-52: 저장 용량 확인과 넣기를 한 트랜잭션·소유자 잠금 아래에서 (동시 업로드로 한도를 넘지 못하게)
+            storage = StorageLimits(limits.owner_id, q.stored_bytes, cfg.site_storage_bytes)
+        try:
+            up = st.add_upload(project_id, kind, original[:MAX_NAME_LEN] or "upload", data, meta, storage=storage)
+        except store_pkg.QuotaExceeded as exc:
+            if exc.code == "site_storage_full":
+                st.audit_user("alert.site_storage", {"limit_bytes": settings.accounts.site_storage_bytes})
+            raise
         payload["upload_id"] = str(up.id)
         job = st.enqueue(project_id, INGEST_JOB, payload, max_attempts=1, limits=limits)
         return up, job

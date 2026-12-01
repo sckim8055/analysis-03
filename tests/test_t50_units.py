@@ -23,7 +23,8 @@ from server.settings import AccountSettings, Quotas, Settings, SettingsError, de
 
 PEPPER = secrets.token_hex(32)
 BASE = dict(public_origin="https://a03.example.org", session_pepper=PEPPER, mail_from="a <noreply@example.org>",
-            admin_emails=("admin@example.org",), resend_api_key="re_dummy_not_real")
+            admin_emails=("admin@example.org",), resend_api_key="re_dummy_not_real",
+            trusted_ip_header="cf-connecting-ip", turnstile_site_key="site-key", turnstile_secret="secret-not-real")
 
 
 # ---------------------------------------------------------------------------
@@ -40,12 +41,14 @@ BASE = dict(public_origin="https://a03.example.org", session_pepper=PEPPER, mail
     ({"session_pepper": "not hex and not base64!"}, "16진수 또는 base64"),
     ({"mail_from": "no-at-sign"}, "MAIL_FROM"),
     ({"mail_from": "a <x@example.org>\r\nBcc: y@example.org"}, "MAIL_FROM"),
-    ({"admin_emails": ()}, "ADMIN_EMAILS"),
     ({"admin_emails": ("not-an-email",)}, "ADMIN_EMAILS"),
     ({"resend_api_key": None}, "RESEND_API_KEY"),
     ({"mail_backend": "log"}, "localhost"),
     ({"trusted_ip_header": "Bad Header"}, "TRUSTED_IP_HEADER"),
-    ({"turnstile_site_key": "k"}, "TURNSTILE"),
+    ({"turnstile_site_key": "k", "turnstile_secret": None}, "TURNSTILE"),
+    # T-52: 공개 PUBLIC_ORIGIN 에는 TRUSTED_IP_HEADER 와 Turnstile 두 키가 반드시 (끄는 설정 없음)
+    ({"trusted_ip_header": None}, "TRUSTED_IP_HEADER 가 없음"),
+    ({"turnstile_site_key": None, "turnstile_secret": None}, "Turnstile 키가 없음"),
 ])
 def test_account_settings_refuse_bad_values(change, match):
     with pytest.raises(SettingsError, match=match):
@@ -57,8 +60,10 @@ def test_account_settings_ok_and_hosts():
     assert a.public_hosts == {"a03.example.org", "a03.example.org:443"}
     assert PEPPER not in repr(a) and "re_dummy" not in repr(a)
     dev = AccountSettings(**{**BASE, "public_origin": "http://localhost:8765", "mail_backend": "log",
-                             "resend_api_key": None})
+                             "resend_api_key": None, "trusted_ip_header": None, "turnstile_site_key": None,
+                             "turnstile_secret": None})  # T-52: 루프백(로컬 시험)에서만 둘 다 비울 수 있음
     assert dev.public_hosts == {"localhost:8765"}
+    assert AccountSettings(**{**BASE, "admin_emails": ()}).admin_emails == ()  # T-52: 비워도 됨 (CLI promote)
     s = Settings(token="t" * 40, access="accounts", accounts=a)
     assert s.allowed_hosts == {"127.0.0.1:8765", "localhost:8765", "a03.example.org", "a03.example.org:443"}
     assert s.max_upload_bytes == 20 * 1024 * 1024
@@ -70,22 +75,30 @@ def test_account_settings_ok_and_hosts():
 
 
 def test_from_env_reports_missing_names_without_values(monkeypatch):
-    for k in ("PUBLIC_ORIGIN", "SESSION_PEPPER", "MAIL_FROM", "ADMIN_EMAILS", "RESEND_API_KEY"):
+    for k in ("PUBLIC_ORIGIN", "SESSION_PEPPER", "MAIL_FROM", "ADMIN_EMAILS", "RESEND_API_KEY", "TRUSTED_IP_HEADER",
+              "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET"):
         monkeypatch.delenv("ANALYSIS03_" + k, raising=False)
     monkeypatch.setenv("ANALYSIS03_ACCESS", "accounts")
     monkeypatch.setenv("ANALYSIS03_PUBLIC_ORIGIN", "https://a03.example.org")
     with pytest.raises(SettingsError) as e:
         Settings.from_env(keystore="file:/x")
     msg = str(e.value)
-    assert "SESSION_PEPPER" in msg and "ADMIN_EMAILS" in msg and "a03.example.org" not in msg
+    assert "SESSION_PEPPER" in msg and "MAIL_FROM" in msg and "a03.example.org" not in msg
     monkeypatch.setenv("ANALYSIS03_SESSION_PEPPER", PEPPER)
     monkeypatch.setenv("ANALYSIS03_MAIL_FROM", "a <noreply@example.org>")
     monkeypatch.setenv("ANALYSIS03_ADMIN_EMAILS", "Admin@example.org, second@example.org")
     monkeypatch.setenv("ANALYSIS03_RESEND_API_KEY", "re_dummy")
     monkeypatch.setenv("ANALYSIS03_QUOTA_PROJECTS", "7")
+    with pytest.raises(SettingsError, match="TRUSTED_IP_HEADER"):  # T-52: 공개 주소
+        Settings.from_env(keystore="file:/x")
+    monkeypatch.setenv("ANALYSIS03_TRUSTED_IP_HEADER", "cf-connecting-ip")
+    with pytest.raises(SettingsError, match="Turnstile"):
+        Settings.from_env(keystore="file:/x")
+    monkeypatch.setenv("ANALYSIS03_TURNSTILE_SITE_KEY", "site-key")
+    monkeypatch.setenv("ANALYSIS03_TURNSTILE_SECRET", "secret-not-real")
     s = Settings.from_env(keystore="file:/x")
     assert s.accounts_mode and s.accounts.admin_emails == ("admin@example.org", "second@example.org")
-    assert s.accounts.quotas.projects == 7 and s.accounts.mail_site_day == 300
+    assert s.accounts.quotas.projects == 7 and s.accounts.mail_signup_day == 100 and s.accounts.mail_auth_day == 300
 
 
 def test_quotas_overrides():

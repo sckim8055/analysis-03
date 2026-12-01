@@ -12,6 +12,10 @@
 //   - 접속 방식이 launch·local 인 서버에 붙이면 GET /auth/config 응답 하나만 f10_config_legacy_<방식> 으로 기록하고 끝낸다
 //     (ANALYSIS03_F10_LEGACY=launch|local). Turnstile 을 켠 계정 모드 서버면 ANALYSIS03_F10_TURNSTILE=1 로 설정 응답 하나만
 //     (f10_config_turnstile; 사이트 키는 공개 값).
+//   - T-52: 서버는 AUTH_INFLIGHT=2 로 띄운다 (인증 경로 동시 처리 한도 429 busy 를 기록하려고; 기록은 그 밖에는 한 번에
+//     하나씩 보냄). 가입 정원 응답(f10_signup_full)은 같은 데이터베이스로 SITE_MAX_USERS=1 서버를 다시 띄워
+//     ANALYSIS03_F10_FULL=1 로 하나만 기록한다 (관리자 계정이 남아 있어 정원이 참). launch 서버에 붙인 실행
+//     (ANALYSIS03_F10_LEGACY=launch)은 프록시 머리글 거절 응답(f10_proxied_request)도 기록한다.
 //
 // 링크 토큰·코드·쿠키는 메모리에만 두고, 기록 뒤 모든 고정 응답에 그 값과 example.org 가 아닌 주소가 없는지 확인한다.
 // 기록이 만든 계정은 끝에 지운다 (관리자 계정은 남음 — 데이터베이스째 지울 것).
@@ -133,6 +137,13 @@ const legacy = process.env.ANALYSIS03_F10_LEGACY || '';
 if (legacy) {
   if (config.status === 200) throw new Error('계정 모드 서버임 (ANALYSIS03_F10_LEGACY 를 빼고 실행)');
   await save(`config_legacy_${legacy}`, config);
+  if (legacy === 'launch') {
+    // T-52: launch·local 모드는 프록시·터널 머리글이 있는 요청을 403 proxied_request 로 거부
+    await save(
+      'proxied_request',
+      await anon.call('GET', '/health', undefined, { headers: { 'X-Forwarded-For': '203.0.113.5' } }),
+    );
+  }
   console.log(`F10 고정 응답: config_legacy_${legacy} (HTTP ${config.status})`);
   process.exit(0);
 }
@@ -144,6 +155,18 @@ if (process.env.ANALYSIS03_F10_TURNSTILE === '1') {
   console.log('F10 고정 응답: config_turnstile');
   process.exit(0);
 }
+// T-52: 정원이 찬 서버 (SITE_MAX_USERS=1, 관리자 계정이 이미 있음): 가입 응답 하나만
+if (process.env.ANALYSIS03_F10_FULL === '1') {
+  const full = await anon.call('POST', '/auth/signup', {
+    email: 'late-full@example.org',
+    accept_terms: true,
+    terms_version: config.body.terms_version,
+  });
+  must(full, 403, 'signup_full');
+  await save('signup_full', full);
+  console.log('F10 고정 응답: signup_full');
+  process.exit(0);
+}
 await save('config', config);
 await save('legal', await anon.call('GET', '/legal'));
 const terms = config.body.terms_version;
@@ -152,13 +175,10 @@ const terms = config.body.terms_version;
 const admin = new Client('admin');
 const signupBody = (email, extra = {}) => ({ email, accept_terms: true, terms_version: terms, ...extra });
 await save('signup_invalid_email', await anon.call('POST', '/auth/signup', signupBody('not-an-address')));
+// T-52: 가입은 비밀번호를 받지 않는다 (모르는 필드 → 422 invalid_request)
 await save(
-  'signup_password_too_short',
-  await anon.call('POST', '/auth/signup', signupBody('short@example.org', { password: 'short' })),
-);
-await save(
-  'signup_password_too_common',
-  await anon.call('POST', '/auth/signup', signupBody('common@example.org', { password: 'password1234' })),
+  'signup_password_rejected',
+  await anon.call('POST', '/auth/signup', signupBody('short@example.org', { password: PASSWORD })),
 );
 await save(
   'signup_terms_outdated',
@@ -167,7 +187,7 @@ await save(
 await markLog();
 const accepted = await save(
   'signup_accepted',
-  await admin.call('POST', '/auth/signup', signupBody(ADMIN, { password: PASSWORD, display_name: '관리자' })),
+  await admin.call('POST', '/auth/signup', signupBody(ADMIN, { display_name: '관리자' })),
 );
 must(accepted, 202, 'signup');
 const verifyToken = await nextMail('verify');
@@ -177,6 +197,24 @@ must(
   'verify',
 );
 await save('verify_invalid', await anon.call('POST', '/auth/verify', { token: verifyToken }));
+await save('me_after_verify', await admin.call('GET', '/auth/me')); // first_password_allowed: true
+// T-52: 확인 링크로 로그인한 세션은 15분 안에 메일 코드 없이 첫 비밀번호를 만든다 (규칙 위반은 422)
+await save(
+  'password_first_too_short',
+  await admin.call('POST', '/auth/password/change', { new_password: 'short' }),
+);
+await save(
+  'password_first_too_common',
+  await admin.call('POST', '/auth/password/change', { new_password: 'password1234' }),
+);
+must(
+  await save(
+    'password_first_ok',
+    await admin.call('POST', '/auth/password/change', { new_password: PASSWORD }),
+  ),
+  200,
+  'first password',
+);
 await save('me_admin', await admin.call('GET', '/auth/me'));
 await save('me_anonymous', await anon.call('GET', '/auth/me'));
 await save('projects_anonymous', await anon.call('GET', '/projects'));
@@ -240,8 +278,9 @@ await save(
 // ---- 두 번째 사용자 (일반) ----
 const user2 = new Client('user2');
 await markLog();
-must(await user2.call('POST', '/auth/signup', signupBody(USER2, { password: PASSWORD })), 202, 'signup2');
+must(await user2.call('POST', '/auth/signup', signupBody(USER2)), 202, 'signup2');
 must(await user2.call('POST', '/auth/verify', { token: await nextMail('verify') }), 200, 'verify2');
+must(await user2.call('POST', '/auth/password/change', { new_password: PASSWORD }), 200, 'password2');
 await save('me_user', await user2.call('GET', '/auth/me'));
 await save('projects_other_user', await user2.call('GET', '/projects'));
 await save('project_of_other_user', await user2.call('GET', `/projects/${project.id}`));
@@ -331,11 +370,28 @@ clearFailures();
 await save('delete_ok', await resetter.call('DELETE', '/auth/me', { password: PASSWORD2 }));
 await save('me_after_delete', await resetter.call('GET', '/auth/me'));
 
-// ---- 코드 요청 한도 (주소마다 15분 3번) ----
+// ---- 코드 요청 한도 (T-52: (주소, 클라이언트) 마다 15분 3번 — 넘어도 같은 202, 보내지 않음) ----
 let last = null;
 for (let i = 0; i < 4; i += 1)
   last = await anon.call('POST', '/auth/code/request', { email: 'limit@example.org' });
-await save('code_too_many', last);
+await save('code_request_over_limit', last);
+
+// ---- T-52: 인증 경로 동시 처리 한도 (서버 AUTH_INFLIGHT=2): 4개를 한꺼번에 → 429 busy ----
+await new Promise((r) => setTimeout(r, 61000)); // 주소별 분당 한도와 겹치지 않게
+authTimes.length = 0;
+const burst = await Promise.all(
+  [0, 1, 2, 3].map(async (i) => {
+    const res = await fetch(`${BASE}/auth/code/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'a03' },
+      body: JSON.stringify({ email: `busy${i}@example.org` }),
+    });
+    return { status: res.status, body: await res.json() };
+  }),
+);
+const busy = burst.find((x) => x.status === 429);
+if (!busy) throw new Error('429 busy 를 받지 못함 (서버를 AUTH_INFLIGHT=2 로 띄웠는지 확인)');
+await save('auth_busy', busy);
 
 // ---- 로그인 물러서기 (실패 5번 뒤 429 too_many_attempts) — 마지막에 (같은 주소의 로그인을 막으므로) ----
 for (let i = 0; i < 6; i += 1)
@@ -350,6 +406,21 @@ clearFailures();
 await markLog();
 must(await codeOnly.call('POST', '/auth/code/request', { email: CODE_ONLY }), 202, 'code-del');
 must(await codeOnly.call('DELETE', '/auth/me', { code: await nextMail('code') }), 200, 'delete3');
+
+// ---- 주소마다 인증 경로 분당 한도 (429 too_many_requests + detail.retry_after) — 맨 마지막 (이 주소를 1분 막음) ----
+authTimes.length = 0;
+let limited = null;
+for (let i = 0; i < 90 && limited === null; i += 1) {
+  const res = await fetch(`${BASE}/auth/code/request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'a03' },
+    body: JSON.stringify({ email: 'rate@example.org' }),
+  });
+  if (res.status === 429) limited = { status: res.status, body: await res.json() };
+  else await res.arrayBuffer();
+}
+if (!limited) throw new Error('429 too_many_requests 를 받지 못함');
+await save('code_too_many', limited);
 
 // 마지막 위생 검사: 쓴 모든 파일
 for (const name of written) {

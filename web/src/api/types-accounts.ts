@@ -31,6 +31,8 @@ export interface Quotas {
   jobs_active: number;
   jobs_running: number;
   jobs_per_day: number;
+  /** T-52: 업로드 읽기 작업의 대기 수 한도 (분석 작업과 따로). 예전 서버에는 없음. */
+  ingest_queued?: number;
   bootstrap: number;
   exports_per_hour: number;
 }
@@ -46,6 +48,7 @@ export const QUOTA_NAMES: readonly QuotaName[] = [
   'jobs_active',
   'jobs_running',
   'jobs_per_day',
+  'ingest_queued',
   'bootstrap',
   'exports_per_hour',
 ];
@@ -69,6 +72,10 @@ export interface Me {
   status: string;
   has_password: boolean;
   access_mode: 'accounts';
+  /** T-52: 이메일 확인 링크로 로그인한 세션이고 15분 안이며 비밀번호가 없음 → 메일 코드 없이 첫 비밀번호를 만들 수 있음 */
+  first_password_allowed?: boolean;
+  /** T-52: 확인한 지 24시간 안 (낮은 한도) */
+  new_account?: boolean;
   terms_version: string | null;
   quotas: Quotas;
   usage: Usage;
@@ -126,9 +133,21 @@ export interface SiteUsage {
     jobs_queued: number;
     jobs_running: number;
     mail_today: number;
+    /** T-52: 용도별 오늘 메일 수와 보내기 대기열 길이 */
+    mail_signup_today?: number;
+    mail_auth_today?: number;
+    mail_outbox?: number;
   };
-  limits: { max_users: number; site_storage_bytes: number; max_queue: number; mail_site_day: number };
+  limits: {
+    max_users: number;
+    max_pending?: number;
+    site_storage_bytes: number;
+    max_queue: number;
+    mail_signup_day?: number;
+    mail_auth_day?: number;
+  };
   default_quotas: Quotas;
+  new_account_quotas?: Partial<Quotas>;
 }
 
 export interface SiteSettings {

@@ -1,6 +1,6 @@
 // F10 계정 모드 연기 시험 (`ANALYSIS03_E2E_MODE=accounts npm run e2e:local`; CI 에서 돌리지 않음).
 // 실제 계정 모드 서버(MAIL_BACKEND=log)와 워커에 붙어 화면으로: 가입 → 확인(서버 로그의 링크; 앱의 시작 흐름으로 주소에서
-// 지움) → 비밀번호 로그인 → 로그아웃 → 이메일 코드 로그인 → 프로젝트 만들기 → 1 → 9단계 → 두 번째 사용자는 첫 사용자의
+// 지움; T-52: 가입은 비밀번호 없이, 확인 뒤 "비밀번호를 만들까요?" 에서 만듦) → 비밀번호 로그인 → 로그아웃 → 이메일 코드 로그인 → 프로젝트 만들기 → 1 → 9단계 → 두 번째 사용자는 첫 사용자의
 // 프로젝트를 보지 못함(목록·주소 모두) → 계정 삭제. 이메일은 *@example.org, 자료는 합성 자료만.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -20,6 +20,7 @@ const USER_B = `e2e-b-${STAMP}@example.org`;
 const PASSWORD = 'synthetic e2e passphrase 2026';
 const NAME = `e2e 계정 모드 합성 ${new Date().toISOString()}`;
 const L = ko.accounts.login;
+const NEW_PROJECTS = '2'; // T-52: 확인한 지 24시간이 안 된 새 계정의 프로젝트 한도
 
 afterEach(cleanup);
 
@@ -32,7 +33,6 @@ async function signUpAndVerify(email: string): Promise<void> {
   render(<App initialPath="/signup" />);
   await screen.findByRole('heading', { name: ko.accounts.signup.title }, MID);
   fireEvent.change(input(ko.accounts.fields.email), { target: { value: email } });
-  fireEvent.change(input(ko.accounts.signup.passwordOptional), { target: { value: PASSWORD } });
   fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
   fireEvent.click(screen.getByRole('button', { name: ko.accounts.signup.submit }));
   await screen.findByRole('heading', { name: ko.accounts.signup.checkTitle }, MID);
@@ -45,7 +45,12 @@ async function signUpAndVerify(email: string): Promise<void> {
   expect(window.location.pathname).toBe('/verify');
   expect(window.location.href).not.toContain(token);
   render(<App initialPath="/verify" />);
-  await screen.findByText(ko.accounts.projectsUsage('0', '5'), undefined, MID);
+  // T-52: 처음 확인한 뒤 한 번 — 메일 코드 없이 첫 비밀번호 만들기
+  await screen.findByRole('heading', { name: ko.accounts.firstPassword.title }, MID);
+  fireEvent.change(input(ko.accounts.fields.newPassword), { target: { value: PASSWORD } });
+  fireEvent.change(input(ko.accounts.fields.confirmPassword), { target: { value: PASSWORD } });
+  fireEvent.click(screen.getByRole('button', { name: ko.accounts.firstPassword.submit }));
+  await screen.findByText(ko.accounts.projectsUsage('0', NEW_PROJECTS), undefined, MID);
 }
 
 async function logoutViaMenu(): Promise<void> {
@@ -66,7 +71,7 @@ describe.runIf(RUN)('계정 모드 연기 시험', () => {
     fireEvent.change(input(ko.accounts.fields.email), { target: { value: USER_A } });
     fireEvent.change(input(ko.accounts.fields.password), { target: { value: PASSWORD } });
     fireEvent.click(screen.getByRole('button', { name: L.submit }));
-    await screen.findByText(ko.accounts.projectsUsage('0', '5'), undefined, MID);
+    await screen.findByText(ko.accounts.projectsUsage('0', NEW_PROJECTS), undefined, MID);
     await logoutViaMenu();
 
     // 이메일 코드 로그인
@@ -76,7 +81,7 @@ describe.runIf(RUN)('계정 모드 연기 시험', () => {
     fireEvent.click(screen.getByRole('button', { name: L.sendCode }));
     await screen.findByText(L.codeSent, undefined, MID);
     fireEvent.change(input(ko.accounts.fields.code), { target: { value: await nextMail('code') } });
-    await screen.findByText(ko.accounts.projectsUsage('0', '5'), undefined, MID);
+    await screen.findByText(ko.accounts.projectsUsage('0', NEW_PROJECTS), undefined, MID);
 
     // 프로젝트 → 1 → 9단계 (지금과 같은 흐름)
     await openNewProject(NAME);

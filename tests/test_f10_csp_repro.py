@@ -69,11 +69,14 @@ def test_launch_mode_ui_has_no_turnstile_origin(dist):
 def test_accounts_mode_ui_csp_follows_turnstile_setting(store, migrated_schema, dist, turnstile):  # noqa: F811
     from server.accounts.mailer import Outbox, RecordingMailer
 
-    kw = {"turnstile_site_key": "site-key", "turnstile_secret": "secret-x"} if turnstile else {}
+    # T-52: 공개 주소에서는 Turnstile 이 반드시 있다 — Turnstile 없는 경우는 루프백(로컬 시험) 주소에서만
+    base = PUBLIC if turnstile else "http://localhost:8765"
+    kw = {"turnstile_site_key": "site-key", "turnstile_secret": "secret-x"} if turnstile else {
+        "public_origin": base, "trusted_ip_header": None, "turnstile_site_key": None, "turnstile_secret": None}
     settings = Settings(token=secrets.token_urlsafe(32), port=8765, access="accounts",
                         accounts=account_settings(**kw), web_dist=dist)
     app = create_app(settings, store, outbox=Outbox(RecordingMailer(), sync=True))
-    with TestClient(app, base_url=PUBLIC) as c:
+    with TestClient(app, base_url=base) as c:
         r = c.get("/")
         assert r.status_code == 200 and r.content == INDEX
         assert r.headers["content-security-policy"] == static_csp(turnstile)

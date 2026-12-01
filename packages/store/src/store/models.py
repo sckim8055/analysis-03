@@ -190,3 +190,4 @@ class Session:
     last_seen_at: datetime
     expires_at: datetime
     auth_at: datetime
+    created_via: str | None = None  # T-52: verify_email | password | code | reset | password_change | reauth

@@ -6,6 +6,16 @@
   ``mac(용도, 값)`` = HMAC-SHA-256(SESSION_PEPPER, 용도 ‖ 0x00 ‖ 값) 의 16진수만 데이터베이스에 둔다.
 - 클라이언트 주소는 횟수 세기 키에 ``mac("ip", 주소)`` 앞 32자로만 쓴다.
 - 로그에는 이메일·토큰·코드·비밀번호·쿠키를 쓰지 않는다.
+
+T-52
+- 클라이언트 주소로 세는 모든 키는 ``client_bucket`` (IPv6 은 /64, IPv4 에 사상된 IPv6 은 IPv4) 로 센다.
+- 로그인 실패 세기는 원자적 확인-예약 (``reserve_attempt``): 비밀번호·코드를 검증하기 **전에** 계정 키와 주소 키에 한 번을
+  예약하고 (데이터베이스 권고 잠금 아래에서 상태를 읽고 더함), 성공하면 돌려준다. 동시에 40 번을 넣어도 검증까지 가는
+  것은 LOGIN_FREE_FAILURES (5) 번뿐이다. 주소 키만 막힌 경우는 거부하지 않고 Turnstile 을 요구한다 (설정되어 있으면) —
+  한 주소에서의 실패가 다른 계정의 올바른 로그인을 막지 않게.
+- 메일은 용도별 하루 예산 (가입 MAIL_SIGNUP_DAY, 로그인 코드·재설정 MAIL_AUTH_DAY), 요청한 클라이언트(/64)별 하루 한도,
+  주소별 한도를 넣을 때 세고 데이터베이스 대기열(mailer.DbOutbox)에 넣는다. 보내지 않을 때도 같은 횟수 세기를 한다.
+- 새 계정(확인한 지 NEW_ACCOUNT_HOURS 안)은 낮은 한도 (``quotas_of``).
 """
 
 from __future__ import annotations
@@ -27,8 +37,9 @@ from store.accounts import JobLimits
 from server.accounts import passwords
 from server.accounts.context import Principal
 from server.accounts.legal import LegalTexts
-from server.accounts.mailer import Message, Outbox
-from server.settings import Quotas, Settings
+from server.accounts.mailer import Message
+from server.errors import ApiError
+from server.settings import NEW_ACCOUNT_QUOTA_NAMES, Quotas, Settings
 
 log = logging.getLogger("server.accounts")
 
@@ -50,6 +61,25 @@ DAY_S = 86400
 SIGNUP_OPEN_SETTING = "signup_open"
 ALERT_SITE_MAIL = "alert.mail_site_cap"
 ALERT_USERS = "alert.user_cap"
+ALERT_PENDING = "alert.pending_cap"
+FIRST_PASSWORD_WINDOW_S = 15 * 60  # T-52: 확인 링크로 로그인한 뒤 메일 코드 없이 첫 비밀번호를 만들 수 있는 시간
+VERIFY_RESEND_GAP_S = 10 * 60  # T-52: 같은 주소로 확인 메일은 10분에 한 번
+MAIL_PURPOSES = ("signup", "auth")
+
+
+def client_bucket(ip: str | None) -> str:
+    """횟수 세기에 쓰는 클라이언트 단위 (T-52): IPv6 은 /64 네트워크, IPv4 에 사상된 IPv6 은 그 IPv4, 그 밖은 그대로."""
+    if not ip:
+        return "unknown"
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip[:64]
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            return str(addr.ipv4_mapped)
+        return str(ipaddress.IPv6Network((addr, 64), strict=False))
+    return str(addr)
 
 
 def backoff_seconds(failures: int) -> int:
@@ -90,8 +120,22 @@ class Throttle:
     turnstile_required: bool
 
 
+@dataclass(frozen=True)
+class Reservation:
+    """reserve_attempt 가 예약한 실패 한 번 (성공하면 release 로 돌려줌)."""
+
+    account_key: str
+    ip_key: str
+
+
+def _too_many(retry_after: int, turnstile: bool) -> ApiError:
+    return ApiError(429, "too_many_attempts", "시도가 너무 많습니다. 잠시 뒤 다시 하세요",
+                    {"retry_after": retry_after, "turnstile_required": turnstile},
+                    headers={"Retry-After": str(max(1, retry_after))})
+
+
 class AuthService:
-    def __init__(self, settings: Settings, st, outbox: Outbox, *, turnstile=None, legal: LegalTexts) -> None:
+    def __init__(self, settings: Settings, st, outbox, *, turnstile=None, legal: LegalTexts) -> None:
         if settings.accounts is None:
             raise ValueError("계정 모드 설정이 없음")
         self.settings = settings
@@ -103,6 +147,7 @@ class AuthService:
         self._pepper = self.cfg.session_pepper
         self.ip_limiter = IpLimiter()
         self._last_purge = 0.0
+        passwords.GATE.configure(self.cfg.hash_concurrency, self.cfg.hash_queue)
 
     def __repr__(self) -> str:
         return "<AuthService>"
@@ -112,7 +157,12 @@ class AuthService:
         return hmac.new(self._pepper, label.encode("utf-8") + b"\x00" + value.encode("utf-8"), hashlib.sha256).hexdigest()
 
     def ip_key(self, ip: str | None) -> str:
-        return self.mac("ip", ip or "unknown")[:32]
+        """클라이언트 단위(/64)의 HMAC 앞 32자 (T-52: IPv6 은 /64 로 묶어 셈)."""
+        return self.mac("ip", client_bucket(ip))[:32]
+
+    @staticmethod
+    def client_bucket(ip: str | None) -> str:
+        return client_bucket(ip)
 
     def ua_hash(self, ua: str | None) -> str | None:
         return None if not ua else self.mac("ua", ua[:512])
@@ -136,11 +186,21 @@ class AuthService:
         return peer
 
     # -- 세션 ------------------------------------------------------------------------
-    def new_session(self, user_id: uuid.UUID, user_agent: str | None) -> tuple[str, store_pkg.models.Session]:
+    def new_session(self, user_id: uuid.UUID, user_agent: str | None,
+                    via: str | None = None) -> tuple[str, store_pkg.models.Session]:
         token = secrets.token_urlsafe(32)
         session = self.st.create_session(user_id, self.mac("session", token), self.cfg.session_absolute_s,
-                                         self.ua_hash(user_agent))
+                                         self.ua_hash(user_agent), via)
         return token, session
+
+    @staticmethod
+    def first_password_allowed(p: Principal, now: float | None = None) -> bool:
+        """T-52: 이메일 확인 링크로 만든 세션이고, 15분이 지나지 않았고, 아직 비밀번호가 없으면 True (메일 코드 없이 첫
+        비밀번호를 만들 수 있음). 세션 회전(비밀번호 만들기 등) 뒤의 세션은 created_via 가 달라 다시 되지 않는다."""
+        if p.session.created_via != "verify_email" or p.user.password_hash is not None:
+            return False
+        now_ts = time.time() if now is None else now
+        return now_ts - p.session.created_at.timestamp() <= FIRST_PASSWORD_WINDOW_S
 
     def lookup(self, token: str | None, ip: str | None) -> Principal | None:
         if not token or len(token) > 100:
@@ -166,18 +226,66 @@ class AuthService:
     def _fail_keys(self, email_hmac: str, ip: str | None) -> tuple[str, str]:
         return f"login_fail:a:{email_hmac[:40]}", f"login_fail:i:{self.ip_key(ip)}"
 
+    @staticmethod
+    def _state_throttle(state) -> Throttle:
+        wait = backoff_seconds(state.recent)
+        retry = 0
+        if wait and state.last_age_s is not None and state.last_age_s < wait:
+            retry = int(math.ceil(wait - state.last_age_s))
+        return Throttle(state.recent, retry, state.recent >= LOGIN_FREE_FAILURES)
+
     def throttle(self, email_hmac: str, ip: str | None) -> Throttle:
+        """지금 상태만 본다 (예약하지 않음; 화면 안내·시험용). 검증 전에는 reserve_attempt 를 쓴다."""
         worst = Throttle(0, 0, False)
         for key in self._fail_keys(email_hmac, ip):
-            state = self.st.rate_state(key, LOGIN_WINDOW_S)
-            wait = backoff_seconds(state.recent)
-            retry = 0
-            if wait and state.last_age_s is not None and state.last_age_s < wait:
-                retry = int(math.ceil(wait - state.last_age_s))
-            if state.recent > worst.failures or retry > worst.retry_after:
-                worst = Throttle(max(state.recent, worst.failures), max(retry, worst.retry_after),
-                                 state.recent >= LOGIN_FREE_FAILURES or worst.turnstile_required)
+            t = self._state_throttle(self.st.rate_state(key, LOGIN_WINDOW_S))
+            worst = Throttle(max(t.failures, worst.failures), max(t.retry_after, worst.retry_after),
+                             t.turnstile_required or worst.turnstile_required)
         return worst
+
+    def reserve_attempt(self, email_hmac: str, ip: str | None, turnstile_token: object = None, *,
+                        turnstile: bool = True) -> Reservation:
+        """T-52: 비밀번호·코드를 검증하기 전에 실패 한 번을 원자적으로 예약한다. 막히면 ApiError (429
+        too_many_attempts, 400 turnstile_required·turnstile_failed). 계정 키가 물러서기 중이면 거부. 주소 키만 물러서기
+        중이면 Turnstile 이 설정되어 있을 때 Turnstile 을 요구하고 통과시킨다 (다른 계정의 로그인을 막지 않게);
+        Turnstile 이 없으면 (루프백 로컬 시험에서만 가능) 거부. 성공하면 ``release`` 로 돌려준다."""
+        acct, ipk = self._fail_keys(email_hmac, ip)
+        ts = self.turnstile is not None and turnstile  # 로그인한 사용자의 본인 확인은 Turnstile 없이 (물러서기만)
+        if ts:
+            # Turnstile 이 필요한 상태인지 먼저 보고 (예약 없이) 필요하면 예약 전에 검증한다 (네트워크 호출을 트랜잭션
+            # 밖에서). 동시에 들어온 요청이 이 확인을 함께 통과해도 아래 예약이 물러서기를 원자적으로 지킨다.
+            now = self.throttle(email_hmac, ip)
+            if now.turnstile_required and not (now.retry_after and self._account_blocked(acct)):
+                if turnstile_token is None:
+                    raise ApiError(400, "turnstile_required", "사람 확인(Turnstile)이 필요합니다",
+                                   {"turnstile_required": True})
+                if not self.turnstile_ok(turnstile_token, ip):
+                    raise ApiError(400, "turnstile_failed", "사람 확인(Turnstile)에 실패했습니다. 다시 하세요")
+
+        def decide(states):
+            a, i = (self._state_throttle(x) for x in states)
+            if a.retry_after:
+                return [], ("deny", a.retry_after)
+            if i.retry_after and not ts:
+                return [], ("deny", i.retry_after)
+            return [acct, ipk], ("ok", 0)
+
+        verdict, retry = self.st.rate_reserve([acct, ipk], LOGIN_WINDOW_S, decide)
+        if verdict == "deny":
+            raise _too_many(retry, ts)
+        return Reservation(acct, ipk)
+
+    def _account_blocked(self, acct_key: str) -> bool:
+        return bool(self._state_throttle(self.st.rate_state(acct_key, LOGIN_WINDOW_S)).retry_after)
+
+    def release(self, res: Reservation, *, success: bool) -> None:
+        """예약 돌려주기. success 면 계정 키의 실패 기록을 모두 지우고 주소 키는 하나 돌려준다. 검증하지 않고 끝난
+        요청(Turnstile 없음·서버 바쁨)은 success=False 로 두 키 모두 하나씩 돌려준다."""
+        if success:
+            self.st.rate_reset(res.account_key)
+        else:
+            self.st.rate_release(res.account_key)
+        self.st.rate_release(res.ip_key)
 
     def record_failure(self, email_hmac: str, ip: str | None) -> None:
         for key in self._fail_keys(email_hmac, ip):
@@ -193,23 +301,38 @@ class AuthService:
         return self.turnstile.verify(token, ip)
 
     # -- 메일 ----------------------------------------------------------------------------------
-    def send_mail(self, email_hmac: str, message: Message) -> bool:
-        """사이트 하루 한도와 주소별 하루 한도를 보내기 전에 센다. 넘으면 보내지 않는다 (사이트 한도는 관리자 알림)."""
-        site = self.st.rate_add("mail_site_day", DAY_S)
-        if site.current > self.cfg.mail_site_day:
-            if site.current == self.cfg.mail_site_day + 1:
-                self.st.audit_user(ALERT_SITE_MAIL, {"limit": self.cfg.mail_site_day})
-                log.warning("사이트 하루 메일 한도(%d)에 닿아 메일을 보내지 않음", self.cfg.mail_site_day)
-            return False
-        addr = self.st.rate_add(f"mail_addr:{email_hmac[:40]}", DAY_S)
-        if addr.current > self.cfg.mail_address_day:
-            return False
-        self.outbox.put(message)
-        return True
+    def queue_mail(self, purpose: str, email_hmac: str, ip: str | None, message: Message | None) -> bool:
+        """T-52: 메일 한도를 세고 (넘지 않았으면) 데이터베이스 대기열에 넣는다. message 가 None 이면 (없는 주소 등) 같은
+        횟수 세기만 하고 넣지 않는다 — 있는 주소와 없는 주소가 같은 일을 하게.
 
-    def count_address_mail(self, email_hmac: str) -> None:
-        """메일을 보내지 않는 경우에도 같은 일을 한다 (있는·없는 주소의 처리 시간을 비슷하게)."""
-        self.st.rate_state(f"mail_addr:{email_hmac[:40]}", DAY_S)
+        한도: 요청한 클라이언트(/64)별 하루 (가입 MAIL_SIGNUP_PER_CLIENT_DAY, 인증 mail_auth_per_client_day), 받는 주소별
+        하루 (mail_address_day; 가입 메일만 — 인증 메일은 호출하는 쪽이 (주소, 클라이언트)로 셈), 용도별 사이트 하루 예산
+        (MAIL_SIGNUP_DAY, MAIL_AUTH_DAY; 넘으면 처음 한 번 관리자 알림). 넘으면 False (보내지 않음)."""
+        if purpose not in MAIL_PURPOSES:
+            raise ValueError("purpose")
+        cfg = self.cfg
+        per_client = cfg.mail_signup_per_client_day if purpose == "signup" else cfg.mail_auth_per_client_day
+        client = self.st.rate_add(f"mail_client:{purpose}:{self.ip_key(ip)}", DAY_S)
+        ok = client.current <= per_client
+        if purpose == "signup":
+            addr = self.st.rate_add(f"mail_addr:{email_hmac[:40]}", DAY_S)
+            ok = ok and addr.current <= cfg.mail_address_day
+        else:
+            self.st.rate_state(f"mail_addr:{email_hmac[:40]}", DAY_S)
+        budget = cfg.mail_signup_day if purpose == "signup" else cfg.mail_auth_day
+        if not ok:
+            self.st.rate_state(f"mail_day:{purpose}", DAY_S)
+            return False
+        site = self.st.rate_add(f"mail_day:{purpose}", DAY_S, 1 if message is not None else 0)
+        if site.current > budget:
+            if site.current == budget + 1:
+                self.st.audit_user(ALERT_SITE_MAIL, {"limit": budget, "purpose": purpose})
+                log.warning("하루 메일 예산(%s, %d)에 닿아 메일을 보내지 않음", purpose, budget)
+            return False
+        if message is None:
+            return False
+        self.outbox.put(message, purpose)
+        return True
 
     def link(self, path: str, token: str) -> str:
         return f"{self.cfg.public_origin}/#/{path}?token={token}"
@@ -220,6 +343,13 @@ class AuthService:
 
     def is_admin_email(self, email: str) -> bool:
         return email in self.cfg.admin_emails
+
+    def alert_once(self, action: str, detail: dict, every_s: int = 3600) -> None:
+        """관리자 알림 감사 기록 (every_s 초에 한 번만)."""
+        key = "alert:" + action.replace("alert.", "")
+        if self.st.rate_add(key, every_s).current == 1:
+            self.st.audit_user(action, detail)
+            log.warning("관리자 알림: %s", action)
 
     def maybe_purge(self, every_s: float = 3600.0) -> None:
         now = time.monotonic()
@@ -234,12 +364,23 @@ class AuthService:
             log.warning("확인하지 않은 가입 정리 실패: %s", type(exc).__name__)
 
     # -- 한도 -------------------------------------------------------------------------------------------
+    def is_new_account(self, user, now: float | None = None) -> bool:
+        if user.verified_at is None:
+            return True
+        now_ts = time.time() if now is None else now
+        return now_ts - user.verified_at.timestamp() < self.cfg.new_account_s
+
     def quotas_of(self, user) -> Quotas:
-        return self.cfg.quotas.with_overrides(user.quota_overrides)
+        """기본 한도 → (T-52) 새 계정이면 projects·jobs_active·jobs_per_day 를 새 계정 한도와 견줘 작은 쪽 → 관리자 재정의."""
+        base = self.cfg.quotas
+        if self.is_new_account(user):
+            lowered = {k: min(getattr(base, k), v) for k, v in self.cfg.new_quotas.items() if k in NEW_ACCOUNT_QUOTA_NAMES}
+            base = base.with_overrides(lowered)
+        return base.with_overrides(user.quota_overrides)
 
     def job_limits(self, user) -> JobLimits:
         q = self.quotas_of(user)
-        return JobLimits(user.id, q.jobs_active, q.jobs_per_day, self.cfg.max_queue)
+        return JobLimits(user.id, q.jobs_active, q.jobs_per_day, self.cfg.max_queue, q.ingest_queued)
 
     def new_code(self) -> str:
         return f"{secrets.randbelow(10 ** 6):06d}"

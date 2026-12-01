@@ -58,12 +58,13 @@ def test_timeout_kills_child_and_worker_survives(fstore):
     slow = fstore.enqueue(p.id, "analysis", {"sleep": 60})
     quick = fstore.enqueue(p.id, "ingest", {})
     w = _worker(fstore, timeouts={"analysis": 2.0})
+    assert w.run_once().id == quick.id  # T-52: 업로드 읽기(ingest)를 먼저 가져온다
     t0 = time.monotonic()
     out = w.run_once()
     assert time.monotonic() - t0 < 20
     assert out.id == slow.id and out.status == "failed" and out.error["code"] == "job_timeout"
     assert out.error["detail"] == {"timeout_s": 2.0}
-    assert w.run_once().id == quick.id  # 워커는 계속 돈다
+    assert w.run_once() is None  # 워커는 계속 돈다
 
 
 def test_cancel_kills_child(fstore):
@@ -145,23 +146,24 @@ def test_enqueue_limits(fstore):
     u = _user(fstore, "lim")
     p = fstore.create_project("p", owner_id=u.id)
     limits = store_pkg.JobLimits(u.id, max_active=2, max_per_day=3, max_queue=100)
-    fstore.enqueue(p.id, "ingest", {}, limits=limits)
-    fstore.enqueue(p.id, "ingest", {}, limits=limits)
+    fstore.enqueue(p.id, "analysis", {}, limits=limits)
+    fstore.enqueue(p.id, "analysis", {}, limits=limits)
     with pytest.raises(store_pkg.QuotaExceeded) as e:
-        fstore.enqueue(p.id, "ingest", {}, limits=limits)
+        fstore.enqueue(p.id, "analysis", {}, limits=limits)
     assert e.value.code == "job_quota"
     for j in fstore.list_jobs(p.id):
         fstore.request_cancel(j.id)
-    fstore.enqueue(p.id, "ingest", {}, limits=limits)
+    fstore.enqueue(p.id, "analysis", {}, limits=limits)
     with pytest.raises(store_pkg.QuotaExceeded) as e:
-        fstore.enqueue(p.id, "ingest", {}, limits=limits)
+        fstore.enqueue(p.id, "analysis", {}, limits=limits)
     assert e.value.code == "job_day_quota"
     other = _user(fstore, "lim2")
     with pytest.raises(store_pkg.NotFound):  # 다른 사용자의 한도로 남의 프로젝트에 넣을 수 없음
         fstore.enqueue(p.id, "ingest", {}, limits=store_pkg.JobLimits(other.id, 5, 5, 100))
     q = _user(fstore, "lim3")
     pq = fstore.create_project("p", owner_id=q.id)
-    with pytest.raises(store_pkg.QuotaExceeded) as e:
-        fstore.enqueue(pq.id, "ingest", {}, limits=store_pkg.JobLimits(q.id, 5, 5, max_queue=0))
-    assert e.value.code == "queue_full"
+    # T-52: 사이트 대기열 길이는 받아들이는 규칙이 아니다 — 넘어도 넣고, 관리자 알림 (한 시간에 한 번)만
+    fstore.enqueue(pq.id, "ingest", {}, limits=store_pkg.JobLimits(q.id, 5, 5, max_queue=0))
+    fstore.enqueue(pq.id, "analysis", {}, limits=store_pkg.JobLimits(q.id, 5, 5, max_queue=0))
+    assert [e.action for e in fstore.list_security_audit(50)].count("alert.queue_length") == 1
     assert uuid.UUID(str(p.id))

@@ -10,13 +10,18 @@
       "jobs_last_24h": 0,
       "jobs_queued": 0,
       "jobs_running": 0,
-      "mail_today": 3
+      "mail_today": 3,
+      "mail_signup_today": 2,
+      "mail_auth_today": 1,
+      "mail_outbox": 0
     },
     "limits": {
       "max_users": 500,
       "site_storage_bytes": 21474836480,
+      "max_pending": 200,
       "max_queue": 3000,
-      "mail_site_day": 300
+      "mail_signup_day": 100,
+      "mail_auth_day": 300
     },
     "default_quotas": {
       "projects": 5,
@@ -24,11 +29,17 @@
       "upload_cells": 1000000,
       "upload_rows": 50000,
       "stored_bytes": 314572800,
-      "jobs_active": 300,
+      "jobs_active": 120,
       "jobs_running": 1,
       "jobs_per_day": 500,
+      "ingest_queued": 3,
       "bootstrap": 10000,
       "exports_per_hour": 60
+    },
+    "new_account_quotas": {
+      "projects": 2,
+      "jobs_active": 40,
+      "jobs_per_day": 150
     }
   }
 }

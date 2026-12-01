@@ -1,4 +1,5 @@
 // F10: 회원가입. 보낸 뒤에는 (있는 주소든 없는 주소든) 언제나 같은 "메일을 확인하세요" 화면 — 계정이 있는지 알리지 않는다.
+// T-52: 가입은 비밀번호를 받지 않는다 (메일의 확인 링크를 열면 로그인되고, 그때 비밀번호를 만들 수 있다).
 // 약관 본문(GET /legal, 마크다운)은 글자 그대로 보여 준다 (HTML 로 해석하지 않음).
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
@@ -12,7 +13,7 @@ import { ErrorNotice } from '../../components/ErrorNotice';
 import { Field } from '../../components/Field';
 import { ko } from '../../i18n/ko';
 import { Turnstile } from './Turnstile';
-import { AuthCard, PasswordRules } from './ui';
+import { AuthCard } from './ui';
 
 const LEGAL_KEY = ['auth', 'legal'] as const;
 const CONFIG_KEY = ['auth', 'config'] as const;
@@ -96,7 +97,6 @@ export function SignupPage() {
   const cfg = config.data ?? boot;
   const siteKey = cfg?.turnstile_site_key ?? null;
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [agree, setAgree] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
@@ -126,13 +126,11 @@ export function SignupPage() {
     try {
       await accountsApi.signup({
         email: email.trim(),
-        password: password === '' ? undefined : password,
         display_name: name.trim() === '' ? undefined : name.trim(),
         accept_terms: true,
         terms_version: cfg.terms_version,
         turnstile: turnstile ?? undefined,
       });
-      setPassword('');
       setSentTo(email.trim()); // 있는 주소든 없는 주소든 같은 화면
     } catch (err) {
       setError(err);
@@ -140,7 +138,8 @@ export function SignupPage() {
         setAgree(false); // 새 약관에 다시 동의
         await config.refetch();
       }
-      if (err instanceof ApiError && err.code === 'signup_closed') await config.refetch();
+      if (err instanceof ApiError && (err.code === 'signup_closed' || err.code === 'signup_full'))
+        await config.refetch();
     } finally {
       setBusy(false);
       if (siteKey) {
@@ -166,19 +165,7 @@ export function SignupPage() {
             />
           )}
         </Field>
-        <Field label={ko.accounts.signup.passwordOptional} hint={ko.accounts.signup.passwordHint}>
-          {(c) => (
-            <input
-              {...c}
-              type="password"
-              autoComplete="new-password"
-              maxLength={cfg?.password_max_length}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          )}
-        </Field>
-        <PasswordRules />
+        <p className="muted">{ko.accounts.signup.noPasswordHint}</p>
         <Field label={ko.accounts.signup.displayNameOptional}>
           {(c) => (
             <input

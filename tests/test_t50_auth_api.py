@@ -63,7 +63,7 @@ def test_signup_verify_me_and_cookie_attributes(env):
     mail = env.last_mail("alice@example.org", "verify")
     assert mail is not None and f"{PUBLIC}/#/verify?token=" in mail.text
     assert "<img" not in mail.html and "http://" not in mail.html and "<script" not in mail.html
-    # 확인 전에는 아무것도 못 함 (로그인도: 가입 때의 비밀번호는 확인 토큰에 있고 아직 계정에 없음 → 없는 계정과 같은 401)
+    # 확인 전에는 아무것도 못 함 (T-52: 가입은 비밀번호를 받지 않으므로 로그인은 없는 계정과 같은 401)
     r = c.post(API + "/auth/login", json={"email": "alice@example.org", "password": GOOD_PASSWORD})
     assert r.status_code == 401 and r.json()["error"]["code"] == "invalid_credentials"
     assert c.get(API + "/projects").status_code == 401
@@ -72,7 +72,9 @@ def test_signup_verify_me_and_cookie_attributes(env):
     assert r.status_code == 200
     me = r.json()
     assert me["email"] == "alice@example.org" and me["display_name"] == "앨리스" and me["role"] == "user"
-    assert me["access_mode"] == "accounts" and me["quotas"]["projects"] == 5 and me["usage"]["projects"] == 0
+    # T-52: 확인한 지 24시간이 안 된 새 계정은 낮은 한도 (projects 2)
+    assert me["access_mode"] == "accounts" and me["quotas"]["projects"] == 2 and me["usage"]["projects"] == 0
+    assert me["new_account"] is True and me["first_password_allowed"] is True and me["has_password"] is False
     cookie = [h for h in r.headers.get_list("set-cookie") if h.startswith(COOKIE)][0]
     attrs = {a.strip().split("=")[0].lower() for a in cookie.split(";")[1:]}
     assert {"httponly", "secure", "samesite", "path", "max-age"} <= attrs and "domain" not in attrs
@@ -86,21 +88,12 @@ def test_signup_verify_me_and_cookie_attributes(env):
     assert c.patch(API + "/auth/me", json={"display_name": "A"}).json()["display_name"] == "A"
 
 
-def test_pre_registration_password_does_not_survive_owner_verification(env):
-    """남이 먼저 피해자 주소로 가입하며 비밀번호를 정해 둬도, 주인이 (자기 가입의) 확인 링크를 누르면 그 비밀번호는
-    쓸 수 없다 — 비밀번호는 그 가입의 확인 토큰에 묶여 있다."""
-    attacker, victim = env.client(), env.client()
-    env.secret_log.add("attacker chosen pw 1")
-    assert env.signup(attacker, "victim@example.org", "attacker chosen pw 1").status_code == 202
-    attacker_mail = env.last_mail("victim@example.org", "verify")
-    assert env.signup(victim, "victim@example.org", GOOD_PASSWORD).status_code == 202
-    victim_token = env.token_of("victim@example.org", "verify")
-    assert env.last_mail("victim@example.org", "verify") is not attacker_mail
-    assert victim.post(API + "/auth/verify", json={"token": victim_token}).status_code == 200
-    r = attacker.post(API + "/auth/login", json={"email": "victim@example.org", "password": "attacker chosen pw 1"})
-    assert r.status_code == 401
-    r = env.client().post(API + "/auth/login", json={"email": "victim@example.org", "password": GOOD_PASSWORD})
-    assert r.status_code == 200
+def test_signup_rejects_password_field(env):
+    """T-52: 가입은 비밀번호를 받지 않는다 (모르는 필드 → 422). 자세한 공격 재현은 tests/test_t52_security.py."""
+    c = env.client()
+    r = env.signup(c, "pw@example.org", password=GOOD_PASSWORD)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_request"
+    assert env.last_mail("pw@example.org", "verify") is None
 
 
 def test_tokens_and_codes_are_stored_only_as_hmac(env, pg_dsn, migrated_schema):  # noqa: F811
@@ -121,17 +114,19 @@ def test_tokens_and_codes_are_stored_only_as_hmac(env, pg_dsn, migrated_schema):
 
 
 def test_password_rules(env):
-    c = env.client()
+    # T-52: 비밀번호는 가입이 아니라 확인 뒤 (첫 비밀번호 만들기) 에서 정한다 — 규칙은 같다
+    c = env.register("rules@example.org", password=None)
     cases = {"short": "password_too_short", "x" * 201: "password_too_long", "1234567890": "password_too_common",
              "rules@example.org": "password_like_email", "RULES": "password_too_short",
              "ｐａｓｓｗｏｒｄ１２３": "password_too_common"}  # NFKC: 전각 → password123
     for pw, code in cases.items():
-        r = env.signup(c, "rules@example.org", pw)
+        r = c.post(API + "/auth/password/change", json={"new_password": pw})
         assert r.status_code == 422 and r.json()["error"]["code"] == code, (pw, r.text)
-    r = env.signup(c, "rules2@example.org", "rules2" + "-local")
-    assert r.status_code == 202
+    env.secret_log.add("rules2" + "-local")
+    assert env.register("rules2@example.org", password="rules2" + "-local")
     # 로컬 부분과 같음
-    r = env.signup(c, "longlocalpart@example.org", "LongLocalPart")
+    d = env.register("longlocalpart@example.org", password=None)
+    r = d.post(API + "/auth/password/change", json={"new_password": "LongLocalPart"})
     assert r.json()["error"]["code"] == "password_like_email"
 
 
@@ -172,7 +167,7 @@ def test_enumeration_resistance_same_status_body_and_comparable_time(env):
             if path == "/auth/signup":
                 if email == "not-an-email":
                     continue
-                r = env.signup(c, email, None)
+                r = env.signup(c, email)
             else:
                 r = c.post(API + path, json={"email": email})
             bodies.setdefault(path, set()).add((r.status_code, r.text))
@@ -217,6 +212,9 @@ def test_login_backoff_after_five_failures_and_never_permanent(env, pg_dsn, migr
     with connect_raw(pg_dsn, migrated_schema) as conn:
         conn.execute("UPDATE rate_counter SET last_at = last_at - interval '31 seconds'")
     r = c.post(API + "/auth/login", json={"email": "bo@example.org", "password": GOOD_PASSWORD})
+    # T-52: 실패 5번 뒤에는 Turnstile 이 필요 (공개 주소에서는 Turnstile 이 반드시 설정됨)
+    assert r.status_code == 400 and r.json()["error"]["code"] == "turnstile_required"
+    r = c.post(API + "/auth/login", json={"email": "bo@example.org", "password": GOOD_PASSWORD, "turnstile": "t"})
     assert r.status_code == 200
     # 실패가 아주 많아도 기다림은 15분을 넘지 않는다
     from server.accounts.service import backoff_seconds
@@ -244,6 +242,7 @@ def test_turnstile_on_signup_code_reset_and_login_after_failures(store, migrated
         assert r.status_code == 400 and r.json()["error"]["code"] == "turnstile_failed"
         assert env.signup(c, "ts@example.org", turnstile="good-turnstile").status_code == 202
         c.post(API + "/auth/verify", json={"token": env.token_of("ts@example.org", "verify")})
+        assert c.post(API + "/auth/password/change", json={"new_password": GOOD_PASSWORD}).status_code == 200
         for path in ("/auth/code/request", "/auth/password/reset-request", "/auth/resend-verification"):
             assert c.post(API + path, json={"email": "ts@example.org"}).status_code == 400
             assert c.post(API + path, json={"email": "ts@example.org", "turnstile": "good-turnstile"}).status_code == 202
@@ -301,14 +300,17 @@ def test_code_login_single_use_attempts_expiry_and_request_limits(env, pg_dsn, m
     with connect_raw(pg_dsn, migrated_schema) as conn:
         conn.execute("DELETE FROM rate_counter WHERE key LIKE 'login_fail:%%'")
     assert d.post(API + "/auth/code/login", json={"email": "code@example.org", "code": code}).status_code == 401
-    # 요청 한도: 15분에 3번 (위에서 2번) → 3번째 202, 4번째 429
+    # 요청 한도: (주소, 클라이언트) 마다 15분에 3번 (위에서 2번) → 3번째는 보냄, 4번째는 T-52: 보내지 않고 같은 202
+    # (앞서 보낸 코드는 그대로 쓸 수 있음 — 막거나 없애지 않음)
     assert c.post(API + "/auth/code/request", json={"email": "code@example.org"}).status_code == 202
+    third = env.code_of("code@example.org")
+    n_sent = len(env.mailer.sent)
     r = c.post(API + "/auth/code/request", json={"email": "code@example.org"})
-    assert r.status_code == 429 and "retry-after" in r.headers
-    # 없는 주소도 같은 한도 (계정 여부를 알 수 없음)
-    for _ in range(3):
+    assert r.status_code == 202 and len(env.mailer.sent) == n_sent
+    # 없는 주소도 같은 답 (계정 여부를 알 수 없음)
+    for _ in range(4):
         assert c.post(API + "/auth/code/request", json={"email": "ghost@example.org"}).status_code == 202
-    assert c.post(API + "/auth/code/request", json={"email": "ghost@example.org"}).status_code == 429
+    assert d.post(API + "/auth/code/login", json={"email": "code@example.org", "code": third}).status_code == 200
     # 만료 (10분)
     with connect_raw(pg_dsn, migrated_schema) as conn:
         conn.execute("DELETE FROM rate_counter")
@@ -321,7 +323,7 @@ def test_code_login_single_use_attempts_expiry_and_request_limits(env, pg_dsn, m
 
 def test_code_login_verifies_pending_account(env):
     c = env.client()
-    env.signup(c, "pc@example.org", None)
+    env.signup(c, "pc@example.org")
     c.post(API + "/auth/code/request", json={"email": "pc@example.org"})
     r = c.post(API + "/auth/code/login", json={"email": "pc@example.org", "code": env.code_of("pc@example.org")})
     assert r.status_code == 200 and r.json()["status"] == "active"
@@ -376,9 +378,12 @@ def test_password_change_rotates_and_revokes_others(env):
 
 def test_code_only_account_needs_fresh_code_to_set_password(env):
     a = env.register("codeonly@example.org", password=None)
+    a.post(API + "/auth/code/request", json={"email": "codeonly@example.org"})
+    a.post(API + "/auth/code/login", json={"email": "codeonly@example.org",
+                                           "code": env.code_of("codeonly@example.org")})  # 코드로 로그인한 세션
     env.secret_log.add(OTHER_PASSWORD)
     r = a.post(API + "/auth/password/change", json={"new_password": OTHER_PASSWORD})
-    assert r.status_code == 403  # 세션만으로는 비밀번호를 만들 수 없음
+    assert r.status_code == 403  # 세션만으로는 비밀번호를 만들 수 없음 (확인 링크 세션의 15분만 예외 — T-52)
     a.post(API + "/auth/code/request", json={"email": "codeonly@example.org"})
     r = a.post(API + "/auth/password/change",
                json={"code": env.code_of("codeonly@example.org"), "new_password": OTHER_PASSWORD})
@@ -446,6 +451,9 @@ def test_csrf_matrix(env):
         assert r.status_code == status, (headers, r.text)
         if status == 403:
             assert r.json()["error"]["code"] == "csrf_failed"
+        else:  # T-52: 새 계정 프로젝트 한도 2 — 만든 것은 지운다
+            assert a.request("DELETE", f"{url}/{r.json()['id']}", json={},
+                             headers={"X-Requested-With": "a03"}).status_code == 200
     # 로그인도 (로그인 CSRF)
     anon = env.client()
     del anon.headers["X-Requested-With"]
@@ -511,9 +519,9 @@ def test_trusted_ip_header_only_for_public_host(store, migrated_schema):  # noqa
 
 
 def test_credential_limit_does_not_count_normal_auth_reads(store, migrated_schema):  # noqa: F811
-    env = build_env(store, account_kw={"auth_per_minute": 3})
+    env = build_env(store, account_kw={"auth_per_minute": 4})
     try:
-        a = env.register("reads@example.org")  # signup + verify = 2 (legal 은 세지 않음)
+        a = env.register("reads@example.org")  # signup + verify + 첫 비밀번호(T-52) = 3 (legal 은 세지 않음)
         assert all(a.get(API + "/auth/me").status_code == 200 for _ in range(10))
         codes = [a.post(API + "/auth/reauth", json={"password": "wrong password 1"}).status_code for _ in range(2)]
         assert codes == [403, 429]
@@ -539,7 +547,7 @@ def test_request_rate_limit_per_address(store, migrated_schema):  # noqa: F811
 
 
 def test_mail_caps_site_and_address(store, migrated_schema, log_capture):  # noqa: F811
-    env = build_env(store, account_kw={"mail_site_day": 3, "mail_address_day": 2})
+    env = build_env(store, account_kw={"mail_signup_day": 3, "mail_address_day": 2})
     try:
         c = env.client()
         for i in range(3):
@@ -551,13 +559,15 @@ def test_mail_caps_site_and_address(store, migrated_schema, log_capture):  # noq
         assert len(alerts) == 1
     finally:
         env.close()
-    env2 = build_env(store, account_kw={"mail_site_day": 1000, "mail_address_day": 2})
+    env2 = build_env(store, account_kw={"mail_signup_day": 1000, "mail_address_day": 2})
     try:
         with connect_raw(store_dsn(store), store.schema) as conn:
             conn.execute("DELETE FROM rate_counter")
         c = env2.client()
         for _ in range(4):
             assert env2.signup(c, "same@example.org").status_code == 202
+            with connect_raw(store_dsn(store), store.schema) as conn:  # 10분에 한 번 규칙은 따로 시험 (T-52)
+                conn.execute("UPDATE auth_token SET created_at = created_at - interval '11 minutes'")
         assert len([m for m in env2.mailer.sent if m.to == "same@example.org"]) == 2
     finally:
         env2.close()
@@ -569,15 +579,16 @@ def test_mail_caps_site_and_address(store, migrated_schema, log_capture):  # noq
 
 
 def test_admin_flow_reauth_and_no_project_data(env, pg_dsn, migrated_schema):  # noqa: F811
-    # 계정 모드 전의 프로젝트 (소유자 없음) → 첫 관리자가 확인하면 넘겨받는다
+    # 계정 모드 전의 프로젝트 (소유자 없음) — T-52: 확인할 때 넘기지 않는다 (CLI assign-orphans 로만)
     legacy = env.store.create_project("legacy")
     user = env.register("u1@example.org")
     pid = user.post(API + "/projects", json={"name": "secret-project"}).json()["id"]
     admin = env.register(ADMIN_EMAIL)
     me = admin.get(API + "/auth/me").json()
     assert me["role"] == "admin"
-    assert env.store.project_owner(legacy.id) == uuid.UUID(me["id"])
-    assert env.store.assign_orphan_projects()[1] == 0  # 멱등
+    assert env.store.project_owner(legacy.id) is None
+    assert env.store.assign_orphan_projects(uuid.UUID(me["id"])) == 1
+    assert env.store.assign_orphan_projects(uuid.UUID(me["id"])) == 0  # 멱등
     users = admin.get(API + "/admin/users").json()["users"]
     assert {u["email"] for u in users} == {"u1@example.org", ADMIN_EMAIL}
     assert all("password_hash" not in u and "$argon2" not in str(u) for u in users)
@@ -590,7 +601,8 @@ def test_admin_flow_reauth_and_no_project_data(env, pg_dsn, migrated_schema):  #
     assert r.status_code == 200 and r.json()["changed"] is True
     assert user.get(API + "/auth/me").status_code == 401
     r = env.client().post(API + "/auth/login", json={"email": "u1@example.org", "password": GOOD_PASSWORD})
-    assert r.status_code == 403 and r.json()["error"]["code"] == "account_disabled"
+    # T-52: 사용 중지 계정도 틀린 비밀번호와 같은 401 (비밀번호가 맞았는지 알리지 않음)
+    assert r.status_code == 401 and r.json()["error"]["code"] == "invalid_credentials"
     assert admin.post(f"{API}/admin/users/{me['id']}/disable", json={}).status_code == 409
     assert admin.post(f"{API}/admin/users/{uid}/enable", json={}).json()["changed"] is True
     # 한도 재정의
@@ -619,16 +631,23 @@ def test_admin_flow_reauth_and_no_project_data(env, pg_dsn, migrated_schema):  #
     assert admin.get(API + "/admin/users").status_code == 200
 
 
-def test_user_cap_closes_signup_and_alerts(store, migrated_schema):  # noqa: F811
+def test_user_cap_counts_verified_only_and_alerts(store, migrated_schema):  # noqa: F811
+    # T-52: 확인한 계정만 세고, 저장된 가입 열림 설정을 바꾸지 않는다 (정원이 나면 저절로 다시 받음)
     env = build_env(store, account_kw={"max_users": 2})
     try:
         c = env.client()
-        assert env.signup(c, "c1@example.org").status_code == 202
-        assert env.signup(c, "c2@example.org").status_code == 202
+        env.register("c1@example.org", password=None)
+        assert env.signup(c, "p1@example.org").status_code == 202  # 확인 전 — 세지 않음
+        assert env.signup(c, "p2@example.org").status_code == 202
+        env.register("c2@example.org", password=None)
         r = env.signup(c, "c3@example.org")
-        assert r.status_code == 403 and r.json()["error"]["code"] == "signup_closed"
-        assert store.get_site_setting("signup_open") is False
+        assert r.status_code == 403 and r.json()["error"]["code"] == "signup_full"
+        assert "가입 정원이 찼습니다" in r.json()["error"]["message"]
+        assert store.get_site_setting("signup_open", True) is True
         assert any(e.action == "alert.user_cap" for e in store.list_security_audit(20))
+        # 정원이 차면 대기 계정의 확인도 정원을 넘기지 않는다 (링크는 남음)
+        r = c.post(API + "/auth/verify", json={"token": env.token_of("p1@example.org", "verify")})
+        assert r.status_code == 403 and r.json()["error"]["code"] == "signup_full"
     finally:
         env.close()
 
@@ -652,7 +671,8 @@ def test_delete_me_shreds_project_keys_and_personal_data(env, pg_dsn, migrated_s
         assert conn.execute("SELECT count(*) FROM session").fetchone()[0] == 0
         assert conn.execute("SELECT count(*) FROM project").fetchone()[0] == 0
         details = [r[0] for r in conn.execute("SELECT detail::text FROM audit WHERE action = 'account.delete'")]
-    assert len(details) == 1 and "email_hmac" in details[0] and "gone@" not in details[0]
+    # T-52: 삭제 기록에도 식별자를 남기지 않는다 (감사 기록 익명화)
+    assert len(details) == 1 and "email_hmac" not in details[0] and "gone@" not in details[0]
     assert a.get(API + "/auth/me").status_code == 401
     # 코드로도 지울 수 있다 (비밀번호 없는 계정)
     b = env.register("gone2@example.org", password=None)

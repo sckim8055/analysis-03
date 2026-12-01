@@ -173,8 +173,8 @@ analysis-03 은 이렇게 맞춥니다.
 
 인터넷에 내놓는 다중 사용자 모드도 **같은 두 서비스**(서버 `a03`, 워커 `a03w`)로 등록합니다. 다른 점은 설정이 모두
 저장소 폴더의 **`.env`** 에 있고 관리 프로그램의 JSON 에는 넣지 않는다는 것입니다 — `ACCESS=accounts`,
-`PUBLIC_ORIGIN`, `SESSION_PEPPER`, `RESEND_API_KEY`, `MAIL_FROM`, `ADMIN_EMAILS`, `TRUSTED_IP_HEADER`, (선택)
-`TURNSTILE_SITE_KEY`·`TURNSTILE_SECRET` 은 비밀이거나 운영 설정이라 관리 프로그램의 설정 파일(백업·공유될 수 있음)에
+`PUBLIC_ORIGIN`, `SESSION_PEPPER`, `RESEND_API_KEY`, `MAIL_FROM`, `TRUSTED_IP_HEADER`, `TURNSTILE_SITE_KEY`·
+`TURNSTILE_SECRET` (T-52: 공개 주소면 둘 다 필수), (선택) `ADMIN_EMAILS` 는 비밀이거나 운영 설정이라 관리 프로그램의 설정 파일(백업·공유될 수 있음)에
 두지 않습니다 (`docs/accounts.md` 의 "공개하기 전에 운영자가 할 일"). 서버와 워커는 같은 작업 폴더에서 시작하므로 같은
 `.env` 를 읽습니다. **`env` 에 `ANALYSIS03_ACCESS` 를 넣지 않습니다** (넣으면 `.env` 의 `ACCESS` 보다 우선해 계정 모드가
 꺼질 수 있음).
@@ -243,9 +243,32 @@ analysis-03 은 이렇게 맞춥니다.
 - 관리 화면의 `http://127.0.0.1:8765` 링크도 열리지만, 계정 모드의 쿠키·Origin 검사는 `PUBLIC_ORIGIN` 기준이므로
   로그인은 공개 주소로 합니다.
 - 시작 줄: 서버는 `analysis-03 (계정 모드): https://…` 한 줄을 출력합니다 (실행 코드 주소는 없음). 필요한 값이 없거나
-  약하면 시작하지 않고 한국어 이유 한 줄을 남기므로 관리 화면의 로그 보기에서 확인합니다.
+  약하면 (T-52: 공개 주소인데 `TRUSTED_IP_HEADER` 나 Turnstile 키가 없어도) 시작하지 않고 한국어 이유 한 줄을 남기므로
+  관리 화면의 로그 보기에서 확인합니다.
 - 배치 B (`--with-worker`) 도 같은 방식으로 쓸 수 있습니다 (`env` 에 `ANALYSIS03_ACCESS` 를 넣지 않음).
-- 공개하기 전에 `docs/accounts.md` 의 **"공개 전 확인"** 을 차례대로 합니다.
+- 공개하기 전에 `docs/accounts.md` 의 **"공개하기 전에 운영자가 할 일"** 과 **"공개 전 확인"** 을 차례대로 합니다.
+
+### 안전한 공개 순서 (T-52)
+
+1. **로컬에서 계정 모드로 시작**: `.env` 에 `ACCESS=accounts` 등을 넣고 위 두 항목을 시작합니다. 터널은 아직 연결하지
+   않습니다 (서버는 127.0.0.1 에만 열려 있음).
+2. **관리자 정하기**: 저장소 폴더에서 `.venv\Scripts\python.exe -m server.admin promote <내 주소> --create`
+   (계정이 없으면 비밀번호 없는 활성 관리자 계정을 만듦). `list-users` 로 확인합니다.
+3. **기존 프로젝트 넘기기**: `.venv\Scripts\python.exe -m server.admin assign-orphans <내 주소>` (launch·local 시절의
+   프로젝트; 자동으로 넘기지 않음 — 서버 로그에 남은 수가 경고로 나옴).
+4. **설정 검사**: `.venv\Scripts\python.exe -m server --check-config` 가 `OK` 를 출력해야 합니다.
+5. **그 다음에만 터널 연결**: Cloudflare Tunnel 공개 호스트 → `http://127.0.0.1:8765`. 공개 주소에서 이메일 인증코드로
+   로그인한 뒤 내 계정에서 비밀번호를 만듭니다.
+
+주의
+- 터널 설정에서 **Host 머리글을 바꾸지 않습니다** (`httpHostHeader` 를 `127.0.0.1:…`·`localhost:…` 로 두지 않음).
+  launch·local 모드 서버는 프록시·터널 머리글이 있는 요청을 모두 403 `proxied_request` 로 거부하지만, 계정 모드가 아닌
+  서버를 터널에 물리지 않는 것이 먼저입니다.
+- **이 서비스 관리 프로그램의 포트**(관리 화면)를 터널·공개 호스트에 물리지 않습니다 — 관리 화면을 가진 사람은 서버를
+  멈추고 설정을 바꿀 수 있습니다.
+- 터널이 연결된 동안 `.env` 의 `ACCESS` 를 바꾸지 않습니다 (예: `local` 로 바꿔 다시 시작하면 그 사이 공개 주소로 온
+  요청이 로컬 세션 경로에 닿음 — 지금은 `proxied_request` 로 막히지만, 바꾸려면 터널을 먼저 끊습니다).
+- Cloudflare WAF 요청 한도 규칙 (`/api/v1/auth/*` POST 분당 20) 은 `docs/accounts.md` 12번.
 
 ## 확인하지 못한 것 (Windows)
 

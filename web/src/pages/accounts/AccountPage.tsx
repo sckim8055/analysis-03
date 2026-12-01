@@ -72,16 +72,21 @@ function PasswordSection({ me }: { me: Me }) {
   const [formKey, setFormKey] = useState(0);
   const mismatch = confirm !== '' && confirm !== next;
 
+  // T-52: 확인 링크로 로그인한 뒤 15분 안(서버가 알려 줌)에는 메일 코드 없이 첫 비밀번호를 만든다
+  const first = !me.has_password && me.first_password_allowed === true;
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (current === null || mismatch || next === '') return;
+    if ((current === null && !first) || mismatch || next === '') return;
     setBusy(true);
     setError(null);
     try {
       const body =
-        'password' in current
-          ? { current_password: current.password, new_password: next }
-          : { code: current.code, new_password: next };
+        current === null
+          ? { new_password: next }
+          : 'password' in current
+            ? { current_password: current.password, new_password: next }
+            : { code: current.code, new_password: next };
       qc.setQueryData(ME_KEY, await accountsApi.changePassword(body));
       toast.show(ko.accounts.account.passwordChanged, 'ok');
       setNext('');
@@ -100,15 +105,19 @@ function PasswordSection({ me }: { me: Me }) {
       <h2 id="acc-password">
         {me.has_password ? ko.accounts.account.passwordTitle : ko.accounts.account.passwordCreateTitle}
       </h2>
-      {!me.has_password ? <p className="muted">{ko.accounts.account.codeOnly}</p> : null}
+      {!me.has_password ? (
+        <p className="muted">{first ? ko.accounts.account.firstPassword : ko.accounts.account.codeOnly}</p>
+      ) : null}
       <form onSubmit={submit} className="auth-form">
-        <ProofInput
-          key={formKey}
-          email={me.email}
-          allowPassword={me.has_password}
-          allowCode={!me.has_password}
-          onChange={setCurrent}
-        />
+        {first ? null : (
+          <ProofInput
+            key={formKey}
+            email={me.email}
+            allowPassword={me.has_password}
+            allowCode={!me.has_password}
+            onChange={setCurrent}
+          />
+        )}
         <Field label={ko.accounts.fields.newPassword}>
           {(c) => (
             <input
@@ -141,7 +150,7 @@ function PasswordSection({ me }: { me: Me }) {
           type="submit"
           variant="primary"
           busy={busy}
-          disabled={current === null || next === '' || confirm !== next}
+          disabled={(current === null && !first) || next === '' || confirm !== next}
         >
           {ko.accounts.account.changePassword}
         </Button>

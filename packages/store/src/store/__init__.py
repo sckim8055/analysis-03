@@ -36,7 +36,7 @@ from store.keystore import (
     keystore_from_setting,
 )
 from store.migrate import load_migrations, migrate
-from store.accounts import JobLimits, RateState
+from store.accounts import JobLimits, RateState, StorageLimits
 from store.models import (
     AnalysisRun,
     AuditEntry,
@@ -78,6 +78,7 @@ __all__ = [
     "MigrationError",
     "NotFound",
     "JobLimits",
+    "StorageLimits",
     "PayloadTooLarge",
     "QuotaExceeded",
     "RateState",

@@ -213,7 +213,7 @@
       },
       "ChangePasswordRequest": {
         "additionalProperties": false,
-        "description": "비밀번호가 있으면 current_password, 없으면 (코드 전용 계정) 방금 받은 이메일 코드 ``code`` 가 필요하다.",
+        "description": "비밀번호가 있으면 current_password, 없으면 (코드 전용 계정) 방금 받은 이메일 코드 ``code`` 가 필요하다.\nT-52: 이메일 확인 링크로 로그인한 세션은 15분 안에 (비밀번호가 아직 없을 때) 둘 다 없이 첫 비밀번호를 만들 수 있다.",
         "properties": {
           "code": {
             "anyOf": [
@@ -4817,6 +4817,7 @@
                 "jobs_active",
                 "jobs_running",
                 "jobs_per_day",
+                "ingest_queued",
                 "bootstrap",
                 "exports_per_hour"
               ]
@@ -5326,6 +5327,7 @@
       },
       "SignupRequest": {
         "additionalProperties": false,
+        "description": "T-52: 비밀번호 없음 (모르는 필드 ``password`` 는 422).",
         "properties": {
           "accept_terms": {
             "title": "Accept Terms",
@@ -5348,19 +5350,6 @@
             "minLength": 3,
             "title": "Email",
             "type": "string"
-          },
-          "password": {
-            "anyOf": [
-              {
-                "maxLength": 1000,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Password"
           },
           "terms_version": {
             "maxLength": 16,

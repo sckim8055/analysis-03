@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "proxied_request",
+      "message": "이 서버(launch·local 모드)는 프록시·터널을 거친 요청을 받지 않습니다 — 인터넷에 내놓으려면 ACCESS=accounts (docs/accounts.md)",
+      "detail": {}
+    }
+  }
+}

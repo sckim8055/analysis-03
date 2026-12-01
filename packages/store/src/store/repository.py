@@ -286,6 +286,8 @@ _JOB_SET_ERROR = "UPDATE job SET error = %s WHERE id = %s AND status = 'failed'"
 # 모드)는 소유자 하나로 본다 (그때는 예전과 같은 가장 오래된 것 먼저). 소유자마다 동시 실행 한도
 # (quota_overrides.jobs_running 또는 인자의 기본값)를 넘는 작업은 건너뛴다. 동시에 부르는 claim 이 같은 소유자의
 # 실행 수를 함께 보고 한도를 넘기지 않도록 트랜잭션 권고 잠금(_CLAIM_LOCK)으로 claim 을 한 줄로 세운다.
+# T-52: 맨 앞 기준으로 우선 종류(기본 업로드 읽기 "ingest")를 먼저 — 다른 사용자들의 분석 작업 수백 개 뒤에서 업로드가
+# 굶지 않게 (ingest 는 사용자마다 대기 3개까지라 이 우선으로 대기열을 독차지할 수 없다).
 _CLAIM_LOCK = "SELECT pg_advisory_xact_lock(%s)"
 _CLAIM_LOCK_KEY = 0x0A03_0050
 _JOB_CLAIM = """
@@ -309,7 +311,7 @@ WHERE id = (
     WHERE j.status = 'queued' AND (%s::text[] IS NULL OR j.kind = ANY(%s::text[]))
       AND (p.owner_id IS NULL OR %s::int IS NULL
            OR COALESCE(s.n_running, 0) < COALESCE((u.quota_overrides->>'jobs_running')::int, %s::int))
-    ORDER BY COALESCE(s.n_running, 0), s.last_started NULLS FIRST, j.created_at, j.id
+    ORDER BY (j.kind = ANY(%s::text[])) DESC, COALESCE(s.n_running, 0), s.last_started NULLS FIRST, j.created_at, j.id
     FOR UPDATE OF j SKIP LOCKED
     LIMIT 1
 )
@@ -840,10 +842,12 @@ class Store(AccountsMixin):
     # -- 업로드 ----------------------------------------------------------------
 
     def add_upload(self, project_id: Any, kind: str, original_name: str, content: bytes,
-                   meta: dict[str, Any] | None = None) -> UploadInfo:
+                   meta: dict[str, Any] | None = None, *, storage=None) -> UploadInfo:
         """원본 파일 바이트를 저장한다 (내용·파일 이름·meta 암호화). original_name 은 저장만 하고 경로에 쓰지 않는다.
 
         meta (T-43): 업로드 요청의 부가 정보 (예: {"sheet", "encoding"}; 시트 이름은 감사 기록에 두지 않는다).
+        storage (T-52): store.accounts.StorageLimits — 주면 소유자별·사이트 권고 잠금 아래에서 저장 용량을 세고 같은
+        트랜잭션에서 넣는다 (동시에 올려도 한도를 넘지 않음). 넘으면 QuotaExceeded("storage_quota" | "site_storage_full").
         """
         pid = _as_uuid(project_id, "project_id")
         if kind not in UPLOAD_KINDS:
@@ -857,6 +861,8 @@ class Store(AccountsMixin):
         uid = uuid.uuid4()
         with self._tx() as cur:
             self._require_project(cur, pid)
+            if storage is not None:
+                self._check_storage(cur, pid, storage, len(data))
             key = self._key(cur, pid)
             name_env = self._seal(key, "upload", uid, "original_name", original_name.encode("utf-8"))
             content_env = self._seal(key, "upload", uid, "content", data)
@@ -1247,7 +1253,7 @@ class Store(AccountsMixin):
         with self._tx() as cur:
             self._require_project(cur, pid)
             if limits is not None:
-                self._check_job_limits(cur, pid, limits, 1)
+                self._check_job_limits(cur, pid, limits, 1, kind)
             cur.execute(_JOB_INSERT, (jid, pid, kind, payload_json, max_attempts, rid))
             return self._decode_job(cur, cur.fetchone())
 
@@ -1281,7 +1287,7 @@ class Store(AccountsMixin):
                     out[job.run_id] = job
             new = [(rid, payload) for rid, payload in prepared if rid not in out]
             if limits is not None and new:
-                self._check_job_limits(cur, pid, limits, len(new))
+                self._check_job_limits(cur, pid, limits, len(new), kind)
             for rid, payload in new:
                 cur.execute(_JOB_INSERT, (uuid.uuid4(), pid, kind, payload, max_attempts, rid))
                 out[rid] = self._decode_job(cur, cur.fetchone())
@@ -1303,13 +1309,15 @@ class Store(AccountsMixin):
             return [self._decode_job(cur, r) for r in cur.fetchall()]
 
     def claim(self, worker_id: str, kinds: tuple[str, ...] | list[str] | None = None, *,
-              max_running_per_owner: int | None = None) -> Job | None:
+              max_running_per_owner: int | None = None,
+              priority_kinds: tuple[str, ...] = ("ingest",)) -> Job | None:
         """queued 작업 하나를 running 으로 바꿔 반환한다 (없으면 None). 순서는 ``_JOB_CLAIM`` 의 설명 (T-50: 사용자
         사이 공정; 소유자 없는 프로젝트만 있으면 예전과 같이 가장 오래된 것 먼저).
 
         kinds (T-43): 주면 그 종류의 작업만 가져온다 (예: 업로드 읽기 전용 워커).
         max_running_per_owner (T-50): 주면 소유자마다 동시에 running 인 작업을 그 수(또는 그 사용자의
         quota_overrides.jobs_running) 아래로 둔다.
+        priority_kinds (T-52): 이 종류의 작업을 먼저 가져온다 (기본: 업로드 읽기).
         """
         _check_int(max_running_per_owner, "max_running_per_owner", minimum=1, allow_none=True)
         _check_text(worker_id, "worker_id", max_len=200)
@@ -1320,7 +1328,8 @@ class Store(AccountsMixin):
                 raise InvalidArgument("kinds 는 작업 종류 식별자 목록이어야 함")
         with self._tx() as cur:
             cur.execute(_CLAIM_LOCK, (_CLAIM_LOCK_KEY,))
-            cur.execute(_JOB_CLAIM, (worker_id, kind_list, kind_list, max_running_per_owner, max_running_per_owner))
+            cur.execute(_JOB_CLAIM, (worker_id, kind_list, kind_list, max_running_per_owner, max_running_per_owner,
+                                     list(priority_kinds)))
             return self._decode_job(cur, cur.fetchone())
 
     def heartbeat(self, job_id: Any, worker_id: str, progress: int, total: int | None = None) -> bool:

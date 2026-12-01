@@ -1,0 +1,12 @@
+{
+  "status": 429,
+  "body": {
+    "error": {
+      "code": "busy",
+      "message": "서버가 바쁩니다 (로그인·가입 동시 처리 한도). 잠시 뒤 다시 하세요",
+      "detail": {
+        "retry_after": 5
+      }
+    }
+  }
+}

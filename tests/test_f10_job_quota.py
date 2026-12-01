@@ -29,7 +29,7 @@ SAMPLE = "c" * 64
 
 def test_default_job_quotas():
     q = Quotas()
-    assert q.jobs_running == 1 and q.jobs_active == 300
+    assert q.jobs_running == 1 and q.jobs_active == 120 and q.ingest_queued == 3  # T-52: 300 → 120, ingest 따로
     fields = AccountSettings.__dataclass_fields__
     assert fields["max_queue"].default > q.jobs_active  # 사이트 대기열이 한 사용자의 계획을 막지 않음
 
@@ -75,15 +75,15 @@ def test_running_jobs_do_not_count_against_queue_quota(store):  # noqa: F811
     u = _user(store, "run")
     p = store.create_project("p", owner_id=u.id)
     limits = store_pkg.JobLimits(u.id, max_active=2, max_per_day=100, max_queue=1000)
-    store.enqueue(p.id, "ingest", {}, limits=limits)
-    store.enqueue(p.id, "ingest", {}, limits=limits)
+    store.enqueue(p.id, "analysis", {}, limits=limits)
+    store.enqueue(p.id, "analysis", {}, limits=limits)
     with pytest.raises(store_pkg.QuotaExceeded) as e:
-        store.enqueue(p.id, "ingest", {}, limits=limits)
+        store.enqueue(p.id, "analysis", {}, limits=limits)
     assert e.value.detail == {"limit": 2, "queued": 2, "requested": 1}
     assert store.claim("w1", max_running_per_owner=1) is not None  # 하나가 실행 중으로
     usage = store.user_usage(u.id)
     assert (usage["jobs_queued"], usage["jobs_running"], usage["jobs_active"]) == (1, 1, 2)
-    store.enqueue(p.id, "ingest", {}, limits=limits)  # 대기 1 + 1 ≤ 2
+    store.enqueue(p.id, "analysis", {}, limits=limits)  # 대기 1 + 1 ≤ 2
     assert store.claim("w2", max_running_per_owner=1) is None  # 실행 중 1 은 그대로 (사용자마다)
 
 
@@ -149,13 +149,14 @@ def test_plan_run_enqueues_atomically(store, migrated_schema, jobs_active):  # n
             assert err["code"] == "job_quota" and err["detail"] == {"limit": 5, "queued": 0, "requested": n}
             assert "아무 작업도 넣지 않았습니다" in err["message"]
             assert jobs == []  # 일부만 들어가지 않음
-            assert _ok(c.get(f"{API}/auth/me"))["usage"]["jobs_today"] == 1  # 업로드 읽기 1 개뿐
+            assert _ok(c.get(f"{API}/auth/me"))["usage"]["jobs_today"] == 0  # T-52: 업로드 읽기는 따로 셈
         else:
             body = _ok(r, 202)
             assert len(body["analyses"]) == n and all(v["job_id"] for v in body["analyses"].values())
             assert len(jobs) == n and {j.status for j in jobs} == {"queued"}
             me = _ok(c.get(f"{API}/auth/me"))
-            assert me["usage"]["jobs_queued"] == n and me["quotas"]["jobs_active"] == 300
+            # T-52: 기본 120, 새 계정(확인 24시간 안)은 40
+            assert me["usage"]["jobs_queued"] == n and me["quotas"]["jobs_active"] == 40
             again = _ok(c.post(f"{API}/projects/{pid}/plan/run", json={"sample_snapshot_id": sid, "which": "all"}), 202)
             assert {k: v["job_id"] for k, v in again["analyses"].items()} == \
                 {k: v["job_id"] for k, v in body["analyses"].items()}  # 다시 눌러도 새 작업 없음
