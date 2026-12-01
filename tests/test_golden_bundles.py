@@ -17,6 +17,7 @@ S3·S4 케이스, PROCESS 는 여기서도 따로) 두 가지로 만든다.
 from __future__ import annotations
 
 import hashlib
+import json
 import importlib.util
 import math
 import sys
@@ -141,8 +142,17 @@ def test_bundle_provenance(set_name):
     files = build_files(golden_sample("s1"), analyses=[{**a, "result_hash": "sha256:" + "0" * 64} for a in reqs],
                         scores=gb.scores(set_name), engine_version=gb.ENGINE_VERSION,
                         generated_at=gb.GENERATED_AT[set_name])
-    assert files["analysis.sps"] == sps
-    assert files["settings.json"] == gb.bundle_file(set_name, "settings").read_bytes()
+    # 머리말 주석(안내 문구)은 그 뒤로 바뀔 수 있다: 실행되는 명령(주석 아닌 줄)이 바이트 그대로인지 본다.
+    def commands(data: bytes) -> list[bytes]:
+        return [ln for ln in data.split(b"\r\n") if ln.strip() and not ln.startswith(b"*")]
+
+    assert commands(files["analysis.sps"]) == commands(sps)
+    made = json.loads(files["settings.json"])
+    kept = json.loads(gb.bundle_file(set_name, "settings").read_bytes())
+    for name in ("analysis.sps", "README.txt"):  # 안내 문구가 든 두 파일의 해시는 문구와 함께 바뀜
+        made["files"].pop(name, None)
+        kept["files"].pop(name, None)
+    assert made == kept
 
 
 @pytest.mark.parametrize("set_name", SETS)
