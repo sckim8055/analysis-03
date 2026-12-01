@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "reauth_required",
+      "message": "관리자 기능은 최근 15분 안에 본인 확인이 필요합니다 (POST /auth/reauth)",
+      "detail": {}
+    }
+  }
+}

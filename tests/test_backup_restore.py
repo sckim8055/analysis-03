@@ -3,6 +3,7 @@
 프로젝트·자료 만들기 → 백업(덤프 + manifest + 키 묶음) → 원본 데이터베이스 삭제 → 새 데이터베이스·빈 키 저장소에
 복원 → 무결성 검사 통과. 음성 사례: 틀린 암호, 키 묶음 없음, 바뀐 덤프, 같은 폴더의 키, 비어 있지 않은 대상,
 pg_dump 없음, 지운 프로젝트(crypto-shredding)가 옛 백업에서 되살아나지 않음.
+F10: 계정 모드의 서버 키(``__server__``)도 키 묶음에 들어가고 복원되며, 무결성 검사가 계정(app_user)을 복호화한다.
 
 데이터베이스 이름은 ``a03_t32_`` 로 시작한다. DSN 은 ANALYSIS03_TEST_DSN 에서만 읽는다.
 """
@@ -181,7 +182,7 @@ def test_full_drill_restore_into_fresh_database_with_new_keystore(made_backup, d
         report = store.verify_store(st)
         assert report["problems"] == []
         assert report["checked"] == {"project": 2, "upload": 2, "snapshot": 4, "analysis_run": 2, "change_log": 2,
-                                     "doc": 2, "job": 2}
+                                     "doc": 2, "job": 2, "app_user": 0}
         a = made_backup["data"]["alpha"]
         assert st.get_upload(a["upload"]).content == b"id,score\n1,alpha\n"
         assert st.get_snapshot(a["snapshot"]).payload == b"snapshot-alpha" * 30
@@ -346,3 +347,141 @@ def test_tool_major_parsing_and_mismatch_refused(monkeypatch):
     with pytest.raises(backup_tool.ToolError) as exc:
         backup_tool.require_same_major("x", "dbname=unused", "pg_restore")
     assert "주 버전(17)" in str(exc.value) and "(16)" in str(exc.value)
+
+
+# ---------------------------------------------------------------------------
+# F10: 계정 모드의 서버 키 (__server__)
+# ---------------------------------------------------------------------------
+
+TERMS = "0123456789abcdef"
+USER_EMAILS = ("backup-one@example.org", "backup-two@example.org")
+
+
+def _populate_accounts(dsn: str, keystore) -> dict:
+    """프로젝트 자료 + 계정 둘 (서버 키가 처음 쓸 때 만들어짐)."""
+    import store
+
+    data = _populate(dsn, keystore)
+    users = {}
+    with store.Store(dsn, keystore=keystore, min_size=1, max_size=2) as st:
+        for i, email in enumerate(USER_EMAILS):
+            u, created = st.create_user(email, password_hash=None, display_name=f"사용자 {i}", terms_version=TERMS)
+            assert created
+            users[email] = u.id
+    return {"projects": data, "users": users}
+
+
+def test_server_key_backup_and_restore_drill(databases, tmp_path, monkeypatch, capsys):
+    import store
+    from store.keybundle import read_header, unwrap_bundle
+    from store.keystore import SERVER_KEY_NAME
+
+    src = databases()
+    ks_dir = tmp_path / "ks-src"
+    ks = store.FileKeyStore(ks_dir)
+    data = _populate_accounts(src, ks)
+    server_key = ks.get(SERVER_KEY_NAME)
+    _env(monkeypatch, src, ks_dir)
+    out, keys_out = tmp_path / "b", tmp_path / "k"
+    assert backup_tool.main(["--out", str(out), "--keys-out", str(keys_out)]) == 0
+    printed = capsys.readouterr().out
+    assert "서버 키(__server__)도 들어 있음" in printed
+    [bdir] = list(out.iterdir())
+    [bundle] = list(keys_out.iterdir())
+    manifest = json.loads((bdir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["server_key_recorded"] is True and manifest["key_bundle"]["server_key"] is True
+    raw = bundle.read_bytes()
+    assert read_header(raw)["server_key"] is True
+    keys, sk = unwrap_bundle(raw, PASSPHRASE)
+    assert sk == server_key and len(keys) == 2
+    assert_no_key_material([server_key], [printed, json.dumps(manifest), raw.decode("utf-8")],
+                           [(bdir / "db.dump").read_bytes()])
+    databases.drop(src)
+
+    # 새 PC: 빈 키 저장소 + 키 묶음 → 서버 키도 들어가고 계정이 읽힌다
+    target = databases()
+    new_ks = tmp_path / "ks-new"
+    _env(monkeypatch, target, new_ks)
+    assert restore_tool.main(["--backup", str(bdir), "--keys", str(bundle)]) == 0
+    printed = capsys.readouterr().out
+    assert "서버 키 가져옴" in printed and "app_user 2" in printed
+    ks2 = store.FileKeyStore(new_ks)
+    assert ks2.get(SERVER_KEY_NAME) == server_key
+    with store.Store(target, keystore=ks2, min_size=1, max_size=2) as st:
+        report = store.verify_store(st)
+        assert report["problems"] == [] and report["checked"]["app_user"] == 2
+        for email, uid in data["users"].items():
+            assert st.get_user(uid).email == email
+            assert st.find_user(email).id == uid  # 이메일 HMAC 도 같은 키
+    # 같은 키 저장소로 다시: 서버 키는 이미 있음
+    target2 = databases()
+    _env(monkeypatch, target2, new_ks)
+    assert restore_tool.main(["--backup", str(bdir), "--keys", str(bundle)]) == 0
+    assert "서버 키 이미 있음" in capsys.readouterr().out
+
+    # 키 묶음 없이 빈 키 저장소: 무결성 검사가 계정을 읽을 수 없다고 알린다 (새 서버 키를 만들지 않음)
+    target3 = databases()
+    empty = tmp_path / "ks-empty"
+    _env(monkeypatch, target3, empty)
+    assert restore_tool.main(["--backup", str(bdir)]) == 4
+    err = capsys.readouterr().err
+    assert "ServerKeyUnavailable" in err and "계정 2개" in err and "서버 키(__server__)" in err
+    assert not store.FileKeyStore(empty).has(SERVER_KEY_NAME)
+
+
+def test_server_key_conflict_refused_on_restore(databases, tmp_path, monkeypatch, capsys):
+    import store
+    from store.keystore import SERVER_KEY_NAME
+
+    src = databases()
+    ks_dir = tmp_path / "ks-src"
+    _populate_accounts(src, store.FileKeyStore(ks_dir))
+    _env(monkeypatch, src, ks_dir)
+    assert backup_tool.main(["--out", str(tmp_path / "b"), "--keys-out", str(tmp_path / "k")]) == 0
+    capsys.readouterr()
+    [bdir] = list((tmp_path / "b").iterdir())
+    [bundle] = list((tmp_path / "k").iterdir())
+    other = tmp_path / "ks-other"
+    store.FileKeyStore(other).create(SERVER_KEY_NAME, b"\x07" * 32)  # 다른 서버 키가 이미 있음
+    target = databases()
+    _env(monkeypatch, target, other)
+    assert restore_tool.main(["--backup", str(bdir), "--keys", str(bundle)]) == 4
+    assert "다른 서버 키" in capsys.readouterr().err
+    assert store.FileKeyStore(other).get(SERVER_KEY_NAME) == b"\x07" * 32  # 덮어쓰지 않음
+
+
+def test_backup_refuses_when_server_key_missing(databases, tmp_path, monkeypatch, capsys):
+    import store
+    from store.keystore import SERVER_KEY_NAME
+
+    src = databases()
+    ks_dir = tmp_path / "ks"
+    ks = store.FileKeyStore(ks_dir)
+    _populate_accounts(src, ks)
+    ks.delete(SERVER_KEY_NAME)
+    _env(monkeypatch, src, ks_dir)
+    assert backup_tool.main(["--out", str(tmp_path / "o"), "--keys-out", str(tmp_path / "k")]) == 3
+    assert "서버 키(__server__)" in capsys.readouterr().err
+    assert not (tmp_path / "k").exists() and list((tmp_path / "o").iterdir()) == []
+    # 키 묶음 없는 백업은 만들되 서버 키도 없다고 알린다
+    _env(monkeypatch, src, ks_dir, passphrase=None)
+    assert backup_tool.main(["--out", str(tmp_path / "o2")]) == 0
+    assert "서버 키(__server__)도 키 묶음에 없음" in capsys.readouterr().out
+
+
+def test_key_bundle_server_key_flag_is_authenticated():
+    """머리글의 server_key 표시를 지우면 (AAD) 풀리지 않는다; 예전 묶음(서버 키 없음)은 그대로 풀린다."""
+    import uuid
+
+    from store.keybundle import KeyBundleError, unwrap_bundle, wrap_keys
+
+    pid = uuid.uuid4()
+    data = wrap_keys({pid: b"\x01" * 32}, PASSPHRASE, dump_sha256=None, server_key=b"\x02" * 32)
+    doc = json.loads(data)
+    del doc["server_key"]
+    with pytest.raises(KeyBundleError):
+        unwrap_bundle(json.dumps(doc).encode(), PASSPHRASE)
+    plain = wrap_keys({pid: b"\x01" * 32}, PASSPHRASE, dump_sha256=None)
+    assert unwrap_bundle(plain, PASSPHRASE) == ({pid: b"\x01" * 32}, None)
+    with pytest.raises(KeyBundleError):
+        wrap_keys({}, PASSPHRASE, dump_sha256=None, server_key=b"short")

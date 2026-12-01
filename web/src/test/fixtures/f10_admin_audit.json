@@ -1,0 +1,183 @@
+{
+  "status": 200,
+  "body": {
+    "entries": [
+      {
+        "id": "82978522-ef56-4396-a299-4499de8e8497",
+        "at": "2026-12-01T02:42:23.913454+00:00",
+        "action": "auth.reauth",
+        "detail": {},
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "5d76b8a3-da6d-45fc-a2ba-061b67ab2e51",
+        "at": "2026-12-01T02:42:23.669466+00:00",
+        "action": "auth.reauth_failure",
+        "detail": {},
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "7a0382fe-2bd3-4f35-ace5-4f89cb7e5128",
+        "at": "2026-12-01T02:42:23.364834+00:00",
+        "action": "admin.user_status",
+        "detail": {
+          "status": "active",
+          "target": "e41baddf-7ae1-429f-a6b1-721f9d5cb28b"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "8fa5751f-c7e5-431f-a2fa-462f23dc0b7f",
+        "at": "2026-12-01T02:42:23.066316+00:00",
+        "action": "admin.user_status",
+        "detail": {
+          "status": "disabled",
+          "target": "e41baddf-7ae1-429f-a6b1-721f9d5cb28b"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "5aaab2c0-33e6-4de1-add7-8c3d2d9a14e2",
+        "at": "2026-12-01T02:42:23.059965+00:00",
+        "action": "admin.user_quotas",
+        "detail": {
+          "keys": [
+            "projects",
+            "upload_bytes"
+          ],
+          "target": "e41baddf-7ae1-429f-a6b1-721f9d5cb28b"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "4b00d579-9c9b-443a-b953-2012083014dc",
+        "at": "2026-12-01T02:42:23.012710+00:00",
+        "action": "admin.site_setting",
+        "detail": {
+          "key": "signup_open"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "09fd0fc8-9f74-4bfe-9749-f3231d94bb3b",
+        "at": "2026-12-01T02:42:22.872449+00:00",
+        "action": "admin.site_setting",
+        "detail": {
+          "key": "signup_open"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "8ad012de-fe4c-47cd-9459-c49849065a40",
+        "at": "2026-12-01T02:41:24.802369+00:00",
+        "action": "auth.login",
+        "detail": {
+          "method": "verify_email"
+        },
+        "user_id": "e41baddf-7ae1-429f-a6b1-721f9d5cb28b"
+      },
+      {
+        "id": "e319aa30-bbcc-47da-84bf-d7ce02705b0b",
+        "at": "2026-12-01T02:41:24.801048+00:00",
+        "action": "account.verify",
+        "detail": {
+          "role": "user"
+        },
+        "user_id": "e41baddf-7ae1-429f-a6b1-721f9d5cb28b"
+      },
+      {
+        "id": "7fbf316d-e315-4343-97ed-88494110577f",
+        "at": "2026-12-01T02:41:24.747575+00:00",
+        "action": "account.signup",
+        "detail": {
+          "email_hmac": "c4f94678d1186661b4b5528b818ad6bae568a9346daa42d74b89df24c54ed32b"
+        },
+        "user_id": "e41baddf-7ae1-429f-a6b1-721f9d5cb28b"
+      },
+      {
+        "id": "c060b6f0-aea4-4f47-be84-bc4ec44b4631",
+        "at": "2026-12-01T02:41:24.523326+00:00",
+        "action": "auth.password_change",
+        "detail": {},
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "ababde48-5fb7-4ba9-a0af-730bd5da737f",
+        "at": "2026-12-01T02:41:23.918988+00:00",
+        "action": "auth.reauth_failure",
+        "detail": {},
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "682e1a05-37d1-49d0-ae97-866131b63d6f",
+        "at": "2026-12-01T02:41:23.629566+00:00",
+        "action": "account.profile",
+        "detail": {
+          "display_name": true
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "b2c774a1-e03c-4b36-a185-6c21e4f1c28b",
+        "at": "2026-12-01T02:41:23.576360+00:00",
+        "action": "auth.logout",
+        "detail": {},
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "00cebd33-ea8a-4c48-863f-98d7e60b4fda",
+        "at": "2026-12-01T02:41:23.521868+00:00",
+        "action": "auth.login",
+        "detail": {
+          "method": "code"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "5addc150-6433-49f9-8220-fbbd5646600c",
+        "at": "2026-12-01T02:41:23.434648+00:00",
+        "action": "auth.login_failure",
+        "detail": {
+          "method": "code",
+          "email_hmac": "59102505f91ea83c86bd64ccd86c99b6ed38cb544daf291235467e37edfeb37a"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "96b65d31-d451-47b8-a040-42de7d9661e4",
+        "at": "2026-12-01T02:41:23.370162+00:00",
+        "action": "auth.login",
+        "detail": {
+          "method": "password"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "e151b064-3ca1-4ca1-a065-33d86647e421",
+        "at": "2026-12-01T02:41:23.112171+00:00",
+        "action": "auth.login_failure",
+        "detail": {
+          "method": "password",
+          "email_hmac": "59102505f91ea83c86bd64ccd86c99b6ed38cb544daf291235467e37edfeb37a"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "9ce8e343-101c-4853-979c-d37e2b59d916",
+        "at": "2026-12-01T02:41:22.901162+00:00",
+        "action": "auth.logout",
+        "detail": {},
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      },
+      {
+        "id": "5468438a-3a9a-4461-9198-3db7dab2f17a",
+        "at": "2026-12-01T02:41:22.527213+00:00",
+        "action": "auth.login",
+        "detail": {
+          "method": "verify_email"
+        },
+        "user_id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08"
+      }
+    ]
+  }
+}

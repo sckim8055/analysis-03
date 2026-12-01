@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "account_disabled",
+      "message": "사용이 중지된 계정입니다",
+      "detail": {}
+    }
+  }
+}

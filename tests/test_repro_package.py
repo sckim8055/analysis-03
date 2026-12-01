@@ -157,6 +157,9 @@ def test_sav_non_integer_values_bit_exact(tmp_path):
     assert np.asarray(data["v0001"], dtype=np.float64).tobytes() == np.array(vals, dtype=np.float64).tobytes()
 
 
+PLACEHOLDER_PATH = "C:\\폴더 경로"
+
+
 def test_no_paths_or_user_strings(package, tmp_path):
     forbidden = [str(tmp_path), str(ROOT), "/home/", "/Users/", "/tmp", "C:\\", "D:\\"]
     for s in (getpass.getuser(), socket.gethostname()):
@@ -164,6 +167,10 @@ def test_no_paths_or_user_strings(package, tmp_path):
             forbidden.append(s)
     for name, data in _files(package).items():
         text = data.decode("utf-8", errors="replace") if name != "data.sav" else data.decode("latin-1")
+        if name != "data.sav":
+            # F10: 작업 폴더 명령의 꼴 (CD 'C:\폴더 경로'.) 은 고정된 자리표시 경로라 빼고 본다 (실제 경로는 여전히 금지)
+            assert text.count(PLACEHOLDER_PATH) == (2 if name in ("README.txt", "analysis.sps") else 0)
+            text = text.replace(PLACEHOLDER_PATH, "")
         for f in forbidden:
             assert f not in text, (name, f)
         if name != "data.sav":

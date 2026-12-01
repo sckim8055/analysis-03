@@ -1,0 +1,13 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "project_quota",
+      "message": "프로젝트 수 한도에 닿았습니다. 쓰지 않는 프로젝트를 지우세요",
+      "detail": {
+        "limit": 1,
+        "used": 1
+      }
+    }
+  }
+}

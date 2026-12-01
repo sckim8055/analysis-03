@@ -1,0 +1,12 @@
+{
+  "status": 413,
+  "body": {
+    "error": {
+      "code": "payload_too_large",
+      "message": "업로드 파일이 크기 한도를 넘음",
+      "detail": {
+        "max_bytes": 64
+      }
+    }
+  }
+}

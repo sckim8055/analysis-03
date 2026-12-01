@@ -106,6 +106,26 @@ API 계약이 바뀌면 `npm run gen:api` 로 `src/api/schema.d.ts` 를 다시 �
 - 서버는 저장을 암호화하므로 로컬에서 띄울 때 `ANALYSIS03_KEYSTORE=file:<저장소 밖의 임시 폴더>` (권한 0700)를
   서버와 워커에 같은 값으로 줍니다 (`docs/backup.md`).
 
+## 계정 모드 (F10)
+
+- 시작할 때 `GET /api/v1/auth/config` 로 서버의 접속 방식을 정한다 (`src/api/boot.ts`). 200 이면 계정 모드: 주소 조각의
+  `#launch=`·`#token=` 을 쓰지 않고(지우기만), 로컬 세션 끝점을 부르지 않으며, 저장된 세션 토큰도 지운다. 모든 요청은
+  `credentials: 'same-origin'` + `X-Requested-With: a03` (세션은 HttpOnly 쿠키라 화면이 다루지 않음). 401 `login_required`
+  가 오면 로그인 화면으로 가고, 가려던 주소는 메모리에만 기억한다. 403 `accounts_off`·launch·local 서버의 401 이면 지금까지의
+  흐름 그대로, 서버에 닿지 못하거나 429 이면 "다시 시도" 화면.
+- 메일 링크 `#/verify?token=…`·`#/reset?token=…` 는 시작하자마자 `history.replaceState` 로 `/verify`·`/reset` 으로 바뀌고
+  토큰은 메모리에서 한 번만 꺼내 쓴다.
+- 화면: `src/pages/accounts/` (로그인·가입·확인·재설정·내 계정·관리자·위 막대). Turnstile 은 설정에 사이트 키가 있을 때만
+  `https://challenges.cloudflare.com` 스크립트를 불러온다 (서버 CSP 도 그때만 그 출처를 허용).
+- 고정 응답 `src/test/fixtures/f10_*.json`: 계정 모드 로컬 서버(MAIL_BACKEND=log)에서 `scripts/record-fixtures-accounts.mjs`
+  로 기록 (그 파일 머리의 준비; 메일 대신 서버 로그에서 링크·코드를 읽음). 이메일은 `*@example.org` 만, 토큰·코드·쿠키는
+  없다 (`src/test/repo-rules.test.ts`).
+- 연기 시험: 계정 모드 서버와 워커를 띄운 셸에서
+  `ANALYSIS03_E2E_MODE=accounts ANALYSIS03_API=http://127.0.0.1:<포트> ANALYSIS03_SERVER_LOG=<서버 로그 파일> npm run e2e:local`
+  — 가입 → 확인(로그의 링크) → 비밀번호 로그인 → 로그아웃 → 코드 로그인 → 1 → 9단계 → 두 번째 사용자 격리 → 계정 삭제
+  (`e2e/accounts.e2e.test.tsx`; jsdom 에는 쿠키 저장이 없어 `e2e/cookies.ts` 가 같은 출처 요청에 쿠키를 붙임). 인증 경로는
+  주소마다 분당 30번이라 연달아 여러 번 돌리면 429 가 날 수 있다 (1분 기다림).
+
 ## 구조
 
 | 경로              | 내용                                                                                                     |

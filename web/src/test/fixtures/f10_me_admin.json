@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "body": {
+    "id": "2a6b3475-d0f4-41f0-9929-fae2f45dae08",
+    "email": "admin@example.org",
+    "display_name": "관리자",
+    "role": "admin",
+    "status": "active",
+    "has_password": true,
+    "access_mode": "accounts",
+    "terms_version": "b460b9c3ee8b3eba",
+    "quotas": {
+      "projects": 5,
+      "upload_bytes": 20971520,
+      "upload_cells": 1000000,
+      "upload_rows": 50000,
+      "stored_bytes": 314572800,
+      "jobs_active": 300,
+      "jobs_running": 1,
+      "jobs_per_day": 500,
+      "bootstrap": 10000,
+      "exports_per_hour": 60
+    },
+    "usage": {
+      "projects": 0,
+      "stored_bytes": 0,
+      "jobs_active": 0,
+      "jobs_queued": 0,
+      "jobs_running": 0,
+      "jobs_today": 0,
+      "exports_this_hour": 0
+    },
+    "created_at": "2026-12-01T02:41:22.464267+00:00",
+    "last_login_at": "2026-12-01T02:41:22.526517+00:00"
+  }
+}

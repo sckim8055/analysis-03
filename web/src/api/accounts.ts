@@ -1,0 +1,74 @@
+// F10: 계정 모드 끝점 (docs/accounts.md 의 표). 모든 호출은 src/api/client.ts 를 지난다 (계정 모드에서는 쿠키 +
+// X-Requested-With). 비밀번호·코드·링크 토큰은 요청 본문에만 담고 저장하지 않는다.
+import { requestJson } from './client';
+import type {
+  Accepted,
+  AccountsConfig,
+  AdminQuotaChange,
+  AdminUserChange,
+  AdminUsers,
+  AuditList,
+  DeletedAccount,
+  Legal,
+  LoggedOut,
+  Me,
+  Quotas,
+  SiteSettings,
+  SiteUsage,
+} from './types-accounts';
+
+const p = encodeURIComponent;
+
+/** 본인 확인 (재인증·계정 삭제): 비밀번호 또는 방금 받은 이메일 코드 */
+export type Proof = { password: string } | { code: string };
+
+export interface SignupBody {
+  email: string;
+  password?: string;
+  display_name?: string;
+  accept_terms: true;
+  terms_version: string;
+  turnstile?: string;
+}
+
+export const accountsApi = {
+  /** 공개 설정. 계정 모드가 아니면 403 accounts_off (launch 서버는 토큰 없는 요청을 401). */
+  config: () => requestJson<AccountsConfig>('GET', '/auth/config', { anonymous: true }),
+  legal: () => requestJson<Legal>('GET', '/legal'),
+  signup: (body: SignupBody) => requestJson<Accepted>('POST', '/auth/signup', { json: body }),
+  verify: (token: string) => requestJson<Me>('POST', '/auth/verify', { json: { token } }),
+  resendVerification: (email: string, turnstile?: string) =>
+    requestJson<Accepted>('POST', '/auth/resend-verification', { json: { email, turnstile } }),
+  login: (email: string, password: string, turnstile?: string) =>
+    requestJson<Me>('POST', '/auth/login', { json: { email, password, turnstile } }),
+  requestCode: (email: string, turnstile?: string) =>
+    requestJson<Accepted>('POST', '/auth/code/request', { json: { email, turnstile } }),
+  codeLogin: (email: string, code: string) =>
+    requestJson<Me>('POST', '/auth/code/login', { json: { email, code } }),
+  resetRequest: (email: string, turnstile?: string) =>
+    requestJson<Accepted>('POST', '/auth/password/reset-request', { json: { email, turnstile } }),
+  reset: (token: string, newPassword: string) =>
+    requestJson<Me>('POST', '/auth/password/reset', { json: { token, new_password: newPassword } }),
+  me: () => requestJson<Me>('GET', '/auth/me'),
+  updateMe: (displayName: string | null) =>
+    requestJson<Me>('PATCH', '/auth/me', { json: { display_name: displayName } }),
+  deleteMe: (proof: Proof) => requestJson<DeletedAccount>('DELETE', '/auth/me', { json: proof }),
+  changePassword: (body: { current_password?: string; code?: string; new_password: string }) =>
+    requestJson<Me>('POST', '/auth/password/change', { json: body }),
+  reauth: (proof: Proof) => requestJson<Me>('POST', '/auth/reauth', { json: proof }),
+  logout: () => requestJson<LoggedOut>('POST', '/auth/logout', { json: {} }),
+  logoutAll: () => requestJson<LoggedOut>('POST', '/auth/logout-all', { json: {} }),
+
+  adminUsers: () => requestJson<AdminUsers>('GET', '/admin/users'),
+  adminDisable: (id: string) =>
+    requestJson<AdminUserChange>('POST', `/admin/users/${p(id)}/disable`, { json: {} }),
+  adminEnable: (id: string) =>
+    requestJson<AdminUserChange>('POST', `/admin/users/${p(id)}/enable`, { json: {} }),
+  adminQuotas: (id: string, overrides: Partial<Quotas>) =>
+    requestJson<AdminQuotaChange>('PUT', `/admin/users/${p(id)}/quotas`, { json: { overrides } }),
+  adminUsage: () => requestJson<SiteUsage>('GET', '/admin/usage'),
+  adminSettings: () => requestJson<SiteSettings>('GET', '/admin/settings'),
+  adminPutSettings: (signupOpen: boolean) =>
+    requestJson<SiteSettings>('PUT', '/admin/settings', { json: { signup_open: signupOpen } }),
+  adminAudit: (limit = 100) => requestJson<AuditList>('GET', '/admin/audit', { query: { limit } }),
+};

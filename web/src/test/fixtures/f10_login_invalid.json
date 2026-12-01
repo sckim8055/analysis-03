@@ -1,0 +1,10 @@
+{
+  "status": 401,
+  "body": {
+    "error": {
+      "code": "invalid_credentials",
+      "message": "이메일 또는 비밀번호가 맞지 않습니다",
+      "detail": {}
+    }
+  }
+}

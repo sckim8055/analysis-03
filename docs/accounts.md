@@ -22,9 +22,44 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
    `TRUSTED_IP_HEADER` 가 없으면 경고 한 줄이 나온다. 워커는 계정 모드에서 작업마다 하위 프로세스를 띄운다.
 7. **관리자 첫 로그인**: 공개 주소에서 `ADMIN_EMAILS` 의 주소로 가입 → 메일의 확인 링크 → 관리자. 이때 계정 모드 전의
    프로젝트(소유자 없음)가 이 관리자에게 넘어간다 (감사 기록 `accounts.assign_orphans`; 다시 시작해도 한 번만).
-8. **백업**: 지금의 백업 도구(tools/backup.py)는 프로젝트 키만 키 묶음에 넣고 **서버 키(`__server__`)는 넣지 않는다**
-   (이 티켓에서 tools/ 를 고치지 않았음). 다른 PC 로 복원하면 계정의 이메일을 읽을 수도 찾을 수도 없어 서버가 시작하지
-   않는다 (`ServerKeyUnavailable`). 서버 키를 따로 보관하는 방법은 후속 작업이다.
+8. **백업**: `tools/backup.py --keys-out` 의 키 묶음에는 프로젝트 키와 함께 **서버 키(`__server__`)** 도 들어간다 (F10;
+   계정의 이메일·표시 이름을 암호화하는 키). 데이터베이스에 서버 키 기록이 있는데 키 저장소에 그 키가 없거나 다르면
+   키 묶음을 만들지 않는다. `tools/restore.py --keys` 는 서버 키를 기록과 대조해 넣고, 무결성 검사는 모든 계정
+   (`app_user`)을 복호화해 본다 (키 묶음 없이 다른 PC 로 복원하면 "계정을 읽을 수 없음" 으로 실패; 새 서버 키를 만들지
+   않음). `docs/backup.md`.
+9. **서비스 관리 프로그램 등록**: `docs/service-manager.md` 의 "계정 모드로 공개하기" (서버·워커 두 항목, 설정은 `.env`).
+10. 아래 **"공개 전 확인"** 을 처음부터 끝까지 한 번 한다.
+
+## 공개 전 확인 (차례대로; 하나라도 어긋나면 공개하지 않는다)
+
+1. `git status` 에 `.env` 가 없다 (`.gitignore`). 저장소·문서·스크린숏 어디에도 pepper·API 키·Turnstile 비밀·실제
+   주소가 없다.
+2. 서버를 시작하면 첫 줄에 `analysis-03 (계정 모드): https://<공개 호스트>` 가 나오고, 경고 줄이 없다
+   (`TRUSTED_IP_HEADER` 경고가 나오면 `.env` 를 고친다). `MAIL_BACKEND` 는 `resend` 다 (`log` 는 공개 주소에서 시작을 거부).
+3. 공개 주소를 브라우저로 연다: 로그인 화면이 나온다. 개발자 도구 → 응용 프로그램(Application) → 쿠키에
+   `__Host-a03_session` 이 로그인 뒤에만 생기고 `HttpOnly`·`Secure`·`SameSite=Strict` 이다. Local/Session Storage 에
+   토큰이 없다.
+4. 응답 머리글: `Strict-Transport-Security`, `Content-Security-Policy` (Turnstile 을 켰으면 `script-src`·`frame-src` 에
+   `https://challenges.cloudflare.com` 하나만 더해짐, 끄면 외부 출처 없음), `X-Content-Type-Options: nosniff`.
+5. 내 주소로 가입 → 메일의 링크 → 로그인됨, 오른쪽 위 사용자 메뉴에 "관리자" 가 있다 (`ADMIN_EMAILS`). 없는 주소로
+   "비밀번호 재설정" 을 요청해도 화면이 똑같다 (계정 존재를 알리지 않음).
+6. 이메일 코드 로그인: 코드 메일이 오고, 틀린 코드를 여러 번 넣으면 "n분 뒤 다시 시도" 가 나온다.
+7. 다른 브라우저(또는 시크릿 창)에서 두 번째 계정으로 가입해 프로젝트를 만든다. 첫 계정에서는 그 프로젝트가 보이지
+   않고, 주소를 직접 넣어도 "찾을 수 없음" 이다.
+8. 관리자 화면: 다시 인증을 요구한다 → 사용자 표, 사이트 사용량, 가입 열기·닫기, 보안 기록이 보인다. 가입을 닫으면
+   가입 화면이 "지금은 가입을 받지 않습니다" 가 된다 (확인 뒤 다시 연다).
+9. 계획 실행(8단계 "모두 실행")이 들어가고 워커가 하나씩 처리한다 (사용자마다 실행 중 1, 대기 300).
+10. 백업을 한 번 만들고 (`--keys-out`), 다른 빈 데이터베이스·빈 키 저장소에 복원해 "무결성 검사 통과" 와 `app_user`
+    개수를 확인한 뒤 그 연습용 데이터베이스를 지운다.
+11. 휴대폰(가로 390px 정도)으로 로그인·가입·내 계정 화면이 넘치지 않는지 본다.
+12. 약관·개인정보 처리방침의 "초안" 표시를 지우고 연락처를 채웠다.
+
+## 로컬에서 계정 모드 시험하기 (개발용)
+
+`PUBLIC_ORIGIN=http://127.0.0.1:<포트>` (루프백 이름만 http 허용), `MAIL_BACKEND=log` (링크·코드를 서버 로그에 씀 —
+루프백 출처에서만 허용), `RESEND_API_KEY` 없음. 쿠키는 `Secure` 이지만 브라우저는 `http://127.0.0.1` 을 안전한 출처로
+보아 받는다. 서버가 낸 화면(`web/dist`)을 같은 주소로 연다 (Vite 개발 서버는 다른 출처라 계정 모드에서 쓸 수 없음:
+`ANALYSIS03_DEV_ORIGINS` 는 계정 모드에서 거부). `npm run e2e:local` 의 계정 모드 실행은 `web/README.md`.
 
 ## 끝점 (화면 티켓용 계약)
 
@@ -45,7 +80,7 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 | POST `/auth/code/login` | 아니오 | `{email, code}` | 200 = me + 쿠키 (대기 계정이면 확인도 됨) | 401 `invalid_code`, 429 `too_many_attempts` |
 | POST `/auth/password/reset-request` | 아니오 | `{email, turnstile?}` | 202 (같은 본문; 링크 `#/reset?token=…`, 30분) | |
 | POST `/auth/password/reset` | 아니오 | `{token, new_password}` | 200 = me + 쿠키 (모든 세션 끊김) | 400 `invalid_token`, 422 `password_*` |
-| GET `/auth/me` | 예 | — | 200 `{id, email, display_name, role, status, has_password, access_mode, terms_version, quotas{…}, usage{projects, stored_bytes, jobs_active, jobs_running, jobs_today, exports_this_hour}, created_at, last_login_at}` | 401 `login_required` |
+| GET `/auth/me` | 예 | — | 200 `{id, email, display_name, role, status, has_password, access_mode, terms_version, quotas{…}, usage{projects, stored_bytes, jobs_active, jobs_queued, jobs_running, jobs_today, exports_this_hour}, created_at, last_login_at}` | 401 `login_required` |
 | PATCH `/auth/me` | 예 | `{display_name}` (null 가능) | 200 = me | |
 | DELETE `/auth/me` | 예 | `{password}` 또는 `{code}` (code/request 로 받은 코드) | 200 `{status:"deleted", projects, keys_shredded}` + 쿠키 지움 | 403 `invalid_credentials` |
 | POST `/auth/password/change` | 예 | `{current_password?, code?, new_password}` (비밀번호가 있으면 current_password, 없으면 code/request 로 받은 code 필수) | 200 = me + 새 쿠키 (다른 세션 끊김) | 403 `invalid_credentials`, 422 `password_*` |
@@ -57,9 +92,18 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 | GET `/admin/usage` | 관리자+15분 | — | 200 `{site{users_active, users_pending, users_disabled, projects, storage_bytes, jobs_last_24h, jobs_queued, jobs_running, mail_today}, limits, default_quotas}` | |
 | GET·PUT `/admin/settings` | 관리자+15분 | `{signup_open}` | 200 `{signup_open}` | |
 | GET `/admin/audit?limit=` | 관리자+15분 | — | 200 `{entries:[{id, at, action, detail, user_id}]}` (보안 기록; 이메일 없음) | |
-| 그 밖의 모든 `/projects/...` | 예 (소유자만) | 지금과 같음 | 지금과 같음 | 다른 사람·없는 프로젝트 모두 404 `not_found` (같은 본문), 한도: 403 `project_quota`, 413 `payload_too_large`·`storage_quota`, 507 `site_storage_full`, 429 `job_quota`·`job_day_quota`·`export_quota`, 503 `queue_full`, 422 `bootstrap_quota`·`too_many_rows`·`too_many_cells` |
+| 그 밖의 모든 `/projects/...` | 예 (소유자만) | 지금과 같음 | 지금과 같음 | 다른 사람·없는 프로젝트 모두 404 `not_found` (같은 본문), 한도: 403 `project_quota`, 413 `payload_too_large`·`storage_quota`, 507 `site_storage_full`, 429 `job_quota` (`detail{limit, queued, requested}`)·`job_day_quota`·`export_quota`, 503 `queue_full`, 422 `bootstrap_quota`·`too_many_rows`·`too_many_cells` |
 | POST `/session` | — | — | 403 `launch_disabled` (계정 모드) | |
 | 모든 요청 | — | — | | 429 `too_many_requests` (주소마다 분당 600, 인증 경로 분당 30), 403 `csrf_failed`, 408 `request_timeout` |
+
+작업 한도 (F10): 사용자마다 **실행 중 1** (`QUOTA_JOBS_RUNNING`; 워커가 사용자 사이를 돌아가며 꺼냄)과 **대기 300**
+(`QUOTA_JOBS_ACTIVE` — 이름은 예전 그대로지만 대기(queued) 작업 수를 센다; `usage.jobs_queued` 와 비교), 하루 500
+(`QUOTA_JOBS_PER_DAY`), 사이트 대기열 3000 (`SITE_MAX_QUEUE`). 계획 실행(`POST P/plan/run`)은 새로 넣을 작업 전체를 한
+트랜잭션에서 넣거나 하나도 넣지 않는다 — 넘으면 429 `job_quota` (`detail.limit`, `detail.queued`, `detail.requested`).
+
+Turnstile (F10): `TURNSTILE_SITE_KEY` 가 있으면 화면이 가입·코드 요청·재설정·(실패가 쌓인 뒤의) 로그인에서만
+`https://challenges.cloudflare.com/turnstile/v0/api.js` 를 불러 위젯을 그린다. 정적 화면의 CSP 는 그때만 그 출처
+하나를 `script-src`·`frame-src` 에 더한다 (server.static).
 
 작업 실패 코드 (GET jobs·uploads 의 `error.code`): `job_timeout` (시간 한도), `job_crashed` (작업 프로세스 비정상 종료).
 

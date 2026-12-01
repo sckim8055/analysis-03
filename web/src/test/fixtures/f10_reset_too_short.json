@@ -1,0 +1,10 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "password_too_short",
+      "message": "비밀번호는 10자 이상이어야 합니다",
+      "detail": {}
+    }
+  }
+}

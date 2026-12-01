@@ -9,6 +9,9 @@
 - ``--keys-out <폴더>`` 를 주면 그 폴더에 키 묶음 ``analysis-03-keys-<시각>.json`` 을 따로 쓴다: 키 저장소
   (``ANALYSIS03_KEYSTORE``) 의 프로젝트 키들을 암호(환경 변수 ``ANALYSIS03_BACKUP_PASSPHRASE`` 또는 입력 프롬프트)로
   scrypt + AES-256-GCM 으로 싼 것. 덤프와 같은 폴더(또는 그 안·바깥으로 겹치는 폴더)에는 쓰지 않는다.
+  F10: 데이터베이스에 계정 모드의 서버 키 기록(``site_setting.server_key_id``)이 있으면 키 저장소의 서버 키
+  (``__server__``; 계정의 이메일·표시 이름을 암호화)도 키 묶음에 넣는다. 서버 키가 없거나 기록과 다르면 키 묶음을
+  만들지 않는다 (그 백업으로는 계정을 되살릴 수 없으므로).
 - 키 없이는 백업을 되살릴 수 없다: 키 묶음(과 그 암호) 또는 원래 키 저장소가 꼭 있어야 한다 (docs/backup.md).
 
 종료 코드: 0 성공, 2 설정·사용 오류, 3 백업 실패.
@@ -206,6 +209,18 @@ def app_versions() -> dict[str, str]:
 
 _SNAPSHOT_SQL = "SELECT pg_export_snapshot()"
 _PROJECT_KEYS_SQL = "SELECT id, key_id FROM project ORDER BY id"
+_SERVER_KEY_ID_SQL = "SELECT value FROM site_setting WHERE key = 'server_key_id'"
+_SITE_SETTING_TABLE_SQL = "SELECT to_regclass('site_setting') IS NOT NULL"
+
+
+def recorded_server_key_id(cur) -> str | None:
+    """데이터베이스에 기록된 서버 키 id (16진수; 계정 모드를 쓴 적이 없으면 None). restore.py 도 쓴다."""
+    cur.execute(_SITE_SETTING_TABLE_SQL)
+    if not cur.fetchone()[0]:
+        return None
+    cur.execute(_SERVER_KEY_ID_SQL)
+    row = cur.fetchone()
+    return row[0] if row is not None and isinstance(row[0], str) else None
 
 
 def backup(out: Path, keys_out: Path | None, pg_bin: str | None, dsn_env: str = DSN_ENV) -> dict:
@@ -250,6 +265,7 @@ def _backup_into(target: Path, keys_dir: Path | None, stamp: str, dsn: str, pg_d
     from store.crypto import key_id_of
     from store.integrity import schema_version, table_counts
     from store.keybundle import wrap_keys
+    from store.keystore import SERVER_KEY_NAME
 
     dump_path = target / DUMP_NAME
     try:
@@ -268,7 +284,9 @@ def _backup_into(target: Path, keys_dir: Path | None, stamp: str, dsn: str, pg_d
             version = schema_version(cur)
             cur.execute(_PROJECT_KEYS_SQL)
             projects = cur.fetchall()
+            server_key_id = recorded_server_key_id(cur)
         keys: dict[uuid.UUID, bytes] = {}
+        server_key: bytes | None = None
         if keystore is not None:
             missing = []
             for pid, kid in projects:
@@ -287,6 +305,14 @@ def _backup_into(target: Path, keys_dir: Path | None, stamp: str, dsn: str, pg_d
             if missing:
                 raise ToolError("키 저장소에 키가 없거나 맞지 않는 프로젝트가 있어 키 묶음을 만들지 않음: "
                                 + ", ".join(missing))
+            if server_key_id is not None:  # F10: 계정 모드의 서버 키 (__server__)
+                try:
+                    server_key = keystore.get(SERVER_KEY_NAME)
+                except store.KeyUnavailable:
+                    server_key = None
+                if server_key is None or key_id_of(server_key).hex() != server_key_id:
+                    raise ToolError("키 저장소에 계정 모드의 서버 키(__server__)가 없거나 데이터베이스의 기록과 맞지 않아 "
+                                    "키 묶음을 만들지 않음 (이 키 없이는 계정을 되살릴 수 없음)")
         env = libpq_env(dsn)
         run_pg([pg_dump, "--format=custom", "--no-password", f"--snapshot={snapshot_id}",
                 f"--file={dump_path}"], env, "pg_dump")
@@ -306,17 +332,18 @@ def _backup_into(target: Path, keys_dir: Path | None, stamp: str, dsn: str, pg_d
         "unknown_tables": unknown,
         "projects": len(projects),
         "key_bundle": None,
+        "server_key_recorded": server_key_id is not None,
     }
     bundle_path = None
     if keystore is not None:
         keys_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         bundle_path = keys_dir / f"analysis-03-keys-{stamp}.json"
-        data = wrap_keys(keys, passphrase, dump_sha256=dump_sha)
+        data = wrap_keys(keys, passphrase, dump_sha256=dump_sha, server_key=server_key)
         fd = os.open(bundle_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
         manifest["key_bundle"] = {"file": bundle_path.name, "sha256": hashlib.sha256(data).hexdigest(),
-                                  "project_count": len(keys)}
+                                  "project_count": len(keys), "server_key": server_key is not None}
     (target / MANIFEST_NAME).write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
                                         encoding="utf-8")
     return {"backup_dir": target, "manifest": manifest, "key_bundle": bundle_path}
@@ -340,8 +367,12 @@ def main(argv: list[str] | None = None) -> int:
     say(f"백업 완료: {res['backup_dir'].name} (프로젝트 {m['projects']}개, 덤프 sha256 {m['dump']['sha256']})")
     if res["key_bundle"] is None:
         say("주의: 키 묶음을 만들지 않았음 (--keys-out). 이 백업은 지금 키 저장소의 키가 있어야만 되살릴 수 있음.")
+        if m["server_key_recorded"]:
+            say("주의: 계정 모드의 서버 키(__server__)도 키 묶음에 없음 — 다른 PC 로 복원하면 계정을 쓸 수 없음.")
     else:
         say(f"키 묶음: {res['key_bundle'].name} (덤프와 다른 곳에 보관하고 암호를 잊지 말 것 — 키를 잃으면 자료도 잃음)")
+        if m["key_bundle"]["server_key"]:
+            say("키 묶음에 계정 모드의 서버 키(__server__)도 들어 있음.")
     return EXIT_OK
 
 

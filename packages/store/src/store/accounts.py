@@ -204,6 +204,11 @@ FROM job j JOIN project p ON p.id = j.project_id
 WHERE p.owner_id = %s AND j.status IN ('queued', 'running')
 """
 _QUEUE_LENGTH = "SELECT count(*) FROM job WHERE status = 'queued'"
+# F10: 사용자 한도는 대기(queued) 작업 수로 센다 (실행 중 수는 claim 의 jobs_running 이 따로 막는다)
+_JOBS_QUEUED_OWNER = """
+SELECT count(*) FROM job j JOIN project p ON p.id = j.project_id
+WHERE p.owner_id = %s AND j.status = 'queued'
+"""
 
 # 저장 바이트: 프로젝트에 딸린 큰 열들의 (암호화된) 바이트 합
 _STORAGE_OWNER = """
@@ -293,7 +298,7 @@ class JobLimits:
     """작업 넣기 한도 (T-50; 서버가 사용자별 기본값과 관리자 재정의로 계산해 넘긴다)."""
 
     owner_id: uuid.UUID
-    max_active: int  # 대기 + 실행 중
+    max_active: int  # F10: 대기(queued) 중인 작업 수의 한도 (이름은 예전 그대로; 실행 중 수는 claim 이 따로 막음)
     max_per_day: int
     max_queue: int | None = None  # 사이트 전체 대기열 길이
 
@@ -722,16 +727,21 @@ class AccountsMixin:
     def _lock_owner(cur, owner: uuid.UUID) -> None:
         cur.execute(_OWNER_LOCK, (_OWNER_LOCK_CLASS, str(owner)))
 
+    @staticmethod
+    def _check_queued(cur, limits: JobLimits, n_new: int) -> None:
+        """F10: 사용자의 대기 작업 수 + 새로 넣을 수 ≤ 한도 (넘으면 job_quota; detail 에 한도·지금 대기·요청 수)."""
+        cur.execute(_JOBS_QUEUED_OWNER, (limits.owner_id,))
+        queued = int(cur.fetchone()[0])
+        if queued + n_new > limits.max_active:
+            raise QuotaExceeded("job_quota", {"limit": limits.max_active, "queued": queued, "requested": n_new})
+
     def _check_job_limits(self, cur, project_id: uuid.UUID, limits: JobLimits, n_new: int) -> None:
         cur.execute(_OWNER_OF_PROJECT, (project_id,))
         row = cur.fetchone()
         if row is None or row[0] != limits.owner_id:
             raise NotFound(f"프로젝트 없음: {project_id}")
         self._lock_owner(cur, limits.owner_id)
-        cur.execute(_JOBS_ACTIVE_OWNER, (limits.owner_id,))
-        active = int(cur.fetchone()[0])
-        if active + n_new > limits.max_active:
-            raise QuotaExceeded("job_quota", {"limit": limits.max_active, "active": active, "requested": n_new})
+        self._check_queued(cur, limits, n_new)
         day_key = f"jobs_day:{limits.owner_id}"
         state = self._rate_state(cur, day_key, 86400)
         if state.current + n_new > limits.max_per_day:
@@ -752,16 +762,14 @@ class AccountsMixin:
             row = cur.fetchone()
             if row is None or row[0] != limits.owner_id:
                 raise NotFound(f"프로젝트 없음: {pid}")
-            cur.execute(_JOBS_ACTIVE_OWNER, (limits.owner_id,))
-            active = int(cur.fetchone()[0])
-            if active + n_new > limits.max_active:
-                raise QuotaExceeded("job_quota", {"limit": limits.max_active, "active": active, "requested": n_new})
+            self._check_queued(cur, limits, n_new)
             state = self._rate_state(cur, f"jobs_day:{limits.owner_id}", 86400)
             if state.current + n_new > limits.max_per_day:
                 raise QuotaExceeded("job_day_quota", {"limit": limits.max_per_day, "used": state.current})
 
     def user_usage(self, user_id: Any) -> dict[str, int]:
-        """사용자의 사용량: projects, stored_bytes (암호화된 저장 바이트), jobs_active, jobs_running, jobs_today."""
+        """사용자의 사용량: projects, stored_bytes (암호화된 저장 바이트), jobs_active (대기 + 실행 중), jobs_queued (F10:
+        대기 — 한도 quotas.jobs_active 와 비교하는 수), jobs_running, jobs_today."""
         uid = _uuid(user_id, "user_id")
         with self._tx() as cur:
             cur.execute(_STORAGE_OWNER, (uid,))
@@ -771,7 +779,7 @@ class AccountsMixin:
             day = self._rate_state(cur, f"jobs_day:{uid}", 86400)
             exports = self._rate_state(cur, f"exports:{uid}", 3600)
         return {"projects": int(projects), "stored_bytes": int(stored), "jobs_active": int(active),
-                "jobs_running": int(running), "jobs_today": day.current, "exports_this_hour": exports.current}
+                "jobs_queued": int(active) - int(running), "jobs_running": int(running), "jobs_today": day.current, "exports_this_hour": exports.current}
 
     def site_storage_bytes(self) -> int:
         with self._tx() as cur:

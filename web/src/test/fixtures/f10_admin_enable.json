@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "body": {
+    "changed": true,
+    "user": {
+      "id": "e41baddf-7ae1-429f-a6b1-721f9d5cb28b",
+      "email": "user-two@example.org",
+      "display_name": null,
+      "status": "active",
+      "role": "user",
+      "has_password": true,
+      "quota_overrides": {
+        "projects": 1,
+        "upload_bytes": 64
+      },
+      "created_at": "2026-12-01T02:41:24.746142+00:00",
+      "verified_at": "2026-12-01T02:41:24.800244+00:00",
+      "last_login_at": "2026-12-01T02:41:24.801650+00:00"
+    }
+  }
+}

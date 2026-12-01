@@ -10,9 +10,11 @@
 4. ``pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`` 로 복원한다 (연결 정보는 libpq 환경
    변수로; 암호는 PGPASSWORD/pgpass).
 5. 키 묶음의 키를 키 저장소(``ANALYSIS03_KEYSTORE``)에 넣는다 (같은 키가 이미 있으면 그대로, 다른 키가 있으면 거부).
+   F10: 키 묶음에 계정 모드의 서버 키(``__server__``)가 있으면 데이터베이스의 기록(``site_setting.server_key_id``)과
+   맞는지 확인하고 함께 넣는다.
 6. 마이그레이션과 평문 행 암호화 단계를 돌린다 (옛 버전 덤프 대비; 최신이면 아무 일도 없음).
-7. 무결성 검사: 모든 업로드·스냅숏·분석 실행·문서·변경 기록·작업을 복호화하고 해시를 검증하며, 표별 행 수를
-   manifest 와 대조한다.
+7. 무결성 검사: 모든 업로드·스냅숏·분석 실행·문서·변경 기록·작업과 계정(``app_user``; 서버 키로)을 복호화하고
+   해시를 검증하며, 표별 행 수를 manifest 와 대조한다.
 
 종료 코드: 0 성공, 2 설정·사용 오류, 3 복원 전 검사 실패 (해시·암호·대상이 비어 있지 않음), 4 복원 후 무결성
 검사 실패 (예: 키 묶음 없이 키 저장소에도 키가 없음 — 키 없이는 자료를 되살릴 수 없음).
@@ -35,6 +37,7 @@ from backup import (  # noqa: E402
     MANIFEST_FORMAT,
     MANIFEST_NAME,
     ToolError,
+    recorded_server_key_id,
     dsn_dbname,
     find_pg_tool,
     libpq_env,
@@ -82,8 +85,9 @@ def _check_dump(backup_dir: Path, manifest: dict) -> Path:
     return path
 
 
-def _load_keys(keys_file: Path | None, manifest: dict) -> dict[uuid.UUID, bytes] | None:
-    from store.keybundle import KeyBundleError, read_header, unwrap_keys
+def _load_keys(keys_file: Path | None, manifest: dict) -> tuple[dict[uuid.UUID, bytes], bytes | None] | None:
+    """(프로젝트 키들, 서버 키 또는 None). 키 묶음을 주지 않으면 None."""
+    from store.keybundle import KeyBundleError, read_header, unwrap_bundle
 
     if keys_file is None:
         return None
@@ -95,7 +99,7 @@ def _load_keys(keys_file: Path | None, manifest: dict) -> dict[uuid.UUID, bytes]
         header = read_header(data)
         if header.get("dump_sha256") != manifest["dump"]["sha256"]:
             raise ToolError("이 키 묶음은 이 백업의 것이 아님 (덤프 sha256 이 다름)", EXIT_PRECHECK)
-        return unwrap_keys(data, read_passphrase(confirm=False))
+        return unwrap_bundle(data, read_passphrase(confirm=False))
     except KeyBundleError as exc:
         raise ToolError(str(exc), EXIT_PRECHECK) from None
 
@@ -112,7 +116,29 @@ def _require_empty(dsn: str) -> None:
         raise ToolError("대상 데이터베이스가 비어 있지 않음 — 빈 데이터베이스에만 복원함", EXIT_PRECHECK)
 
 
-def _import_keys(dsn: str, keystore, keys: dict[uuid.UUID, bytes]) -> dict[str, int]:
+def _import_server_key(keystore, server_key: bytes, recorded: str | None) -> str:
+    """F10: 서버 키(__server__)를 키 저장소에 넣는다. 반환 "imported" / "already_present" / "not_recorded"."""
+    import store
+    from store.crypto import key_id_of
+    from store.keystore import SERVER_KEY_NAME
+
+    if recorded is None:
+        return "not_recorded"  # 계정 모드를 쓴 적이 없는 덤프: 넣지 않는다
+    if key_id_of(server_key).hex() != recorded:
+        raise ToolError("키 묶음의 서버 키(__server__)가 데이터베이스의 기록과 맞지 않음", EXIT_INTEGRITY)
+    try:
+        existing = keystore.get(SERVER_KEY_NAME)
+    except store.KeyUnavailable:
+        existing = None
+    if existing is not None:
+        if existing != server_key:
+            raise ToolError("키 저장소에 다른 서버 키(__server__)가 이미 있음 (덮어쓰지 않음)", EXIT_INTEGRITY)
+        return "already_present"
+    keystore.create(SERVER_KEY_NAME, server_key)
+    return "imported"
+
+
+def _import_keys(dsn: str, keystore, keys: dict[uuid.UUID, bytes], server_key: bytes | None = None) -> dict:
     import psycopg
 
     import store
@@ -120,7 +146,11 @@ def _import_keys(dsn: str, keystore, keys: dict[uuid.UUID, bytes]) -> dict[str, 
 
     with psycopg.connect(dsn) as conn:
         projects = conn.execute(_PROJECT_KEYS_SQL).fetchall()
-    out = {"imported": 0, "already_present": 0}
+        with conn.cursor() as cur:
+            recorded = recorded_server_key_id(cur)
+    out: dict = {"imported": 0, "already_present": 0, "server_key": None}
+    if server_key is not None:
+        out["server_key"] = _import_server_key(keystore, server_key, recorded)
     for pid, kid in projects:
         key = keys.get(pid)
         if key is None:
@@ -165,7 +195,8 @@ def restore(backup_dir: Path, keys_file: Path | None, pg_bin: str | None, dsn_en
 
     run_pg([pg_restore, "--single-transaction", "--exit-on-error", "--no-owner", "--no-privileges",
             "--no-password", f"--dbname={dbname}", str(dump)], libpq_env(dsn), "pg_restore")
-    imported = {"imported": 0, "already_present": 0} if keys is None else _import_keys(dsn, keystore, keys)
+    imported = ({"imported": 0, "already_present": 0, "server_key": None} if keys is None
+                else _import_keys(dsn, keystore, keys[0], keys[1]))
 
     try:
         migrate_dsn(dsn)  # SQL 마이그레이션만 (옛 버전 덤프 대비)
@@ -188,9 +219,13 @@ def restore(backup_dir: Path, keys_file: Path | None, pg_bin: str | None, dsn_en
             parts.append("행 수가 manifest 와 다른 표: " + ", ".join(mismatched))
         if report["problems"]:
             kinds = sorted({p["error"] for p in report["problems"]})
-            projects = sorted({p["project_id"] for p in report["problems"]})
+            projects = sorted({p["project_id"] for p in report["problems"] if p["table"] != "app_user"})
+            n_users = sum(1 for p in report["problems"] if p["table"] == "app_user")
             parts.append(f"읽을 수 없는 값 {len(report['problems'])}개 ({', '.join(kinds)}; 프로젝트 "
-                         f"{', '.join(projects)})")
+                         f"{', '.join(projects) or '없음'}; 계정 {n_users}개)")
+            if n_users:
+                parts.append("계정을 읽을 수 없음 — 계정 모드의 서버 키(__server__)가 든 키 묶음을 주거나 원래 키 저장소를 "
+                             "써야 함")
             if "KeyUnavailable" in kinds:
                 parts.append("키가 없는 프로젝트가 있음 — 키 묶음(--keys)을 주거나 원래 키 저장소를 써야 함; "
                              "키가 없으면 그 프로젝트의 자료는 되살릴 수 없음")
@@ -198,6 +233,10 @@ def restore(backup_dir: Path, keys_file: Path | None, pg_bin: str | None, dsn_en
         err.result = result
         raise err
     return result
+
+
+def _server_key_note(state: str | None) -> str:
+    return {"imported": ", 서버 키 가져옴", "already_present": ", 서버 키 이미 있음"}.get(state or "", "")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -216,7 +255,8 @@ def main(argv: list[str] | None = None) -> int:
         return exc.exit_code
     checked = res["integrity"]["checked"]
     say("복원 완료, 무결성 검사 통과: " + ", ".join(f"{k} {v}" for k, v in sorted(checked.items()))
-        + f" (키 가져옴 {res['keys']['imported']}, 이미 있음 {res['keys']['already_present']})")
+        + f" (키 가져옴 {res['keys']['imported']}, 이미 있음 {res['keys']['already_present']}"
+        + _server_key_note(res["keys"].get("server_key")) + ")")
     return EXIT_OK
 
 

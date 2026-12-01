@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "invalid_credentials",
+      "message": "비밀번호 또는 코드가 맞지 않습니다",
+      "detail": {}
+    }
+  }
+}

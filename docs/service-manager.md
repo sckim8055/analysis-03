@@ -169,6 +169,84 @@ analysis-03 은 이렇게 맞춥니다.
 을, 화면 오른쪽 아래에는 "로컬 접속 모드" 배지(설명은 마우스를 올리거나 키보드 초점)를 보여 줍니다. 기본값은 `launch`
 (일회용 실행 코드)입니다.
 
+## 계정 모드로 공개하기 (`ACCESS=accounts`; Cloudflare Tunnel)
+
+인터넷에 내놓는 다중 사용자 모드도 **같은 두 서비스**(서버 `a03`, 워커 `a03w`)로 등록합니다. 다른 점은 설정이 모두
+저장소 폴더의 **`.env`** 에 있고 관리 프로그램의 JSON 에는 넣지 않는다는 것입니다 — `ACCESS=accounts`,
+`PUBLIC_ORIGIN`, `SESSION_PEPPER`, `RESEND_API_KEY`, `MAIL_FROM`, `ADMIN_EMAILS`, `TRUSTED_IP_HEADER`, (선택)
+`TURNSTILE_SITE_KEY`·`TURNSTILE_SECRET` 은 비밀이거나 운영 설정이라 관리 프로그램의 설정 파일(백업·공유될 수 있음)에
+두지 않습니다 (`docs/accounts.md` 의 "공개하기 전에 운영자가 할 일"). 서버와 워커는 같은 작업 폴더에서 시작하므로 같은
+`.env` 를 읽습니다. **`env` 에 `ANALYSIS03_ACCESS` 를 넣지 않습니다** (넣으면 `.env` 의 `ACCESS` 보다 우선해 계정 모드가
+꺼질 수 있음).
+
+```json
+[
+  {
+    "id": "a03",
+    "name": "analysis-03",
+    "desc": "사회과학 계량통계 분석 (계정 모드 화면 + API 서버)",
+    "type": "process",
+    "port": 8765,
+    "protocol": "tcp",
+    "http": true,
+    "subdomain": "a03",
+    "cwd": "{WORKS}\\analysis-03",
+    "preStart": [
+      "\".venv\\Scripts\\python.exe\" -m server.migrate"
+    ],
+    "start": "\".venv\\Scripts\\python.exe\" -m server --port {port}",
+    "env": {
+      "PATH+": "{NODE}",
+      "npm_config_cache": "{WORKS}\\_npm-cache"
+    },
+    "dependsOn": [
+      "stck-db"
+    ],
+    "enabled": true,
+    "startTimeout": 120,
+    "levelArgs": "--log-level {level}",
+    "levelMap": {
+      "warn": "warning",
+      "trace": "debug"
+    },
+    "build": "\"{PY314}\" -m uv sync --locked && cd web && call \"{NODE}\\npm.cmd\" ci --no-audit --no-fund && call \"{NODE}\\npm.cmd\" run build",
+    "buildTimeout": 900,
+    "note": "계정 모드: 설정은 .env (ACCESS=accounts, PUBLIC_ORIGIN 등). 분석 워커는 a03w. 공개 주소는 Cloudflare Tunnel → http://127.0.0.1:8765."
+  },
+  {
+    "id": "a03w",
+    "name": "analysis-03 워커",
+    "desc": "analysis-03 의 분석·업로드 읽기 작업 실행 (화면 없음; 계정 모드에서는 작업마다 하위 프로세스)",
+    "type": "process",
+    "port": null,
+    "cwd": "{WORKS}\\analysis-03",
+    "start": "\".venv\\Scripts\\python.exe\" -m server.worker",
+    "dependsOn": [
+      "stck-db"
+    ],
+    "enabled": true,
+    "startTimeout": 120,
+    "levelArgs": "--log-level {level}",
+    "levelMap": {
+      "warn": "warning",
+      "trace": "debug"
+    },
+    "note": "계정 모드 설정은 a03 과 같은 .env 에서 읽음."
+  }
+]
+```
+
+- `subdomain`: 관리 프로그램이 공개 링크를 만들 때 쓰는 하위 도메인 이름입니다 (`a03` → `https://a03.<내 도메인>`).
+  `.env` 의 `PUBLIC_ORIGIN` 과 **같은 호스트**여야 합니다 (다르면 서버의 Host·Origin 검사가 요청을 거부). Cloudflare
+  Tunnel 의 공개 호스트 이름도 같은 이름 → `http://127.0.0.1:8765` 로 둡니다. 관리 프로그램이 이 필드를 어떻게 쓰는지는
+  관리 프로그램 쪽 설정을 따릅니다 (이 저장소에서는 확인하지 못함).
+- 관리 화면의 `http://127.0.0.1:8765` 링크도 열리지만, 계정 모드의 쿠키·Origin 검사는 `PUBLIC_ORIGIN` 기준이므로
+  로그인은 공개 주소로 합니다.
+- 시작 줄: 서버는 `analysis-03 (계정 모드): https://…` 한 줄을 출력합니다 (실행 코드 주소는 없음). 필요한 값이 없거나
+  약하면 시작하지 않고 한국어 이유 한 줄을 남기므로 관리 화면의 로그 보기에서 확인합니다.
+- 배치 B (`--with-worker`) 도 같은 방식으로 쓸 수 있습니다 (`env` 에 `ANALYSIS03_ACCESS` 를 넣지 않음).
+- 공개하기 전에 `docs/accounts.md` 의 **"공개 전 확인"** 을 차례대로 합니다.
+
 ## 확인하지 못한 것 (Windows)
 
 이 저장소의 시험은 리눅스에서 돕니다. Windows 의 PID 트리 종료(`taskkill /T`), 창 없는 시작(워커가 창을 만들지 않는지),

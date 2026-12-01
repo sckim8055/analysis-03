@@ -1,0 +1,10 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "invalid_email",
+      "message": "이메일 주소 형식이 올바르지 않습니다",
+      "detail": {}
+    }
+  }
+}

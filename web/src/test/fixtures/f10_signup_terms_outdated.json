@@ -1,0 +1,12 @@
+{
+  "status": 409,
+  "body": {
+    "error": {
+      "code": "terms_outdated",
+      "message": "약관이 바뀌었습니다. 새 약관을 읽고 다시 동의하세요",
+      "detail": {
+        "terms_version": "b460b9c3ee8b3eba"
+      }
+    }
+  }
+}

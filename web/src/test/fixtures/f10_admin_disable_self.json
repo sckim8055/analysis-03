@@ -1,0 +1,10 @@
+{
+  "status": 409,
+  "body": {
+    "error": {
+      "code": "cannot_disable_self",
+      "message": "자기 계정은 중지할 수 없습니다",
+      "detail": {}
+    }
+  }
+}

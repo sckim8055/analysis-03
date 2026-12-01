@@ -13,7 +13,12 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     environmentOptions: { jsdom: { url: `${base}/` } },
-    include: ['e2e/**/*.e2e.test.tsx'],
+    // F10: 계정 모드 실행(ANALYSIS03_E2E_MODE=accounts)은 계정 모드 파일만, 아니면 지금의 흐름 파일만 (시험 준비가 파일마다
+    // 돌아 일회용 실행 코드를 두 번 쓰지 않게).
+    include:
+      process.env.ANALYSIS03_E2E_MODE === 'accounts'
+        ? ['e2e/accounts.e2e.test.tsx']
+        : ['e2e/flow.e2e.test.tsx'],
     setupFiles: ['./e2e/setup.ts'],
     testTimeout: 600000,
     hookTimeout: 60000,

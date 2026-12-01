@@ -15,6 +15,7 @@ import {
   initToken,
   retryLaunch,
   type Env,
+  type StartPlan,
 } from './token';
 
 let pendingCode: string | null = null;
@@ -57,7 +58,11 @@ async function local(env: Env): Promise<void> {
 
 /** 앱 시작 때 한 번 (main.tsx). 주소 조각은 동기로 곧바로 지우고, 실행 코드가 있으면 교환을 시작한다. */
 export function startSession(env: Env = defaultEnv()): Promise<void> {
-  const plan = initToken(env);
+  return continueSession(initToken(env), env);
+}
+
+/** F10: initToken 의 계획대로 세션을 잇는다 (src/api/boot.ts 가 서버가 계정 모드가 아님을 안 뒤에 부름). */
+export function continueSession(plan: StartPlan, env: Env = defaultEnv()): Promise<void> {
   if (plan.kind === 'token') return Promise.resolve();
   if (plan.kind === 'launch') {
     pendingCode = plan.code;

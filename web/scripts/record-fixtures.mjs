@@ -215,3 +215,7 @@ await import('./record-fixtures-f2.mjs');
 await import('./record-fixtures-f8.mjs');
 // F9 기록 세트 (launch 방식 서버: 로컬 세션 요청 거절 본문; 파일 이름 f9_*. local 방식은 따로 — 그 파일의 설명)
 await import('./record-fixtures-f9.mjs');
+// F10: launch 방식 서버의 GET /auth/config (토큰 없는 요청 → 401; 화면이 "계정 모드 아님" 으로 읽는 응답; f10_config_legacy_launch).
+// 계정 모드 기록 세트는 계정 모드 서버에 따로: scripts/record-fixtures-accounts.mjs 의 설명.
+process.env.ANALYSIS03_F10_LEGACY = 'launch';
+await import('./record-fixtures-accounts.mjs');

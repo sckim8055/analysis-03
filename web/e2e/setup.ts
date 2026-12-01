@@ -1,7 +1,10 @@
 import { File as NodeFile } from 'node:buffer';
+import { getAccessMode } from '../src/api/access';
+import { boot } from '../src/api/boot';
 import { startSession } from '../src/api/session';
 import { getSessionPhase, setTokenForTests } from '../src/api/token';
 import { installFlowStubs } from '../src/pages/steps/model/testSupport';
+import { installCookieFetch } from './cookies';
 
 // jsdom 의 FormData·File 은 Node fetch 로 보낼 때 파일 이름을 잃는다 → Node 의 것을 쓴다.
 const NodeFormData = (await new Response(new URLSearchParams('a=1')).formData())
@@ -13,7 +16,13 @@ Object.assign(globalThis, { FormData: NodeFormData, File: NodeFile });
 // F9: 둘 다 없으면 로컬 접속 방식 서버로 보고 앱의 시작 흐름({"mode":"local"})으로 세션을 받는다.
 const launchUrl = process.env.ANALYSIS03_LAUNCH_URL ?? '';
 const devToken = process.env.ANALYSIS03_TOKEN ?? '';
-if (launchUrl) {
+if (process.env.ANALYSIS03_E2E_MODE === 'accounts') {
+  // F10 계정 모드 서버 (ACCESS=accounts, MAIL_BACKEND=log, PUBLIC_ORIGIN=이 주소): 앱의 시작 흐름(boot)이 GET /auth/config
+  // 로 계정 모드를 정한다. 세션은 쿠키 (jsdom 에 쿠키 저장이 없어 e2e/cookies.ts 가 브라우저처럼 붙임).
+  installCookieFetch(window.location.origin);
+  await boot();
+  if (getAccessMode() !== 'accounts') throw new Error(`계정 모드 서버가 아님 (${getAccessMode()})`);
+} else if (launchUrl) {
   const hash = launchUrl.slice(launchUrl.indexOf('#'));
   window.history.replaceState(null, '', `/${hash}`);
   await startSession();

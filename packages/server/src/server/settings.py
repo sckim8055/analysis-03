@@ -137,7 +137,9 @@ class Quotas:
     upload_cells: int = 1_000_000
     upload_rows: int = 50_000
     stored_bytes: int = 300 * 1024 * 1024
-    jobs_active: int = 3  # 대기 + 실행 중
+    # F10: 사용자마다 대기(queued) 작업 수 한도 (계획 실행은 분석 수십 개를 한꺼번에 넣는다). 이름은 예전 그대로
+    # (QUOTA_JOBS_ACTIVE, 관리자 재정의 키). 동시에 실행하는 작업 수는 jobs_running (워커의 claim 이 막음; 사용자 사이 공정).
+    jobs_active: int = 300
     jobs_running: int = 1
     jobs_per_day: int = 500
     bootstrap: int = 10_000
@@ -187,7 +189,7 @@ class AccountSettings:
     auth_per_minute: int = 30  # 클라이언트 주소마다 (인증 끝점)
     max_users: int = 500
     site_storage_bytes: int = 20 * 1024 * 1024 * 1024
-    max_queue: int = 200
+    max_queue: int = 3000  # F10: 사이트 전체 대기열 (사용자 한도 300 보다 커야 계획 실행이 들어감)
     job_timeout_analysis_s: float = 120.0
     job_timeout_ingest_s: float = 120.0
     session_idle_s: int = 12 * 3600
@@ -290,7 +292,7 @@ class AccountSettings:
                    turnstile_site_key=get("TURNSTILE_SITE_KEY"), turnstile_secret=get("TURNSTILE_SECRET"),
                    quotas=quotas, max_users=get_int("SITE_MAX_USERS", 500),
                    site_storage_bytes=get_int("SITE_STORAGE_BYTES", 20 * 1024 * 1024 * 1024),
-                   max_queue=get_int("SITE_MAX_QUEUE", 200), **timeouts)
+                   max_queue=get_int("SITE_MAX_QUEUE", 3000), **timeouts)
 
 
 def _check_origin(origin: str) -> str:
