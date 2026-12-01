@@ -3,6 +3,8 @@
 - ``table_counts(cur)``: 알려진 표의 행 수 (고정 SQL) 와 모르는 표 이름 목록.
 - ``verify_store(store)``: 모든 업로드·스냅숏·분석 실행·변경 기록·문서·작업을 실제로 읽는다 (복호화 + 해시 검증).
   문제는 (표, 행 id, 프로젝트 id, 오류 형식) 으로만 보고한다 (값·키 없음).
+  F10: 계정(``app_user``)이 있으면 계정마다 이메일·표시 이름을 서버 키(``__server__``)로 복호화해 본다 (프로젝트 id
+  자리는 ``"-"``). 계정이 없으면 서버 키를 건드리지 않는다 (검사가 새 서버 키를 만들지 않게).
 """
 
 from __future__ import annotations
@@ -42,6 +44,8 @@ _UPLOAD_IDS = "SELECT id FROM upload WHERE project_id = %s ORDER BY id"
 _SNAPSHOT_IDS = "SELECT id FROM snapshot WHERE project_id = %s ORDER BY id"
 _RUN_IDS = "SELECT id FROM analysis_run WHERE project_id = %s ORDER BY id"
 _DOC_KEYS = "SELECT kind, version FROM doc WHERE project_id = %s ORDER BY kind, version"
+_USER_TABLE = "SELECT to_regclass('app_user') IS NOT NULL"
+_USER_IDS = "SELECT id FROM app_user ORDER BY id"
 
 
 def table_counts(cur: psycopg.Cursor) -> tuple[dict[str, int], list[str]]:
@@ -64,7 +68,8 @@ def schema_version(cur: psycopg.Cursor) -> int | None:
 
 def verify_store(store: Any) -> dict[str, Any]:
     """모든 암호화 값을 읽어 검증한다. 반환 {"checked": {표: 개수}, "problems": [...], "counts": {...}}."""
-    checked = {"project": 0, "upload": 0, "snapshot": 0, "analysis_run": 0, "change_log": 0, "doc": 0, "job": 0}
+    checked = {"project": 0, "upload": 0, "snapshot": 0, "analysis_run": 0, "change_log": 0, "doc": 0, "job": 0,
+               "app_user": 0}
     problems: list[dict[str, str]] = []
 
     def attempt(table: str, row_id: object, project_id: uuid.UUID, fn) -> None:
@@ -79,6 +84,17 @@ def verify_store(store: Any) -> dict[str, Any]:
         cur.execute(_PROJECT_IDS)
         projects = [r[0] for r in cur.fetchall()]
         counts, unknown = table_counts(cur)
+        cur.execute(_USER_TABLE)
+        users: list[uuid.UUID] = []
+        if cur.fetchone()[0]:
+            cur.execute(_USER_IDS)
+            users = [r[0] for r in cur.fetchall()]
+    for uid in users:
+        try:
+            store.get_user(uid)  # 이메일·표시 이름 복호화 (서버 키)
+            checked["app_user"] += 1
+        except StoreError as exc:
+            problems.append({"table": "app_user", "id": str(uid), "project_id": "-", "error": type(exc).__name__})
     for pid in projects:
         with store._tx() as cur:
             cur.execute(_UPLOAD_IDS, (pid,))

@@ -6,6 +6,9 @@
 - 암호화: AES-256-GCM (nonce 12바이트). AAD = 머리글(암호문을 뺀 나머지)의 정규 JSON.
 - 파일은 JSON 한 개: {"format", "created_at", "kdf", "cipher", "nonce", "dump_sha256", "project_count",
   "ciphertext"} (바이트 값은 base64). 평문 = {"format", "keys": {프로젝트 id: 키 base64}} 의 정규 JSON.
+- F10: 계정 모드의 서버 키(키 저장소의 ``__server__``; 이메일·표시 이름을 암호화)가 있으면 평문에
+  ``"server_key"`` (base64) 로 함께 넣고 머리글에 ``"server_key": true`` 를 적는다 (머리글은 AAD 라 바꿀 수 없음).
+  서버 키가 없는 묶음(예전 묶음, 계정 모드를 쓰지 않은 데이터베이스)은 그대로 풀린다 (``unwrap_bundle`` 의 서버 키 = None).
 - 암호문이 틀리거나 파일이 바뀌면 ``KeyBundleError`` (어느 쪽인지 구분하지 않음).
 
 암호문과 키는 오류·로그·repr 에 넣지 않는다.
@@ -65,8 +68,9 @@ def _derive(passphrase: str, salt: bytes, n: int, r: int, p: int) -> bytes:
 
 
 def wrap_keys(keys: dict[uuid.UUID, bytes], passphrase: str, *, dump_sha256: str | None,
-              scrypt_n: int = SCRYPT_N) -> bytes:
-    """키들을 passphrase 로 싼 키 묶음 파일 바이트 (형식 v2; scrypt n ≥ MIN_SCRYPT_N)."""
+              scrypt_n: int = SCRYPT_N, server_key: bytes | None = None) -> bytes:
+    """키들을 passphrase 로 싼 키 묶음 파일 바이트 (형식 v2; scrypt n ≥ MIN_SCRYPT_N). ``server_key`` (F10) 를 주면
+    계정 모드의 서버 키(``__server__``)도 함께 싼다."""
     if not isinstance(passphrase, str) or len(passphrase) < MIN_PASSPHRASE_LEN:
         raise KeyBundleError(f"키 묶음 암호는 {MIN_PASSPHRASE_LEN}자 이상이어야 함")
     if isinstance(scrypt_n, bool) or not isinstance(scrypt_n, int) or scrypt_n < MIN_SCRYPT_N \
@@ -77,6 +81,8 @@ def wrap_keys(keys: dict[uuid.UUID, bytes], passphrase: str, *, dump_sha256: str
         if not isinstance(key, (bytes, bytearray)) or len(key) != KEY_LEN:
             raise KeyBundleError("데이터 키 길이가 잘못됨")
         plain_keys[str(uuid.UUID(str(pid)))] = _b64(bytes(key))
+    if server_key is not None and (not isinstance(server_key, (bytes, bytearray)) or len(server_key) != KEY_LEN):
+        raise KeyBundleError("서버 키 길이가 잘못됨")
     salt = secrets.token_bytes(16)
     nonce = secrets.token_bytes(12)
     header = {
@@ -88,8 +94,12 @@ def wrap_keys(keys: dict[uuid.UUID, bytes], passphrase: str, *, dump_sha256: str
         "dump_sha256": dump_sha256,
         "project_count": len(plain_keys),
     }
+    inner: dict[str, Any] = {"format": _PLAIN_FORMAT, "keys": plain_keys}
+    if server_key is not None:
+        header["server_key"] = True
+        inner["server_key"] = _b64(bytes(server_key))
     wrapping = _derive(passphrase, salt, scrypt_n, SCRYPT_R, SCRYPT_P)
-    plaintext = canonical_json({"format": _PLAIN_FORMAT, "keys": plain_keys}).encode("utf-8")
+    plaintext = canonical_json(inner).encode("utf-8")
     ct = AESGCM(wrapping).encrypt(nonce, plaintext, canonical_json(header).encode("utf-8"))
     return (json.dumps({**header, "ciphertext": _b64(ct)}, ensure_ascii=False, indent=2, sort_keys=True)
             + "\n").encode("utf-8")
@@ -108,6 +118,12 @@ def read_header(data: bytes) -> dict[str, Any]:
 
 def unwrap_keys(data: bytes, passphrase: str) -> dict[uuid.UUID, bytes]:
     """키 묶음을 풀어 {프로젝트 id: 키} 를 돌려준다. 암호가 틀리거나 바뀐 파일이면 KeyBundleError."""
+    return unwrap_bundle(data, passphrase)[0]
+
+
+def unwrap_bundle(data: bytes, passphrase: str) -> tuple[dict[uuid.UUID, bytes], bytes | None]:
+    """키 묶음을 풀어 ({프로젝트 id: 키}, 서버 키 또는 None) 을 돌려준다 (F10). 머리글이 서버 키가 있다고 하는데
+    평문에 없으면 (또는 그 반대) KeyBundleError."""
     header = read_header(data)
     doc = json.loads(bytes(data).decode("utf-8"))
     kdf = header.get("kdf") or {}
@@ -137,4 +153,11 @@ def unwrap_keys(data: bytes, passphrase: str) -> dict[uuid.UUID, bytes]:
         if len(key) != KEY_LEN:
             raise KeyBundleError("키 묶음의 데이터 키 길이가 잘못됨")
         out[uuid.UUID(pid)] = key
-    return out
+    server_key = None
+    if "server_key" in inner:
+        server_key = _unb64(inner["server_key"], "서버 키")
+        if len(server_key) != KEY_LEN:
+            raise KeyBundleError("키 묶음의 서버 키 길이가 잘못됨")
+    if (server_key is not None) != (header.get("server_key") is True):
+        raise KeyBundleError("키 묶음 내용 형식이 잘못됨 (서버 키 표시가 맞지 않음)")
+    return out, server_key

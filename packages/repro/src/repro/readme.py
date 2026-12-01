@@ -8,6 +8,11 @@ from __future__ import annotations
 
 from repro.literals import safe_text
 
+# F10: 작업 폴더 지정 명령의 꼴과 규칙 (README 와 analysis.sps 맨 앞 주석이 같은 줄을 쓴다; repro.package).
+# 따옴표 없이 실행해 모든 명령이 실패한 일이 있어 작은따옴표와 마지막 마침표를 꼴 그대로 보인다.
+CD_FORM = "CD 'C:\\폴더 경로'."
+CD_RULE = "작은따옴표와 마지막 마침표가 꼭 있어야 합니다 (경로에 공백·한글이 있어도 됩니다)"
+
 _TEXT_BYTES = 500
 
 TYPE_NAMES = {
@@ -74,8 +79,14 @@ def readme_text(*, engine_version, generated_at, sample_hash, n, aliases, analys
         "3) SPSS 22 에서 analysis.sps 를 엽니다. 한글 라벨이 깨지지 않도록 SPSS 가 유니코드 모드여야 합니다.",
         "   (신택스의 SHOW VERSION LOCALE UNICODE 결과에서 확인할 수 있습니다.)",
         "4) 신택스 창 맨 위에 작업 폴더를 지정하는 CD 명령 한 줄을 직접 입력하고, 그 줄만 먼저 실행합니다.",
-        "   예)  CD '이 파일들이 들어 있는 폴더 경로'.",
-        "   따옴표 안에는 위 폴더의 경로를 넣습니다 (탐색기 주소 표시줄의 경로를 복사해 붙여 넣으면 됩니다).",
+        "   꼭 아래 꼴 그대로 씁니다:",
+        "",
+        "       " + CD_FORM,
+        "",
+        "   " + CD_RULE + ".",
+        "   C:\\폴더 경로 자리에 위 폴더의 경로를 넣습니다 (탐색기 주소 표시줄의 경로를 복사해 붙여 넣으면 됩니다).",
+        "   따옴표가 없거나 끝의 마침표가 없으면 이 줄이 실패하고, 그 뒤의 모든 명령이 파일을 찾지 못해 실패합니다.",
+        "   (analysis.sps 맨 앞의 주석에도 같은 줄이 있습니다.)",
         "5) 전체 선택(Ctrl+A) 후 실행(Ctrl+R) 합니다. 부트스트랩이 있으면 몇 분 걸릴 수 있습니다.",
         "6) 결과 뷰어의 숫자를 우리 결과와 비교합니다. 각 분석 앞의 주석에 분석 id 와 결과 해시가 있습니다.",
         "",

@@ -275,7 +275,10 @@ def create_app(settings: Settings, store, *, gsheet_opener=None, snapshot_cache:
         @app.get("/robots.txt", include_in_schema=False)
         def robots() -> PlainTextResponse:
             return PlainTextResponse("User-agent: *\nDisallow: /\n")
-    static_ui.install(app, settings.web_dist)  # API 경로 뒤 (폴더가 없으면 API 만)
+    # API 경로 뒤 (폴더가 없으면 API 만). F10: Turnstile 이 설정된 계정 모드에서만 CSP 에 그 출처를 더한다.
+    static_ui.install(app, settings.web_dist,
+                      turnstile=settings.accounts_mode and settings.accounts is not None
+                      and settings.accounts.turnstile_enabled)
     return ShieldedApp(app, extra_headers=SECURITY_HEADERS)
 
 
@@ -1063,11 +1066,6 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                                                       limits=job_limits())
         return {"run_id": run.id, "job_id": None if job is None else job.id, "status": run.status, **prepared}
 
-    def needs_job(project, run) -> bool:
-        if run.status != "pending":
-            return False
-        return not any(j.run_id == run.id and j.status in ("queued", "running") for j in st.list_jobs(project.id))
-
     def prepare_run(project, snapshot_id: uuid.UUID, sample, analysis_id: str, request: dict, group: dict | None,
                     mapping, measurement=None) -> dict:
         """실행 행을 찾거나 만든다 (작업은 넣지 않음). {run, created, seed, seed_derived}."""
@@ -1397,11 +1395,19 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
                     if a["section"] in sections and (wanted is None or a["id"] in wanted)]
         prepared = [prepare_run(project, body.sample_snapshot_id, sample, a["id"], a["request"], a.get("group"),
                                 mapping, measurement) for a in selected]
-        limits = job_limits()
-        if limits is not None:  # T-50: 넣을 작업 수를 한꺼번에 미리 검사 (일부만 넣고 멈추지 않게)
-            st.check_job_capacity(project.id, limits, sum(1 for pr in prepared if needs_job(project, pr["run"])))
+        # F10: 작업은 한 트랜잭션에서 모두 넣거나 하나도 넣지 않는다 (store.enqueue_many). 한도(사용자마다 대기 작업
+        # 수, 오늘 작업 수, 사이트 대기열)는 새로 넣을 개수로 한 번에 검사하며, 넘으면 429 job_quota (detail: limit,
+        # queued, requested) 등으로 답하고 아무 작업도 넣지 않는다. 이미 대기·실행 중인 실행은 그 작업을 그대로 쓴다.
+        pending: dict[uuid.UUID, object] = {}
+        for pr in prepared:
+            if pr["run"].status == "pending":
+                pending.setdefault(pr["run"].id, pr["run"])
+        jobs = {} if not pending else st.enqueue_many(
+            project.id, JOB_KIND, [({"run_id": str(rid)}, rid) for rid in pending], limits=job_limits())
         for a, pr in zip(selected, prepared):
-            sub = finish_submit(project, pr)
+            run = pr.pop("run")
+            job = jobs.get(run.id) if run.status == "pending" else None
+            sub = {"run_id": run.id, "job_id": None if job is None else job.id, "status": run.status, **pr}
             out[a["id"]] = {"run_id": sub["run_id"], "job_id": sub["job_id"], "status": sub["status"],
                             "created": sub["created"]}
             entries.append({"analysis_id": a["id"], "run_id": str(sub["run_id"]),

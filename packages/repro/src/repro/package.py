@@ -37,7 +37,7 @@ from repro.aliases import AliasMap
 from repro.check import validate_syntax
 from repro.errors import ReproError
 from repro.literals import clean_text, safe_text, spss_number
-from repro.readme import readme_text
+from repro.readme import CD_FORM, CD_RULE, readme_text
 from repro.savfile import SavColumn, write_sav_bytes
 from repro.syntax import (
     INSERT_PROCESS,
@@ -61,8 +61,16 @@ SETTINGS_FILE = "settings.json"
 README_FILE = "README.txt"
 PACKAGE_FILES = (README_FILE, SYNTAX_FILE, DATA_FILE, SETTINGS_FILE)
 MAIN_DATASET = "dmain"
-# 사용자가 직접 입력할 CD 명령의 예시 (고정 문구; 따옴표는 한 줄 안에서 짝이 맞고 마침표는 끝에만 있음)
-CD_EXAMPLE = "* 예시   CD '이 파일들이 들어 있는 폴더 경로'."
+# 사용자가 직접 입력할 CD 명령의 꼴 (F10: 따옴표 없이 실행해 모든 명령이 실패한 일이 있어, 작은따옴표와 마지막
+# 마침표를 꼴 그대로 보이고 규칙을 따로 적는다). README 와 analysis.sps 맨 앞 주석이 같은 줄을 쓴다.
+CD_EXAMPLE = "* " + CD_FORM  # 주석 한 줄 (따옴표는 한 줄 안에서 짝이 맞고 마침표는 끝에만 있음)
+CD_HEADER = (
+    comment("먼저 할 일 — 이 파일들과 process 파일이 있는 폴더를 작업 폴더로 지정하는 아래 꼴의 CD 명령 한 줄을 "
+            "신택스 창 맨 위에 직접 입력하고 그 줄만 먼저 실행하세요"),
+    CD_EXAMPLE,
+    comment(CD_RULE),
+    comment("C:\\폴더 경로 자리에 이 폴더의 경로를 넣습니다 (탐색기 주소 표시줄의 경로를 복사해 붙여 넣으면 됩니다)"),
+)
 ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 SAV_LABEL_BYTES = 255
 SAV_VALUE_LABEL_BYTES = 120
@@ -311,14 +319,12 @@ def _syntax(sample, items, score_defs, aliases: AliasMap, item_meta, engine_vers
     blocks: list[list[str]] = []
     header = [
         "* Encoding: UTF-8.",
+        *CD_HEADER,  # F10: 인코딩 표시(SPSS 가 첫 줄에서 읽음) 바로 다음의 첫 주석 줄들
         comment("analysis-03 재현 패키지 분석 신택스 (README 를 먼저 읽으세요)"),
         comment(f"엔진 버전 {engine_version.replace('.', '_')} (점은 밑줄로 표기)"),
         comment(f"표본 해시 {sample.sample_hash}"),
         comment(f"표본 크기 n {sample.n}"),
         comment(f"생성 시각 {generated_at}"),
-        comment("실행 전에 이 패키지의 파일과 사용자의 PROCESS 파일이 함께 있는 폴더를 작업 폴더로 지정하세요"),
-        comment("아래 예시처럼 CD 명령 한 줄을 직접 입력해 먼저 실행합니다 (경로는 사용자의 폴더)"),
-        CD_EXAMPLE,
     ]
     blocks.append(header)
     setup = open_data(DATA_FILE, MAIN_DATASET)

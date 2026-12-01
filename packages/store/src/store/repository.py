@@ -271,6 +271,12 @@ SELECT id, project_id, kind, payload, status, progress, total, attempts, max_att
        created_at, started_at, finished_at
 FROM job WHERE project_id = %s ORDER BY created_at, id
 """
+_JOB_ACTIVE_WITH_RUN = """
+SELECT id, project_id, kind, payload, status, progress, total, attempts, max_attempts,
+       locked_by, locked_at, heartbeat_at, cancel_requested, error, result, run_id,
+       created_at, started_at, finished_at
+FROM job WHERE project_id = %s AND run_id IS NOT NULL AND status IN ('queued', 'running') ORDER BY created_at, id
+"""
 _JOB_STATUS = "SELECT status, locked_by, cancel_requested FROM job WHERE id = %s"
 _JOB_PROJECT = "SELECT project_id FROM job WHERE id = %s"
 _JOB_SET_ERROR = "UPDATE job SET error = %s WHERE id = %s AND status = 'failed'"
@@ -1244,6 +1250,42 @@ class Store(AccountsMixin):
                 self._check_job_limits(cur, pid, limits, 1)
             cur.execute(_JOB_INSERT, (jid, pid, kind, payload_json, max_attempts, rid))
             return self._decode_job(cur, cur.fetchone())
+
+    def enqueue_many(
+        self, project_id: Any, kind: str, items: list[tuple[Any, Any]], max_attempts: int = 2, *,
+        limits: JobLimits | None = None,
+    ) -> dict[uuid.UUID, Job]:
+        """F10: 실행 행마다 작업을 한 트랜잭션에서 넣는다 (계획 실행; 모두 넣거나 하나도 넣지 않음).
+
+        ``items`` = [(payload, run_id)] (run_id 필수, 서로 달라야 함). 프로젝트 행을 잠그고, 이미 대기·실행 중인 작업이
+        있는 실행은 그 작업을 돌려주며 새로 넣지 않는다. ``limits`` 를 주면 새로 넣을 개수로 한도를 한 번에 검사해
+        넘으면 QuotaExceeded (아무것도 넣지 않음). 반환 {run_id: 작업}.
+        """
+        pid = _as_uuid(project_id, "project_id")
+        if not isinstance(kind, str) or _JOB_KIND_RE.match(kind) is None:
+            raise InvalidArgument("kind 는 소문자·숫자·밑줄·점 식별자여야 함")
+        _check_int(max_attempts, "max_attempts", minimum=1)
+        prepared: list[tuple[uuid.UUID, str]] = []
+        for payload, run_id in items:
+            rid = _as_uuid(run_id, "run_id")
+            prepared.append((rid, self._json(payload, "payload")))
+        if len({rid for rid, _ in prepared}) != len(prepared):
+            raise InvalidArgument("run_id 가 겹침")
+        out: dict[uuid.UUID, Job] = {}
+        with self._tx() as cur:
+            self._require_project(cur, pid, _PROJECT_LOCK)
+            cur.execute(_JOB_ACTIVE_WITH_RUN, (pid,))
+            for row in cur.fetchall():
+                job = self._decode_job(cur, row)
+                if job.run_id not in out:
+                    out[job.run_id] = job
+            new = [(rid, payload) for rid, payload in prepared if rid not in out]
+            if limits is not None and new:
+                self._check_job_limits(cur, pid, limits, len(new))
+            for rid, payload in new:
+                cur.execute(_JOB_INSERT, (uuid.uuid4(), pid, kind, payload, max_attempts, rid))
+                out[rid] = self._decode_job(cur, cur.fetchone())
+        return {rid: out[rid] for rid, _ in prepared}
 
     def get_job(self, job_id: Any) -> Job:
         jid = _as_uuid(job_id, "job_id")
