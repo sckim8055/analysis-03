@@ -2855,6 +2855,42 @@
         "title": "ImpactUsage",
         "type": "object"
       },
+      "InviteCreate": {
+        "additionalProperties": false,
+        "description": "T-54 (N8): 초대 링크 — 가입 수 몫과 기간 (일).",
+        "properties": {
+          "count": {
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "days": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "count",
+          "days"
+        ],
+        "title": "InviteCreate",
+        "type": "object"
+      },
       "Job": {
         "additionalProperties": true,
         "properties": {
@@ -4982,6 +5018,19 @@
       "ResetRequest": {
         "additionalProperties": false,
         "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
           "new_password": {
             "maxLength": 1000,
             "minLength": 1,
@@ -5327,13 +5376,26 @@
       },
       "SignupRequest": {
         "additionalProperties": false,
-        "description": "T-52: 비밀번호 없음 (모르는 필드 ``password`` 는 422). T-53: 표시 이름·약관 동의도 받지 않는다 (확인 화면에서;\n``VerifyRequest``).",
+        "description": "T-52: 비밀번호 없음 (모르는 필드 ``password`` 는 422). T-53: 표시 이름·약관 동의도 받지 않는다 (확인 화면에서;\n``VerifyRequest``). T-54 (N8): 초대 토큰 ``invite`` (SIGNUP_MODE=invite 면 반드시).",
         "properties": {
           "email": {
             "maxLength": 320,
             "minLength": 3,
             "title": "Email",
             "type": "string"
+          },
+          "invite": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite"
           },
           "turnstile": {
             "anyOf": [
@@ -6617,6 +6679,19 @@
             ],
             "title": "Display Name"
           },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
           "terms_version": {
             "maxLength": 16,
             "minLength": 16,
@@ -6817,6 +6892,103 @@
           }
         },
         "summary": "Admin Audit",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/invites": {
+      "get": {
+        "operationId": "admin_list_invites_api_v1_admin_invites_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin List Invites",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "T-54 (N8): 초대 링크 (링크는 이 응답에서만 보임).",
+        "operationId": "admin_create_invite_api_v1_admin_invites_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Create Invite",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/invites/{invite_id}/revoke": {
+      "post": {
+        "operationId": "admin_revoke_invite_api_v1_admin_invites__invite_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Revoke Invite",
         "tags": [
           "admin"
         ]

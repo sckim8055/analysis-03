@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 log = logging.getLogger("server.heavy")
 
 SPAWN_READY_S = 120.0  # 새 하위 프로세스가 준비될 때까지 기다리는 최대 시간
+RESPAWN_MAX_S = 60.0  # T-54 (N10): 띄우기가 잇달아 실패하면 2, 4, 8 … 초 뒤 다시 (최대 이만큼)
 # 하위 프로세스 환경: BLAS 스레드 1, glibc malloc 영역 2 (스레드마다 64 MiB 가상 영역을 만들지 않게 — RLIMIT_AS 와 함께)
 _CHILD_ENV = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "NUMEXPR_NUM_THREADS": "1",
               "MALLOC_ARENA_MAX": "2"}
@@ -229,6 +230,7 @@ class HeavyPool:
         self._closed = False
         self._ever_ready = threading.Event()
         self._io = ThreadPoolExecutor(max_workers=self.size, thread_name_prefix="heavy-io")
+        self.fail_streak = 0  # T-54 (N10): 잇단 띄우기 실패 수 (성공하면 0)
         self.kills = 0  # 시험·감시용: 시간 한도로 죽인 수
         self.crashes = 0
         self.pids: set[int] = set()
@@ -283,11 +285,16 @@ class HeavyPool:
             with self._lock:
                 self._spawning -= 1
                 closed = self._closed
+                self.fail_streak += 1
+                delay = min(RESPAWN_MAX_S, 2.0 ** self.fail_streak)
             if not closed:
-                threading.Timer(5.0, self._respawn).start()
+                timer = threading.Timer(delay, self._respawn)
+                timer.daemon = True
+                timer.start()
             return
         with self._lock:
             self._spawning -= 1
+            self.fail_streak = 0
             if self._closed:
                 child.kill()
                 return
@@ -381,6 +388,12 @@ class HeavyPool:
                 pass
             c.kill()
         self._io.shutdown(wait=False, cancel_futures=True)
+
+    def status(self) -> str:
+        """T-54 (N10): "ok" | "degraded" (띄우기가 잇달아 실패했고 쓸 수 있는 하위 프로세스가 없음)."""
+        with self._lock:
+            live = len(self._idle) + len(self._busy)
+            return "degraded" if self.fail_streak and live < self.size else "ok"
 
     def idle_count(self) -> int:
         with self._lock:

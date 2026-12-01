@@ -148,6 +148,7 @@ export function useAccounts(opts: AccountsOptions = {}): AccountsMock {
     h('get', '/admin/settings', () => admin(fx10.adminSettings)),
     h('put', '/admin/settings', () => admin(fx10.adminSettingsClosed)),
     h('get', '/admin/audit', () => admin(fx10.adminAudit)),
+    h('get', '/admin/invites', () => admin(fx10.adminInvites)),
     h('post', '/admin/users/:id/disable', () => admin(opts.adminDisable ?? fx10.adminDisable)),
     h('post', '/admin/users/:id/enable', () => admin(fx10.adminEnable)),
     h('put', '/admin/users/:id/quotas', () => admin(fx10.adminQuotas)),

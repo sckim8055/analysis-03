@@ -57,6 +57,14 @@ T-53 (세 번째 보안 검토) — "보호 장치가 곧 잠금이 되는" 일�
   ``heavy_cooldown_s`` (30초) 동안 무거운 요청을 못 한다 (429 busy) — 죽이고 다시 띄우는 동안 새 프로세스를 곧바로 다시
   차지해 남을 굶기지 못하게.
 - launch·local 모드에서 거부하는 프록시 머리글에 true-client-ip, cdn-loop, cf-visitor, x-forwarded-proto 를 더함.
+T-54 (네 번째 보안 검토)
+- 무거운 경로 = server.routeclass 의 분류 (모든 경로를 light·heavy 로 적은 표; 표에 없으면 heavy). light 요청에는 표시를
+  남겨 그 안에서 스냅숏을 풀면 server.data 가 거절한다.
+- 기다림은 묶는다: 처리 중 한도가 차 있을 때 기다릴 수 있는 요청은 클라이언트·사용자마다 ``client_waiters``·
+  ``user_waiters`` (4), 전체 ``global_waiters`` (32) — 그다음은 바로 429. 처리 중 요청 전체 ``global_inflight`` (150; /health 와
+  GET /auth/* 는 빼고 셈 — 그 몫은 늘 남음)가 차면 기다리지 않고 429.
+- 무거운 계산 자리 (HeavyGate): 사용자마다 FIFO 줄, 자리는 사용자 사이를 돌아가며 (폴링 경쟁 없음); 기다리는 수는 사용자마다
+  4·전체 16. 계산을 죽인 사용자는 5분 안에 두 번째일 때만 쉬고, 쉬는 동안의 429 는 실제 남은 시간을 알린다.
 uvicorn ``limit_concurrency`` (python -m server; 400) 는 연결·작업 수 전체의 마지막 안전망이다 — 위 한도로 한 클라이언트는
 16 개 (인증 4 개) 를 넘게 붙잡을 수 없으므로 25 개가 넘는 서로 다른 /64 가 동시에 꽉 채워야 닿는다 (그 규모는 Cloudflare
 WAF 의 몫; docs/accounts.md).
@@ -65,8 +73,10 @@ WAF 의 몫; docs/accounts.md).
 from __future__ import annotations
 
 import asyncio
+import collections
 import hmac
 import json
+import threading
 import time
 
 import anyio
@@ -98,9 +108,9 @@ def is_heavy_path(path: str, method: str = "GET") -> bool:
 
 
 class HeavyGate:
-    """무거운 요청 자리 (이벤트 루프 하나에서만 씀 → 잠금 없음). 사용자 몫·전체 몫이 차 있으면 wait_s 동안 기다리고 못
-    얻으면 거절 (T-53: 사용자 몫도 기다림 — 화면이 스냅숏·행·프로필을 한꺼번에 읽어도 차례로 처리; 기다리는 요청은 자리를
-    차지하지 않고, 사용자마다 처리 중 요청 수 USER_INFLIGHT 가 그 수를 묶는다)."""
+    """무거운 요청 자리. 사용자 몫·전체 몫이 차 있으면 wait_s 동안 줄에서 기다리고 못 얻으면 거절. T-54: 줄은 사용자마다
+    FIFO, 자리는 사용자 사이를 돌아가며 (N7), 기다리는 수는 사용자마다·전체로 묶음 (N3). 여러 이벤트 루프(시험 클라이언트)
+    에서 써도 되도록 잠금 + call_soon_threadsafe 로 넘긴다."""
 
     def __init__(self, per_user: int, total: int, wait_s: float, cooldown_s: float = 0.0,
                  kills_for_cooldown: int = 2, kill_window_s: float = 300.0) -> None:
@@ -113,6 +123,14 @@ class HeavyGate:
         self.users: dict[str, int] = {}
         self.penalty: dict[str, float] = {}  # T-53: 사용자 → 이 시각(monotonic)까지 무거운 요청 거절
         self.kills: dict[str, list[float]] = {}  # T-54: 사용자 → 최근 계산을 죽인 시각들
+        # T-54 (N3): 자리를 기다리는 요청 수 — 사용자마다 max_user_waiters, 전체 max_waiters (넘으면 바로 거절)
+        self.max_user_waiters = 4
+        self.max_waiters = 16
+        self.waiting_total = 0
+        self._lock = threading.Lock()
+        self._queues: dict[str, collections.deque] = {}
+        self._order: collections.deque = collections.deque()
+        self.served: collections.deque = collections.deque(maxlen=1000)  # 시험·감시용: 자리를 받은 차례
         self.running = 0
         self.peak = 0
 
@@ -142,33 +160,98 @@ class HeavyGate:
         return left
 
     async def acquire(self, user: str) -> bool:
-        loop = asyncio.get_running_loop()
-        deadline = loop.time() + self.wait_s
+        """T-54 (N7): 자리가 없으면 사용자마다 줄(FIFO)에 서고, 자리가 나면 사용자 사이를 돌아가며(round-robin) 준다
+        (폴링 경쟁 없음). 기다리는 수는 사용자마다 max_user_waiters, 전체 max_waiters (N3; 넘으면 바로 거절)."""
         if self.cooling(user):
             return False
-        while True:
-            mine = self.users.get(user, 0)
-            if mine >= self.per_user:  # T-53: 사용자 몫이 차 있으면 (화면이 한꺼번에 여러 개를 보냄) 잠깐 기다림
-                if loop.time() >= deadline:
-                    return False
-                await asyncio.sleep(0.02)
-                continue
-            if self.running < self.total:
-                self.users[user] = mine + 1
-                self.running += 1
-                self.peak = max(self.peak, self.running)
+        loop = asyncio.get_running_loop()
+        with self._lock:
+            if not self._waiters_total() and self._can_take(user):
+                self._take(user)
                 return True
-            if loop.time() >= deadline:
+            queue = self._queues.setdefault(user, collections.deque())
+            if len(queue) >= self.max_user_waiters or self._waiters_total() >= self.max_waiters:
+                if not queue:
+                    self._queues.pop(user, None)
                 return False
-            await asyncio.sleep(0.02)
+            fut = loop.create_future()
+            queue.append((loop, fut))
+            if user not in self._order:
+                self._order.append(user)
+            self.waiting_total = self._waiters_total()
+            self._dispatch()  # 다른 사용자의 자리가 비어 있으면 바로
+        try:
+            done, _ = await asyncio.wait({fut}, timeout=self.wait_s)
+        except asyncio.CancelledError:
+            if self._abandon(user, loop, fut):  # 그새 자리를 받았는데 요청이 끊김: 돌려줌
+                self.release(user)
+            raise
+        if done:
+            return True
+        return self._abandon(user, loop, fut)
+
+    def _abandon(self, user: str, loop, fut) -> bool:
+        """기다림을 그만둔다. 줄에 아직 있으면 빼고 False. 이미 자리를 받았으면 (경쟁) True."""
+        with self._lock:
+            queue = self._queues.get(user)
+            if queue is not None and (loop, fut) in queue:
+                queue.remove((loop, fut))
+                if not queue:
+                    self._queues.pop(user, None)
+                    self._order.remove(user)
+                self.waiting_total = self._waiters_total()
+                fut.cancel()
+                return False
+        return True  # _dispatch 가 이미 자리를 주었다 (_grant 가 곧 결과를 넣음)
+
+    def _waiters_total(self) -> int:
+        return sum(len(q) for q in self._queues.values())
+
+    def _can_take(self, user: str) -> bool:
+        return self.users.get(user, 0) < self.per_user and self.running < self.total
+
+    def _take(self, user: str) -> None:
+        self.users[user] = self.users.get(user, 0) + 1
+        self.running += 1
+        self.peak = max(self.peak, self.running)
+
+    def _dispatch(self) -> None:
+        """(잠금 아래) 빈 자리를 사용자 사이를 돌아가며 각 사용자 줄의 맨 앞 요청에 준다."""
+        while self.running < self.total:
+            pick = None
+            for _ in range(len(self._order)):
+                user = self._order[0]
+                self._order.rotate(-1)  # 살펴본 사용자는 뒤로 (돌아가며)
+                if self._queues.get(user) and self.users.get(user, 0) < self.per_user:
+                    pick = user
+                    break
+            if pick is None:
+                break
+            queue = self._queues[pick]
+            loop, fut = queue.popleft()
+            if not queue:
+                self._queues.pop(pick, None)
+                self._order.remove(pick)
+            self._take(pick)
+            self.served.append(pick)
+            loop.call_soon_threadsafe(self._grant, pick, fut)
+        self.waiting_total = self._waiters_total()
+
+    def _grant(self, user: str, fut) -> None:
+        if fut.done():  # 그새 그만둔 요청: 자리를 돌려줌
+            self.release(user)
+        else:
+            fut.set_result(True)
 
     def release(self, user: str) -> None:
-        n = self.users.get(user, 0) - 1
-        if n <= 0:
-            self.users.pop(user, None)
-        else:
-            self.users[user] = n
-        self.running = max(0, self.running - 1)
+        with self._lock:
+            n = self.users.get(user, 0) - 1
+            if n <= 0:
+                self.users.pop(user, None)
+            else:
+                self.users[user] = n
+            self.running = max(0, self.running - 1)
+            self._dispatch()
 
 
 def _session_cookie(scope, name: str) -> str | None:
@@ -212,10 +295,19 @@ class SecurityMiddleware:
         cfg = settings.accounts
         self.heavy = None if cfg is None else HeavyGate(cfg.heavy_per_user, cfg.heavy_global, cfg.heavy_wait_s,
                                                         cfg.heavy_cooldown_s)
+        if self.heavy is not None:
+            self.heavy.max_user_waiters = cfg.user_waiters
+            self.heavy.max_waiters = max(cfg.user_waiters, cfg.global_waiters // 2)
         self.heavy_pool = heavy_pool  # T-53: server.heavy.HeavyPool (계정 모드)
         self.auth_inflight = 0
         # T-53: 처리 중 요청 수 (이벤트 루프 안에서만 바꿈; 여러 루프(시험 클라이언트)에서도 정수 연산 하나라 안전)
         self.client_active: dict[str, int] = {}
+        # T-54 (N3): 기다리는 요청 수 (클라이언트·사용자·전체)와 처리 중 요청 전체 (/health·GET /auth/* 는 빼고 셈)
+        self.client_waiting: dict[str, int] = {}
+        self.user_waiting: dict[str, int] = {}
+        self.waiting_total = 0
+        self.global_active = 0
+        self.peak_waiting = 0
         self.user_active: dict[str, int] = {}
         self.auth_client_active: dict[str, int] = {}
 
@@ -457,20 +549,49 @@ class SecurityMiddleware:
         bucket = self.auth.client_bucket(ip)
         user_key = None if found is None else str(found.user.id)
         admit_deadline = loop.time() + cfg.inflight_wait_s
-        while True:
-            full = None
-            if self.client_active.get(bucket, 0) >= cfg.client_inflight:
-                full = "같은 곳의 요청"
-            elif user_key is not None and self.user_active.get(user_key, 0) >= cfg.user_inflight:
-                full = "사용자의 요청"
-            elif auth_path and self.auth_client_active.get(bucket, 0) >= cfg.auth_client_inflight:
-                full = "같은 곳의 로그인·가입"
-            if full is None:
-                break
-            if loop.time() >= admit_deadline:
-                await self._busy(send, extra, full)
-                return
-            await asyncio.sleep(0.02)
+        # T-54 (N3): /health 와 GET /auth/* 는 전체 한도에서 뺀다 (그 몫은 언제나 남음). 한도가 차 있으면 기다릴 수 있는
+        # 요청은 클라이언트·사용자마다 CLIENT_WAITERS·USER_WAITERS (4), 전체 GLOBAL_WAITERS (32) 개뿐 — 그다음은 바로 429.
+        # 전체 처리 중 한도(GLOBAL_INFLIGHT)가 차 있으면 기다리지 않고 바로 429.
+        exempt = (method in ("GET", "HEAD") and (path == "/api/v1/health" or path.startswith(AUTH_PREFIX)))
+        waiting = False
+        try:
+            while True:
+                full = None
+                if self.client_active.get(bucket, 0) >= cfg.client_inflight:
+                    full = "같은 곳의 요청"
+                elif user_key is not None and self.user_active.get(user_key, 0) >= cfg.user_inflight:
+                    full = "사용자의 요청"
+                elif auth_path and self.auth_client_active.get(bucket, 0) >= cfg.auth_client_inflight:
+                    full = "같은 곳의 로그인·가입"
+                elif not exempt and self.global_active >= cfg.global_inflight:
+                    await self._busy(send, extra, "서버 전체 요청")
+                    return
+                if full is None:
+                    break
+                if not waiting:
+                    if (self.client_waiting.get(bucket, 0) >= cfg.client_waiters
+                            or (user_key is not None and self.user_waiting.get(user_key, 0) >= cfg.user_waiters)
+                            or self.waiting_total >= cfg.global_waiters):
+                        await self._busy(send, extra, full)
+                        return
+                    waiting = True
+                    _inc(self.client_waiting, bucket)
+                    if user_key is not None:
+                        _inc(self.user_waiting, user_key)
+                    self.waiting_total += 1
+                    self.peak_waiting = max(self.peak_waiting, self.waiting_total)
+                if loop.time() >= admit_deadline:
+                    await self._busy(send, extra, full)
+                    return
+                await asyncio.sleep(0.02)
+        finally:
+            if waiting:
+                _dec(self.client_waiting, bucket)
+                if user_key is not None:
+                    _dec(self.user_waiting, user_key)
+                self.waiting_total -= 1
+        if not exempt:
+            self.global_active += 1
         if body_deadline is not None:  # 본문 시간 한도는 받아들인 때부터
             body_deadline += loop.time() - t0
         _inc(self.client_active, bucket)
@@ -548,6 +669,8 @@ class SecurityMiddleware:
             if counted_auth:
                 self.auth_inflight -= 1
             _dec(self.client_active, bucket)
+            if not exempt:
+                self.global_active -= 1
             if user_key is not None:
                 _dec(self.user_active, user_key)
             if auth_path:

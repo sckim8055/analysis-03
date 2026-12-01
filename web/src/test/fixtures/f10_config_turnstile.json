@@ -3,8 +3,10 @@
   "body": {
     "signup_open": true,
     "terms_version": "1776f630a513ed69",
+    "signup_mail_available": true,
+    "signup_mode": "open",
     "turnstile_site_key": "1x00000000000000000000AA",
-    "public_origin": "http://127.0.0.1:18853",
+    "public_origin": "http://127.0.0.1:18765",
     "password_min_length": 10,
     "password_max_length": 200
   }

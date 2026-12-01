@@ -179,6 +179,19 @@ class WorkerSupervisor:
             self._thread.join(timeout=5)
 
 
+def kill_now(sup) -> None:
+    """T-54 (N10): 강제 종료 직전에 워커를 바로 죽인다 (고아 프로세스를 남기지 않게)."""
+    sup._stop.set()
+    with sup._lock:
+        proc = sup._proc
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        _wait(proc, 2.0)
+
+
 def _wait(proc, timeout: float) -> bool:
     try:
         proc.wait(timeout=timeout)

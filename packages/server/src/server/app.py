@@ -527,8 +527,14 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         화면이 "워커가 꺼져 있음" 을 알리는 데 쓴다. 토큰 없이, 자료 없음."""
         if settings.accounts_mode and request is not None and (request.headers.get("host") or "").lower() \
                 in settings.accounts.public_hosts:
-            return {"status": "ok"}  # T-50: 공개 호스트에는 버전·엔진 정보 없음
-        return {"status": "ok", "version": __version__, "worker": worker_status(), "worker_seen_s": worker_seen()}
+            return {"status": heavy_status(request)}  # T-50: 공개 호스트에는 버전·엔진 정보 없음
+        return {"status": heavy_status(request), "version": __version__, "worker": worker_status(),
+                "worker_seen_s": worker_seen()}
+
+    def heavy_status(request) -> str:
+        """T-54 (N10): 무거운 계산 하위 프로세스를 띄우지 못하고 있으면 "degraded" (그 밖은 "ok")."""
+        pool = None if request is None else getattr(request.app.state, "heavy_pool", None)
+        return "degraded" if pool is not None and pool.status() == "degraded" else "ok"
 
     def worker_seen() -> float | None:
         """F9: 어느 워커든 마지막 생존 기록 뒤 지난 초 (store.worker_seen_s; 기록 없음·DB 오류 → None)."""

@@ -21,6 +21,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin List Invites */
+        get: operations["admin_list_invites_api_v1_admin_invites_get"];
+        put?: never;
+        /**
+         * Admin Create Invite
+         * @description T-54 (N8): 초대 링크 (링크는 이 응답에서만 보임).
+         */
+        post: operations["admin_create_invite_api_v1_admin_invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/invites/{invite_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Revoke Invite */
+        post: operations["admin_revoke_invite_api_v1_admin_invites__invite_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings": {
         parameters: {
             query?: never;
@@ -2351,6 +2389,18 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * InviteCreate
+         * @description T-54 (N8): 초대 링크 — 가입 수 몫과 기간 (일).
+         */
+        InviteCreate: {
+            /** Count */
+            count: number;
+            /** Days */
+            days: number;
+            /** Note */
+            note?: string | null;
+        };
         /** Job */
         Job: {
             /** Attempts */
@@ -3133,6 +3183,8 @@ export interface components {
         };
         /** ResetRequest */
         ResetRequest: {
+            /** Email */
+            email?: string | null;
             /** New Password */
             new_password: string;
             /** Token */
@@ -3270,11 +3322,13 @@ export interface components {
         /**
          * SignupRequest
          * @description T-52: 비밀번호 없음 (모르는 필드 ``password`` 는 422). T-53: 표시 이름·약관 동의도 받지 않는다 (확인 화면에서;
-         *     ``VerifyRequest``).
+         *     ``VerifyRequest``). T-54 (N8): 초대 토큰 ``invite`` (SIGNUP_MODE=invite 면 반드시).
          */
         SignupRequest: {
             /** Email */
             email: string;
+            /** Invite */
+            invite?: string | null;
             /** Turnstile */
             turnstile?: string | null;
         };
@@ -3767,6 +3821,8 @@ export interface components {
             accept_terms: boolean;
             /** Display Name */
             display_name?: string | null;
+            /** Email */
+            email?: string | null;
             /** Terms Version */
             terms_version: string;
             /** Token */
@@ -3829,6 +3885,90 @@ export interface operations {
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_invites_api_v1_admin_invites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    admin_create_invite_api_v1_admin_invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_revoke_invite_api_v1_admin_invites__invite_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

@@ -154,7 +154,8 @@ export async function runSteps1to9(): Promise<void> {
     },
     { timeout: 180000, interval: 500 },
   );
-  expect(screen.getByText(ko.analysis.idle)).toBeTruthy();
+  // T-54: 상태 표와 작업 폴링은 따로 갱신된다 (요청을 차례로 보내므로 한 번 늦을 수 있음)
+  await screen.findByText(ko.analysis.idle, undefined, MID);
 
   fireEvent.click(screen.getByRole('link', { name: ko.analysis.tabs.results }));
   const menu = await screen.findByRole('navigation', { name: ko.analysis.menuLabel });

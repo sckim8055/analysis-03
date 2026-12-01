@@ -38,6 +38,7 @@ T-53 (세 번째 보안 검토)
 
 from __future__ import annotations
 
+import hmac
 import logging
 import uuid
 from datetime import UTC, datetime
@@ -57,8 +58,10 @@ from server.accounts.service import (
     CODE_REQ_PER_DAY,
     CODE_REQ_PER_WINDOW,
     CODE_REQ_WINDOW_S,
+    CODE_COOKIE,
     CODE_TTL_S,
     COOKIE_NAME,
+    DEVICE_COOKIE,
     FIRST_PASSWORD_WINDOW_S,
     RESET_TTL_S,
     SIGNUP_OPEN_SETTING,
@@ -98,10 +101,11 @@ Turnstile = Annotated[StrictStr, Field(max_length=2048)]
 
 class SignupRequest(_Body):
     """T-52: 비밀번호 없음 (모르는 필드 ``password`` 는 422). T-53: 표시 이름·약관 동의도 받지 않는다 (확인 화면에서;
-    ``VerifyRequest``)."""
+    ``VerifyRequest``). T-54 (N8): 초대 토큰 ``invite`` (SIGNUP_MODE=invite 면 반드시)."""
 
     email: Email
     turnstile: Turnstile | None = None
+    invite: Annotated[StrictStr, Field(min_length=10, max_length=100)] | None = None
 
 
 class TokenRequest(_Body):
@@ -115,6 +119,8 @@ class VerifyRequest(_Body):
     accept_terms: StrictBool
     terms_version: Annotated[StrictStr, Field(min_length=16, max_length=16)]
     display_name: Annotated[StrictStr, Field(max_length=100)] | None = None
+    # T-54 (N9): 로그인하지 않은 사람은 이메일 주소 전체를 입력해야 한다 (서버에서 비교)
+    email: Email | None = None
 
 
 class EmailRequest(_Body):
@@ -137,6 +143,7 @@ class CodeLoginRequest(_Body):
 class ResetRequest(_Body):
     token: Annotated[StrictStr, Field(min_length=10, max_length=100)]
     new_password: Password
+    email: Email | None = None  # T-54 (N9): 로그인하지 않은 사람은 주소 전체
 
 
 class ChangePasswordRequest(_Body):
@@ -167,6 +174,14 @@ class SiteSettingsPatch(_Body):
     signup_open: StrictBool
 
 
+class InviteCreate(_Body):
+    """T-54 (N8): 초대 링크 — 가입 수 몫과 기간 (일)."""
+
+    count: Annotated[StrictInt, Field(ge=1, le=1000)]
+    days: Annotated[StrictInt, Field(ge=1, le=90)]
+    note: Annotated[StrictStr, Field(max_length=100)] | None = None
+
+
 # ---------------------------------------------------------------------------
 
 
@@ -194,6 +209,31 @@ def _verify(s: AuthService, res: Reservation, check) -> bool:
     except (passwords.HashBusy, passwords.TurnstileNeeded):
         s.release(res, success=False)
         raise
+
+
+CONFIRM_EMAIL_TRIES = 5  # T-54 (N9): 링크 하나에 주소 입력 시도 수 (1시간)
+
+
+def confirm_email(s: AuthService, token_mac: str, user, given: str | None) -> None:
+    """T-54 (N9): 로그인하지 않은 방문자는 링크 주인의 주소 전체를 입력해야 한다 (상수 시간 비교; 링크마다 시도 5번)."""
+    if given is None:
+        raise ApiError(422, "email_required", "이 링크의 이메일 주소 전체를 입력하세요")
+    tries = s.st.rate_add(f"confirm_email:{token_mac[:40]}", 3600)
+    if tries.current > CONFIRM_EMAIL_TRIES:
+        raise ApiError(429, "too_many_attempts", "주소 입력을 너무 많이 틀렸습니다. 새 링크를 받으세요",
+                       {"retry_after": 3600})
+    norm = normalize_email(given) or ""
+    if not hmac.compare_digest(norm.encode("utf-8"), user.email.encode("utf-8")):
+        raise ApiError(400, "email_mismatch", "입력한 주소가 이 링크의 주소와 다릅니다",
+                       {"tries_left": max(0, CONFIRM_EMAIL_TRIES - tries.current)})
+
+
+def _hash_now(normalized: str) -> str:
+    """T-54 (N6): 해시 자리를 기다리지 않는다 — 없으면 바로 429 busy."""
+    try:
+        return passwords.hash_password(normalized, may_wait=False)
+    except passwords.TurnstileNeeded:
+        raise passwords.HashBusy() from None
 
 
 def mask_email(email: str) -> str:
@@ -234,6 +274,8 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         token, _session = s.new_session(user.id, _ua(request), via)
         resp = JSONResponse(body, status_code=status)
         resp.headers.append("set-cookie", s.cookie_header(token))
+        # T-54 (N4): 알려진 기기 쿠키 (이 주소로 로그인한 브라우저 — 코드·재설정 메일의 받는 주소 한도를 쓰지 않음)
+        resp.headers.append("set-cookie", s.device_cookie_header(s.device_cookie(s.st.email_hmac(user.email))))
         return resp
 
     def me_body(s: AuthService, user, *, first_password: bool = False) -> dict:
@@ -253,25 +295,35 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         """정규화한 주소의 HMAC. 형식이 틀린 주소도 (계정이 없는 주소처럼) 같은 길로 가도록 HMAC 을 만든다."""
         return s.st.email_hmac(norm) if norm else s.mac("bad-email", raw[:320])
 
-    def proof_ok(s: AuthService, user, body: ProofRequest, ip) -> bool:
+    def proof_ok(s: AuthService, user, body: ProofRequest, ip, request: Request | None = None) -> bool:
+        """본인 확인. T-54 (N6): 해시 줄에서 기다리지 않음 (자리가 없으면 바로 429 busy — Turnstile 없는 경로가 줄을
+        채우지 못하게), 계정마다 동시에 하나. 코드는 요청한 브라우저의 쿠키가 맞아야 (N4)."""
         method = "pw" if body.password is not None and user.password_hash is not None else "code"
-        res = s.reserve_attempt(s.st.email_hmac(user.email), ip, turnstile=False, method=method)
+        chal = None if request is None else s.code_challenge_mac(request.cookies.get(CODE_COOKIE))
+        with s.login_slots.hold((f"proof:{user.id}",), 0.0):
+            if method == "code" and (chal is None or not s.st.has_code_challenge(user.id, chal, CODE_MAX_ATTEMPTS)):
+                s.st.audit_user("auth.reauth_failure", {}, user.id)
+                return False  # 그 브라우저로 받은 코드가 없음 — 실패 예약·코드 시도 횟수를 건드리지 않음
+            res = s.reserve_attempt(s.st.email_hmac(user.email), ip, turnstile=False, method=method)
 
-        def check() -> bool:
-            if body.password is not None and user.password_hash is not None:
-                return passwords.verify(user.password_hash, body.password)
-            if body.code is not None:
-                code = body.code.strip()
-                return code.isdigit() and len(code) == 6 and s.st.check_login_code(
-                    user.id, lambda tid: s.code_mac(tid, user.id, code), CODE_MAX_ATTEMPTS)
-            return False
+            def check() -> bool:
+                if body.password is not None and user.password_hash is not None:
+                    return passwords.verify(user.password_hash, body.password, may_wait=False)
+                if body.code is not None:
+                    code = body.code.strip()
+                    return code.isdigit() and len(code) == 6 and s.st.check_login_code(
+                        user.id, lambda tid: s.code_mac(tid, user.id, code), CODE_MAX_ATTEMPTS, challenge_hmac=chal)
+                return False
 
-        ok = _verify(s, res, check)
-        if ok:
-            s.release(res, success=True)
-        else:
-            s.st.audit_user("auth.reauth_failure", {}, user.id)
-        return ok
+            try:
+                ok = _verify(s, res, check)
+            except passwords.TurnstileNeeded:  # 해시 자리가 없음: 기다리지 않고 바로 429 (이 경로에는 Turnstile 이 없음)
+                raise passwords.HashBusy() from None
+            if ok:
+                s.release(res, success=True)
+            else:
+                s.st.audit_user("auth.reauth_failure", {}, user.id)
+            return ok
 
     # ---- 공개 ---------------------------------------------------------------
     @auth.get("/config")
@@ -279,6 +331,8 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         """화면이 가입·로그인 양식을 그리는 데 쓰는 공개 설정 (비밀 없음)."""
         s = svc()
         return {"signup_open": s.signup_open(), "terms_version": s.legal.version,
+                # T-54: 가입 메일 예산이 남았는지 (다 쓰면 화면이 정직하게 알림), 가입 방식 (open | invite)
+                "signup_mail_available": s.signup_mail_available(), "signup_mode": s.cfg.signup_mode,
                 "turnstile_site_key": s.cfg.turnstile_site_key, "public_origin": s.cfg.public_origin,
                 "password_min_length": passwords.MIN_LEN, "password_max_length": passwords.MAX_LEN}
 
@@ -289,6 +343,11 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         if not s.signup_open():
             raise ApiError(403, "signup_closed", "지금은 가입을 받지 않습니다")
         need_turnstile(s, body.turnstile, ip)
+        invite_mac = None if body.invite is None else s.mac("invite", body.invite)
+        if s.cfg.signup_mode == "invite" and invite_mac is None:  # T-54 (N8)
+            raise ApiError(403, "invite_required", "초대 링크로만 가입할 수 있습니다")
+        if invite_mac is not None and not s.st.peek_invite(invite_mac):
+            raise ApiError(403, "invalid_invite", "초대 링크가 맞지 않거나 만료되었거나 몫을 다 썼습니다")
         norm = normalize_email(body.email)
         if norm is None:
             raise ApiError(422, "invalid_email", "이메일 주소 형식이 올바르지 않습니다")
@@ -301,15 +360,27 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         if user is not None:  # 이미 있는 주소: 대기 계정이면 확인 메일 (10분에 한 번), 아니면 세기만
             send_verify_mail(s, user, norm, mac, ip)
             return _accepted()
-        # T-53: 새 대기 계정 — 클라이언트(/64·/48)마다 하루 한도, 확인 메일을 넣을 수 있을 때만 만든다
-        if not s.admit_pending(ip):
-            s.admit_mail("signup", mac, ip, real=False)
-            return _accepted()
-        if not s.admit_mail("signup", mac, ip):
-            return _accepted()
+        # T-53: 새 대기 계정 — 클라이언트(/64·/48)마다 하루 한도, 확인 메일을 넣을 수 있을 때만 만든다.
+        # T-54 (N8): 초대로 한 가입은 클라이언트 한도 대신 초대의 몫 (교실처럼 한 주소 뒤의 여러 사람)
+        invite_id = None
+        if invite_mac is not None:
+            invite_id = s.st.use_invite(invite_mac)
+            if invite_id is None:
+                raise ApiError(403, "invalid_invite", "초대 링크가 맞지 않거나 만료되었거나 몫을 다 썼습니다")
+            if not s.admit_mail("signup", mac, ip, invite=True):
+                s.st.release_invite(invite_id)
+                return _accepted()
+        else:
+            if not s.admit_pending(ip):
+                s.admit_mail("signup", mac, ip, real=False)
+                return _accepted()
+            if not s.admit_mail("signup", mac, ip):
+                return _accepted()
         try:
             user, _created = s.st.create_user(norm, max_users=s.cfg.max_users, max_pending=s.cfg.max_pending)
         except store_pkg.QuotaExceeded as exc:
+            if invite_id is not None:
+                s.st.release_invite(invite_id)
             if exc.code == "site_user_cap":
                 raise _signup_full() from None
             s.alert_once(ALERT_PENDING, {"limit": s.cfg.max_pending})  # 지울 수 있는 대기 계정이 없음
@@ -384,6 +455,8 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         if body.terms_version != s.legal.version:
             raise ApiError(409, "terms_outdated", "약관이 바뀌었습니다. 새 약관을 읽고 다시 동의하세요",
                            {"terms_version": s.legal.version})
+        if current is None:  # T-54 (N9): 로그인하지 않은 방문자는 주소 전체를 입력
+            confirm_email(s, token_mac, s.st.get_user(uid), body.email)
         name = (body.display_name or "").strip() or None
         try:
             found = s.st.verify_email_token(token_mac, is_admin_email=s.is_admin_email, max_users=s.cfg.max_users,
@@ -453,11 +526,21 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
             code = s.new_code()
             message = code_message(norm, code)
         admin = active and user.role == "admin"
-        if s.queue_mail("auth", mac, ip, message, admin=admin) and code is not None:
+        # T-54 (N4): 언제나 쿠키를 준다 (있는·없는 계정이 같은 응답). 이 브라우저가 이미 쿠키를 가졌으면 그 값을 그대로 —
+        # 보내지 않은 요청(한도)이 앞서 받은 코드와 브라우저의 묶음을 끊지 않게
+        chal_value = request.cookies.get(CODE_COOKIE)
+        if not chal_value or len(chal_value) > 64 or not all(ch.isalnum() or ch in "-_" for ch in chal_value):
+            chal_value, chal_mac = s.code_challenge()
+        else:
+            chal_mac = s.code_challenge_mac(chal_value)
+        device = request.cookies.get(DEVICE_COOKIE)
+        if s.queue_mail("auth", mac, ip, message, admin=admin, device=device) and code is not None:
             tid = uuid.uuid4()  # T-53: 앞선 코드를 없애지 않음 (가장 최근 3개를 받음)
             s.st.create_token(user.id, "login_code", s.code_mac(tid, user.id, code), CODE_TTL_S, token_id=tid,
-                              retire=False)
-        return _accepted()
+                              retire=False, challenge_hmac=chal_mac)
+        resp = _accepted()
+        resp.headers.append("set-cookie", s.code_cookie_header(chal_value))
+        return resp
 
     @auth.post("/code/login")
     def code_login(body: CodeLoginRequest, request: Request):
@@ -465,12 +548,18 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         ip = principal_ip(request)
         norm = normalize_email(body.email)
         mac = email_mac(s, norm, body.email)
-        res = s.reserve_attempt(mac, ip, body.turnstile, method="code")  # T-53: 비밀번호 실패와 따로 셈
-        code = body.code.strip()
         user = s.st.find_user(norm) if norm else None
         uid = user.id if user is not None else uuid.uuid4()
+        # T-54 (N4): 코드는 그것을 요청한 브라우저(쿠키)에서만. 쿠키가 맞는 코드가 없으면 실패 예약·코드 시도 횟수를
+        # 건드리지 않고 거절한다 (남이 주인의 코드를 태우거나 계정을 물러서게 하지 못함)
+        chal = s.code_challenge_mac(request.cookies.get(CODE_COOKIE))
+        if chal is None or not s.st.has_code_challenge(uid, chal, CODE_MAX_ATTEMPTS):
+            raise ApiError(401, "invalid_code", "코드가 맞지 않거나 만료되었습니다 (코드를 요청한 브라우저에서 입력하세요; "
+                           "새 코드를 받으세요)")
+        res = s.reserve_attempt(mac, ip, body.turnstile, method="code")  # T-53: 비밀번호 실패와 따로 셈
+        code = body.code.strip()
         ok = code.isdigit() and len(code) == 6 and s.st.check_login_code(
-            uid, lambda tid: s.code_mac(tid, uid, code), CODE_MAX_ATTEMPTS)
+            uid, lambda tid: s.code_mac(tid, uid, code), CODE_MAX_ATTEMPTS, challenge_hmac=chal)
         if not ok or user is None or user.status == "pending_verification":  # T-53: 코드로 활성이 되지 않음
             s.st.audit_user("auth.login_failure", {"email_hmac": mac, "method": "code"},
                             None if user is None else user.id)
@@ -498,7 +587,8 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         if day.current <= CODE_REQ_PER_DAY and active:
             token = _new_token()
             message = reset_message(norm, s.link("reset", token))
-        if s.queue_mail("auth", mac, ip, message, admin=active and user.role == "admin") and token is not None:
+        if s.queue_mail("auth", mac, ip, message, admin=active and user.role == "admin",
+                        device=request.cookies.get(DEVICE_COOKIE)) and token is not None:
             s.st.create_token(user.id, "reset_password", s.mac("reset_password", token), RESET_TTL_S)
         return _accepted()
 
@@ -515,11 +605,14 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         user = s.st.get_user(uid)
         if user.status == "pending_verification":  # T-53: 재설정으로 활성이 되지 않음 (확인 링크 + 약관 동의로만)
             raise ApiError(400, "invalid_token", "링크가 맞지 않거나 이미 썼거나 만료되었습니다")
+        if current is None:  # T-54 (N9): 로그인하지 않은 방문자는 주소 전체를 입력
+            confirm_email(s, token_mac, user, body.email)
         try:
             normalized = passwords.check(body.new_password, user.email)
         except passwords.PasswordRejected as exc:
             raise ApiError(422, exc.code, exc.message) from None
-        new_hash = passwords.hash_password(normalized)  # 바쁘면 토큰을 쓰기 전에 429
+        with s.login_slots.hold((f"proof:{uid}",), 0.0):  # T-54 (N6): 계정마다 동시에 하나, 해시 줄에서 기다리지 않음
+            new_hash = _hash_now(normalized)  # 바쁘면 토큰을 쓰기 전에 429
         if s.st.consume_token("reset_password", token_mac) != uid:
             raise ApiError(400, "invalid_token", "링크가 맞지 않거나 이미 썼거나 만료되었습니다")
         if user.status == "disabled":
@@ -563,13 +656,15 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
                 raise ApiError(403, "proof_required", "지금 비밀번호(또는 방금 받은 이메일 코드)가 필요합니다",
                                {"has_password": user.password_hash is not None,
                                 "first_password_window_s": FIRST_PASSWORD_WINDOW_S})
-            if not proof_ok(s, user, proof, principal_ip(request)):
+            if not proof_ok(s, user, proof, principal_ip(request), request):
                 raise ApiError(403, "invalid_credentials", "지금 비밀번호(또는 이메일 코드)가 맞지 않습니다")
         try:
             normalized = passwords.check(body.new_password, user.email)
         except passwords.PasswordRejected as exc:
             raise ApiError(422, exc.code, exc.message) from None
-        s.st.set_password_hash(user.id, passwords.hash_password(normalized))
+        with s.login_slots.hold((f"proof:{user.id}",), 0.0):  # T-54 (N6)
+            new_hash = _hash_now(normalized)
+        s.st.set_password_hash(user.id, new_hash)
         s.st.revoke_user_sessions(user.id, except_session=p.session.id)
         s.st.audit_user("auth.password_change", {"first": first}, user.id)
         return session_response(s, me_body(s, s.st.get_user(user.id)), user, request, via="password_change")  # 회전
@@ -580,7 +675,7 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         s = svc()
         p = me_principal()
         user = s.st.get_user(p.user.id)
-        if not proof_ok(s, user, body, principal_ip(request)):
+        if not proof_ok(s, user, body, principal_ip(request), request):
             raise ApiError(403, "invalid_credentials", "비밀번호 또는 코드가 맞지 않습니다")
         s.st.audit_user("auth.reauth", {}, user.id)
         return session_response(s, me_body(s, user), user, request, via="reauth")
@@ -611,7 +706,7 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         s = svc()
         p = me_principal()
         user = s.st.get_user(p.user.id)
-        if not proof_ok(s, user, body, principal_ip(request)):
+        if not proof_ok(s, user, body, principal_ip(request), request):
             raise ApiError(403, "invalid_credentials", "비밀번호 또는 코드가 맞지 않습니다")
         projects = s.st.list_projects(owner_id=user.id)
         shredded = 0
@@ -648,6 +743,29 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         if usage:
             out["usage"] = s.st.user_usage(u.id)
         return out
+
+    @admin.post("/invites", status_code=201)
+    def admin_create_invite(body: InviteCreate):
+        """T-54 (N8): 초대 링크 (링크는 이 응답에서만 보임)."""
+        s, p = require_admin()
+        iid, link = s.create_invite(body.count, body.days, p.user.id, body.note)
+        return {"id": str(iid), "link": link, "count": body.count, "days": body.days}
+
+    @admin.get("/invites")
+    def admin_list_invites():
+        s = svc()
+        return {"invites": s.st.list_invites(), "signup_mode": s.cfg.signup_mode}
+
+    @admin.post("/invites/{invite_id}/revoke")
+    def admin_revoke_invite(invite_id: str):
+        s = svc()
+        try:
+            iid = uuid.UUID(invite_id)
+        except ValueError:
+            raise ApiError(404, "not_found", "초대가 없습니다") from None
+        changed = s.st.revoke_invite(iid)
+        s.st.audit_user("invite.revoke", {"invite_id": str(iid)})
+        return {"revoked": changed}
 
     @admin.get("/users")
     def admin_users():

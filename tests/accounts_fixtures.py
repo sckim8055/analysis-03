@@ -54,7 +54,7 @@ def account_settings(**kw) -> AccountSettings:
     base = dict(public_origin=PUBLIC, session_pepper=secrets.token_hex(32), mail_from="analysis-03 <noreply@example.org>",
                 admin_emails=(ADMIN_EMAIL,), resend_api_key="re_dummy_not_a_real_key", trusted_ip_header="cf-connecting-ip",
                 turnstile_site_key="test-site-key", turnstile_secret="test-secret-not-real",
-                auth_per_minute=10_000, requests_per_minute=100_000, auth_floor_s=0.0)
+                auth_per_minute=10_000, requests_per_minute=100_000, auth_floor_s=0.0, mail_provider_day=100_000)
     base.update(kw)
     return AccountSettings(**base)
 
@@ -151,10 +151,22 @@ class AccountsEnv:
         c = self.clients[0] if self.clients else self.client()
         return c.get(API + "/legal").json()["version"]
 
+    def mail_to_of(self, token: str) -> str | None:
+        """T-54: 그 토큰이 든 메일을 받은 주소."""
+        for m in reversed(self.mailer.sent):
+            if token in m.text:
+                return m.to
+        return None
+
     def verify(self, client, token: str, *, display_name: str | None = None, accept_terms: bool = True,
-               headers=None):
-        """T-53: 확인 화면 — 링크 토큰 + 약관 동의 (+ 표시 이름)."""
+               headers=None, email: object = ...):
+        """T-53: 확인 화면 — 링크 토큰 + 약관 동의 (+ 표시 이름). T-54 (N9): 로그인하지 않았으면 주소 전체 (기본: 그 링크를
+        받은 주소; ``email=None`` 이면 보내지 않음)."""
         body = {"token": token, "accept_terms": accept_terms, "terms_version": self.terms_version()}
+        if email is ...:
+            email = self.mail_to_of(token)
+        if email is not None:
+            body["email"] = email
         if display_name is not None:
             body["display_name"] = display_name
         return client.post(API + "/auth/verify", json=body, headers=headers)

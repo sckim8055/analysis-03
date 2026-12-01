@@ -3,6 +3,12 @@
 // config_legacy_* 는 launch·local 방식 서버의 GET /auth/config 응답 (토큰 없는 요청 → 401).
 import type { Recorded } from './fixtures';
 import adminAudit from './fixtures/f10_admin_audit.json';
+import adminInvites from './fixtures/f10_admin_invites.json'; // T-54
+import configMailOut from './fixtures/f10_config_mail_out.json'; // T-54
+import configInvite from './fixtures/f10_config_invite.json'; // T-54
+import signupInviteRequired from './fixtures/f10_signup_invite_required.json'; // T-54
+import verifyEmailRequired from './fixtures/f10_verify_email_required.json'; // T-54
+import verifyEmailMismatch from './fixtures/f10_verify_email_mismatch.json'; // T-54
 import authBusy from './fixtures/f10_auth_busy.json';
 import adminDisable from './fixtures/f10_admin_disable.json';
 import adminDisableSelf from './fixtures/f10_admin_disable_self.json';
@@ -86,6 +92,12 @@ import resetSignedInAsOther from './fixtures/f10_reset_signed_in_as_other.json';
 const r = (x: unknown) => x as Recorded<any>;
 
 export const fx10 = {
+  adminInvites: r(adminInvites),
+  configMailOut: r(configMailOut),
+  configInvite: r(configInvite),
+  signupInviteRequired: r(signupInviteRequired),
+  verifyEmailRequired: r(verifyEmailRequired),
+  verifyEmailMismatch: r(verifyEmailMismatch),
   adminAudit: r(adminAudit),
   authBusy: r(authBusy),
   adminDisable: r(adminDisable),

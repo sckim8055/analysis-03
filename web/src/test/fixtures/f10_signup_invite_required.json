@@ -1,0 +1,10 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "invite_required",
+      "message": "초대 링크로만 가입할 수 있습니다",
+      "detail": {}
+    }
+  }
+}

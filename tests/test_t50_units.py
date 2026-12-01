@@ -24,7 +24,8 @@ from server.settings import AccountSettings, Quotas, Settings, SettingsError, de
 PEPPER = secrets.token_hex(32)
 BASE = dict(public_origin="https://a03.example.org", session_pepper=PEPPER, mail_from="a <noreply@example.org>",
             admin_emails=("admin@example.org",), resend_api_key="re_dummy_not_real",
-            trusted_ip_header="cf-connecting-ip", turnstile_site_key="site-key", turnstile_secret="secret-not-real")
+            trusted_ip_header="cf-connecting-ip", turnstile_site_key="site-key", turnstile_secret="secret-not-real",
+            mail_provider_day=100)  # T-54 (N5): resend 면 메일 서비스의 하루 한도가 반드시
 
 
 # ---------------------------------------------------------------------------
@@ -88,6 +89,7 @@ def test_from_env_reports_missing_names_without_values(monkeypatch):
     monkeypatch.setenv("ANALYSIS03_MAIL_FROM", "a <noreply@example.org>")
     monkeypatch.setenv("ANALYSIS03_ADMIN_EMAILS", "Admin@example.org, second@example.org")
     monkeypatch.setenv("ANALYSIS03_RESEND_API_KEY", "re_dummy")
+    monkeypatch.setenv("ANALYSIS03_MAIL_PROVIDER_DAY", "100")  # T-54 (N5)
     monkeypatch.setenv("ANALYSIS03_QUOTA_PROJECTS", "7")
     with pytest.raises(SettingsError, match="TRUSTED_IP_HEADER"):  # T-52: 공개 주소
         Settings.from_env(keystore="file:/x")
@@ -98,7 +100,7 @@ def test_from_env_reports_missing_names_without_values(monkeypatch):
     monkeypatch.setenv("ANALYSIS03_TURNSTILE_SECRET", "secret-not-real")
     s = Settings.from_env(keystore="file:/x")
     assert s.accounts_mode and s.accounts.admin_emails == ("admin@example.org", "second@example.org")
-    assert s.accounts.quotas.projects == 7 and s.accounts.mail_signup_day == 100 and s.accounts.mail_auth_day == 300
+    assert s.accounts.quotas.projects == 7 and s.accounts.mail_signup_day == 30 and s.accounts.mail_auth_day == 60  # T-54 (N5)
 
 
 def test_quotas_overrides():

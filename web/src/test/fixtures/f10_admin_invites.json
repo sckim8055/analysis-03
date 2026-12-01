@@ -1,0 +1,17 @@
+{
+  "status": 200,
+  "body": {
+    "invites": [
+      {
+        "id": "cd9c15c4-8cf7-4e30-9ab0-96f18d894eac",
+        "created_at": "2026-12-01T10:04:20.300202+00:00",
+        "expires_at": "2026-12-15T10:04:20.300202+00:00",
+        "max_uses": 30,
+        "used": 0,
+        "note": "합성 수업",
+        "revoked": false
+      }
+    ],
+    "signup_mode": "open"
+  }
+}

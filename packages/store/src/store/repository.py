@@ -941,11 +941,22 @@ class Store(AccountsMixin):
         n_rows: int,
         n_cols: int,
         parent_id: Any = None,
-    ) -> tuple[SnapshotInfo, bool]:
+        change_log: tuple[list, Any] | None = None,
+    ) -> tuple[SnapshotInfo, bool] | tuple[SnapshotInfo, bool, ChangeLog]:
         """정규 자료 바이트를 저장한다 (압축 → 암호화). 같은 프로젝트에 같은 해시가 있으면 기존 행을 반환한다.
 
-        반환: (스냅숏 정보, 새로 만들었는지).
+        반환: (스냅숏 정보, 새로 만들었는지). T-54 (N10): ``change_log=(entries, from_snapshot)`` 를 주면 그 스냅숏으로
+        가는 변경 기록도 **같은 트랜잭션에서** 넣고 (스냅숏 정보, 새로 만들었는지, 변경 기록) 을 돌려준다 (둘 중 하나만
+        남는 일이 없음).
         """
+        entries_json = None
+        from_id = None
+        if change_log is not None:
+            entries, from_snapshot = change_log
+            if not isinstance(entries, list):
+                raise InvalidArgument("entries 는 list 여야 함")
+            entries_json = self._json(entries, "entries")
+            from_id = _opt_uuid(from_snapshot, "from_snapshot")
         pid = _as_uuid(project_id, "project_id")
         parent = _opt_uuid(parent_id, "parent_id")
         _check_int(step, "step")
@@ -976,7 +987,19 @@ class Store(AccountsMixin):
                     {"snapshot_id": str(sid), "sha256_hmac": mac, "step": step, "n_rows": n_rows, "n_cols": n_cols},
                 )
             info = self._snapshot_info(key, row)
-        return info, created
+            if entries_json is None:
+                return info, created
+            if from_id is not None:
+                self._require_snapshot(cur, from_id, pid)
+            change = self._insert_change_log(cur, key, pid, info.id, from_id, entries_json)
+        return info, created, change
+
+    def _insert_change_log(self, cur, key: DataKey, pid: uuid.UUID, to_id: uuid.UUID, from_id, entries_json: str):
+        cid = uuid.uuid4()
+        sealed = self._seal(key, "change_log", cid, "entries", entries_json.encode("utf-8"))
+        cur.execute(_CHANGE_LOG_INSERT, (cid, pid, from_id, to_id, sealed))
+        created_at = cur.fetchone()[0]
+        return ChangeLog(cid, pid, from_id, to_id, json.loads(entries_json), created_at)
 
     def _snapshot_info(self, key: DataKey, row: tuple) -> SnapshotInfo:
         """(id, project_id, step, parent_id, sha256(HMAC), n_rows, n_cols, created_at, sha256_sealed) → 평문 해시."""
@@ -1054,17 +1077,13 @@ class Store(AccountsMixin):
         if not isinstance(entries, list):
             raise InvalidArgument("entries 는 list 여야 함")
         entries_json = self._json(entries, "entries")
-        cid = uuid.uuid4()
         with self._tx() as cur:
             self._require_project(cur, pid)
             self._require_snapshot(cur, to_id, pid)
             if from_id is not None:
                 self._require_snapshot(cur, from_id, pid)
             key = self._key(cur, pid)
-            sealed = self._seal(key, "change_log", cid, "entries", entries_json.encode("utf-8"))
-            cur.execute(_CHANGE_LOG_INSERT, (cid, pid, from_id, to_id, sealed))
-            created_at = cur.fetchone()[0]
-        return ChangeLog(cid, pid, from_id, to_id, json.loads(entries_json), created_at)
+            return self._insert_change_log(cur, key, pid, to_id, from_id, entries_json)
 
     def list_change_logs(self, project_id: Any) -> list[ChangeLog]:
         pid = _as_uuid(project_id, "project_id")

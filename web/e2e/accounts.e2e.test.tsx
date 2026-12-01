@@ -49,6 +49,8 @@ async function signUpAndVerify(email: string): Promise<void> {
   const masked = `${email.slice(0, 2)}***@example.org`;
   await screen.findByText(masked, undefined, MID);
   fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
+  // T-54 (N9): 로그인하지 않았으면 링크를 받은 주소 전체를 입력
+  fireEvent.change(input(ko.accounts.verify.emailLabel), { target: { value: email } });
   fireEvent.click(screen.getByRole('button', { name: ko.accounts.verify.confirm }));
   // T-52: 처음 확인한 뒤 한 번 — 메일 코드 없이 첫 비밀번호 만들기
   await screen.findByRole('heading', { name: ko.accounts.firstPassword.title }, MID);

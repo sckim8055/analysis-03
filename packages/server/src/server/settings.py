@@ -187,6 +187,32 @@ def is_loopback_host(host: str) -> bool:
     return host in LOOPBACK_NAMES
 
 
+def default_heavy_global() -> int:
+    """T-54 (N7): 무거운 계산 하위 프로세스 수 기본값 = max(1, 코어 수 − 1), 많아야 3."""
+    return max(1, min(3, (os.cpu_count() or 2) - 1))
+
+
+def check_mail_budget(cfg) -> None:
+    """T-54 (N5): 가입 + 인증 하루 예산이 메일 서비스의 하루(·달) 한도 안인지. resend 인데 하루 한도가 없으면 오류."""
+    total = cfg.mail_signup_day + cfg.mail_auth_day
+    if cfg.mail_backend == "resend" and cfg.mail_provider_day is None:
+        raise SettingsError("MAIL_PROVIDER_DAY 가 없음 — 메일 서비스의 실제 하루 한도 (Resend 무료 = 100)")
+    if cfg.mail_provider_day is not None:
+        if isinstance(cfg.mail_provider_day, bool) or not isinstance(cfg.mail_provider_day, int) \
+                or cfg.mail_provider_day < 1:
+            raise SettingsError("MAIL_PROVIDER_DAY 는 1 이상의 정수")
+        if total > cfg.mail_provider_day:
+            raise SettingsError(f"MAIL_SIGNUP_DAY + MAIL_AUTH_DAY ({total}) 가 MAIL_PROVIDER_DAY "
+                                f"({cfg.mail_provider_day}) 보다 큼 — 메일 서비스가 거절하기 전에 서버가 멈추도록 줄이세요")
+    if cfg.mail_provider_month is not None:
+        if isinstance(cfg.mail_provider_month, bool) or not isinstance(cfg.mail_provider_month, int) \
+                or cfg.mail_provider_month < 1:
+            raise SettingsError("MAIL_PROVIDER_MONTH 는 1 이상의 정수")
+        if 30 * total > cfg.mail_provider_month:
+            raise SettingsError(f"30일 × (MAIL_SIGNUP_DAY + MAIL_AUTH_DAY) = {30 * total} 가 MAIL_PROVIDER_MONTH "
+                                f"({cfg.mail_provider_month}) 보다 큼")
+
+
 @dataclass(frozen=True)
 class AccountSettings:
     """계정 모드 설정 (T-50). 비밀 값(pepper, API 키, Turnstile 비밀)은 repr 에 넣지 않는다."""
@@ -199,17 +225,26 @@ class AccountSettings:
     mail_backend: str = "resend"
     trusted_ip_header: str | None = None
     # T-52: 메일 한도를 용도별로 (가입 메일이 로그인 코드·재설정 메일을 굶기지 못하게) + 요청한 클라이언트 주소(/64)별
-    mail_signup_day: int = 100
-    mail_auth_day: int = 300
+    # T-54 (N5): 기본 가입 30 / 인증 60 (합 90) — 메일 서비스의 하루 한도(MAIL_PROVIDER_DAY; Resend 무료 = 100) 안에서.
+    mail_signup_day: int = 30
+    mail_auth_day: int = 60
+    # T-54 (N5): 메일 서비스(공급자)의 실제 하루 한도 — resend 면 반드시 (가입 + 인증 예산 ≤ 이 값이어야 시작).
+    # 달 한도(MAIL_PROVIDER_MONTH; Resend 무료 3,000)는 주면 30 × (가입 + 인증) ≤ 달 한도 를 검사.
+    mail_provider_day: int | None = None
+    mail_provider_month: int | None = None
     mail_signup_per_client_day: int = 5
     mail_auth_per_client_day: int = 20
     # T-53: 받는 주소마다 하루(움직이는 24시간) 메일 수 — 요청한 클라이언트와 관계없이 센다 (남의 주소로 메일 폭탄을
     # 보내지 못하게). 가입·확인 메일 MAIL_SIGNUP_PER_ADDRESS_DAY (3), 로그인 코드·재설정 MAIL_AUTH_PER_ADDRESS_DAY (5).
     mail_address_day: int = 3
-    mail_auth_address_day: int = 5
+    # T-54 (N4): 인증 메일(코드·재설정)은 (받는 주소, 요청한 클라이언트 /48 — IPv4 는 주소) 마다 5, 받는 주소 전체로 15.
+    # 그 주소로 로그인한 적이 있는 브라우저(알려진 기기 쿠키)의 요청은 받는 주소 한도를 쓰지 않고 그 기기 몫 5 를 쓴다.
+    mail_auth_address_day: int = 15
+    mail_auth_rcpt_net_day: int = 5
+    known_device_mail_day: int = 5
     # T-53: MAIL_AUTH_DAY 가운데 관리자 몫 — 관리자가 아닌 계정의 인증 메일은 (MAIL_AUTH_DAY - 이 수) 에서 멈춘다.
     # 관리자 계정의 코드·재설정 메일은 사이트 예산으로 거절하지 않는다.
-    mail_admin_reserve: int = 30
+    mail_admin_reserve: int = 10  # T-54: 인증 예산 60 가운데 10
     # T-53: 요청한 클라이언트의 /48 (IPv4 /24) 마다 하루 메일 수 (/64 를 바꿔 가며 남의 주소로 예산을 다 쓰지 못하게)
     mail_signup_per_48_day: int = 15
     mail_auth_per_48_day: int = 60
@@ -230,6 +265,13 @@ class AccountSettings:
     user_inflight: int = 8
     auth_client_inflight: int = 4
     inflight_wait_s: float = 5.0  # 위 한도가 차 있으면 이만큼 (비동기로) 기다린 뒤 429 busy
+    # T-54 (N3): 기다리는 요청 수 — 클라이언트(/64)·사용자마다 4 (5번째는 바로 429), 사이트 전체 32. 처리 중(기다림 포함)
+    # 요청 전체 한도 GLOBAL_INFLIGHT 150 — uvicorn limit_concurrency (400) 보다 한참 아래 (나머지는 /health·GET /auth/*·
+    # 거절 응답 몫).
+    client_waiters: int = 4
+    user_waiters: int = 4
+    global_waiters: int = 32
+    global_inflight: int = 150
     # T-53: 본문 전체 시간 한도 (조각마다가 아니라 전체): 인증 끝점 5초 (본문 최대 16 KiB), 그 밖은 선언한 길이(없으면
     # 한도)의 MiB 마다 60초, 적어도 10초.
     auth_body_s: float = 5.0
@@ -250,10 +292,11 @@ class AccountSettings:
     # T-53: 사용자마다 동시 1. 계산은 하위 프로세스 묶음(server.heavy; 크기 = heavy_global)에서 — 시간 한도를 넘으면
     # 그 프로세스를 죽여 자리를 바로 돌려준다. 하위 프로세스 메모리 상한 HEAVY_MEMORY_MB (POSIX RLIMIT_AS).
     heavy_per_user: int = 1
-    heavy_global: int = 3
+    # T-54 (N7): 기본 = max(1, 코어 수 − 1), 많아야 3 (워커·API 몫을 남김). N10: 하위 프로세스 메모리 상한 기본 1 GiB.
+    heavy_global: int = field(default_factory=lambda: default_heavy_global())
     heavy_timeout_s: float = 20.0
     heavy_wait_s: float = 3.0
-    heavy_memory_mb: int = 3072
+    heavy_memory_mb: int = 1024
     heavy_cooldown_s: float = 30.0  # T-53: 계산을 죽인(시간 초과·프로세스 죽음) 사용자가 쉬는 시간
     # T-52: 인증 끝점 — 처리 중 요청 수 한도, 비밀번호 해시 동시 수·대기 수, 공개 인증 끝점의 최소 응답 시간(초)
     auth_inflight: int = 32
@@ -266,6 +309,9 @@ class AccountSettings:
     session_absolute_s: int = 14 * 86400
     reauth_s: int = 15 * 60
     unverified_purge_s: int = 24 * 3600  # T-52: 7일 → 24시간
+    # T-54 (N8): open (기본; 누구나 가입) | invite (초대 링크가 있어야 가입). 초대 링크로 한 가입은 클라이언트별 대기 계정·
+    # 메일 한도를 쓰지 않고 그 초대의 몫을 쓴다 (Turnstile 과 주소마다 10분에 한 통은 그대로).
+    signup_mode: str = "open"
 
     def __post_init__(self) -> None:
         canonical, host, hosts = _parse_origin(self.public_origin)
@@ -313,6 +359,8 @@ class AccountSettings:
                      "requests_per_minute", "auth_per_minute",
                      "requests_per_minute_48", "auth_per_minute_48", "pending_per_client_day", "pending_per_48_day",
                      "client_inflight", "user_inflight", "auth_client_inflight", "auth_body_bytes", "max_sessions",
+                     "client_waiters", "user_waiters", "global_waiters", "global_inflight", "mail_auth_rcpt_net_day",
+                     "known_device_mail_day",
                      "max_users", "max_pending", "heavy_memory_mb",
                      "site_storage_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
                      "unverified_purge_s", "new_account_s", "heavy_per_user", "heavy_global", "auth_inflight",
@@ -320,6 +368,9 @@ class AccountSettings:
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, int) or v < 1:
                 raise SettingsError(f"{name} 는 1 이상의 정수여야 함")
+        if self.signup_mode not in ("open", "invite"):
+            raise SettingsError("SIGNUP_MODE 는 open 또는 invite")
+        check_mail_budget(self)
         v = self.mail_admin_reserve
         if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v < self.mail_auth_day:
             raise SettingsError("MAIL_AUTH_ADMIN_RESERVE 는 0 이상, MAIL_AUTH_DAY 보다 작은 정수")
@@ -377,6 +428,8 @@ class AccountSettings:
         backend = (get("MAIL_BACKEND") or "resend").lower()
         if backend == "resend" and get("RESEND_API_KEY") is None:
             missing.append("RESEND_API_KEY")
+        if backend == "resend" and get("MAIL_PROVIDER_DAY") is None:  # T-54 (N5)
+            missing.append("MAIL_PROVIDER_DAY")
         if missing:
             raise SettingsError("계정 모드(ACCESS=accounts)에 필요한 설정이 없음: " + ", ".join(missing)
                                 + " (.env.example, docs/accounts.md)")
@@ -395,20 +448,28 @@ class AccountSettings:
                    admin_emails=tuple(a for a in (get("ADMIN_EMAILS") or "").split(",") if a.strip()),
                    resend_api_key=get("RESEND_API_KEY"), mail_backend=backend,
                    trusted_ip_header=get("TRUSTED_IP_HEADER"),
-                   mail_signup_day=get_int("MAIL_SIGNUP_DAY", 100), mail_auth_day=get_int("MAIL_AUTH_DAY", 300),
+                   mail_signup_day=get_int("MAIL_SIGNUP_DAY", 30), mail_auth_day=get_int("MAIL_AUTH_DAY", 60),
+                   mail_provider_day=get_int("MAIL_PROVIDER_DAY", 0) or None,
+                   mail_provider_month=get_int("MAIL_PROVIDER_MONTH", 0) or None,
+                   mail_auth_rcpt_net_day=get_int("MAIL_AUTH_PER_ADDRESS_NETWORK_DAY", 5),
+                   known_device_mail_day=get_int("MAIL_KNOWN_DEVICE_DAY", 5),
+                   client_waiters=get_int("CLIENT_WAITERS", 4), user_waiters=get_int("USER_WAITERS", 4),
+                   global_waiters=get_int("GLOBAL_WAITERS", 32), global_inflight=get_int("GLOBAL_INFLIGHT", 150),
+                   signup_mode=(get("SIGNUP_MODE") or "open").lower(),
                    mail_signup_per_client_day=get_int("MAIL_SIGNUP_PER_CLIENT_DAY", 5),
                    turnstile_site_key=get("TURNSTILE_SITE_KEY"), turnstile_secret=get("TURNSTILE_SECRET"),
                    quotas=quotas, new_quotas=new_quotas, new_account_s=get_int("NEW_ACCOUNT_HOURS", 24) * 3600,
                    max_users=get_int("SITE_MAX_USERS", 500), max_pending=get_int("SITE_MAX_PENDING", 200),
                    site_storage_bytes=get_int("SITE_STORAGE_BYTES", 20 * 1024 * 1024 * 1024),
                    max_queue=get_int("SITE_MAX_QUEUE", 3000),
-                   heavy_per_user=get_int("HEAVY_PER_USER", 1), heavy_global=get_int("HEAVY_GLOBAL", 3),
-                   heavy_memory_mb=get_int("HEAVY_MEMORY_MB", 3072),
+                   heavy_per_user=get_int("HEAVY_PER_USER", 1),
+                   heavy_global=get_int("HEAVY_GLOBAL", default_heavy_global()),
+                   heavy_memory_mb=get_int("HEAVY_MEMORY_MB", 1024),
                    auth_inflight=get_int("AUTH_INFLIGHT", 32), hash_concurrency=get_int("HASH_CONCURRENCY", 2),
                    mail_address_day=get_int("MAIL_SIGNUP_PER_ADDRESS_DAY", 3),
-                   mail_auth_address_day=get_int("MAIL_AUTH_PER_ADDRESS_DAY", 5),
+                   mail_auth_address_day=get_int("MAIL_AUTH_PER_ADDRESS_DAY", 15),
                    mail_auth_per_client_day=get_int("MAIL_AUTH_PER_CLIENT_DAY", 20),
-                   mail_admin_reserve=get_int("MAIL_AUTH_ADMIN_RESERVE", 30),
+                   mail_admin_reserve=get_int("MAIL_AUTH_ADMIN_RESERVE", 10),
                    mail_signup_per_48_day=get_int("MAIL_SIGNUP_PER_48_DAY", 15),
                    mail_auth_per_48_day=get_int("MAIL_AUTH_PER_48_DAY", 60),
                    pending_per_client_day=get_int("SIGNUP_PENDING_PER_CLIENT_DAY", 3),

@@ -1806,6 +1806,12 @@ export const ko = {
     },
     signup: {
       title: '회원가입',
+      // T-54 (N5·N8)
+      mailUnavailable:
+        '오늘 보낼 수 있는 가입 확인 메일을 모두 썼습니다. 지금 가입하면 확인 메일이 가지 않으니 내일 다시 하세요 (이미 받은 메일의 링크는 그대로 쓸 수 있습니다).',
+      inviteOnlyTitle: '초대 링크로만 가입할 수 있습니다',
+      inviteOnlyBody: '이 서버는 초대받은 사람만 가입을 받습니다. 운영자에게 받은 초대 링크를 여세요.',
+      inviteActive: '초대 링크로 가입합니다.',
       closedTitle: '지금은 가입을 받지 않습니다',
       closedBody: '운영자가 가입을 닫아 두었습니다. 이미 계정이 있으면 로그인하세요.',
       noPasswordHint:
@@ -1839,6 +1845,9 @@ export const ko = {
         '계정의 가입을 확인합니다. 내가 가입한 주소가 맞으면 약관에 동의하고 [가입 확인] 을 누르세요.',
       nameHint: '다른 사람에게 보일 이름입니다. 비워 두어도 됩니다 (나중에 내 계정에서 바꿀 수 있음).',
       confirm: '가입 확인',
+      // T-54 (N9): 로그인하지 않은 사람은 주소 전체를 입력
+      emailLabel: '이 링크를 받은 이메일 주소 (전체)',
+      emailHint: '가린 주소가 내 주소와 같은지 확인하려고 주소 전체를 다시 입력합니다 (링크마다 5번까지).',
       noToken: '확인 링크가 없습니다. 메일의 링크를 다시 여세요 (주소창의 링크는 한 번 연 뒤 지워집니다).',
       invalid: '확인 링크가 맞지 않거나, 이미 썼거나, 만료되었습니다 (24시간).',
       invalidHelp:
@@ -1864,6 +1873,7 @@ export const ko = {
       confirmFor: '계정의 비밀번호를 새로 정합니다. 내가 요청한 메일이 아니면 이 화면을 닫으세요.',
       body: '새 비밀번호를 정하면 이 계정의 다른 모든 로그인이 끊깁니다.',
       submit: '비밀번호 정하기',
+      emailLabel: '이 링크를 받은 이메일 주소 (전체)',
       noToken: '재설정 링크가 없습니다. 메일의 링크를 다시 열거나 재설정을 다시 요청하세요.',
       invalid: '재설정 링크가 맞지 않거나, 이미 썼거나, 만료되었습니다 (30분). 재설정을 다시 요청하세요.',
       again: '재설정 다시 요청',
@@ -1940,6 +1950,21 @@ export const ko = {
       siteLimit: '한도',
       siteValue: '값',
       siteItem: '항목',
+      // T-54 (N8): 초대 링크
+      inviteTitle: '초대 링크',
+      inviteBody:
+        '교실처럼 여러 사람이 한 인터넷 주소를 함께 쓰면 주소마다의 가입 한도에 걸립니다. 초대 링크로 가입하면 그 한도 대신 링크의 몫(가입 수)을 씁니다.',
+      inviteCount: '가입 수',
+      inviteDays: '유효 기간 (일)',
+      inviteNote: '메모 (선택)',
+      inviteCreate: '초대 링크 만들기',
+      inviteCreated: '초대 링크 (이번에만 보입니다 — 복사해 두세요):',
+      inviteListHeading: '만든 초대',
+      inviteUsed: (used: string, max: string) => `${used} / ${max} 가입`,
+      inviteExpires: (at: string) => `만료 ${at}`,
+      inviteRevoked: '취소됨',
+      inviteRevoke: '취소',
+      inviteMode: (mode: string) => (mode === 'invite' ? '가입 방식: 초대 링크로만' : '가입 방식: 누구나'),
       signupTitle: '가입',
       signupOpen: '새 가입 받기',
       signupOpenNow: '지금 가입을 받고 있습니다.',
@@ -2022,7 +2047,8 @@ export const ko = {
       invalid_credentials: '이메일 또는 비밀번호(또는 코드)가 맞지 않습니다.',
       email_not_verified: '이메일 확인을 마치지 않은 계정입니다.',
       account_disabled: '사용이 중지된 계정입니다. 운영자에게 문의하세요.',
-      invalid_code: '코드가 맞지 않거나 만료되었습니다. 새 코드를 받으세요.',
+      invalid_code:
+        '코드가 맞지 않거나 만료되었습니다. 코드를 요청한 이 브라우저에서 입력하세요 (아니면 새 코드를 받으세요).',
       invalid_token: '링크가 맞지 않거나, 이미 썼거나, 만료되었습니다.',
       signup_closed: '지금은 가입을 받지 않습니다.',
       signup_full: '가입 정원이 찼습니다. 나중에 다시 하세요.',
@@ -2034,6 +2060,15 @@ export const ko = {
         '다른 계정으로 로그인되어 있어 이 링크를 쓰지 않았습니다. 로그아웃한 뒤 링크를 다시 여세요.',
       bad_client_header: '요청의 접속 주소 정보가 올바르지 않습니다.',
       too_many_operations: '한 번에 보낼 수 있는 변경 작업 수(200개)를 넘었습니다. 나누어 보내세요.',
+      // T-54
+      change_history_full:
+        '이 자료의 변경 기록이 한도에 닿았습니다. 지금 자료를 엑셀로 내려받아 새로 올리면 그 자료가 원자료가 되어 기록이 처음부터 시작합니다.',
+      too_many_variables: '분석 하나에 쓸 수 있는 변수 수(300개)를 넘었습니다. 나누어 실행하세요.',
+      heavy_in_light_route: '서버 내부 오류입니다 (경로 분류). 운영자에게 알려 주세요.',
+      email_required: '이 링크를 받은 이메일 주소 전체를 입력하세요.',
+      email_mismatch: '입력한 주소가 이 링크의 주소와 다릅니다.',
+      invite_required: '초대 링크로만 가입할 수 있습니다.',
+      invalid_invite: '초대 링크가 맞지 않거나, 만료되었거나, 가입 수를 다 썼습니다.',
       change_too_large: '새로 만드는 열 × 행 수가 한도를 넘습니다. 작업을 나누어 보내세요.',
       proxied_request:
         '이 서버(로컬 모드)는 프록시·터널을 거친 요청을 받지 않습니다. 이 PC 에서 http://127.0.0.1 주소로 여세요.',

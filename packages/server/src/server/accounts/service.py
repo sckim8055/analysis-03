@@ -57,6 +57,9 @@ from server.settings import NEW_ACCOUNT_QUOTA_NAMES, Quotas, Settings
 log = logging.getLogger("server.accounts")
 
 COOKIE_NAME = "__Host-a03_session"
+CODE_COOKIE = "__Host-a03_code"  # T-54 (N4): 로그인 코드를 요청한 브라우저 (10분)
+DEVICE_COOKIE = "__Host-a03_device"  # T-54 (N4): 그 주소로 로그인한 적이 있는 브라우저 (서명; 90일)
+DEVICE_TTL_S = 90 * 86400
 CSRF_HEADER = "x-requested-with"
 CSRF_VALUE = "a03"
 VERIFY_TTL_S = 24 * 3600
@@ -109,6 +112,18 @@ def client_bucket48(ip: str | None) -> str:
         else:
             return "w:" + str(ipaddress.IPv6Network((addr, 48), strict=False))
     return "w:" + str(ipaddress.IPv4Network((addr, 24), strict=False))
+
+
+def pepper_mac(pepper: bytes, label: str, value: str) -> str:
+    return hmac.new(pepper, label.encode("utf-8") + b"\x00" + value.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def new_invite(st, cfg, count: int, days: int, created_by=None, note: str | None = None) -> tuple[uuid.UUID, str]:
+    """T-54 (N8): 초대 링크를 만든다 (가입 count 번, days 일). 반환 (초대 id, 링크 — 이때 한 번만 보임; 저장은 HMAC 만)."""
+    token = secrets.token_urlsafe(24)
+    iid = st.create_invite(pepper_mac(cfg.session_pepper, "invite", token), int(count), int(days) * 86400,
+                           created_by, note)
+    return iid, f"{cfg.public_origin}/#/signup?invite={token}"
 
 
 class ClientHeaderError(ValueError):
@@ -238,7 +253,10 @@ class AuthService:
 
     # -- HMAC ---------------------------------------------------------------------
     def mac(self, label: str, value: str) -> str:
-        return hmac.new(self._pepper, label.encode("utf-8") + b"\x00" + value.encode("utf-8"), hashlib.sha256).hexdigest()
+        return pepper_mac(self._pepper, label, value)
+
+    def create_invite(self, count: int, days: int, created_by=None, note: str | None = None) -> tuple[uuid.UUID, str]:
+        return new_invite(self.st, self.cfg, count, days, created_by, note)
 
     def ip_key(self, ip: str | None) -> str:
         """클라이언트 단위(/64)의 HMAC 앞 32자 (T-52: IPv6 은 /64 로 묶어 셈)."""
@@ -343,7 +361,9 @@ class AuthService:
             # Turnstile 이 필요한 상태인지 먼저 보고 (예약 없이) 필요하면 예약 전에 검증한다 (네트워크 호출을 트랜잭션
             # 밖에서). 동시에 들어온 요청이 이 확인을 함께 통과해도 아래 예약이 물러서기를 원자적으로 지킨다.
             now = self.throttle(email_hmac, ip, method)
-            if now.turnstile_required and not (now.retry_after and self._account_blocked(acct)):
+            # T-54 (N4): 계정 키가 물러서기 중이어도 거부하지 않고 Turnstile 을 요구한다 (남이 틀린 비밀번호로 주인을 잠그지
+            # 못하게; 검증은 그대로 함)
+            if now.turnstile_required or now.retry_after:
                 if turnstile_token is None:
                     raise ApiError(400, "turnstile_required", "사람 확인(Turnstile)이 필요합니다",
                                    {"turnstile_required": True})
@@ -353,14 +373,16 @@ class AuthService:
 
         def decide(states):
             a, i = (self._state_throttle(x) for x in states)
-            if a.retry_after:
+            if a.retry_after and not verified:  # T-54: Turnstile 을 통과했으면 계정 물러서기 중에도 검증
                 return [], ("deny", a.retry_after)
-            if i.retry_after and not ts:
+            if i.retry_after and not verified:
                 return [], ("deny", i.retry_after)
             return [acct, ipk], ("ok", 0)
 
         verdict, retry = self.st.rate_reserve([acct, ipk], LOGIN_WINDOW_S, decide)
         if verdict == "deny":
+            if ts:  # 그새 물러서기가 시작됨 (동시 요청): Turnstile 을 요구 (거부가 아님)
+                raise ApiError(400, "turnstile_required", "사람 확인(Turnstile)이 필요합니다", {"turnstile_required": True})
             raise _too_many(retry, ts, method)
         return Reservation(acct, ipk, verified)
 
@@ -409,7 +431,7 @@ class AuthService:
 
     # -- 메일 ----------------------------------------------------------------------------------
     def admit_mail(self, purpose: str, email_hmac: str, ip: str | None, *, real: bool = True,
-                   admin: bool = False) -> bool:
+                   admin: bool = False, device: str | None = None, invite: bool = False) -> bool:
         """T-52·T-53: 메일 한 통을 보내도 되는지 세고 판단한다 (넣지는 않음). real=False 이면 (없는 주소 등) 같은 횟수
         세기만 하고 False — 있는 주소와 없는 주소가 같은 일을 하게.
 
@@ -424,35 +446,95 @@ class AuthService:
         per_client = cfg.mail_signup_per_client_day if signup else cfg.mail_auth_per_client_day
         per_48 = cfg.mail_signup_per_48_day if signup else cfg.mail_auth_per_48_day
         per_rcpt = cfg.mail_address_day if signup else cfg.mail_auth_address_day
-        client = self.st.rate_add_moving(f"mail_client:{purpose}:{self.ip_key(ip)}")
-        wide = self.st.rate_add_moving(f"mail_client48:{purpose}:{self.ip_key48(ip)}")
+        if invite:  # T-54 (N8): 초대로 한 가입은 클라이언트별 한도 대신 초대의 몫 (그 몫은 호출자가 이미 셈)
+            client = wide = None
+        else:
+            client = self.st.rate_add_moving(f"mail_client:{purpose}:{self.ip_key(ip)}")
+            wide = self.st.rate_add_moving(f"mail_client48:{purpose}:{self.ip_key48(ip)}")
         rcpt_key = f"mail_rcpt:{purpose}:{email_hmac[:40]}"
         site_key = f"mail_day:{purpose}"
-        if client.current > per_client or wide.current > per_48 or not real:
+        if (client is not None and (client.current > per_client or wide.current > per_48)) or not real:
             self.st.rate_state_moving(rcpt_key)
             self.st.rate_state_moving(site_key)
             return False
-        rcpt = self.st.rate_add_moving(rcpt_key)
-        if rcpt.current > per_rcpt:
-            self.st.rate_state_moving(site_key)
-            return False
+        if signup:
+            rcpt = self.st.rate_add_moving(rcpt_key)
+            if rcpt.current > per_rcpt:
+                self.st.rate_state_moving(site_key)
+                return False
+        elif device is not None and self.device_ok(device, email_hmac):
+            # T-54 (N4): 그 주소로 로그인한 적이 있는 브라우저 — 받는 주소 한도를 쓰지 않고 그 기기 몫 (하루 5)
+            dev = self.st.rate_add_moving(f"mail_dev:{self.mac('dev', device)[:40]}")
+            if dev.current > cfg.known_device_mail_day:
+                self.st.rate_state_moving(site_key)
+                return False
+            rcpt_key = None
+        else:
+            # T-54 (N4): (받는 주소, 요청한 /48·IPv4) 마다 5 — 한 곳에서 남의 주소 몫을 다 쓰지 못하게; 받는 주소 전체로 15
+            net = self.st.rate_add_moving(f"mail_rcpt_net:{email_hmac[:40]}:{self.ip_key48(ip)}")
+            if net.current > cfg.mail_auth_rcpt_net_day:
+                self.st.rate_state_moving(site_key)
+                return False
+            rcpt = self.st.rate_add_moving(rcpt_key)
+            if rcpt.current > per_rcpt:
+                self.st.rate_release(f"mail_rcpt_net:{email_hmac[:40]}:{self.ip_key48(ip)}")
+                self.st.rate_state_moving(site_key)
+                return False
         budget = cfg.mail_signup_day if signup else cfg.mail_auth_day - (0 if admin else cfg.mail_admin_reserve)
         site = self.st.rate_add_moving(site_key)
         if site.current > budget and not admin:
             self.st.rate_release(site_key)
-            self.st.rate_release(rcpt_key)
+            if rcpt_key is not None:
+                self.st.rate_release(rcpt_key)
             self.alert_once(ALERT_SITE_MAIL, {"limit": budget, "purpose": purpose})
             log.warning("하루 메일 예산(%s, %d)에 닿아 메일을 보내지 않음", purpose, budget)
             return False
         return True
 
     def queue_mail(self, purpose: str, email_hmac: str, ip: str | None, message: Message | None, *,
-                   admin: bool = False) -> bool:
+                   admin: bool = False, device: str | None = None) -> bool:
         """admit_mail 로 세고 (보내도 되면) 데이터베이스 대기열에 넣는다. message 가 None 이면 세기만 (False)."""
-        if not self.admit_mail(purpose, email_hmac, ip, real=message is not None, admin=admin):
+        if not self.admit_mail(purpose, email_hmac, ip, real=message is not None, admin=admin, device=device):
             return False
         self.outbox.put(message, purpose)
         return True
+
+    def signup_mail_available(self) -> bool:
+        """T-54 (N5): 오늘(움직이는 24시간) 가입 메일 예산이 남았는지 — 공개 상태 (주소마다의 정보는 없음)."""
+        return self.st.rate_state_moving("mail_day:signup").current < self.cfg.mail_signup_day
+
+    # -- 알려진 기기·코드 브라우저 (T-54 N4) -----------------------------------------------------------
+    def device_cookie(self, email_hmac: str, now: float | None = None) -> str:
+        """서명한 알려진 기기 쿠키 값 = 무작위 id . 만료(초) . HMAC(주소 HMAC|id|만료) 앞 32자."""
+        rid = secrets.token_urlsafe(12)
+        exp = int((time.time() if now is None else now) + DEVICE_TTL_S)
+        sig = self.mac("device", f"{email_hmac}|{rid}|{exp}")[:32]
+        return f"{rid}.{exp}.{sig}"
+
+    def device_ok(self, value: str | None, email_hmac: str, now: float | None = None) -> bool:
+        if not value or len(value) > 120 or value.count(".") != 2:
+            return False
+        rid, exp, sig = value.split(".")
+        if not exp.isdigit() or int(exp) < (time.time() if now is None else now):
+            return False
+        return hmac.compare_digest(sig, self.mac("device", f"{email_hmac}|{rid}|{exp}")[:32])
+
+    def device_cookie_header(self, value: str) -> str:
+        return f"{DEVICE_COOKIE}={value}; Path=/; Max-Age={DEVICE_TTL_S}; HttpOnly; Secure; SameSite=Strict"
+
+    def code_challenge(self) -> tuple[str, str]:
+        """(쿠키 값, 저장할 HMAC)."""
+        value = secrets.token_urlsafe(24)
+        return value, self.mac("code_challenge", value)
+
+    def code_challenge_mac(self, value: str | None) -> str | None:
+        if not value or len(value) > 100:
+            return None
+        return self.mac("code_challenge", value)
+
+    @staticmethod
+    def code_cookie_header(value: str) -> str:
+        return f"{CODE_COOKIE}={value}; Path=/; Max-Age={CODE_TTL_S}; HttpOnly; Secure; SameSite=Strict"
 
     def admit_pending(self, ip: str | None) -> bool:
         """T-53: 확인하지 않은 가입을 이 클라이언트가 더 만들 수 있는지 (세면서). /64 (IPv4 주소) 마다 하루

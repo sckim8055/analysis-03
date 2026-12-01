@@ -121,6 +121,9 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/admin/settings"): LIGHT,
     ("PUT", "/api/v1/admin/settings"): LIGHT,
     ("GET", "/api/v1/admin/audit"): LIGHT,
+    ("POST", "/api/v1/admin/invites"): LIGHT,
+    ("GET", "/api/v1/admin/invites"): LIGHT,
+    ("POST", "/api/v1/admin/invites/{invite_id}/revoke"): LIGHT,
 }
 
 

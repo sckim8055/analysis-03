@@ -15,7 +15,8 @@ import { ApiError } from './client';
 import { continueSession } from './session';
 import { clearToken, defaultEnv, initToken, type Env } from './token';
 
-export type AccountLinkKind = 'verify' | 'reset';
+/** T-54 (N8): signup = 초대 링크 '#/signup?invite=…' (토큰은 invite) */
+export type AccountLinkKind = 'verify' | 'reset' | 'signup';
 export interface AccountLink {
   kind: AccountLinkKind;
   token: string;
@@ -26,9 +27,9 @@ const LINK_TOKEN = /^[A-Za-z0-9_-]{10,100}$/;
 
 /** 주소 조각 '#/verify?token=…' · '#/reset?token=…' → 링크 (아니면 null; 꼴이 틀린 토큰은 kind 만 남기고 token ''). */
 export function accountLinkOf(hash: string): AccountLink | null {
-  const m = /^#\/(verify|reset)(?:\?(.*))?$/.exec(hash);
+  const m = /^#\/(verify|reset|signup)(?:\?(.*))?$/.exec(hash);
   if (!m) return null;
-  const token = new URLSearchParams(m[2] ?? '').get('token') ?? '';
+  const token = new URLSearchParams(m[2] ?? '').get(m[1] === 'signup' ? 'invite' : 'token') ?? '';
   return { kind: m[1] as AccountLinkKind, token: LINK_TOKEN.test(token) ? token : '' };
 }
 

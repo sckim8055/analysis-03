@@ -5,6 +5,8 @@
 // T-53: 링크를 열자마자 보내지 않는다 (남이 보낸 링크로 그 사람의 계정에 로그인되는 일을 막음). 먼저 쓰지 않는 미리 보기
 // (…/peek) 로 "ab***@example.org 계정의 가입을 확인합니다" 를 보여 주고, [확인] 을 눌러야 보낸다. 약관 동의(체크)와 표시
 // 이름은 이 확인 화면에서 받는다. 다른 계정으로 로그인되어 있으면 (서버도 409 signed_in_as_other) 로그아웃을 먼저 권한다.
+// T-54 (N9): 가린 주소만 보고 누르지 않게, 링크를 받은 이메일 주소 전체를 입력해야 확인·재설정한다 (서버가 비교;
+// 링크마다 5번까지).
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -149,6 +151,7 @@ export function VerifyPage() {
   const navigate = useNavigate();
   const { peek, error: peekError, loading, reload } = usePeek(token, accountsApi.verifyPeek);
   const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
   const [agree, setAgree] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -161,7 +164,7 @@ export function VerifyPage() {
 
   async function confirm(e: FormEvent) {
     e.preventDefault();
-    if (token === null || peek === null || !agree) return;
+    if (token === null || peek === null || !agree || address.trim() === '') return;
     setBusy(true);
     setError(null);
     try {
@@ -170,6 +173,7 @@ export function VerifyPage() {
         accept_terms: true,
         terms_version: peek.terms_version,
         display_name: name.trim() === '' ? undefined : name.trim(),
+        email: address.trim(),
       });
       signedIn(qc, me);
       if (me.first_password_allowed === true) setPrompt(me);
@@ -211,6 +215,19 @@ export function VerifyPage() {
             <strong>{peek.email_masked}</strong> {V.confirmFor}
           </p>
           {peek.signed_in_as_other ? <SignedInAsOther onLoggedOut={reload} /> : null}
+          <Field label={V.emailLabel} hint={V.emailHint}>
+            {(c) => (
+              <input
+                {...c}
+                type="email"
+                autoComplete="email"
+                required
+                maxLength={320}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            )}
+          </Field>
           <Field label={ko.accounts.signup.displayNameOptional} hint={V.nameHint}>
             {(c) => (
               <input
@@ -234,7 +251,12 @@ export function VerifyPage() {
           <p className="muted">{ko.accounts.signup.termsVersion(peek.terms_version)}</p>
           <ErrorNotice error={error instanceof ApiError && error.code === 'invalid_token' ? null : error} />
           {!agree ? <p className="muted">{ko.accounts.signup.mustAgree}</p> : null}
-          <Button type="submit" variant="primary" busy={busy} disabled={!agree || peek.signed_in_as_other}>
+          <Button
+            type="submit"
+            variant="primary"
+            busy={busy}
+            disabled={!agree || address.trim() === '' || peek.signed_in_as_other}
+          >
             {V.confirm}
           </Button>
         </form>
@@ -328,6 +350,7 @@ export function ResetPage() {
   const { peek, error: peekError, loading, reload } = usePeek(token, accountsApi.resetPeek);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [address, setAddress] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [used, setUsed] = useState(false);
@@ -353,11 +376,11 @@ export function ResetPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (mismatch || password === '') return;
+    if (mismatch || password === '' || address.trim() === '') return;
     setBusy(true);
     setError(null);
     try {
-      const me = await accountsApi.reset(linkToken, password);
+      const me = await accountsApi.reset(linkToken, password, address.trim());
       signedIn(qc, me);
       navigate('/', { replace: true });
     } catch (err) {
@@ -385,6 +408,19 @@ export function ResetPage() {
           {peek.signed_in_as_other ? <SignedInAsOther onLoggedOut={reload} /> : null}
           <p>{R.body}</p>
           <form onSubmit={submit} className="auth-form">
+            <Field label={R.emailLabel} hint={ko.accounts.verify.emailHint}>
+              {(c) => (
+                <input
+                  {...c}
+                  type="email"
+                  autoComplete="email"
+                  required
+                  maxLength={320}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                />
+              )}
+            </Field>
             <Field label={ko.accounts.fields.newPassword}>
               {(c) => (
                 <input
@@ -419,7 +455,9 @@ export function ResetPage() {
               type="submit"
               variant="primary"
               busy={busy}
-              disabled={password === '' || confirm !== password || peek.signed_in_as_other}
+              disabled={
+                password === '' || confirm !== password || address.trim() === '' || peek.signed_in_as_other
+              }
             >
               {R.submit}
             </Button>

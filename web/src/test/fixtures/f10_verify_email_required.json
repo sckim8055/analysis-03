@@ -1,0 +1,10 @@
+{
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "email_required",
+      "message": "이 링크의 이메일 주소 전체를 입력하세요",
+      "detail": {}
+    }
+  }
+}

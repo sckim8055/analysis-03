@@ -21,6 +21,7 @@ const K = {
   usage: ['auth', 'admin', 'usage'] as const,
   settings: ['auth', 'admin', 'settings'] as const,
   audit: ['auth', 'admin', 'audit'] as const,
+  invites: ['auth', 'admin', 'invites'] as const,
 };
 
 function isReauth(err: unknown): boolean {
@@ -63,6 +64,115 @@ function Reauth({ me, onDone }: { me: Me; onDone: () => void }) {
           {A.reauthSubmit}
         </Button>
       </form>
+    </section>
+  );
+}
+
+/** T-54 (N8): 초대 링크 — 만들면 링크를 이번에만 보여 준다 (서버는 HMAC 만 저장). */
+function InviteSection() {
+  const qc = useQueryClient();
+  const list = useQuery({ queryKey: K.invites, queryFn: accountsApi.adminInvites, retry: false });
+  const [count, setCount] = useState('30');
+  const [days, setDays] = useState('14');
+  const [note, setNote] = useState('');
+  const [link, setLink] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  async function create(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const made = await accountsApi.adminCreateInvite(
+        Number(count),
+        Number(days),
+        note.trim() === '' ? undefined : note.trim(),
+      );
+      setLink(made.link);
+      await qc.invalidateQueries({ queryKey: K.invites });
+    } catch (err) {
+      adminError(qc, err, setError);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function revoke(id: string) {
+    setError(null);
+    try {
+      await accountsApi.adminRevokeInvite(id);
+      await qc.invalidateQueries({ queryKey: K.invites });
+    } catch (err) {
+      adminError(qc, err, setError);
+    }
+  }
+  return (
+    <section className="account-section" aria-labelledby="admin-invite">
+      <h2 id="admin-invite">{A.inviteTitle}</h2>
+      <p className="muted">{A.inviteBody}</p>
+      {list.data ? <p className="muted">{A.inviteMode(list.data.signup_mode)}</p> : null}
+      <form onSubmit={create} className="auth-form">
+        <Field label={A.inviteCount}>
+          {(c) => (
+            <input
+              {...c}
+              type="number"
+              min={1}
+              max={1000}
+              required
+              value={count}
+              onChange={(e) => setCount(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={A.inviteDays}>
+          {(c) => (
+            <input
+              {...c}
+              type="number"
+              min={1}
+              max={90}
+              required
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={A.inviteNote}>
+          {(c) => <input {...c} maxLength={100} value={note} onChange={(e) => setNote(e.target.value)} />}
+        </Field>
+        <Button type="submit" variant="primary" busy={busy}>
+          {A.inviteCreate}
+        </Button>
+      </form>
+      {link !== null ? (
+        <div className="notice notice-ok" role="status">
+          <p>{A.inviteCreated}</p>
+          <code className="invite-link">{link}</code>
+        </div>
+      ) : null}
+      <ErrorNotice error={error ?? list.error} />
+      {list.data && list.data.invites.length > 0 ? (
+        <>
+          <h3>{A.inviteListHeading}</h3>
+          <ul className="invite-list">
+            {list.data.invites.map((inv) => (
+              <li key={inv.id}>
+                <span>{inv.note ?? inv.id}</span> ·{' '}
+                <span>{A.inviteUsed(formatCount(inv.used), formatCount(inv.max_uses))}</span> ·{' '}
+                <span>{inv.revoked ? A.inviteRevoked : A.inviteExpires(inv.expires_at)}</span>
+                {!inv.revoked ? (
+                  <>
+                    {' '}
+                    <Button variant="ghost" onClick={() => void revoke(inv.id)}>
+                      {A.inviteRevoke}
+                    </Button>
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }
@@ -122,6 +232,7 @@ function SiteSection() {
         ) : null}
         <ErrorNotice error={error ?? settings.error} />
       </section>
+      <InviteSection />
       <section className="account-section" aria-labelledby="admin-site">
         <h2 id="admin-site">{A.siteTitle}</h2>
         <ErrorNotice error={usage.error} />

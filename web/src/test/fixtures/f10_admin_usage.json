@@ -20,14 +20,14 @@
       "site_storage_bytes": 21474836480,
       "max_pending": 200,
       "max_queue": 3000,
-      "mail_signup_day": 100,
-      "mail_auth_day": 300
+      "mail_signup_day": 30,
+      "mail_auth_day": 60
     },
     "default_quotas": {
       "projects": 5,
       "upload_bytes": 20971520,
-      "upload_cells": 1000000,
-      "upload_rows": 50000,
+      "upload_cells": 500000,
+      "upload_rows": 25000,
       "stored_bytes": 314572800,
       "jobs_active": 120,
       "jobs_running": 1,

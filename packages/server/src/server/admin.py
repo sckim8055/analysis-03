@@ -52,10 +52,14 @@ def build_parser() -> argparse.ArgumentParser:
                            help="계정이 없으면 비밀번호 없는 활성 관리자 계정을 만듦 (공개 전 로컬에서; 주소를 다시 입력해 확인)")
     p = sub.add_parser("signup", help="가입 받기(open)·닫기(close)", parents=[common])
     p.add_argument("state", choices=("open", "close"))
+    p = sub.add_parser("invite", help="초대 링크 만들기 (T-54; 교실 등 한 주소 뒤의 여러 사람)", parents=[common])
+    p.add_argument("--count", type=int, required=True, help="이 링크로 가입할 수 있는 수 (1~1000)")
+    p.add_argument("--days", type=int, required=True, help="유효 기간 (일, 1~90)")
+    p.add_argument("--note", default=None, help="메모 (100자까지; 관리 화면에 보임)")
     return parser
 
 
-MUTATING = frozenset({"promote", "demote", "assign-orphans", "disable", "signup"})
+MUTATING = frozenset({"promote", "demote", "assign-orphans", "disable", "signup", "invite"})
 
 
 def describe_target(dsn: str | None) -> str:
@@ -82,7 +86,7 @@ def open_store():  # pragma: no cover - 실제 환경 (시험은 run(..., st=) �
     except (SettingsError, EnvFileError, store.StoreConnectionError, store.StoreConfigError) as exc:
         print(f"설정·연결 오류: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(EXIT_CONFIG) from None
-    return st, settings.access, describe_target(os.environ.get("ANALYSIS03_DSN"))
+    return st, settings.access, describe_target(os.environ.get("ANALYSIS03_DSN")), settings.accounts
 
 
 def _user(st, email: str):
@@ -116,7 +120,8 @@ def _confirm(prompt: str, expected: str, stdin_, out) -> bool:
     return answer.strip() == expected
 
 
-def run(argv, *, st, out=None, err=None, stdin_=None, access: str = "accounts", target: str = "(알 수 없음)") -> int:
+def run(argv, *, st, out=None, err=None, stdin_=None, access: str = "accounts", target: str = "(알 수 없음)",
+        accounts=None) -> int:
     """명령 하나를 실행한다. st = store.Store (계정 표가 있는 데이터베이스). access = 설정의 접속 방식 (T-53: accounts 가
     아니면 --force 없이 거부), target = 출력할 대상 ``host/dbname``, stdin_ = 확인 입력 (기본 stdin)."""
     from store.errors import InvalidArgument
@@ -149,6 +154,19 @@ def run(argv, *, st, out=None, err=None, stdin_=None, access: str = "accounts", 
         st.set_site_setting("signup_open", args.state == "open")
         st.audit_user("admin.cli.signup", {"open": args.state == "open"})
         print(f"가입: {'받음' if args.state == 'open' else '닫음'}", file=out)
+        return EXIT_OK
+    if cmd == "invite":
+        from server.accounts.service import new_invite
+
+        if accounts is None:
+            print("계정 모드 설정(.env)이 없어 초대 링크를 만들 수 없습니다", file=err)
+            return EXIT_CONFIG
+        if not 1 <= args.count <= 1000 or not 1 <= args.days <= 90:
+            print("--count 는 1~1000, --days 는 1~90", file=err)
+            return EXIT_FAILED
+        iid, link = new_invite(st, accounts, args.count, args.days, None, args.note)
+        st.audit_user("admin.cli.invite", {"invite_id": str(iid), "count": args.count, "days": args.days})
+        print(f"초대 링크 (이번에만 보입니다; 가입 {args.count}번, {args.days}일): {link}", file=out)
         return EXIT_OK
     user = _user(st, args.email)
     if user is None and cmd == "promote" and args.create:
@@ -196,9 +214,9 @@ def run(argv, *, st, out=None, err=None, stdin_=None, access: str = "accounts", 
 
 
 def main(argv=None) -> None:  # pragma: no cover - 프로세스 진입점
-    st, access, target = open_store()
+    st, access, target, accounts = open_store()
     try:
-        code = run(sys.argv[1:] if argv is None else argv, st=st, access=access, target=target)
+        code = run(sys.argv[1:] if argv is None else argv, st=st, access=access, target=target, accounts=accounts)
     finally:
         st.close()
     raise SystemExit(code)

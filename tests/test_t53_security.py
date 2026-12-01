@@ -153,7 +153,8 @@ def test_f1_reset_link_of_other_account_refused_when_signed_in(env):
     r = victim.post(API + "/auth/password/reset", json={"token": tok, "new_password": "another good pass 99"})
     assert r.status_code == 409 and r.json()["error"]["code"] == "signed_in_as_other"
     assert victim.get(API + "/auth/me").json()["email"] == "victim2@example.org"
-    r = anon.post(API + "/auth/password/reset", json={"token": tok, "new_password": "another good pass 99"})
+    r = anon.post(API + "/auth/password/reset", json={"token": tok, "new_password": "another good pass 99",
+                                                       "email": "attacker2@example.org"})  # T-54 (N9): 주소 전체
     assert r.status_code == 200  # 토큰은 쓰이지 않았다
 
 
@@ -224,7 +225,8 @@ def test_f2_twenty_clients_same_address_at_most_five_mails(env):
                               headers=ip6(1, net48=0x100 + i))
         assert r.status_code == 202
     env.client().post(API + "/auth/password/reset-request", json={"email": "target@example.org"}, headers=ip4(77))
-    assert len(_auth_mails(env, "target@example.org")) == 5  # 코드 + 재설정 합쳐 하루 5통
+    # T-54 (N4): 받는 주소 전체로 하루 15통 (그 가운데 (주소, 요청한 /48) 마다 5)
+    assert len(_auth_mails(env, "target@example.org")) == 15
 
 
 def test_f2_pending_and_disabled_addresses_get_no_auth_mail(env):
@@ -667,7 +669,11 @@ def test_f5_change_size_is_validated_before_computing(store, migrated_schema, mo
 
 def test_f5_defaults():
     cfg = make_settings().accounts
-    assert cfg.heavy_per_user == 1 and cfg.heavy_global == 3 and cfg.heavy_cooldown_s == 30.0
+    from server.settings import default_heavy_global
+
+    # T-54 (N7): HEAVY_GLOBAL 기본 = max(1, 코어 − 1), 많아야 3
+    assert cfg.heavy_per_user == 1 and cfg.heavy_global == default_heavy_global() and cfg.heavy_cooldown_s == 30.0
+    assert 1 <= cfg.heavy_global <= 3
 
 
 @pytest.fixture
@@ -678,7 +684,8 @@ def heavy_env(pg_dsn, migrated_schema, tmp_path):  # noqa: F811
 
     keydir = str(tmp_path / "keys")
     st = open_store(pg_dsn, migrated_schema, keydir, max_size=12)
-    settings = make_settings(account_kw={"heavy_timeout_s": 2.0, "heavy_memory_mb": 600, "heavy_wait_s": 3.0})
+    settings = make_settings(account_kw={"heavy_timeout_s": 2.0, "heavy_memory_mb": 600, "heavy_wait_s": 3.0,
+                                         "heavy_global": 3})  # T-54: 기본은 코어 수에 따름 — 이 시험은 3
     pool = HeavyPool(settings, functools.partial(open_store, pg_dsn, migrated_schema, keydir, 2),
                      size=settings.accounts.heavy_global, memory_mb=600, app_factory=heavy_app_factory)
     env = build_env(st, accounts=settings.accounts, heavy_pool=pool)
@@ -767,7 +774,9 @@ def test_f5_two_accounts_looping_heavy_requests_do_not_starve_a_third(heavy_env)
           f"rss growth {_rss_mb() - rss0:.1f} MiB", "kills", pool.kills)
     assert len(vic) >= 10 and len(ok) / len(vic) >= 0.9, vic
     assert att.get((503, "heavy_timeout"), 0) >= 2 and pool.kills >= 2  # 시간을 넘긴 계산은 죽였다
-    assert max(att["timeout_s"]) < 3.5  # 한도(2초) 뒤 곧바로 답함
+    # 한도(2초) 뒤 곧바로 답함. T-54 (N2): 첫 시간 초과로는 쉬지 않으므로 다음 요청이 죽인 프로세스를 다시 띄우는 동안
+    # 자리를 기다릴 수 있다 (HEAVY_WAIT_S 3초) — 기다림 + 한도 안
+    assert max(att["timeout_s"]) < 2.0 + 3.0 + 0.5
     assert att.get((429, "busy"), 0) > 0  # 계산을 죽인 사용자는 잠시 쉼
     assert _rss_mb() - rss0 < 150  # 계산은 하위 프로세스에서 — 이 프로세스의 메모리는 거의 늘지 않음
     # 죽인 자리는 새 프로세스로 채워진다
@@ -813,10 +822,10 @@ def test_f6_code_request_by_others_does_not_retire_owner_code(env):
 def test_f6_only_latest_three_codes_accepted(env):
     env.register("four@example.org")
     codes = []
+    c = env.client()  # T-54 (N4): 같은 브라우저 (코드는 요청한 브라우저에 묶임)
     for i in range(4):
-        env.client().post(API + "/auth/code/request", json={"email": "four@example.org"}, headers=ip4(80 + i))
+        c.post(API + "/auth/code/request", json={"email": "four@example.org"}, headers=ip4(80 + i))
         codes.append(env.code_of("four@example.org"))
-    c = env.client()
     if codes[0] not in codes[1:]:
         r = c.post(API + "/auth/code/login", json={"email": "four@example.org", "code": codes[0]}, headers=ip4(90))
         assert r.status_code == 401
@@ -832,8 +841,10 @@ def test_f7_wrong_passwords_do_not_block_code_login_and_vice_versa(env):
     for i in range(8):
         last = c.post(API + "/auth/login", json={"email": "f7a@example.org", "password": f"wrong guess {i}",
                                                  "turnstile": "t"}, headers=ip4(100 + i))
-    assert last.status_code == 429 and last.json()["error"]["code"] == "too_many_attempts"
-    assert last.json()["error"]["detail"]["alternatives"] == ["code_login", "password_reset"]
+    # T-54 (N4): Turnstile 을 통과하면 물러서기 중에도 거부하지 않고 검증한다 (틀리면 401); 없으면 Turnstile 요구
+    assert last.status_code == 401
+    r = c.post(API + "/auth/login", json={"email": "f7a@example.org", "password": GOOD_PASSWORD}, headers=ip4(119))
+    assert r.status_code == 400 and r.json()["error"]["code"] == "turnstile_required"
     # 비밀번호가 막혀도 코드 로그인은 된다
     c.post(API + "/auth/code/request", json={"email": "f7a@example.org"}, headers=ip4(120))
     r = c.post(API + "/auth/code/login", json={"email": "f7a@example.org", "code": env.code_of("f7a@example.org")},
@@ -845,8 +856,8 @@ def test_f7_wrong_passwords_do_not_block_code_login_and_vice_versa(env):
     for i in range(8):
         last = d.post(API + "/auth/code/login", json={"email": "f7b@example.org", "code": "000000",
                                                       "turnstile": "t"}, headers=ip4(140 + i))
-    assert last.status_code == 429 and last.json()["error"]["detail"]["alternatives"] == ["password_login",
-                                                                                          "password_reset"]
+    # T-54: 5번 틀리면 그 코드는 폐기 (그 뒤는 대조 없이 401)
+    assert last.status_code == 401 and last.json()["error"]["code"] == "invalid_code"
     r = d.post(API + "/auth/login", json={"email": "f7b@example.org", "password": GOOD_PASSWORD}, headers=ip4(150))
     assert r.status_code == 200
 
@@ -942,6 +953,7 @@ def test_f12_public_origin_accepts_only_cf_connecting_ip(monkeypatch, tmp_path, 
     for k, v in {"ANALYSIS03_ACCESS": "accounts", "ANALYSIS03_PUBLIC_ORIGIN": "https://a03.example.org",
                  "ANALYSIS03_SESSION_PEPPER": secrets.token_hex(32), "ANALYSIS03_MAIL_FROM": "a03 <noreply@example.org>",
                  "ANALYSIS03_RESEND_API_KEY": "re_dummy", "ANALYSIS03_TRUSTED_IP_HEADER": "x-forwarded-for",
+                 "ANALYSIS03_MAIL_PROVIDER_DAY": "100",
                  "ANALYSIS03_TURNSTILE_SITE_KEY": "k", "ANALYSIS03_TURNSTILE_SECRET": "s",
                  "ANALYSIS03_KEYSTORE": f"file:{tmp_path}"}.items():
         monkeypatch.setenv(k, v)
@@ -1162,7 +1174,7 @@ def test_accountsettings_new_defaults_and_validation():
     from accounts_fixtures import account_settings
 
     cfg = account_settings()
-    assert (cfg.mail_address_day, cfg.mail_auth_address_day, cfg.mail_admin_reserve) == (3, 5, 30)
+    assert (cfg.mail_address_day, cfg.mail_auth_address_day, cfg.mail_admin_reserve) == (3, 15, 10)  # T-54
     assert (cfg.pending_per_client_day, cfg.pending_per_48_day, cfg.max_sessions) == (3, 10, 20)
     assert (cfg.auth_body_s, cfg.auth_body_bytes, cfg.body_s_per_mib, cfg.body_min_s) == (5.0, 16384, 60.0, 10.0)
     with pytest.raises(SettingsError):

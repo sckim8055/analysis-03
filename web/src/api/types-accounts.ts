@@ -8,6 +8,33 @@ export interface AccountsConfig {
   public_origin: string;
   password_min_length: number;
   password_max_length: number;
+  /** T-54 (N5): 오늘 가입 확인 메일을 더 보낼 수 있는지 (사이트 전체 — 주소마다의 정보 아님) */
+  signup_mail_available: boolean;
+  /** T-54 (N8): open = 누구나 가입, invite = 초대 링크로만 */
+  signup_mode: 'open' | 'invite';
+}
+
+/** T-54 (N8): 관리자 초대 링크 */
+export interface InviteCreated {
+  id: string;
+  link: string;
+  count: number;
+  days: number;
+}
+
+export interface InviteItem {
+  id: string;
+  created_at: string;
+  expires_at: string;
+  max_uses: number;
+  used: number;
+  note: string | null;
+  revoked: boolean;
+}
+
+export interface InviteList {
+  invites: InviteItem[];
+  signup_mode: 'open' | 'invite';
 }
 
 export interface Legal {

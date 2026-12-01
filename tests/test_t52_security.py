@@ -278,7 +278,7 @@ def test_2_check_config_refuses_public_origin_without_turnstile(monkeypatch, tmp
     monkeypatch.chdir(tmp_path)  # 저장소 밖: .env 를 읽지 않음
     for k, v in {"ACCESS": "accounts", "PUBLIC_ORIGIN": "https://a03.example.org",
                  "SESSION_PEPPER": secrets.token_hex(32), "MAIL_FROM": "a <noreply@example.org>",
-                 "RESEND_API_KEY": "re_dummy", "TRUSTED_IP_HEADER": "cf-connecting-ip",
+                 "RESEND_API_KEY": "re_dummy", "TRUSTED_IP_HEADER": "cf-connecting-ip", "MAIL_PROVIDER_DAY": "100",
                  "KEYSTORE": f"file:{tmp_path / 'keys'}"}.items():
         monkeypatch.setenv("ANALYSIS03_" + k, v)
     for k in ("TURNSTILE_SITE_KEY", "TURNSTILE_SECRET", "DEV", "TOKEN"):
@@ -427,14 +427,21 @@ def test_6_forty_parallel_wrong_guesses_verify_at_most_five(env, slow_hasher):
     with ThreadPoolExecutor(40) as pool:
         codes = [r.status_code for r in pool.map(go, range(40))]
     assert slow_hasher.verify_calls <= 5, slow_hasher.verify_calls
-    assert codes.count(401) <= 5 and codes.count(429) >= 35
+    # T-54 (N4): 물러서기 중에는 거부(429) 대신 Turnstile 을 요구 (400) — 어느 쪽이든 검증까지 간 것은 5번 이하
+    assert codes.count(401) <= 5 and codes.count(400) + codes.count(429) >= 35
 
 
 def test_6_parallel_wrong_codes_checked_at_most_five(env):
+    from server.accounts.service import CODE_COOKIE
+
     env.register("coder@example.org", password=None)
-    env.client().post(API + "/auth/code/request", json={"email": "coder@example.org"})
+    requester = env.client()
+    requester.post(API + "/auth/code/request", json={"email": "coder@example.org"})
     code = env.code_of("coder@example.org")
     clients = [env.client() for _ in range(30)]
+    # T-54 (N4): 코드는 요청한 브라우저(쿠키)에서만 대조된다 — 공격자가 그 쿠키를 가졌다고 가정한 가장 나쁜 경우
+    for c in clients:
+        c.cookies.set(CODE_COOKIE, requester.cookies.get(CODE_COOKIE), domain="a03.example.org")
 
     def go(i):
         g = f"{(int(code) + 1 + i) % 1_000_000:06d}"
@@ -443,7 +450,10 @@ def test_6_parallel_wrong_codes_checked_at_most_five(env):
 
     with ThreadPoolExecutor(30) as pool:
         codes = list(pool.map(go, range(30)))
-    assert codes.count(401) <= 5 and codes.count(429) >= 25
+    # 5번 틀리면 코드가 폐기되고 (그 뒤는 대조 없이 401), 물러서기 중에는 Turnstile (400) — 대조는 5번 이하
+    assert codes.count(400) + codes.count(429) + codes.count(401) == 30
+    rows = env.store.list_security_audit(200)
+    assert sum(1 for e in rows if e.action == "auth.login_failure") <= 30
 
 
 # ---------------------------------------------------------------------------
@@ -590,13 +600,16 @@ def test_9_attacker_code_requests_do_not_lock_out_owner(env):
     n = len(env.mailer.sent)
     assert n == 3 + 1  # 가입 메일 1 + 공격자 주소 몫 3 (15분)
     owner = env.client()
-    # 공격자가 요청해 주인에게 간 마지막 코드는 그대로 쓸 수 있다 (막거나 없애지 않음)
+    # T-54 (N4): 공격자가 요청한 코드는 공격자의 브라우저에 묶여 주인의 브라우저에서는 쓸 수 없다 (주인의 코드 시도 횟수도
+    # 건드리지 않음). 주인 자신의 주소·브라우저에서는 자기 몫이 따로 있어 코드를 받아 로그인한다.
     r = owner.post(API + "/auth/code/login", json={"email": "owner9@example.org", "code": latest}, headers=_ip(9))
-    assert r.status_code == 200
-    # 주인 자신의 주소에서는 자기 몫이 따로 있다
+    assert r.status_code == 401
     assert owner.post(API + "/auth/code/request", json={"email": "owner9@example.org"},
                       headers=_ip(9)).status_code == 202
     assert len(env.mailer.sent) == n + 1
+    r = owner.post(API + "/auth/code/login", json={"email": "owner9@example.org",
+                                                    "code": env.code_of("owner9@example.org")}, headers=_ip(9))
+    assert r.status_code == 200
 
 
 # ---------------------------------------------------------------------------

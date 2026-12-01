@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "body": {
+    "error": {
+      "code": "email_mismatch",
+      "message": "입력한 주소가 이 링크의 주소와 다릅니다",
+      "detail": {
+        "tries_left": 4
+      }
+    }
+  }
+}

@@ -141,6 +141,35 @@ describe('가입', () => {
     expect(mock.last('POST', '/auth/resend-verification')!.body).toEqual({ email: 'new-user@example.org' });
   });
 
+  it('T-54: 오늘 가입 메일 예산을 다 썼으면 정직하게 알리고 보내지 않음', async () => {
+    const mock = useAccounts({ config: fx10.configMailOut });
+    renderAccounts('/signup');
+    await screen.findByText(ko.accounts.signup.mailUnavailable);
+    type(ko.accounts.fields.email, 'new-user@example.org');
+    expect(screen.getByRole('button', { name: ko.accounts.signup.submit })).toHaveProperty('disabled', true);
+    expect(mock.count('POST', '/auth/signup')).toBe(0);
+  });
+
+  it('T-54: 초대 전용 서버 — 초대 링크가 없으면 안내, 있으면 초대 토큰을 함께 보냄', async () => {
+    const mock = useAccounts({ config: fx10.configInvite });
+    const first = renderAccounts('/signup');
+    await screen.findByRole('heading', { name: ko.accounts.signup.inviteOnlyTitle });
+    first.unmount();
+    setAccountLinkForTests({ kind: 'signup', token: 'synthetic-invite-token-1' });
+    renderAccounts('/signup');
+    await screen.findByText(ko.accounts.signup.inviteActive);
+    type(ko.accounts.fields.email, 'student@example.org');
+    fireEvent.click(screen.getByRole('button', { name: ko.accounts.signup.submit }));
+    await screen.findByRole('heading', { name: ko.accounts.signup.checkTitle });
+    expect(mock.last('POST', '/auth/signup')!.body).toEqual({
+      email: 'student@example.org',
+      invite: 'synthetic-invite-token-1',
+    });
+    expect(errorMessage(fx10.signupInviteRequired.body.error.code, {})).toBe(
+      ko.accounts.errors.invite_required,
+    );
+  });
+
   it('가입이 닫혀 있으면 닫힘 화면', async () => {
     useAccounts({ config: fx10.configClosed });
     renderAccounts('/signup');
@@ -174,6 +203,8 @@ describe('메일 링크', () => {
     expect(confirm).toHaveProperty('disabled', true); // 동의해야
     type(ko.accounts.signup.displayNameOptional, '  합성 사용자 ');
     fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
+    expect(confirm).toHaveProperty('disabled', true); // T-54 (N9): 주소 전체도 입력해야
+    type(ko.accounts.verify.emailLabel, ' syn-user@example.org ');
     fireEvent.click(confirm);
     await screen.findByRole('heading', { name: ko.accounts.firstPassword.title });
     expect(mock.count('POST', '/auth/verify')).toBe(1);
@@ -182,6 +213,7 @@ describe('메일 링크', () => {
       accept_terms: true,
       terms_version: peek.terms_version,
       display_name: '합성 사용자',
+      email: 'syn-user@example.org',
     });
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.firstPassword.later }));
     await screen.findByText(/프로젝트 \d+ \/ 한도 \d+/);
@@ -191,6 +223,7 @@ describe('메일 링크', () => {
   async function confirmVerify() {
     await screen.findByRole('button', { name: ko.accounts.verify.confirm });
     fireEvent.click(screen.getByLabelText(ko.accounts.signup.agree));
+    type(ko.accounts.verify.emailLabel, 'syn-user@example.org');
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.verify.confirm }));
   }
 
@@ -239,6 +272,17 @@ describe('메일 링크', () => {
     expect(errorMessage('signed_in_as_other', {})).toBe(ko.accounts.errors.signed_in_as_other);
   });
 
+  it('T-54: 주소 전체가 다르면 서버 문구', async () => {
+    useAccounts({ verify: fx10.verifyEmailMismatch });
+    setAccountLinkForTests({ kind: 'verify', token: LINK });
+    renderAccounts('/verify');
+    await confirmVerify();
+    expect((await screen.findByRole('alert')).textContent).toContain(ko.accounts.errors.email_mismatch);
+    expect(errorMessage(fx10.verifyEmailRequired.body.error.code, {})).toBe(
+      ko.accounts.errors.email_required,
+    );
+  });
+
   it('약관이 바뀌었으면 다시 동의', async () => {
     useAccounts({ verify: fx10.verifyTermsOutdated });
     setAccountLinkForTests({ kind: 'verify', token: LINK });
@@ -265,6 +309,7 @@ describe('메일 링크', () => {
     renderAccounts('/reset');
     await screen.findByRole('heading', { name: ko.accounts.reset.title });
     await screen.findByText((fx10.resetPeek.body as { email_masked: string }).email_masked); // T-53: 가린 주소
+    type(ko.accounts.reset.emailLabel, 'syn-user@example.org');
     type(ko.accounts.fields.newPassword, 'another synthetic passphrase 22');
     type(ko.accounts.fields.confirmPassword, 'different');
     expect(screen.getByText(ko.accounts.passwordMismatch)).toBeTruthy();
@@ -274,6 +319,7 @@ describe('메일 링크', () => {
     expect(mock.last('POST', '/auth/password/reset')!.body).toEqual({
       token: LINK,
       new_password: 'another synthetic passphrase 22',
+      email: 'syn-user@example.org',
     });
   });
 
@@ -283,6 +329,7 @@ describe('메일 링크', () => {
     const r = renderAccounts('/reset');
     await screen.findByRole('heading', { name: ko.accounts.reset.title });
     await screen.findByLabelText(ko.accounts.fields.newPassword);
+    type(ko.accounts.reset.emailLabel, 'syn-user@example.org');
     type(ko.accounts.fields.newPassword, 'another synthetic passphrase 22');
     type(ko.accounts.fields.confirmPassword, 'another synthetic passphrase 22');
     fireEvent.click(screen.getByRole('button', { name: ko.accounts.reset.submit }));
@@ -414,10 +461,14 @@ describe('관리자', () => {
     expect(within(users).getByText('admin@example.org')).toBeTruthy();
     expect(within(users).getByText('user-two@example.org')).toBeTruthy();
     const site = screen.getByRole('region', { name: ko.accounts.admin.siteTitle });
-    expect(within(site).getByRole('row', { name: /오늘 가입·확인 메일/ }).textContent).toContain('100');
+    // T-54 (N5): 기본 예산 가입 30 · 인증 60 (메일 서비스 하루 한도 100 안)
+    expect(within(site).getByRole('row', { name: /오늘 가입·확인 메일/ }).textContent).toContain('30');
     expect(within(site).getByRole('row', { name: /오늘 로그인 코드·재설정 메일/ }).textContent).toContain(
-      '300',
+      '60',
     );
+    // T-54 (N8): 초대 링크 — 목록 (서버 값 그대로)
+    const invites = await screen.findByRole('region', { name: ko.accounts.admin.inviteTitle });
+    await within(invites).findByText('합성 수업');
     await screen.findByRole('region', { name: ko.accounts.admin.auditTitle });
     expect(screen.getAllByText('auth.reauth').length).toBeGreaterThan(0);
 

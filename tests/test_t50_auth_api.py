@@ -210,15 +210,12 @@ def test_login_backoff_after_five_failures_and_never_permanent(env, pg_dsn, migr
     for _ in range(5):
         r = c.post(API + "/auth/login", json={"email": "bo@example.org", "password": "wrong password 123"})
         assert r.status_code == 401
+    # T-54 (N4): 계정 물러서기 중에도 거부하지 않는다 — Turnstile 을 요구하고 (남이 틀린 비밀번호로 주인을 잠그지 못하게)
+    # 통과하면 검증한다
     r = c.post(API + "/auth/login", json={"email": "bo@example.org", "password": GOOD_PASSWORD})
-    assert r.status_code == 429 and r.json()["error"]["code"] == "too_many_attempts"
-    assert 1 <= int(r.headers["retry-after"]) <= 30
-    # 물러서기 시간이 지나면 (마지막 실패 시각을 앞당겨 흉내) 다시 시도할 수 있다 — 영구 잠금 없음
-    with connect_raw(pg_dsn, migrated_schema) as conn:
-        conn.execute("UPDATE rate_counter SET last_at = last_at - interval '31 seconds'")
-    r = c.post(API + "/auth/login", json={"email": "bo@example.org", "password": GOOD_PASSWORD})
-    # T-52: 실패 5번 뒤에는 Turnstile 이 필요 (공개 주소에서는 Turnstile 이 반드시 설정됨)
     assert r.status_code == 400 and r.json()["error"]["code"] == "turnstile_required"
+    r = c.post(API + "/auth/login", json={"email": "bo@example.org", "password": "wrong password 123", "turnstile": "t"})
+    assert r.status_code == 401  # 틀린 비밀번호는 여전히 틀림 (검증함)
     r = c.post(API + "/auth/login", json={"email": "bo@example.org", "password": GOOD_PASSWORD, "turnstile": "t"})
     assert r.status_code == 200
     # 실패가 아주 많아도 기다림은 15분을 넘지 않는다
@@ -297,7 +294,7 @@ def test_code_login_single_use_attempts_expiry_and_request_limits(env, pg_dsn, m
     c.post(API + "/auth/code/request", json={"email": "code@example.org"})
     code = env.code_of("code@example.org")
     wrong = "000000" if code != "000000" else "111111"
-    d = env.client()
+    d = c  # T-54 (N4): 코드는 그것을 요청한 브라우저(쿠키)에서만 대조한다
     for _ in range(5):
         with connect_raw(pg_dsn, migrated_schema) as conn:  # 실패 물러서기는 따로 시험 — 여기서는 코드의 시도 횟수만
             conn.execute("DELETE FROM rate_counter WHERE key LIKE 'login_fail:%%'")
@@ -350,20 +347,20 @@ def test_reset_revokes_all_sessions_and_is_single_use(env, pg_dsn, migrated_sche
     token = env.token_of("reset@example.org", "reset")
     mail = env.last_mail("reset@example.org", "reset")
     assert f"{PUBLIC}/#/reset?token=" in mail.text
-    r = anon.post(API + "/auth/password/reset", json={"token": token, "new_password": "short"})
+    r = anon.post(API + "/auth/password/reset", json={"token": token, "new_password": "short", "email": "reset@example.org"})
     assert r.status_code == 422  # 규칙 위반은 토큰을 쓰지 않는다
     env.secret_log.add(OTHER_PASSWORD)
-    r = anon.post(API + "/auth/password/reset", json={"token": token, "new_password": OTHER_PASSWORD})
+    r = anon.post(API + "/auth/password/reset", json={"token": token, "new_password": OTHER_PASSWORD, "email": "reset@example.org"})
     assert r.status_code == 200
     assert a.get(API + "/auth/me").status_code == 401 and b.get(API + "/auth/me").status_code == 401
     assert anon.get(API + "/auth/me").status_code == 200
-    assert anon.post(API + "/auth/password/reset", json={"token": token, "new_password": OTHER_PASSWORD}).status_code == 400
+    assert anon.post(API + "/auth/password/reset", json={"token": token, "new_password": OTHER_PASSWORD, "email": "reset@example.org"}).status_code == 400
     # 만료 (30분)
     anon.post(API + "/auth/password/reset-request", json={"email": "reset@example.org"})
     token2 = env.token_of("reset@example.org", "reset")
     with connect_raw(pg_dsn, migrated_schema) as conn:
         conn.execute("UPDATE auth_token SET expires_at = now() - interval '1 second' WHERE purpose = 'reset_password'")
-    assert anon.post(API + "/auth/password/reset", json={"token": token2, "new_password": OTHER_PASSWORD}).status_code == 400
+    assert anon.post(API + "/auth/password/reset", json={"token": token2, "new_password": OTHER_PASSWORD, "email": "reset@example.org"}).status_code == 400
 
 
 def test_password_change_rotates_and_revokes_others(env):
@@ -701,6 +698,7 @@ def test_delete_me_shreds_project_keys_and_personal_data(env, pg_dsn, migrated_s
 
 def test_project_upload_storage_and_export_quotas(store, migrated_schema, log_capture):  # noqa: F811
     env = build_env(store, account_kw={"quotas": Quotas(projects=2, upload_bytes=200_000, stored_bytes=400_000,
+                                                        upload_rows=50_000,  # T-54: 기본 25,000 행보다 큰 시험 파일
                                                         exports_per_hour=2)})
     try:
         a = env.register("q@example.org")

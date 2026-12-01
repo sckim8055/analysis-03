@@ -5,7 +5,7 @@
       "code": "too_many_requests",
       "message": "요청이 너무 많습니다. 잠시 뒤 다시 하세요",
       "detail": {
-        "retry_after": 5
+        "retry_after": 10
       }
     }
   }

@@ -9,6 +9,8 @@ import type {
   AdminUsers,
   AuditList,
   DeletedAccount,
+  InviteCreated,
+  InviteList,
   Legal,
   LoggedOut,
   Me,
@@ -28,6 +30,8 @@ export type Proof = { password: string } | { code: string };
 export interface SignupBody {
   email: string;
   turnstile?: string;
+  /** T-54 (N8): 초대 링크의 토큰 (#/signup?invite=…) */
+  invite?: string;
 }
 
 /** T-53: 확인 화면에서 보내는 것 — 링크 토큰, 약관 동의(이때 기록), 표시 이름(주지 않으면 비움). */
@@ -36,6 +40,8 @@ export interface VerifyBody {
   accept_terms: true;
   terms_version: string;
   display_name?: string;
+  /** T-54 (N9): 로그인하지 않았으면 이 링크를 받은 주소 전체 (서버가 비교) */
+  email?: string;
 }
 
 export const accountsApi = {
@@ -58,8 +64,8 @@ export const accountsApi = {
     requestJson<Me>('POST', '/auth/code/login', { json: { email, code } }),
   resetRequest: (email: string, turnstile?: string) =>
     requestJson<Accepted>('POST', '/auth/password/reset-request', { json: { email, turnstile } }),
-  reset: (token: string, newPassword: string) =>
-    requestJson<Me>('POST', '/auth/password/reset', { json: { token, new_password: newPassword } }),
+  reset: (token: string, newPassword: string, email?: string) =>
+    requestJson<Me>('POST', '/auth/password/reset', { json: { token, new_password: newPassword, email } }),
   me: () => requestJson<Me>('GET', '/auth/me'),
   updateMe: (displayName: string | null) =>
     requestJson<Me>('PATCH', '/auth/me', { json: { display_name: displayName } }),
@@ -81,5 +87,10 @@ export const accountsApi = {
   adminSettings: () => requestJson<SiteSettings>('GET', '/admin/settings'),
   adminPutSettings: (signupOpen: boolean) =>
     requestJson<SiteSettings>('PUT', '/admin/settings', { json: { signup_open: signupOpen } }),
+  adminInvites: () => requestJson<InviteList>('GET', '/admin/invites'),
+  adminCreateInvite: (count: number, days: number, note?: string) =>
+    requestJson<InviteCreated>('POST', '/admin/invites', { json: { count, days, note } }),
+  adminRevokeInvite: (id: string) =>
+    requestJson<{ revoked: boolean }>('POST', `/admin/invites/${p(id)}/revoke`, { json: {} }),
   adminAudit: (limit = 100) => requestJson<AuditList>('GET', '/admin/audit', { query: { limit } }),
 };

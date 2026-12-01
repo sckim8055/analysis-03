@@ -3,11 +3,14 @@
 // 약관 본문(GET /legal, 마크다운)은 글자 그대로 보여 준다 (HTML 로 해석하지 않음).
 // T-53: 가입 화면은 이메일만 받는다 — 표시 이름과 약관 동의는 메일 링크의 확인 화면(VerifyPage)에서 (가입 때 남이 적은
 // 이름이 내 계정에 남지 않게, 동의는 메일함 주인이 확인할 때 기록). 가입 화면에는 약관 안내만 둔다.
+// T-54: 초대 링크(#/signup?invite=…)의 토큰을 함께 보낸다 (가입 방식이 invite 면 반드시). 오늘 가입 메일 예산을 다
+// 썼으면 (공개 설정 signup_mail_available) 보내도 메일이 가지 않는다고 정직하게 알리고 보내지 않는다.
 import { useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { getAccountsConfig } from '../../api/access';
 import { accountsApi } from '../../api/accounts';
+import { takeAccountLink } from '../../api/boot';
 import { ApiError } from '../../api/client';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -105,8 +108,21 @@ export function SignupPage() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const inviteRef = useRef<{ token: string | null } | null>(null);
+  if (inviteRef.current === null) inviteRef.current = { token: takeAccountLink('signup') };
+  const invite = inviteRef.current.token;
 
   if (sentTo !== null) return <CheckMail email={sentTo} />;
+  if (cfg && cfg.signup_mode === 'invite' && invite === null) {
+    return (
+      <AuthCard title={ko.accounts.signup.inviteOnlyTitle}>
+        <p>{ko.accounts.signup.inviteOnlyBody}</p>
+        <div className="auth-links">
+          <Link to="/login">{ko.accounts.signup.toLogin}</Link>
+        </div>
+      </AuthCard>
+    );
+  }
   if (cfg && !cfg.signup_open) {
     return (
       <AuthCard title={ko.accounts.signup.closedTitle}>
@@ -124,7 +140,11 @@ export function SignupPage() {
     setBusy(true);
     setError(null);
     try {
-      await accountsApi.signup({ email: email.trim(), turnstile: turnstile ?? undefined });
+      await accountsApi.signup({
+        email: email.trim(),
+        turnstile: turnstile ?? undefined,
+        invite: invite ?? undefined,
+      });
       setSentTo(email.trim()); // 있는 주소든 없는 주소든 같은 화면
     } catch (err) {
       setError(err);
@@ -139,8 +159,15 @@ export function SignupPage() {
     }
   }
 
+  const mailOut = cfg?.signup_mail_available === false;
   return (
     <AuthCard title={ko.accounts.signup.title}>
+      {invite !== null ? <p className="notice notice-ok">{ko.accounts.signup.inviteActive}</p> : null}
+      {mailOut ? (
+        <p className="notice notice-warn" role="status">
+          {ko.accounts.signup.mailUnavailable}
+        </p>
+      ) : null}
       <form onSubmit={submit} className="auth-form">
         <Field label={ko.accounts.fields.email}>
           {(c) => (
@@ -168,7 +195,7 @@ export function SignupPage() {
           type="submit"
           variant="primary"
           busy={busy}
-          disabled={!cfg || !email.trim() || (siteKey !== null && turnstile === null)}
+          disabled={!cfg || mailOut || !email.trim() || (siteKey !== null && turnstile === null)}
         >
           {ko.accounts.signup.submit}
         </Button>

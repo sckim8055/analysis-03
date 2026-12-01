@@ -22,6 +22,12 @@
 //     SIGNUP_PENDING_PER_CLIENT_DAY=50 SIGNUP_PENDING_PER_48_DAY=50 MAIL_SIGNUP_PER_CLIENT_DAY=50 MAIL_SIGNUP_PER_48_DAY=50
 //     MAIL_AUTH_PER_CLIENT_DAY=100 MAIL_AUTH_PER_48_DAY=100 으로 띄운다 (클라이언트별 하루 한도에 걸리지 않게).
 //
+//   - T-54: 확인·재설정은 링크를 받은 주소 전체를 함께 보낸다 (로그인하지 않았으면 서버가 비교). 로그인 코드는 요청한
+//     브라우저의 쿠키(__Host-a03_code)가 있어야 하므로 클라이언트마다 __Host-a03_* 쿠키를 모두 들고 다닌다. 서버는
+//     MAIL_PROVIDER_DAY 가 필요하다 (메일 = 로그면 없어도 됨). 가입 메일 예산을 다 쓴 설정(f10_config_mail_out)은
+//     MAIL_SIGNUP_DAY=1 서버에 ANALYSIS03_F10_MAILOUT=1, 초대 전용(f10_config_invite·f10_signup_invite_required)은
+//     SIGNUP_MODE=invite 서버에 ANALYSIS03_F10_INVITE=1 로 따로 기록한다.
+//
 // 링크 토큰·코드·쿠키는 메모리에만 두고, 기록 뒤 모든 고정 응답에 그 값과 example.org 가 아닌 주소가 없는지 확인한다.
 // 기록이 만든 계정은 끝에 지운다 (관리자 계정은 남음 — 데이터베이스째 지울 것).
 import { execFileSync } from 'node:child_process';
@@ -59,11 +65,13 @@ class Client {
   constructor(name) {
     this.name = name;
     this.cookie = null;
+    this.extra = new Map(); // T-54: __Host-a03_code·__Host-a03_device
   }
   async call(method, path, body, { headers = {}, raw = false } = {}) {
     await paceAuth(path);
     const h = { Accept: 'application/json', 'X-Requested-With': 'a03', ...headers };
-    if (this.cookie) h.Cookie = this.cookie;
+    const jar = [this.cookie, ...[...this.extra].map(([k, v]) => `${k}=${v}`)].filter(Boolean);
+    if (jar.length) h.Cookie = jar.join('; ');
     let payload;
     if (body instanceof FormData) payload = body;
     else if (body !== undefined) {
@@ -72,6 +80,13 @@ class Client {
     } else if (method !== 'GET') h['Content-Type'] = 'application/json';
     const res = await fetch(BASE + path, { method, headers: h, body: payload });
     for (const c of res.headers.getSetCookie()) {
+      const other = /^(__Host-a03_(?:code|device))=([^;]*)/.exec(c);
+      if (other) {
+        if (other[2]) {
+          this.extra.set(other[1], other[2]);
+          SECRETS.add(other[2]);
+        } else this.extra.delete(other[1]);
+      }
       const m = /^__Host-a03_session=([^;]*)/.exec(c);
       if (m) {
         this.cookie = m[1] ? `__Host-a03_session=${m[1]}` : null;
@@ -168,6 +183,26 @@ if (process.env.ANALYSIS03_F10_FULL === '1') {
   console.log('F10 고정 응답: signup_full');
   process.exit(0);
 }
+// T-54 (N5): 가입 메일 예산을 다 쓴 서버 (MAIL_SIGNUP_DAY=1): 가입 하나 뒤의 설정 응답 하나만
+if (process.env.ANALYSIS03_F10_MAILOUT === '1') {
+  must(await anon.call('POST', '/auth/signup', { email: 'first-mail@example.org' }), 202, 'signup_mailout');
+  const out = await anon.call('GET', '/auth/config');
+  if (out.body.signup_mail_available !== false) throw new Error('서버가 MAIL_SIGNUP_DAY=1 이 아님');
+  await save('config_mail_out', out);
+  console.log('F10 고정 응답: config_mail_out');
+  process.exit(0);
+}
+// T-54 (N8): 초대로만 가입받는 서버 (SIGNUP_MODE=invite): 설정과 초대 없는 가입
+if (process.env.ANALYSIS03_F10_INVITE === '1') {
+  if (config.body.signup_mode !== 'invite') throw new Error('서버가 SIGNUP_MODE=invite 가 아님');
+  await save('config_invite', config);
+  await save(
+    'signup_invite_required',
+    await anon.call('POST', '/auth/signup', { email: 'no-invite@example.org' }),
+  );
+  console.log('F10 고정 응답: config_invite, signup_invite_required');
+  process.exit(0);
+}
 await save('config', config);
 await save('legal', await anon.call('GET', '/legal'));
 const terms = config.body.terms_version;
@@ -176,7 +211,14 @@ const terms = config.body.terms_version;
 const admin = new Client('admin');
 // T-53: 가입은 이메일만 (약관 동의·표시 이름은 확인할 때)
 const signupBody = (email, extra = {}) => ({ email, ...extra });
-const verifyBody = (token, extra = {}) => ({ token, accept_terms: true, terms_version: terms, ...extra });
+// T-54 (N9): 로그인하지 않은 확인은 링크를 받은 주소 전체를 함께
+const verifyBody = (token, email, extra = {}) => ({
+  token,
+  accept_terms: true,
+  terms_version: terms,
+  email,
+  ...extra,
+});
 await save('signup_invalid_email', await anon.call('POST', '/auth/signup', signupBody('not-an-address')));
 // T-52: 가입은 비밀번호를 받지 않는다 (모르는 필드 → 422 invalid_request)
 await save(
@@ -204,17 +246,30 @@ must(
 );
 await save(
   'verify_terms_outdated',
-  await admin.call('POST', '/auth/verify', verifyBody(verifyToken, { terms_version: '0000000000000000' })),
+  await admin.call(
+    'POST',
+    '/auth/verify',
+    verifyBody(verifyToken, ADMIN, { terms_version: '0000000000000000' }),
+  ),
+);
+// T-54 (N9): 주소를 주지 않거나 다른 주소면 링크를 쓰지 않는다
+await save(
+  'verify_email_required',
+  await admin.call('POST', '/auth/verify', { token: verifyToken, accept_terms: true, terms_version: terms }),
+);
+await save(
+  'verify_email_mismatch',
+  await admin.call('POST', '/auth/verify', verifyBody(verifyToken, 'someone-else@example.org')),
 );
 must(
   await save(
     'verify_ok',
-    await admin.call('POST', '/auth/verify', verifyBody(verifyToken, { display_name: '관리자' })),
+    await admin.call('POST', '/auth/verify', verifyBody(verifyToken, ADMIN, { display_name: '관리자' })),
   ),
   200,
   'verify',
 );
-await save('verify_invalid', await anon.call('POST', '/auth/verify', verifyBody(verifyToken)));
+await save('verify_invalid', await anon.call('POST', '/auth/verify', verifyBody(verifyToken, ADMIN)));
 await save('verify_peek_invalid', await anon.call('POST', '/auth/verify/peek', { token: verifyToken }));
 await save('me_after_verify', await admin.call('GET', '/auth/me')); // first_password_allowed: true
 // T-52: 확인 링크로 로그인한 세션은 15분 안에 메일 코드 없이 첫 비밀번호를 만든다 (규칙 위반은 422)
@@ -298,7 +353,7 @@ await save(
 const user2 = new Client('user2');
 await markLog();
 must(await user2.call('POST', '/auth/signup', signupBody(USER2)), 202, 'signup2');
-must(await user2.call('POST', '/auth/verify', verifyBody(await nextMail('verify'))), 200, 'verify2');
+must(await user2.call('POST', '/auth/verify', verifyBody(await nextMail('verify'), USER2)), 200, 'verify2');
 must(await user2.call('POST', '/auth/password/change', { new_password: PASSWORD }), 200, 'password2');
 await save('me_user', await user2.call('GET', '/auth/me'));
 await save('projects_other_user', await user2.call('GET', '/projects'));
@@ -331,6 +386,9 @@ await save('reauth_invalid', await admin.call('POST', '/auth/reauth', { password
 clearFailures();
 await save('reauth_ok', await admin.call('POST', '/auth/reauth', { password: PASSWORD2 }));
 await save('admin_audit', await admin.call('GET', '/admin/audit?limit=20'));
+// T-54 (N8): 초대 목록 (링크 자체는 만들 때 한 번만 나오는 비밀이라 기록하지 않음 — 만들기만 하고 목록을 기록)
+must(await admin.call('POST', '/admin/invites', { count: 30, days: 14, note: '합성 수업' }), 201, 'invite');
+await save('admin_invites', await admin.call('GET', '/admin/invites'));
 
 // ---- 한도 (두 번째 사용자: 프로젝트 1개, 업로드 64 바이트) ----
 clearFailures();
@@ -348,8 +406,11 @@ must(await codeOnly.call('POST', '/auth/signup', signupBody(CODE_ONLY)), 202, 's
 const codeOnlyToken = await nextMail('verify');
 // T-53: 다른 계정(관리자)으로 로그인된 브라우저가 이 링크를 열면: 미리 보기는 알려 주고, 확인은 409 (토큰을 쓰지 않음)
 await save('verify_peek_other', await admin.call('POST', '/auth/verify/peek', { token: codeOnlyToken }));
-await save('verify_signed_in_as_other', await admin.call('POST', '/auth/verify', verifyBody(codeOnlyToken)));
-must(await codeOnly.call('POST', '/auth/verify', verifyBody(codeOnlyToken)), 200, 'verify3');
+await save(
+  'verify_signed_in_as_other',
+  await admin.call('POST', '/auth/verify', verifyBody(codeOnlyToken, CODE_ONLY)),
+);
+must(await codeOnly.call('POST', '/auth/verify', verifyBody(codeOnlyToken, CODE_ONLY)), 200, 'verify3');
 must(await codeOnly.call('POST', '/auth/logout', {}), 200, 'logout3');
 await markLog();
 must(await codeOnly.call('POST', '/auth/code/request', { email: CODE_ONLY }), 202, 'code3');
@@ -381,16 +442,24 @@ await save(
 );
 await save(
   'reset_too_short',
-  await anon.call('POST', '/auth/password/reset', { token: resetToken, new_password: 'short' }),
+  await anon.call('POST', '/auth/password/reset', { token: resetToken, new_password: 'short', email: USER2 }),
 );
 const resetter = new Client('resetter');
 await save(
   'reset_ok',
-  await resetter.call('POST', '/auth/password/reset', { token: resetToken, new_password: PASSWORD2 }),
+  await resetter.call('POST', '/auth/password/reset', {
+    token: resetToken,
+    new_password: PASSWORD2,
+    email: USER2,
+  }),
 );
 await save(
   'reset_invalid',
-  await anon.call('POST', '/auth/password/reset', { token: resetToken, new_password: PASSWORD2 }),
+  await anon.call('POST', '/auth/password/reset', {
+    token: resetToken,
+    new_password: PASSWORD2,
+    email: USER2,
+  }),
 );
 await save('me_after_reset_old_session', await user2.call('GET', '/auth/me'));
 await save('resend_accepted', await anon.call('POST', '/auth/resend-verification', { email: CODE_ONLY }));

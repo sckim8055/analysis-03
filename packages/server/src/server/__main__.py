@@ -57,7 +57,7 @@ ACCOUNTS_IP_WARNING = ("경고: 계정 모드인데 TRUSTED_IP_HEADER 가 없습
 # 머리글은 10초 (server.httpproto), 연결 유지는 5초에 닫으므로 한 클라이언트가 이 수에 닿을 수 없다 (25 개가 넘는 서로 다른
 # /64 가 동시에 한도까지 채워야 함 — 그 규모는 Cloudflare WAF 의 몫). 연결 하나는 수 KiB 라 400 개도 메모리 부담이 작다.
 UVICORN_LIMITS = {"timeout_keep_alive": 5, "limit_concurrency": 400, "backlog": 128,
-                  "h11_max_incomplete_event_size": 64 * 1024, "timeout_graceful_shutdown": 10}
+                  "h11_max_incomplete_event_size": 64 * 1024, "timeout_graceful_shutdown": 6}
 DEV_WARNING = ("경고: 개발 모드 (ANALYSIS03_DEV=1) — 고정 토큰을 쓸 수 있고 접속 주소에 토큰(#token=)이 들어감. "
                "실제 자료로 쓰지 마세요.")
 
@@ -116,7 +116,8 @@ def bind_socket(host: str, port: int) -> socket.socket:
     return sock
 
 
-def serve(settings, app, *, run=None, out=None, err=None, supervisor=None, log_level: str = "info") -> int:
+def serve(settings, app, *, run=None, out=None, err=None, supervisor=None, log_level: str = "info",
+          on_exit=None) -> int:
     """소켓을 묶고 (실패하면 주소 없이 2), 실행 코드를 만들어 주소를 출력한 뒤 run(app, sock) 으로 서버를 돌린다.
 
     F9: local 접속 방식이면 경고 한 줄과 평범한 주소를 출력한다. supervisor (server.supervisor.WorkerSupervisor) 를
@@ -149,7 +150,7 @@ def serve(settings, app, *, run=None, out=None, err=None, supervisor=None, log_l
         if supervisor is not None:
             supervisor.start()
         if run is None:
-            _run_uvicorn(app, sock, settings, log_level=log_level)
+            _run_uvicorn(app, sock, settings, log_level=log_level, on_exit=on_exit)
         else:
             run(app, sock, settings)
     finally:
@@ -161,7 +162,50 @@ def serve(settings, app, *, run=None, out=None, err=None, supervisor=None, log_l
     return 0
 
 
-def _run_uvicorn(app, sock, settings, log_level: str = "info") -> None:  # pragma: no cover - 프로세스 진입점
+SHUTDOWN_GRACE_S = 8.0  # T-54 (N10): 종료 신호 뒤 이만큼 지나도 끝나지 않으면 강제로 끝냄 (합쳐 10초 안)
+
+
+def shutdown_watchdog(cleanups, grace_s: float = SHUTDOWN_GRACE_S, exit_fn=None, hard=()):
+    """T-54 (N10): 종료 신호(SIGINT·SIGTERM·Windows CTRL_BREAK)를 받으면 부르는 함수를 돌려준다. 처음 불릴 때 정리
+    (무거운 계산 하위 프로세스 죽이기, 워커 끝내기)를 곧바로 (함께) 시작하고, 신호부터 grace_s 뒤에도 프로세스가 살아
+    있으면 (바쁜 스레드가 끝나지 않음) ``hard`` (워커를 바로 죽이기)를 하고 강제 종료한다. 두 번째부터는 아무것도 하지 않는다.
+    정상으로 끝나면 ``trigger.done.set()``."""
+    import os
+    import threading
+
+    exit_fn = exit_fn or (lambda: os._exit(0))
+    done = threading.Event()
+    started = threading.Event()
+
+    def safe(fn) -> None:
+        try:
+            fn()
+        except Exception:  # noqa: BLE001 — 종료 중
+            pass
+
+    def run() -> None:
+        for fn in cleanups:
+            threading.Thread(target=safe, args=(fn,), name="shutdown-cleanup", daemon=True).start()
+        if not done.wait(grace_s):
+            for fn in hard:
+                safe(fn)
+            try:
+                print("analysis-03: 정해진 시간 안에 끝나지 않아 강제로 끝냅니다", flush=True)
+            except (OSError, ValueError):
+                pass
+            exit_fn()
+
+    def trigger() -> None:
+        if started.is_set():
+            return
+        started.set()
+        threading.Thread(target=run, name="shutdown-watchdog", daemon=True).start()
+
+    trigger.done = done
+    return trigger
+
+
+def _run_uvicorn(app, sock, settings, log_level: str = "info", on_exit=None) -> None:  # pragma: no cover - 진입점
     import uvicorn
 
     from server.incident import uvicorn_log_config
@@ -173,6 +217,11 @@ def _run_uvicorn(app, sock, settings, log_level: str = "info") -> None:  # pragm
             await super().startup(sockets=sockets)
             if self.started and not self.should_exit:
                 print(STARTED_MESSAGE, flush=True)
+
+        def handle_exit(self, sig, frame) -> None:  # T-54 (N10): 바쁜 스레드·하위 프로세스가 있어도 10초 안에 끝냄
+            super().handle_exit(sig, frame)
+            if on_exit is not None:
+                on_exit()
 
     extra = {}
     if settings.accounts_mode:  # T-50: 계정 모드에서만 (예전 모드는 그대로). T-52: 머리글 읽기 시간 한도
@@ -237,7 +286,8 @@ def check_config(out=None, err=None) -> int:
                      f"Turnstile {'있음' if acct.turnstile_enabled else '없음'}, 메일 {acct.mail_backend}")
         lines.append(f"  ADMIN_EMAILS {len(acct.admin_emails)}개, 사용자 한도 {acct.max_users} (확인한 계정), "
                      f"확인 대기 한도 {acct.max_pending}, 메일 하루 가입 {acct.mail_signup_day}·인증 {acct.mail_auth_day} "
-                     f"(관리자 몫 {acct.mail_admin_reserve})")
+                     f"(관리자 몫 {acct.mail_admin_reserve}; 메일 서비스 하루 {acct.mail_provider_day or '-'}·달 "
+                     f"{acct.mail_provider_month or '-'}), 가입 방식 {acct.signup_mode}")
         lines.append(f"  TRUSTED_IP_HEADER {acct.trusted_ip_header or '-'}, 처리 중 한도 클라이언트 {acct.client_inflight}·"
                      f"사용자 {acct.user_inflight}·인증 {acct.auth_client_inflight}/{acct.auth_inflight}, 무거운 계산 "
                      f"프로세스 {acct.heavy_global}개 (사용자마다 {acct.heavy_per_user}, {acct.heavy_timeout_s:g}초, "
@@ -312,7 +362,13 @@ def _main() -> None:  # pragma: no cover - 프로세스 진입점
         pool = getattr(app.state, "heavy_pool", None)
         if pool is not None:  # T-53: 무거운 계산 하위 프로세스를 미리 띄운다
             pool.start()
-        code = serve(settings, app, supervisor=supervisor, log_level=args.log_level)
+        cleanups = [c for c in (None if pool is None else pool.close,
+                                None if supervisor is None else supervisor.stop) if c is not None]
+        from server.supervisor import kill_now
+
+        watchdog = shutdown_watchdog(cleanups, hard=() if supervisor is None else (lambda: kill_now(supervisor),))
+        code = serve(settings, app, supervisor=supervisor, log_level=args.log_level, on_exit=watchdog)
+        watchdog.done.set()
     finally:
         pool = None if app is None else getattr(app.state, "heavy_pool", None)
         if pool is not None:

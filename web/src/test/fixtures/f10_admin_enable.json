@@ -3,7 +3,7 @@
   "body": {
     "changed": true,
     "user": {
-      "id": "965fc17f-6f3d-4aca-b3af-cbb4dce0303c",
+      "id": "358e92a2-2547-46fe-a10e-b5737940cd08",
       "email": "user-two@example.org",
       "display_name": null,
       "status": "active",
@@ -13,9 +13,9 @@
         "projects": 1,
         "upload_bytes": 64
       },
-      "created_at": "2026-12-01T06:45:00.576291+00:00",
-      "verified_at": "2026-12-01T06:45:00.864025+00:00",
-      "last_login_at": "2026-12-01T06:45:00.867144+00:00"
+      "created_at": "2026-12-01T10:04:17.489769+00:00",
+      "verified_at": "2026-12-01T10:04:17.772622+00:00",
+      "last_login_at": "2026-12-01T10:04:17.778211+00:00"
     }
   }
 }

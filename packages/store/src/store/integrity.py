@@ -34,6 +34,7 @@ TABLE_COUNT_SQL: dict[str, str] = {
     "rate_counter": "SELECT count(*) FROM rate_counter",
     "site_setting": "SELECT count(*) FROM site_setting",
     "mail_outbox": "SELECT count(*) FROM mail_outbox",  # T-52: 보내기 전 메일 (서버 키로 암호화; 보통 비어 있음)
+    "invite": "SELECT count(*) FROM invite",  # T-54: 초대 링크 (토큰은 HMAC 만)
 }
 _TABLES = """
 SELECT table_name FROM information_schema.tables

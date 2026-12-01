@@ -191,9 +191,10 @@ def apply_changes(st, project_id: uuid.UUID, state: SnapshotState, operations: l
     log = dataprep.ChangeLog.from_list(entries, base=state.raw, operator=operator)
     snap = dataprep.apply(state.raw, log)
     payload = dataset_canonical_bytes(snap.dataset)
-    info, created = st.put_snapshot(project_id, payload, step=state.info.step + 1, n_rows=snap.dataset.n_rows,
-                                    n_cols=len(snap.dataset.names), parent_id=state.info.id)
-    change = st.add_change_log(project_id, info.id, log.to_list(), from_snapshot=state.base_id)
+    # T-54 (N10): 스냅숏과 변경 기록을 한 트랜잭션에서 (하나만 남지 않게)
+    info, created, change = st.put_snapshot(project_id, payload, step=state.info.step + 1, n_rows=snap.dataset.n_rows,
+                                            n_cols=len(snap.dataset.names), parent_id=state.info.id,
+                                            change_log=(log.to_list(), state.base_id))
     return info, created, change, snap
 
 

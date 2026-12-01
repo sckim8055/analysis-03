@@ -8,6 +8,7 @@
 import { errorMessage, ko } from '../i18n/ko';
 import { formatBytes, MAX_UPLOAD_BYTES } from '../lib/counts';
 import { isAccountsMode, notifyLoginRequired } from './access';
+import { limited } from './limit';
 import { getToken } from './token';
 import type { components } from './schema';
 import type {
@@ -150,8 +151,8 @@ export async function send(method: string, path: string, opts: RequestOptions = 
     headers['Content-Type'] = 'application/json';
   }
   let res: Response;
-  try {
-    res = await fetch(apiUrl(path, opts.query), {
+  const doFetch = () =>
+    fetch(apiUrl(path, opts.query), {
       method,
       headers,
       body,
@@ -160,6 +161,9 @@ export async function send(method: string, path: string, opts: RequestOptions = 
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
     });
+  try {
+    // T-54 (N3): 계정 모드에서는 요청 묶음을 차례로 (src/api/limit.ts)
+    res = accounts ? await limited(method, path, doFetch) : await doFetch();
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     throw new ApiError(0, 'network_error');

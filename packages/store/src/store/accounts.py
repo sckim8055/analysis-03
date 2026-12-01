@@ -146,8 +146,8 @@ UPDATE auth_token SET consumed_at = clock_timestamp()
 WHERE user_id = %s AND purpose = %s AND consumed_at IS NULL
 """
 _TOKEN_INSERT = """
-INSERT INTO auth_token (id, user_id, purpose, token_hmac, expires_at, password_hash)
-VALUES (%s, %s, %s, %s, clock_timestamp() + make_interval(secs => %s), %s)
+INSERT INTO auth_token (id, user_id, purpose, token_hmac, expires_at, password_hash, challenge_hmac)
+VALUES (%s, %s, %s, %s, clock_timestamp() + make_interval(secs => %s), %s, %s)
 """
 _TOKEN_CONSUME = """
 UPDATE auth_token SET consumed_at = clock_timestamp()
@@ -167,6 +167,38 @@ WHERE user_id = %s AND purpose = 'login_code' AND consumed_at IS NULL AND expire
 ORDER BY created_at DESC, id LIMIT %s
 FOR UPDATE
 """
+# T-54 (N4): 요청한 브라우저의 쿠키(challenge)가 맞는 코드만
+_CODE_LATEST_CHAL = """
+SELECT id, token_hmac, attempts FROM auth_token
+WHERE user_id = %s AND purpose = 'login_code' AND consumed_at IS NULL AND expires_at > clock_timestamp()
+  AND attempts < %s AND challenge_hmac = %s
+ORDER BY created_at DESC, id LIMIT %s
+FOR UPDATE
+"""
+_CODE_HAS_CHAL = """
+SELECT 1 FROM auth_token
+WHERE user_id = %s AND purpose = 'login_code' AND consumed_at IS NULL AND expires_at > clock_timestamp()
+  AND attempts < %s AND challenge_hmac = %s
+LIMIT 1
+"""
+_INVITE_INSERT = """
+INSERT INTO invite (id, token_hmac, expires_at, max_uses, created_by, note)
+VALUES (%s, %s, clock_timestamp() + make_interval(secs => %s), %s, %s, %s)
+"""
+_INVITE_USE = """
+UPDATE invite SET used = used + 1
+WHERE token_hmac = %s AND used < max_uses AND expires_at > clock_timestamp() AND revoked_at IS NULL
+RETURNING id
+"""
+_INVITE_PEEK = """
+SELECT id FROM invite
+WHERE token_hmac = %s AND used < max_uses AND expires_at > clock_timestamp() AND revoked_at IS NULL
+"""
+_INVITE_RELEASE = "UPDATE invite SET used = GREATEST(used - 1, 0) WHERE id = %s"
+_INVITE_LIST = """
+SELECT id, created_at, expires_at, max_uses, used, note, revoked_at FROM invite ORDER BY created_at DESC LIMIT 200
+"""
+_INVITE_REVOKE = "UPDATE invite SET revoked_at = clock_timestamp() WHERE id = %s AND revoked_at IS NULL"
 _CODE_OK = "UPDATE auth_token SET consumed_at = clock_timestamp(), attempts = attempts + 1 WHERE id = %s"
 _CODE_BAD = """
 UPDATE auth_token SET attempts = attempts + 1,
@@ -798,7 +830,8 @@ class AccountsMixin:
     # -- 일회용 토큰·코드 ---------------------------------------------------------
 
     def create_token(self, user_id: Any, purpose: str, token_hmac: str, ttl_s: float, *,
-                     token_id: uuid.UUID | None = None, retire: bool = True) -> uuid.UUID:
+                     token_id: uuid.UUID | None = None, retire: bool = True,
+                     challenge_hmac: str | None = None) -> uuid.UUID:
         """새 토큰. token_hmac 은 서버가 만든 HMAC(pepper) 16진수. ``retire`` (기본) 면 같은 용도의 앞선 토큰은 못 쓰게
         된다. T-52: 이메일 확인 토큰은 retire=False — 다시 가입·다시 보내기가 주소 주인이 받은 링크를 없애지 않는다.
         토큰에는 비밀번호를 싣지 않는다 (T-52: 가입은 비밀번호를 받지 않음)."""
@@ -810,7 +843,8 @@ class AccountsMixin:
             if retire:
                 cur.execute(_TOKEN_RETIRE, (uid, purpose))
             cur.execute(_TOKEN_INSERT, (tid, uid, purpose, _hex64(token_hmac, "token_hmac"), _seconds(ttl_s, "ttl_s"),
-                                        None))
+                                        None, None if challenge_hmac is None else _hex64(challenge_hmac,
+                                                                                         "challenge_hmac")))
         return tid
 
     def token_recent(self, user_id: Any, purpose: str) -> tuple[int, float | None]:
@@ -841,7 +875,8 @@ class AccountsMixin:
             row = cur.fetchone()
         return None if row is None else row[0]
 
-    def check_login_code(self, user_id: Any, code_hmac_of, max_attempts: int, *, latest: int = 3) -> bool:
+    def check_login_code(self, user_id: Any, code_hmac_of, max_attempts: int, *, latest: int = 3,
+                         challenge_hmac: str | None = None) -> bool:
         """사용자의 쓸 수 있는 가장 최근 로그인 코드 ``latest`` (T-53: 3) 개와 대조한다. ``code_hmac_of(token_id) ->
         16진수`` 는 서버가 그 토큰 id 로 계산한 HMAC. 맞는 코드가 있으면 그것을 쓴 것으로 하고 True. 없으면 대조한 코드마다
         시도 횟수 +1 (max_attempts 에 닿은 코드는 폐기)."""
@@ -849,7 +884,10 @@ class AccountsMixin:
         if isinstance(latest, bool) or not isinstance(latest, int) or not 1 <= latest <= 10:
             raise InvalidArgument("latest 는 1~10")
         with self._tx() as cur:
-            cur.execute(_CODE_LATEST, (uid, int(max_attempts), latest))
+            if challenge_hmac is None:
+                cur.execute(_CODE_LATEST, (uid, int(max_attempts), latest))
+            else:  # T-54 (N4): 그 브라우저의 코드만 (다른 브라우저의 틀린 시도는 주인의 코드를 건드리지 않음)
+                cur.execute(_CODE_LATEST_CHAL, (uid, int(max_attempts), _hex64(challenge_hmac, "challenge_hmac"), latest))
             rows = cur.fetchall()
             for row in rows:
                 if hmac.compare_digest(code_hmac_of(row[0]), row[1]):
@@ -859,6 +897,56 @@ class AccountsMixin:
             for row in rows:
                 cur.execute(_CODE_BAD, (max_attempts, row[0]))
             return False
+
+    def has_code_challenge(self, user_id: Any, challenge_hmac: str, max_attempts: int) -> bool:
+        """T-54 (N4): 이 브라우저(challenge)로 요청한 쓸 수 있는 코드가 있는지 (시도 횟수를 건드리지 않음)."""
+        uid = _uuid(user_id, "user_id")
+        with self._tx() as cur:
+            cur.execute(_CODE_HAS_CHAL, (uid, int(max_attempts), _hex64(challenge_hmac, "challenge_hmac")))
+            return cur.fetchone() is not None
+
+    # -- 초대 (T-54 N8) -------------------------------------------------------------
+    def create_invite(self, token_hmac: str, max_uses: int, ttl_s: float, created_by: Any = None,
+                      note: str | None = None) -> uuid.UUID:
+        if isinstance(max_uses, bool) or not isinstance(max_uses, int) or not 1 <= max_uses <= 10000:
+            raise InvalidArgument("max_uses 는 1~10000")
+        if note is not None and (not isinstance(note, str) or len(note) > 100):
+            raise InvalidArgument("note 는 100자까지")
+        iid = uuid.uuid4()
+        with self._tx() as cur:
+            cur.execute(_INVITE_INSERT, (iid, _hex64(token_hmac, "token_hmac"), _seconds(ttl_s, "ttl_s"), max_uses,
+                                         None if created_by is None else _uuid(created_by, "created_by"), note))
+        self.audit_user("invite.create", {"invite_id": str(iid), "max_uses": max_uses, "ttl_s": int(ttl_s)},
+                        created_by)
+        return iid
+
+    def use_invite(self, token_hmac: str) -> uuid.UUID | None:
+        """쓸 수 있는 초대면 한 번 쓴 것으로 세고 (원자적) id, 아니면 None."""
+        with self._tx() as cur:
+            cur.execute(_INVITE_USE, (_hex64(token_hmac, "token_hmac"),))
+            row = cur.fetchone()
+        return None if row is None else row[0]
+
+    def peek_invite(self, token_hmac: str) -> bool:
+        with self._tx() as cur:
+            cur.execute(_INVITE_PEEK, (_hex64(token_hmac, "token_hmac"),))
+            return cur.fetchone() is not None
+
+    def release_invite(self, invite_id: Any) -> None:
+        with self._tx() as cur:
+            cur.execute(_INVITE_RELEASE, (_uuid(invite_id, "invite_id"),))
+
+    def list_invites(self) -> list[dict]:
+        with self._tx() as cur:
+            cur.execute(_INVITE_LIST)
+            return [{"id": str(r[0]), "created_at": r[1].isoformat(), "expires_at": r[2].isoformat(),
+                     "max_uses": r[3], "used": r[4], "note": r[5],
+                     "revoked": r[6] is not None} for r in cur.fetchall()]
+
+    def revoke_invite(self, invite_id: Any) -> bool:
+        with self._tx() as cur:
+            cur.execute(_INVITE_REVOKE, (_uuid(invite_id, "invite_id"),))
+            return cur.rowcount == 1
 
     # -- 세션 ----------------------------------------------------------------------
 

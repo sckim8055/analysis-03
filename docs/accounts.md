@@ -1,4 +1,4 @@
-# 계정 모드 (ACCESS=accounts) — 인터넷 공개 운영 안내 (T-50, T-52, T-53)
+# 계정 모드 (ACCESS=accounts) — 인터넷 공개 운영 안내 (T-50, T-52, T-53, T-54)
 
 이 모드는 혼자 쓰던 로컬 도구를 **인터넷에 내놓는 다중 사용자 서비스**로 바꾼다. 서버는 여전히 `127.0.0.1` 에만 묶이고,
 Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIGIN`)를 이 서버로 넘긴다. 누구나 가입할 수 있다
@@ -23,6 +23,11 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
    `cf-connecting-ip` 에 가짜 IPv4 가 들어가 IPv6 클라이언트를 /64 로 묶어 세지 못한다), `SESSION_PEPPER=…`, `RESEND_API_KEY=…`,
    `MAIL_FROM="analysis-03 <noreply@<확인한 도메인>>"`, `TURNSTILE_SITE_KEY`·`TURNSTILE_SECRET` (**필수**),
    (선택) `ADMIN_EMAILS=<내 주소>` (비워도 됨 — 관리자는 아래 CLI 로도 정함).
+   T-54: **`MAIL_PROVIDER_DAY` (필수)** = 메일 서비스의 실제 하루 한도. 지금 쓰는 **Resend 무료 요금제는 하루 100통, 한 달
+   3,000통**이므로 `MAIL_PROVIDER_DAY=100`, `MAIL_PROVIDER_MONTH=3000` (선택; 주면 30일 × 하루 예산 ≤ 달 한도를 검사).
+   `MAIL_SIGNUP_DAY + MAIL_AUTH_DAY` (기본 30 + 60 = 90) 가 하루 한도보다 크면 (또는 30 × 합이 달 한도보다 크면) 서버가
+   시작하지 않고 `--check-config` 가 `문제:` 를 출력한다 — 메일 서비스가 거절하기 전에 서버가 먼저 멈추게. 기본 90통/일 ×
+   30일 = 2,700통/월 (무료 3,000 안). (선택) `SIGNUP_MODE=invite` — 초대 링크로만 가입 (아래 "IPv4·NAT 와 초대 링크").
 5. **설정 검사**: `python -m server --check-config` — 서버를 띄우지 않고 `.env`·계정 설정·키 저장소를 검사해 `OK: …` 또는
    `문제: …` 한 줄을 출력한다 (비밀 값은 출력하지 않음; 종료 코드 0/2). `OK` 가 나올 때까지 고친다. (터널을 연결하기
    직전에 한 번 더 한다 — 13번.)
@@ -41,6 +46,8 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
    - `python -m server.admin list-users` — 계정 목록 (이메일·역할·상태; 비밀 값 없음)
    - `python -m server.admin promote <email>` — 관리자로 (권한 출처 cli: `ADMIN_EMAILS` 와 관계없이 유지)
    - `python -m server.admin demote <email>`, `disable <email>`, `signup open|close`
+   - T-54: `python -m server.admin invite --count N --days D [--note 메모]` — 초대 링크 (가입 N 번, D 일; 링크는 이때 한 번만
+     출력되고 데이터베이스에는 HMAC 만 남음). 관리자 화면의 "초대 링크" 에서도 만든다.
    - `ADMIN_EMAILS` (선택) 의 주소는 메일의 확인 링크를 연 뒤에만 관리자가 된다 (메일함 주인만). `ADMIN_EMAILS` 에서
      주소를 빼면 **다음 시작 때** 그 관리자 권한(출처 env)을 해제하고 로그를 남긴다 (CLI 로 준 권한은 그대로).
    - 모든 CLI 동작은 보안 감사 기록(`admin.cli.*`)에 남는다. 이 명령은 `.env` 를 읽고 데이터베이스에 직접 접속하는
@@ -52,11 +59,12 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
     계정의 이메일·표시 이름·메일 대기열을 암호화하는 키). 데이터베이스에 서버 키 기록이 있는데 키 저장소에 그 키가
     없거나 다르면 키 묶음을 만들지 않는다. `tools/restore.py --keys` 는 서버 키를 기록과 대조해 넣는다. `docs/backup.md`.
 11. **서비스 관리 프로그램 등록**: `docs/service-manager.md` 의 "계정 모드로 공개하기" (서버·워커 두 항목, 설정은 `.env`).
-12. **Cloudflare WAF 요청 한도 규칙 (권장)**: Security → WAF → Rate limiting rules 에서
-    - 규칙 1: `URI Path` starts with `/api/v1/auth/` 그리고 `Method` = `POST` → 같은 IP 에서 1분에 20번 넘으면 10분 차단
-      (또는 Managed Challenge).
-    - 규칙 2: `URI Path` starts with `/api/v1/` → 같은 IP 에서 1분에 600번 넘으면 1분 차단.
-    서버도 주소별 한도를 따로 지키지만 (TRUSTED_IP_HEADER 기준), Cloudflare 앞단 규칙은 서버까지 오기 전에 막는다.
+12. **Cloudflare WAF 요청 한도 규칙 (권장; T-54: 무료 요금제 기준으로 고침)**: Cloudflare **무료 요금제는 요청 한도 규칙이
+    하나뿐**이고 기간(period)·차단 시간은 **10초**만 고를 수 있다. 그래서 규칙 하나를 인증 경로에만 쓴다:
+    Security → WAF → Rate limiting rules → 규칙 1개: `URI Path` starts with `/api/v1/auth/` **그리고** `Method` = `POST` →
+    같은 IP 에서 **10초에 10번**을 넘으면 **10초 차단** (Action: Block). 사람이 로그인·가입하며 10초에 10번을 넘기는 일은
+    없고, 자동화된 추측·메일 요청은 분당 60번 안으로 묶인다. 그 밖의 경로(`/api/v1/` 전체)의 주소별 한도는 서버가 지킨다
+    (아래 한도 표; 분당 600). 유료 요금제로 바꾸면 예전 권장(인증 POST 1분 20번 → 10분 차단, API 전체 1분 600번)을 더한다.
 13. **터널 연결 (마지막)**: `python -m server --check-config` 가 `OK` 인지 다시 보고, Cloudflare Tunnel 의 공개 호스트 이름 → `http://127.0.0.1:<PORT>`. 터널 말고 다른 경로로
     포트를 열지 않는다 (공유기 포트 포워딩 금지). Cloudflare 의 "Always Use HTTPS" 를 켠다. **주의**:
     - 터널 설정에서 **Host 머리글을 바꾸지 않는다** (`httpHostHeader` 를 `127.0.0.1:<PORT>`·`localhost:<PORT>` 로 두지
@@ -109,18 +117,18 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 
 | 메서드·경로 (`/api/v1`) | 로그인 | 본문 | 성공 | 주요 오류 코드 |
 |---|---|---|---|---|
-| GET `/auth/config` | 아니오 | — | 200 `{signup_open, terms_version, turnstile_site_key, public_origin, password_min_length, password_max_length}` | |
+| GET `/auth/config` | 아니오 | — | 200 `{signup_open, terms_version, signup_mail_available, signup_mode, turnstile_site_key, public_origin, password_min_length, password_max_length}` (T-54: `signup_mail_available` = 오늘 가입 확인 메일 예산이 남았는지 — 사이트 전체 값, 주소마다의 정보 아님; `signup_mode` = `open`·`invite`) | |
 | GET `/legal` | 아니오 | — | 200 `{version, terms, privacy}` (마크다운) | |
-| POST `/auth/signup` | 아니오 | `{email, turnstile?}` (T-52: **비밀번호 없음**; T-53: 표시 이름·약관 필드도 없음 — 모르는 필드는 422) | 202 `{status:"accepted", message}` (있는·없는 주소 같음; 확인 메일은 주소마다 10분에 한 번·하루 3통, 앞서 보낸 링크는 그대로 유효; 새 대기 계정은 확인 메일을 넣을 수 있을 때만 만듦) | 403 `signup_closed`·`signup_full` ("가입 정원이 찼습니다"), 422 `invalid_email`·`invalid_request`, 400 `turnstile_failed` |
+| POST `/auth/signup` | 아니오 | `{email, turnstile?, invite?}` (T-52: **비밀번호 없음**; T-53: 표시 이름·약관 필드도 없음 — 모르는 필드는 422; T-54: `invite` = 초대 링크 `#/signup?invite=…` 의 토큰 — 클라이언트별 대기 계정·메일 한도 대신 초대의 몫) | 202 `{status:"accepted", message}` (있는·없는 주소 같음; 확인 메일은 주소마다 10분에 한 번·하루 3통, 앞서 보낸 링크는 그대로 유효; 새 대기 계정은 확인 메일을 넣을 수 있을 때만 만듦) | 403 `signup_closed`·`signup_full` ("가입 정원이 찼습니다")·`invite_required` (`SIGNUP_MODE=invite` 인데 초대 없음)·`invalid_invite`, 422 `invalid_email`·`invalid_request`, 400 `turnstile_failed` |
 | POST `/auth/verify/peek` (T-53) | 아니오 | `{token}` | 200 `{email_masked: "ab***@도메인", terms_version, signed_in_as_other}` — 토큰을 쓰지 않음 | 400 `invalid_token` |
-| POST `/auth/verify` | 아니오 | `{token, accept_terms: true, terms_version, display_name?}` (메일 링크 `PUBLIC_ORIGIN/#/verify?token=…` 를 연 확인 화면에서; 약관 동의는 이때 기록, 표시 이름은 이때 적은 것만 — 없으면 비움) | 200 = GET me 본문 (`first_password_allowed: true` 면 15분 안에 메일 코드 없이 첫 비밀번호를 만들 수 있음) + 쿠키 | 400 `invalid_token`, 409 `signed_in_as_other` (다른 계정으로 로그인된 요청 — 토큰을 쓰지 않음)·`terms_outdated`, 422 `terms_not_accepted`, 403 `account_disabled`·`signup_full` |
+| POST `/auth/verify` | 아니오 | `{token, accept_terms: true, terms_version, display_name?, email?}` (메일 링크 `PUBLIC_ORIGIN/#/verify?token=…` 를 연 확인 화면에서; 약관 동의는 이때 기록, 표시 이름은 이때 적은 것만 — 없으면 비움; T-54: 로그인하지 않았으면 **링크를 받은 주소 전체** `email` 이 있어야 함 — 서버가 정규화해 상수 시간으로 비교, 링크마다 1시간에 5번) | 200 = GET me 본문 (`first_password_allowed: true` 면 15분 안에 메일 코드 없이 첫 비밀번호를 만들 수 있음) + 쿠키 | 400 `invalid_token`·`email_mismatch` (`detail.tries_left`), 409 `signed_in_as_other` (다른 계정으로 로그인된 요청 — 토큰을 쓰지 않음)·`terms_outdated`, 422 `terms_not_accepted`·`email_required`, 429 `too_many_attempts` (주소 입력 5번 넘음), 403 `account_disabled`·`signup_full` |
 | POST `/auth/resend-verification` | 아니오 | `{email, turnstile?}` | 202 (같은 본문) | 400 `turnstile_failed` |
-| POST `/auth/login` | 아니오 | `{email, password, turnstile?}` | 200 = me + 쿠키 | 401 `invalid_credentials` (확인 전·사용 중지 계정도 같음), 429 `too_many_attempts` (`detail.retry_after`, `detail.turnstile_required`, T-53 `detail.method`·`detail.alternatives` = `["code_login","password_reset"]`)·`busy`, 400 `turnstile_required` (실패가 쌓였거나, T-53: Argon2 자리가 차 있는데 Turnstile 이 없음 — `detail.reason: "busy"`) |
-| POST `/auth/code/request` | 아니오 | `{email, turnstile?}` | 202 (같은 본문; **활성 계정에만** 6자리 코드 메일, 10분; 가장 최근 코드 3개가 모두 유효). (주소, 클라이언트 /64) 마다 15분 3번·하루 10번, 받는 주소마다 하루 5통 (재설정과 합쳐)을 넘으면 보내지 않고 같은 202 | 400 `turnstile_failed` |
-| POST `/auth/code/login` | 아니오 | `{email, code}` | 200 = me + 쿠키 (T-53: 확인 전 계정은 코드로 확인되지 않음) | 401 `invalid_code`, 403 `account_disabled` (코드가 맞은 뒤에만), 429 `too_many_attempts` (`detail.alternatives` = `["password_login","password_reset"]`) |
+| POST `/auth/login` | 아니오 | `{email, password, turnstile?}` | 200 = me + 쿠키 | 401 `invalid_credentials` (확인 전·사용 중지 계정도 같음), 400 `turnstile_required` (실패가 쌓였거나 — T-54: **계정 물러서기 중에도 거부하지 않고 Turnstile 을 요구**, 통과하면 검증함 — 또는 T-53: Argon2 자리가 차 있는데 Turnstile 이 없음 `detail.reason: "busy"`), 429 `too_many_attempts` (Turnstile 이 없는 루프백 시험 서버에서만; `detail.alternatives`)·`busy` |
+| POST `/auth/code/request` | 아니오 | `{email, turnstile?}` | 202 (같은 본문; **활성 계정에만** 6자리 코드 메일, 10분; 가장 최근 코드 3개가 모두 유효). T-54: 언제나 짧게 사는 쿠키 `__Host-a03_code` (HttpOnly·Secure·SameSite=Strict, 10분) 를 준다 — 코드는 **그 쿠키를 가진 브라우저에서만** 쓸 수 있다 (이 브라우저에 이미 있으면 같은 값을 다시 씀). (주소, 클라이언트 /64) 마다 15분 3번·하루 10번, 인증 메일 한도(아래 표)를 넘으면 보내지 않고 같은 202 | 400 `turnstile_failed` |
+| POST `/auth/code/login` | 아니오 | `{email, code}` (+ 쿠키 `__Host-a03_code`) | 200 = me + 세션 쿠키 + 알려진 기기 쿠키 (T-53: 확인 전 계정은 코드로 확인되지 않음) | 401 `invalid_code` (T-54: 쿠키가 없거나 맞는 코드가 없으면 실패 수·코드 시도 횟수를 **건드리지 않고** 거절; 틀린 코드는 그 브라우저의 코드 시도 횟수만 줄임), 403 `account_disabled` (코드가 맞은 뒤에만), 400 `turnstile_required` (실패가 쌓임) |
 | POST `/auth/password/reset-request` | 아니오 | `{email, turnstile?}` | 202 (같은 본문; **활성 계정에만** 링크 `#/reset?token=…`, 30분) | |
 | POST `/auth/password/reset/peek` (T-53) | 아니오 | `{token}` | 200 `{email_masked, terms_version, signed_in_as_other}` — 토큰을 쓰지 않음 | 400 `invalid_token` |
-| POST `/auth/password/reset` | 아니오 | `{token, new_password}` | 200 = me + 쿠키 (모든 세션 끊김) | 400 `invalid_token`, 409 `signed_in_as_other`, 422 `password_*` |
+| POST `/auth/password/reset` | 아니오 | `{token, new_password, email?}` (T-54: 로그인하지 않았으면 링크를 받은 주소 전체) | 200 = me + 쿠키 (모든 세션 끊김) | 400 `invalid_token`·`email_mismatch`, 409 `signed_in_as_other`, 422 `password_*`·`email_required`, 429 `busy` (T-54: 해시 자리를 기다리지 않음) |
 | GET `/auth/me` | 예 | — | 200 `{id, email, display_name, role, status, has_password, access_mode, first_password_allowed, new_account, terms_version, quotas{…}, usage{projects, stored_bytes, jobs_active, jobs_queued, jobs_running, jobs_today, exports_this_hour}, created_at, last_login_at}` | 401 `login_required` |
 | PATCH `/auth/me` | 예 | `{display_name}` (null 가능) | 200 = me | |
 | DELETE `/auth/me` | 예 | `{password}` 또는 `{code}` (code/request 로 받은 코드) | 200 `{status:"deleted", projects, keys_shredded}` + 쿠키 지움 | 403 `invalid_credentials` |
@@ -132,13 +140,16 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 | PUT `/admin/users/{id}/quotas` | 관리자+15분 | `{overrides: {projects?, upload_bytes?, …}}` | 200 `{user, quotas}` | 422 |
 | GET `/admin/usage` | 관리자+15분 | — | 200 `{site{users_active, users_pending, users_disabled, projects, storage_bytes, jobs_last_24h, jobs_queued, jobs_running, mail_today, mail_signup_today, mail_auth_today, mail_outbox}, limits{max_users, max_pending, site_storage_bytes, max_queue, mail_signup_day, mail_auth_day}, default_quotas, new_account_quotas}` | |
 | GET·PUT `/admin/settings` | 관리자+15분 | `{signup_open}` | 200 `{signup_open}` | |
+| POST `/admin/invites` (T-54) | 관리자+15분 | `{count: 1~1000, days: 1~90, note?}` | 201 `{id, link, count, days}` (링크는 이 응답에서만) | 422 |
+| GET `/admin/invites` (T-54) | 관리자+15분 | — | 200 `{invites:[{id, created_at, expires_at, max_uses, used, note, revoked}], signup_mode}` | |
+| POST `/admin/invites/{id}/revoke` (T-54) | 관리자+15분 | `{}` | 200 `{revoked}` | 404 |
 | GET `/admin/audit?limit=` | 관리자+15분 | — | 200 `{entries:[{id, at, action, detail, user_id}]}` (보안 기록; 이메일 없음) | |
-| 그 밖의 모든 `/projects/...` | 예 (소유자만) | 지금과 같음 | 지금과 같음 | 다른 사람·없는 프로젝트 모두 404 `not_found` (같은 본문), 한도: 403 `project_quota`, 413 `payload_too_large`·`storage_quota`, 507 `site_storage_full`, 429 `job_quota` (`detail{limit, queued, requested[, kind]}`)·`job_day_quota`·`export_quota`·`busy` (무거운 요청 동시 한도·계산을 죽인 뒤 쉬는 시간), 503 `heavy_timeout`·`heavy_crashed`, 422 `bootstrap_quota`·`too_many_rows`·`too_many_cells`, T-53: 변경·영향 422 `too_many_operations` (작업 200개 넘음)·`change_too_large` (새 열 × 행 > 업로드 셀 한도) |
+| 그 밖의 모든 `/projects/...` | 예 (소유자만) | 지금과 같음 | 지금과 같음 | 다른 사람·없는 프로젝트 모두 404 `not_found` (같은 본문), 한도: 403 `project_quota`, 413 `payload_too_large`·`storage_quota`, 507 `site_storage_full`, 429 `job_quota` (`detail{limit, queued, requested[, kind]}`)·`job_day_quota`·`export_quota`·`busy` (무거운 요청 동시 한도·계산을 죽인 뒤 쉬는 시간), 503 `heavy_timeout`·`heavy_crashed`, 422 `bootstrap_quota`·`too_many_rows`·`too_many_cells`, T-53: 변경·영향 422 `too_many_operations` (작업 200개 넘음)·`change_too_large` (새 열 × 행 > 업로드 셀 한도); T-54: 422 `change_history_full` (스냅숏의 누적 변경 기록 전체 5,000개 또는 열을 훑는 작업 — 값 바꾸기·새 열·정의 바꾸기·취소 — 300개 넘음; 지금 자료를 엑셀로 내려받아 새로 올리면 처음부터), 422 `too_many_variables` (분석 하나의 변수 이름 300개 넘음), **`POST …/uploads` 는 계정 모드에서 언제나 202** (구조는 `GET …/uploads/{id}`) |
 | POST `/session` | — | — | 403 `launch_disabled` (계정 모드) | |
-| 모든 요청 | — | — | | 429 `too_many_requests` (아래 한도 표), 429 `busy` (처리 중 한도 — 5초 기다린 뒤), 403 `csrf_failed`, 408 `request_timeout` (본문 전체 시간 한도), 413 `payload_too_large` (인증 경로 본문 16 KiB), 400 `bad_client_header` (`cf-connecting-ip` 가 여러 번·목록·주소 아님) |
+| 모든 요청 | — | — | | 429 `too_many_requests` (아래 한도 표), 429 `busy` (처리 중 한도 — 기다리는 요청은 클라이언트·사용자마다 4개까지 5초, 그다음은 바로; 무거운 계산을 5분 안에 두 번 죽인 뒤 쉬는 동안 `detail.reason: "heavy_cooldown"` 과 실제 남은 `retry_after`), 403 `csrf_failed`, 408 `request_timeout` (본문 전체 시간 한도), 413 `payload_too_large` (인증 경로 본문 16 KiB), 400 `bad_client_header` (`cf-connecting-ip` 가 여러 번·목록·주소 아님) |
 | launch·local 모드의 모든 요청 | — | — | | 403 `proxied_request` (프록시·터널 머리글이 있으면; T-52) |
 
-### 한도 표 (T-53: 모든 기본값과 `.env` 이름)
+### 한도 표 (T-53·T-54: 모든 기본값과 `.env` 이름)
 
 원칙: **사이트 전체 한도 앞에는 언제나 클라이언트별·계정별 한도가 먼저 있다** — 한 사람이 전체 자리를 다 써서 남을 막지
 못하게. "클라이언트" = 요청한 주소 (`cf-connecting-ip`; IPv6 은 /64, IPv4 에 사상된 IPv6 은 IPv4). "/48" = 더 넓은 묶음
@@ -151,9 +162,11 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 | 요청 수, /48 마다 분당 | 1200 | (코드 기본) | 429 `too_many_requests` |
 | 인증 정보를 받는 경로, /64 마다 분당 | 30 | (코드 기본) | 429 `too_many_requests` |
 | 인증 정보를 받는 경로, /48 마다 분당 | 60 | (코드 기본) | 429 `too_many_requests` |
-| 처리 중 요청, 클라이언트(/64)마다 (본문을 읽는 동안 포함) | 16 | `CLIENT_INFLIGHT` | 5초 기다린 뒤 429 `busy` |
-| 처리 중 요청, 로그인한 사용자마다 | 8 | `USER_INFLIGHT` | 5초 기다린 뒤 429 `busy` |
-| 처리 중 인증 요청, 클라이언트마다 (`GET /auth/config`·`/auth/me` 제외) | 4 | `AUTH_CLIENT_INFLIGHT` | 5초 기다린 뒤 429 `busy` |
+| 처리 중 요청, 클라이언트(/64)마다 (본문을 읽는 동안 포함) | 16 | `CLIENT_INFLIGHT` | 기다림 (아래) 또는 429 `busy` |
+| 처리 중 요청, 로그인한 사용자마다 | 8 | `USER_INFLIGHT` | 기다림 (아래) 또는 429 `busy` |
+| T-54: 한도가 차 있을 때 기다릴 수 있는 요청, 클라이언트마다 / 사용자마다 / 전체 (각 5초) | 4 / 4 / 32 | `CLIENT_WAITERS`, `USER_WAITERS`, `GLOBAL_WAITERS` | 바로 429 `busy` |
+| T-54: 처리 중 요청 전체 (`/health`·`GET /auth/*` 는 빼고 셈 — 그 몫은 늘 남음) | 150 | `GLOBAL_INFLIGHT` | 바로 429 `busy` |
+| 처리 중 인증 요청, 클라이언트마다 (`GET /auth/config`·`/auth/me` 제외) | 4 | `AUTH_CLIENT_INFLIGHT` | 기다림 또는 429 `busy` |
 | 처리 중 인증 요청, 전체 (**본문을 다 읽은 뒤에만** 셈) | 32 | `AUTH_INFLIGHT` | 429 `busy` |
 | 인증 경로 본문 크기 / 전체 시간 | 16 KiB / 5초 | (코드 기본) | 413 / 408 |
 | 그 밖의 본문 전체 시간 | 선언한 길이(없으면 크기 한도)의 MiB 마다 60초, 적어도 10초 | (코드 기본) | 408 |
@@ -163,7 +176,8 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 | Argon2 줄 길이 / 기다림 | 4 / 5초 | (코드 기본) | 429 `busy` |
 | Argon2 줄에 설 수 있는 요청 | Turnstile 을 통과한 요청만 | — | 400 `turnstile_required` (`reason: busy`) |
 | 같은 계정·같은 클라이언트의 비밀번호 로그인 동시 | 1 (다음은 3초 기다림) | (코드 기본) | 429 `busy` |
-| 로그인 실패 (계정·클라이언트마다; 비밀번호와 코드 **따로**) | 15분에 5번 뒤 30초부터 두 배, 최대 15분 + Turnstile | (코드 기본) | 429 `too_many_attempts` + `alternatives` |
+| T-54: 본인 확인·비밀번호 변경·재설정·계정 삭제 (Turnstile 없는 경로) | 계정마다 동시 1, 해시 줄에서 기다리지 않음 | (코드 기본) | 바로 429 `busy` |
+| 로그인 실패 (계정·클라이언트마다; 비밀번호와 코드 **따로**) | 15분에 5번 뒤 Turnstile 필요 (T-54: 계정 물러서기 중에도 **거부하지 않음** — Turnstile 을 통과하면 검증). Turnstile 이 없는 루프백 시험 서버에서만 30초부터 두 배, 최대 15분 거부 | (코드 기본) | 400 `turnstile_required` |
 | 활성 세션, 사용자마다 | 20 (가장 오래된 것부터 끊음) | `SESSION_MAX_PER_USER` | — |
 | 세션 유휴 / 최대 | 12시간 / 14일 | (코드 기본) | 다시 로그인 |
 | 공개 인증 끝점의 최소 응답 시간 | 0.25초 | (코드 기본) | — |
@@ -172,18 +186,23 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 | 새 대기 계정, 클라이언트(/64·IPv4 주소)마다 하루 | 3 | `SIGNUP_PENDING_PER_CLIENT_DAY` | 같은 202, 만들지 않음 |
 | 새 대기 계정, /48 (IPv4 /24) 마다 하루 | 10 | `SIGNUP_PENDING_PER_48_DAY` | 같은 202, 만들지 않음 |
 | 확인하지 않은 가입을 지우는 때 | 24시간 | (코드 기본) | — |
-| 가입·확인 메일, 사이트 하루 | 100 | `MAIL_SIGNUP_DAY` | 같은 202, 보내지 않음 (새 계정도 만들지 않음) |
+| T-54: 메일 서비스의 하루 / 달 한도 (Resend 무료 100 / 3,000) | 없음 (**resend 면 필수**) / 없음 | `MAIL_PROVIDER_DAY`, `MAIL_PROVIDER_MONTH` | 가입 + 인증 예산 > 하루 한도 (또는 30 × 합 > 달 한도) 면 시작·`--check-config` 거부 |
+| 가입·확인 메일, 사이트 하루 | 30 (T-54: 100 → 30) | `MAIL_SIGNUP_DAY` | 같은 202, 보내지 않음 (새 계정도 만들지 않음). 화면은 `signup_mail_available: false` 를 보고 "오늘 보낼 수 있는 가입 메일을 다 썼습니다" 라고 알림 |
 | 가입·확인 메일, 요청한 클라이언트(/64)마다 하루 | 5 | `MAIL_SIGNUP_PER_CLIENT_DAY` | 같은 202 |
 | 가입·확인 메일, 요청한 /48 마다 하루 | 15 | `MAIL_SIGNUP_PER_48_DAY` | 같은 202 |
 | 가입·확인 메일, 받는 주소마다 하루 (요청한 곳과 관계없이) | 3 (+ 같은 주소 10분에 한 번) | `MAIL_SIGNUP_PER_ADDRESS_DAY` | 같은 202 |
-| 로그인 코드·재설정 메일, 사이트 하루 | 300 (그 가운데 30 은 관리자 몫) | `MAIL_AUTH_DAY`, `MAIL_AUTH_ADMIN_RESERVE` | 관리자가 아니면 같은 202 (관리자 계정은 사이트 예산으로 거절하지 않음) |
+| 로그인 코드·재설정 메일, 사이트 하루 | 60 (그 가운데 10 은 관리자 몫; T-54: 300·30 → 60·10) | `MAIL_AUTH_DAY`, `MAIL_AUTH_ADMIN_RESERVE` | 관리자가 아니면 같은 202 (관리자 계정은 사이트 예산으로 거절하지 않음) |
 | 인증 메일, 요청한 클라이언트(/64)마다 하루 | 20 | `MAIL_AUTH_PER_CLIENT_DAY` | 같은 202 |
 | 인증 메일, 요청한 /48 마다 하루 | 60 | `MAIL_AUTH_PER_48_DAY` | 같은 202 |
-| 인증 메일, 받는 주소마다 하루 (코드 + 재설정, 요청한 곳과 관계없이) | 5 | `MAIL_AUTH_PER_ADDRESS_DAY` | 같은 202 |
+| T-54: 인증 메일, (받는 주소, 요청한 /48 — IPv4 는 /24) 마다 하루 | 5 | `MAIL_AUTH_PER_ADDRESS_NETWORK_DAY` | 같은 202 |
+| 인증 메일, 받는 주소마다 하루 (코드 + 재설정, 모든 곳 합쳐) | 15 (T-54: 5 → 15) | `MAIL_AUTH_PER_ADDRESS_DAY` | 같은 202 |
+| T-54: 알려진 기기(그 주소로 로그인한 적이 있는 브라우저; 서명한 쿠키 `__Host-a03_device`, 90일)의 인증 메일 — 받는 주소 한도 대신 | 기기마다 하루 5 | `MAIL_KNOWN_DEVICE_DAY` | 같은 202 |
 | 코드 요청, (주소, 클라이언트) 마다 | 15분 3번, 하루 10번 | (코드 기본) | 같은 202 (앞 코드는 그대로) |
-| 받아 주는 로그인 코드 | 가장 최근 3개 (각 10분, 시도 5번) | (코드 기본) | 401 `invalid_code` |
+| 받아 주는 로그인 코드 | 그 코드를 요청한 브라우저(쿠키)에서, 가장 최근 3개 (각 10분, 시도 5번) | (코드 기본) | 401 `invalid_code` |
+| T-54: 확인·재설정 화면의 주소 입력 | 링크마다 1시간에 5번 | (코드 기본) | 429 `too_many_attempts` |
+| T-54: 가입 방식 | `open` | `SIGNUP_MODE` (`open`·`invite`) | `invite` 면 초대 없는 가입 403 `invite_required` |
 | 프로젝트 수 (새 계정) | 5 (2) | `QUOTA_PROJECTS` (`QUOTA_NEW_PROJECTS`) | 403 `project_quota` |
-| 업로드 크기 / 셀 / 행 | 20 MiB / 1,000,000 / 50,000 | `QUOTA_UPLOAD_BYTES`, `QUOTA_UPLOAD_CELLS`, `QUOTA_UPLOAD_ROWS` | 413 / 422 |
+| 업로드 크기 / 셀 / 행 | 20 MiB / 500,000 / 25,000 (T-54: 1,000,000 / 50,000 에서 줄임 — 아래 측정표) | `QUOTA_UPLOAD_BYTES`, `QUOTA_UPLOAD_CELLS`, `QUOTA_UPLOAD_ROWS` | 413 / 422 |
 | 저장 용량, 사용자 / 사이트 | 300 MiB / 20 GiB | `QUOTA_STORED_BYTES`, `SITE_STORAGE_BYTES` | 413 `storage_quota` / 507 |
 | 분석 대기 작업 (새 계정) | 120 (40) | `QUOTA_JOBS_ACTIVE` (`QUOTA_NEW_JOBS_ACTIVE`) | 429 `job_quota` |
 | 동시 실행 작업 | 1 | `QUOTA_JOBS_RUNNING` | 기다림 (워커가 사용자 사이를 돌아감) |
@@ -193,11 +212,15 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 | 새 계정 기간 | 24시간 | `NEW_ACCOUNT_HOURS` | — |
 | 사이트 대기열 길이 (받아들이는 규칙이 아님) | 3000 | `SITE_MAX_QUEUE` | 알림 `alert.queue_length` 만 |
 | 작업 시간 한도, 분석 / 업로드 읽기 | 120초 / 120초 | `JOB_TIMEOUT_ANALYSIS_S`, `JOB_TIMEOUT_INGEST_S` | 작업 실패 `job_timeout` |
-| 무거운 계산 하위 프로세스 수 (= 전체 동시) | 3 | `HEAVY_GLOBAL` | 3초 기다린 뒤 429 `busy` |
-| 무거운 계산, 사용자마다 동시 | 1 (다음은 3초 기다림) | `HEAVY_PER_USER` | 429 `busy` |
+| 무거운 계산 하위 프로세스 수 (= 전체 동시) | T-54: max(1, 코어 수 − 1), 많아야 3 (2 코어 PC = 1) | `HEAVY_GLOBAL` | 줄에서 3초 기다린 뒤 429 `busy` (줄은 사용자 사이를 돌아가며; 사용자마다 4·전체 16 개까지 기다림, 그다음은 바로 429) |
+| 무거운 계산, 사용자마다 동시 | 1 (다음은 줄에서 3초) | `HEAVY_PER_USER` | 429 `busy` |
 | 무거운 계산 시간 한도 (넘으면 **프로세스를 죽임**) | 20초 | `HEAVY_TIMEOUT_S` | 503 `heavy_timeout` |
-| 계산을 죽인 사용자가 쉬는 시간 | 30초 | `HEAVY_COOLDOWN_S` | 429 `busy` |
-| 무거운 계산 프로세스 메모리 상한 (POSIX `RLIMIT_AS`, 가상 주소 공간) | 3072 MiB (시작 크기 + 256 MiB 보다 작으면 올림) | `HEAVY_MEMORY_MB` | 500 (MemoryError) 또는 503 `heavy_crashed` |
+| 계산을 죽인 사용자가 쉬는 시간 | 30초 — T-54: **5분 안에 두 번째로 죽였을 때만** (한 번의 시간 초과로는 쉬지 않음) | `HEAVY_COOLDOWN_S` | 429 `busy` (`reason: heavy_cooldown`, 실제 남은 `retry_after`) |
+| 무거운 계산 프로세스 메모리 상한 (POSIX `RLIMIT_AS`, 가상 주소 공간) | T-54: 1024 MiB (3072 에서 줄임; 시작 크기 + 256 MiB 보다 작으면 올림). **Windows 에는 상한 없음** | `HEAVY_MEMORY_MB` | 500 (MemoryError) 또는 503 `heavy_crashed` |
+| T-54: 무거운 계산 프로세스를 띄우지 못할 때 다시 띄우기 | 2, 4, 8 … 초 뒤, 최대 60초 간격 (그동안 `/health` 의 `status` = `degraded`) | (코드 기본) | — |
+| T-54: 스냅숏의 누적 변경 기록 — 전체 / 열을 훑는 작업 | 5,000 / 300 | (코드 기본) | 422 `change_history_full` |
+| T-54: 분석 요청 하나의 변수 이름 수 (계정 모드) | 300 | (코드 기본) | 422 `too_many_variables` |
+| T-54: 종료 신호(Ctrl+C·SIGTERM·CTRL_BREAK) 뒤 강제 종료까지 | 8초 (uvicorn 정상 종료 6초) — 신호를 받자마자 무거운 계산 프로세스를 죽이고 워커를 끝내기 시작 | (코드 기본) | 강제 종료 (워커도 죽임) |
 | 변경·영향 요청의 작업 수 / 새 열 × 행 | 200 / 업로드 셀 한도 | (코드 기본) | 422 `too_many_operations` / `change_too_large` |
 
 작업 (F10, T-52, T-53): 워커는 업로드 읽기(ingest)를 먼저 꺼내되 **사용자마다 가장 먼저 넣은 대기 업로드 하나만**, 그것도
@@ -214,18 +237,116 @@ Cloudflare Tunnel(cloudflared)이 로컬로 접속해 공개 주소(`PUBLIC_ORIG
 — 24시간이 지난 재시도, Resend 가 키를 받기 전의 네트워크 오류, `MAIL_BACKEND=log` 에서는 중복이 있을 수 있다.
 
 무거운 끝점 (T-53): 스냅숏 프로필·범주·행·변경·영향·내보내기, 표 그리기, 요인분석·매핑 제안, 모형, 보고서, 계획 등
-(`server.middleware.HEAVY_ROUTES`) 은 서버가 미리 띄운 **하위 프로세스** (`HEAVY_GLOBAL` 개; `server.heavy`) 에서 돈다.
+(T-54: `server.routeclass` 의 heavy 경로 — 아래 "경로 분류") 은 서버가 미리 띄운 **하위 프로세스** (`HEAVY_GLOBAL` 개; `server.heavy`) 에서 돈다.
 모든 무거운 끝점을 같은 길로 옮겼다 (끝점마다 따로 고치지 않음 — 하위 프로세스는 프로젝트 API 라우터를 그대로 가지고
 로그인 정보는 부모가 넘김). 시간 한도를 넘으면 그 프로세스를 **죽여** 자리를 바로 돌려주고 새로 띄운다 (약 1.5초).
-계산을 죽인 사용자는 30초 쉰다. 계산 전에 크기도 본다 (변경·영향: 작업 200개, 새 열 × 행). 서버 프로세스의 메모리는
+계산을 죽인 사용자는 (T-54: 5분 안에 두 번째면) 30초 쉰다. 계산 전에 크기도 본다 (변경·영향: 작업 200개, 새 열 × 행). 서버 프로세스의 메모리는
 무거운 계산으로 늘지 않는다 (시험: 두 계정이 8초 동안 되풀이해도 0~10 MiB). 하위 프로세스 하나는 라이브러리를 읽은 뒤
-약 160 MiB (RSS) — 기본 3개면 약 0.5 GiB 를 늘 쓴다.
+약 160 MiB (RSS) — T-54 기본(2 코어 PC 에서 1개)이면 약 0.16 GiB, 3개면 약 0.5 GiB 를 늘 쓴다.
 
 Turnstile (F10; T-52 부터 공개 주소에서 필수): 화면이 가입·코드 요청·재설정·(실패가 쌓인 뒤의) 로그인에서만
 `https://challenges.cloudflare.com/turnstile/v0/api.js` 를 불러 위젯을 그린다. 정적 화면의 CSP 는 그때만 그 출처
 하나를 `script-src`·`frame-src` 에 더한다 (server.static).
 
 작업 실패 코드 (GET jobs·uploads 의 `error.code`): `job_timeout` (시간 한도), `job_crashed` (작업 프로세스 비정상 종료).
+
+## 경로 분류 (T-54 N1)
+
+모든 경로는 `server/routeclass.py` 의 표에 **light** 또는 **heavy** 로 적혀 있다 (표에 없는 경로는 heavy; 새 경로를 분류하지
+않으면 `tests/test_t54_routes.py` 가 실패). light = 스냅숏·업로드 내용을 풀지 않고 자료 크기에 비례하는 일을 하지 않는 경로
+(프로젝트 목록·만들기·이름·지우기, 스냅숏 목록, 문서 읽기·버전, 저장된 계획 읽기, 작업 상태·취소, 가설 수동 판정·기준,
+인증·관리, 정적 화면, 그리고 업로드 받기 — 계정 모드에서는 읽기를 기다리지 않고 202). 그 밖은 heavy — 하위 프로세스에서
+돈다 (분석 제출, 문서 저장, 업로드 상세, 단계 상태 `workspace`, 계획 상태 등 스냅숏을 풀 수 있는 모든 것). 계정 모드에서
+light 요청 안에서 스냅숏을 풀려고 하면 서버가 `heavy_in_light_route` 로 거절한다 (분류 실수를 실행 중에도 막음). 화면은
+요청 묶음을 차례로 보낸다 (한 탭에서 동시에 4개, 무거운 요청은 1개씩 — `web/src/api/limit.ts`).
+
+**측정 (2 코어, 캐시 없음 = 하위 프로세스마다 캐시가 따로인 최악)** — 무거운 끝점마다 업로드 한도의 자료에서 걸린 시간.
+시간 한도(20초)의 절반(10초) 안이어야 한다.
+
+| 끝점 | 50,000 × 20 (T-54 전 한도) | 25,000 × 20 (새 한도, 열을 훑는 기록 299개) | 500 × 1,000 (새 한도, 기록 5,000개) |
+|---|---|---|---|
+| 분석 표본 확정 함수 (T-54 N1 수정 전 → 뒤) | 141.9초 → 0.35초 | — | — |
+| `GET uploads/{id}` (구조) | 1.4초 | 0.7초 | 0.8초 |
+| `POST changes` (요청 하나) | 4.3초 | ≤ 7.5초 | ≤ 2.5초 |
+| `GET snapshots/{id}` | 2.3초 | 2.7초 | 1.9초 이하 |
+| `GET rows` / `profile` / `categories` / `code-suggestion` | 1.4 / 1.8 / 1.5 / 1.4초 | 2.1 / 2.3 / 2.6 / 1.8초 | ≤ 1.7초 |
+| `POST changes/impact` | 7.6초 (작업 200) | 5.9초 (작업 1, 기록 299) | 1.4초 |
+| `GET snapshots/{id}/export.xlsx` | **13.2초 (한도의 절반 넘음)** | 7.5초 | 5.5초 |
+| `POST confirm-sample` / `PUT docs/mapping` / `POST analyses` | 1.9 / 2.0 / 2.0초 | 2.0 / 2.1 / 1.9초 | ≤ 1.4초 |
+| `POST plan` / `POST plan/run` / `GET workspace` | 1.7 / 1.5 / 1.8초 | 2.3 / 2.1 / 1.8초 | ≤ 0.9초 |
+
+단계 자료 엑셀 내보내기는 셀 1,000,000 개면 약 12~13초 (엑셀 파일 쓰기가 셀 수에 비례; exporting 패키지는 이 티켓 범위
+밖) — 그래서 **계정 모드의 업로드 예산을 셀 500,000 · 행 25,000 으로 줄였다** (로컬 모드는 그대로). 결과 기반 끝점(표·SPSS
+배치·내보내기)은 자료 크기가 아니라 분석의 변수 수에 따라 늘어난다: 기술통계 변수 1,000개의 표 9.2초·docx 24.6초 (300개면
+0.8초·2.9초) → 계정 모드에서 분석 하나의 변수를 300개로 묶었다. 상관 300 × 300 은 표 크기 한도(`table_too_large`)로
+4~6초 안에 422. 남는 것: 내보내기 요청 하나에 실행을 여러 개 (최대 200) 넣으면 시간은 실행 수에 비례한다 — 한도를 넘으면
+그 계산만 죽이고 503 (그 사용자만; 두 번이면 30초 쉼).
+
+## IPv4·NAT (교실) 와 초대 링크 (T-54 N8)
+
+주소별 한도는 남용을 막지만, 한 공인 IPv4 를 함께 쓰는 교실·사무실에서는 여러 사람이 한 "클라이언트"로 세어진다.
+
+| 한도 (IPv4 는 주소 하나, IPv6 은 /64 가 한 클라이언트) | 값 | 교실 30명이 한 IPv4 뒤에 있을 때 |
+|---|---|---|
+| 새 대기 계정, 클라이언트마다 하루 / /24 마다 하루 | 3 / 10 | **4번째 가입부터 메일이 가지 않음** (같은 202) → 초대 링크를 쓴다 |
+| 가입 메일, 클라이언트마다 하루 / /24 마다 하루 | 5 / 15 | 위와 같음 |
+| 인증 메일, 클라이언트마다 하루 / /24 마다 하루 | 20 / 60 | 하루 코드·재설정 20통을 넘으면 메일이 가지 않음 (비밀번호 로그인은 됨) |
+| 인증 메일, (받는 주소, /24) 마다 하루 | 5 | 한 사람당 5통 — 대개 충분 |
+| 요청 수, 분당 / 인증 경로 분당 | 600 / 30 | 30명이 동시에 로그인하면 1분 안에 30번에 닿을 수 있다 (다음 분에 풀림) |
+| 처리 중 요청, 클라이언트마다 | 16 (기다림 4) | 30명이 한꺼번에 무거운 화면을 열면 일부가 429 → 화면이 잠시 뒤 다시 |
+
+대응: **초대 링크** — `python -m server.admin invite --count 30 --days 14` (또는 관리자 화면 "초대 링크"). 링크
+`https://<공개 호스트>/#/signup?invite=…` 로 가입하면 클라이언트별 대기 계정·메일 한도 대신 **그 초대의 몫**(가입 수)을 쓴다
+(Turnstile, 같은 주소로 10분에 한 통, 사이트 하루 메일 예산은 그대로). `SIGNUP_MODE=invite` 로 두면 초대 링크로만 가입을
+받는다 — **익명 남용 경로(가입 홍수, 남의 주소로 가입 메일 보내기, 대기 계정 채우기)가 거의 모두 없어진다**. 기본은
+`open` (운영자의 앞선 결정). 요청 수·처리 중 한도는 초대와 관계없다 (교실 규모가 크면 클라우드로 옮긴 뒤 아래처럼 올림).
+
+## 메일 예산: 공격자가 아직 할 수 있는 것과 비용 (T-54 N5)
+
+메일 서비스는 **Resend 무료 (하루 100통, 한 달 3,000통)**. 서버 예산은 가입 30 + 인증 60 = 하루 90 (달 2,700) 으로 그 안에
+있으므로 메일 서비스가 거절해 엉뚱한 메일(관리자 코드 등)이 막히는 일은 없다. 그 대신:
+- **가입 메일 30통**: 공격자가 Turnstile 을 풀고 클라이언트(/64·IPv4)마다 하루 5통 · /48 마다 15통 한도 안에서 **서로 다른
+  주소 30개**로 가입을 요청하면 그날 새 가입 메일이 끝난다 (가입 화면이 정직하게 알림; 이미 받은 링크·초대 가입·로그인은
+  그대로). 비용: Turnstile 30번 + /48 두세 곳. 대응: `SIGNUP_MODE=invite`, Cloudflare 규칙, 운영자가 그날 가입을 닫음.
+- **인증 메일 60통 (관리자가 아닌 몫 50)**: 활성 계정 주소가 필요하다 (없는 주소·확인 전·중지 계정에는 보내지 않음).
+  (받는 주소, /48) 마다 5통, 받는 주소마다 15통이므로 50통을 쓰려면 **활성 계정 주소 4개 이상과 /48 10곳 이상**, 요청마다
+  Turnstile. 그날 다른 보통 사용자의 코드·재설정 메일은 나가지 않지만 **비밀번호 로그인은 되고, 그 주소로 로그인한 적이 있는
+  브라우저(알려진 기기)는 받는 주소 한도와 관계없이 기기마다 5통**을 받는다 (사이트 예산이 남아 있는 한). 관리자의 메일은
+  사이트 예산으로 거절하지 않는다 (10통 몫).
+- **피해자 한 사람 잠그기 (N4)**: 비밀번호를 계속 틀려도 주인은 Turnstile 을 풀고 로그인한다 (거부 없음). 공격자가 요청한
+  코드는 공격자 브라우저에 묶여 주인의 코드를 태우지 못한다. 받는 주소 한도(15)를 공격자가 다 써도 주인의 알려진 기기는
+  자기 몫(5)으로 코드·재설정 메일을 받는다. **처음 쓰는 브라우저**에서는 그날 메일 로그인·재설정이 막힐 수 있다 (비밀번호
+  로그인은 됨).
+
+## 운영자 PC 에서 실제 터널 뒤에서 확인할 것 (T-54; 이 시험 환경에는 Cloudflare 가 없어 확인하지 못함)
+
+1. 공개 주소에서 응답 머리글에 `cf-ray` 가 있고, 서버 로그의 클라이언트 주소가 내 공인 주소(또는 /64)다 (127.0.0.1 이 아님).
+   `cf-connecting-ip` 를 직접 붙여 보낸 요청이 다른 주소로 세어지지 않는다 (Cloudflare 가 덮어씀).
+2. Cloudflare 대시보드의 요청 한도 규칙 하나 (인증 POST 10초 10번) 가 켜져 있고, 로그인 화면에서 빠르게 11번 누르면 10초
+   동안 Cloudflare 차단 화면이 나온다.
+3. 휴대폰(LTE, IPv6)으로 가입·로그인 — 한도 표의 /64 로 세어진다 (Pseudo IPv4 꺼짐 확인).
+4. 코드 로그인: 노트북에서 코드를 요청하고 휴대폰의 메일에서 본 코드를 **노트북에** 넣으면 된다 (휴대폰 브라우저에 넣으면
+   안 됨 — 의도한 동작). 개발자 도구에서 `__Host-a03_code`·`__Host-a03_device` 쿠키가 HttpOnly·Secure·SameSite=Strict.
+5. 확인·재설정 메일의 링크를 열면 가린 주소와 함께 **주소 전체를 입력하는 칸**이 있다.
+6. 서비스 관리 프로그램으로 서버를 끈다 — 10초 안에 서버·워커·무거운 계산 프로세스가 모두 끝난다 (작업 관리자에서
+   `python` 이 남지 않음). Windows 의 CTRL_BREAK·서비스 중지에서도 같아야 한다 (이 시험 환경은 Linux 라 확인하지 못함).
+7. `/api/v1/health` 의 `status` 가 `ok` (무거운 계산 프로세스를 띄우지 못하면 `degraded`).
+8. Resend 대시보드의 하루 보낸 수가 서버의 "오늘 보낸 메일" (관리자 화면) 과 맞는다.
+9. 큰 자료(셀 500,000)로 1 → 3단계를 한 번 해 보고 "계산이 시간 한도를 넘었습니다" 가 나오지 않는다 (PC 의 코어·디스크가
+   시험 환경과 다르므로).
+
+## 지금의 규모와 클라우드로 옮긴 뒤 올릴 한도 (T-54)
+
+지금은 **PC 한 대, 동시 사용자 5명 미만**을 전제로 보수적으로 둔다 (`HEAVY_GLOBAL` = 코어 − 1, 업로드 셀 500,000, 메일 하루 90).
+클라우드 서버(코어·메모리가 더 많은 리눅스)로 옮긴 뒤 올릴 것:
+- `HEAVY_GLOBAL` (코어 − 1, 코드 상한 3 — 더 올리려면 코드의 상한도 함께), `HEAVY_MEMORY_MB` (리눅스에서는 상한이 실제로 걸림).
+- `QUOTA_UPLOAD_CELLS`·`QUOTA_UPLOAD_ROWS` — 올리기 전에 위 측정표처럼 단계 자료 엑셀 내보내기가 `HEAVY_TIMEOUT_S` 의 절반
+  안인지 그 서버에서 잰다.
+- `GLOBAL_INFLIGHT` (uvicorn `limit_concurrency` 400 보다 한참 아래로), `CLIENT_INFLIGHT`·`USER_INFLIGHT`·`AUTH_INFLIGHT`·
+  `HASH_CONCURRENCY` (메모리: Argon2 하나 64 MiB).
+- 메일: 요금제를 올리면 `MAIL_PROVIDER_DAY`·`MAIL_PROVIDER_MONTH` 를 먼저 바꾸고 `MAIL_SIGNUP_DAY`·`MAIL_AUTH_DAY` 를 그 안에서.
+- 교실 등 큰 묶음: `SIGNUP_PENDING_PER_CLIENT_DAY`·`MAIL_*_PER_CLIENT_DAY` 를 올리기보다 초대 링크를 쓴다.
+- Cloudflare 유료 요금제면 요청 한도 규칙을 더한다 (위 12번).
 
 ## 위협 모델 (요약)
 
@@ -257,7 +378,8 @@ T-53 에서 더한 것: **남의 확인·재설정 링크로 로그인 CSRF** (�
 최대 15분씩 기다린다 (영구 잠금 없음; 다른 방법 — 코드 로그인·재설정 — 은 막히지 않음; 주소 키만 막힌 경우는 Turnstile
 로 통과).
 
-T-53 뒤에도 남는 위험 (분명히):
+T-53 뒤에도 남는 위험 (분명히; **T-54 에서 값이 바뀐 것** — 인증 메일은 (주소, /48) 마다 5·주소마다 15·알려진 기기, 계정 물러서기는
+Turnstile, 무거운 계산은 5분 안 두 번째에 쉼 — 은 위 "메일 예산"·한도 표가 앞선다):
 - **인증 메일 예산**: 받는 주소마다 하루 5통이므로, 공격자가 **활성 계정 주소를 N 개 알거나 가졌으면** 5N 통을 쓸 수
   있다. 관리자가 아닌 몫(`MAIL_AUTH_DAY - MAIL_AUTH_ADMIN_RESERVE` = 270)을 다 쓰려면 54개 주소와, 요청마다 푼 Turnstile,
   그리고 /48 마다 하루 60통 한도를 넘기 위한 여러 /48 이 필요하다. 그러면 그날 다른 보통 사용자의 코드·재설정 메일은
@@ -293,6 +415,11 @@ WAF 요청 한도 규칙 (위 12번), "Always Use HTTPS". 본문 버퍼링은 �
 id·이메일 HMAC 을 지운다. 확인하지 않은 가입은 24시간 뒤 지운다.
 
 ## Windows 에서 확인하지 못한 것
+
+T-54: 종료 감시(신호 뒤 8초에 강제 종료)는 uvicorn 의 신호 처리(Windows 는 SIGINT·SIGBREAK)에 기대며 Linux 에서만
+시험했다. Windows 의 서비스 중지·CTRL_BREAK, 무거운 계산 하위 프로세스를 다시 띄우는 간격(2~60초)과 `/health` 의
+`degraded`, 메모리 상한 없음(위)은 운영자 PC 에서 확인해야 한다.
+
 
 이 티켓은 Linux 에서만 시험했다. T-53: 무거운 계산 하위 프로세스 묶음(`server.heavy`)의 spawn·`kill()`·파이프 기다림
 (`run_in_executor` 의 `poll`), 메모리 상한 없음(위). Windows 에서: spawn 하위 프로세스의 시작 시간(작업마다 numpy·scipy 를 다시 불러옴, 수 초),
