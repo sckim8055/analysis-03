@@ -93,7 +93,8 @@ from server.data import (
     load_snapshot,
     mapping_labels,
     mapping_scores,
-    mapping_sub_factors,
+    mapping_sub_factors_for,
+    missing_model_variables,
     require_owned,
 )
 from server.data import save_workspace as _save_workspace
@@ -1174,14 +1175,22 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         expanded = [e.to_dict() for e in exps] if len(exps) > 1 else []
         supported = (modelspec.all_supported(exps) and not modelspec.validate(graph, multi=True)) if expanded \
             else result.status in ("matched", "regression")
-        return {"match": result.to_dict(), "expanded": expanded, "supported": supported}
+        mapping = latest_doc(project_id, "mapping")
+        missing = missing_model_variables([n.variable for n in graph.nodes],
+                                          None if mapping is None else mapping.body)
+        return {"match": result.to_dict(), "expanded": expanded, "supported": supported,
+                "missing_variables": missing}
 
-    def _mapping_inputs(project_id: uuid.UUID, sub_factors):
+    def _mapping_inputs(project_id: uuid.UUID, sub_factors, graph):
+        """(sub_factors, labels, missing_variables). 요청에 sub_factors 가 없으면 mapping 에서 끌어오되 그래프가
+        쓰지 않는 변수·빈 목록은 뺀다 (F11; 요청으로 보낸 것은 그대로 — modelspec 이 엄격하게 검사)."""
         mapping = latest_doc(project_id, "mapping")
         labels = {} if mapping is None else mapping_labels(mapping.body)
+        variables = [n.variable for n in graph.nodes]
         if sub_factors is None and mapping is not None:
-            sub_factors = mapping_sub_factors(mapping.body)
-        return sub_factors or {}, labels
+            sub_factors = mapping_sub_factors_for(mapping.body, variables)
+        missing = missing_model_variables(variables, None if mapping is None else mapping.body)
+        return sub_factors or {}, labels, missing
 
     @r.post("/projects/{project_id}/model/hypotheses", tags=["model"], responses={200: {"model": R.HypothesesResponse}})
     def model_hypotheses(project_id: uuid.UUID, body: HypothesesRequest) -> dict:
@@ -1191,7 +1200,7 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         project_of(project_id)
         graph = _graph(body.graph.plain())
         match = modelspec.match(graph)
-        sub_factors, labels = _mapping_inputs(project_id, body.sub_factors)
+        sub_factors, labels, missing = _mapping_inputs(project_id, body.sub_factors, graph)
         new = modelspec.hypotheses(graph, match, sub_factors=sub_factors, labels=labels)
         stored = latest_doc(project_id, "hypotheses")
         merged_with, order, numbers = None, None, {}
@@ -1209,7 +1218,7 @@ def _router(settings: Settings, st, gsheet_opener, cache: SnapshotCache, launch_
         _annotate_items(out["items"], display)
         return {"hypotheses": out, "merged_with_version": merged_with, "match": match.to_dict(),
                 "order": order, "numbers": numbers, "display_numbers": display,
-                "expansions": list(out.get("expansions") or [])}
+                "expansions": list(out.get("expansions") or []), "missing_variables": missing}
 
     # ---- 분석 ------------------------------------------------------------
     def submit(project, snapshot_id: uuid.UUID, sample, analysis_id: str, request: dict, group: dict | None,

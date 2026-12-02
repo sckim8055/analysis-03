@@ -255,6 +255,29 @@ def mapping_sub_factors(body: dict) -> dict[str, list[str]]:
             for v in body["variables"] if len(v["sub_factors"]) > 1}
 
 
+def mapping_sub_factors_for(body: dict, variables) -> dict[str, list[str]]:
+    """F11: mapping 에서 끌어온 하위요인 중 모형(그래프)이 쓰는 변수 것만 (빈 목록도 뺌).
+
+    mapping 에는 모형이 쓰지 않는 구성개념이 있을 수 있고, 하위요인이 잠시 비어 있을 수도 있다. 그런 항목을
+    modelspec.hypotheses 에 그대로 넘기면 ``invalid_sub_factors`` 로 가설 전체가 막히므로 여기서 거른다
+    (요청 본문으로 직접 보낸 sub_factors 는 거르지 않고 엄격하게 검사한다)."""
+    known = set(variables)
+    return {v: list(subs) for v, subs in mapping_sub_factors(body).items() if v in known and subs}
+
+
+def mapping_names(body: dict) -> set[str]:
+    """F11: 모형 노드가 가리킬 수 있는 mapping 의 이름 (변수 + 열 변수)."""
+    return {v["name"] for v in body["variables"]} | {c["name"] for c in body.get("columns") or []}
+
+
+def missing_model_variables(graph_variables, body: dict | None) -> list[str]:
+    """F11: 모형 노드의 변수 중 mapping 에 없는 것 (노드 순서, 겹침 없이). mapping 이 없으면 빈 목록."""
+    if body is None:
+        return []
+    names = mapping_names(body)
+    return list(dict.fromkeys(v for v in graph_variables if v and v not in names))
+
+
 def mapping_labels(body: dict) -> dict[str, str]:
     """T-41: 하위요인·변수·열 변수 이름 → 레이블 (레이블이 있는 것만; 가설 문장용)."""
     out: dict[str, str] = {}

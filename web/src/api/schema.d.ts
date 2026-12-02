@@ -2183,6 +2183,8 @@ export interface components {
             match: components["schemas"]["MatchResult"];
             /** Merged With Version */
             merged_with_version: number | null;
+            /** Missing Variables */
+            missing_variables: string[];
             /** Numbers */
             numbers: {
                 [key: string]: components["schemas"]["NumberSpec"];
@@ -2564,6 +2566,8 @@ export interface components {
             /** Expanded */
             expanded: components["schemas"]["ExpandedGraph"][];
             match: components["schemas"]["MatchResult"];
+            /** Missing Variables */
+            missing_variables: string[];
             /** Supported */
             supported: boolean;
         } & {

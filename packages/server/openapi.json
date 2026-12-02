@@ -2143,6 +2143,13 @@
             ],
             "title": "Merged With Version"
           },
+          "missing_variables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Variables",
+            "type": "array"
+          },
           "numbers": {
             "additionalProperties": {
               "$ref": "#/components/schemas/NumberSpec"
@@ -2172,7 +2179,8 @@
           "order",
           "numbers",
           "display_numbers",
-          "expansions"
+          "expansions",
+          "missing_variables"
         ],
         "title": "HypothesesResponse",
         "type": "object"
@@ -3338,6 +3346,13 @@
           "match": {
             "$ref": "#/components/schemas/MatchResult"
           },
+          "missing_variables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Variables",
+            "type": "array"
+          },
           "supported": {
             "title": "Supported",
             "type": "boolean"
@@ -3346,7 +3361,8 @@
         "required": [
           "match",
           "expanded",
-          "supported"
+          "supported",
+          "missing_variables"
         ],
         "title": "MatchResponse",
         "type": "object"

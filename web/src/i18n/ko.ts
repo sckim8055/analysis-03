@@ -1709,6 +1709,31 @@ export const ko = {
     } as Record<string, string>,
     unknownIssue: (code: string) => `알 수 없는 문제 (코드: ${code})`,
   },
+  // F11: 사용성 묶음 2 (가설 오류 문구, 열 역할 묶음 표, 단계 이동 막대)
+  f11: {
+    model: {
+      /** 연구모형 노드의 변수가 지금 변수 매핑에 없음 (4단계에서 이름을 바꾸거나 지움) */
+      missingVariables: (names: string) =>
+        `연구모형의 ${names} 이(가) 변수 매핑에 없습니다 — 6단계에서 바꾸거나 4단계에서 다시 만드세요.`,
+      missingVariablesHere: (names: string) =>
+        `연구모형의 ${names} 이(가) 변수 매핑에 없습니다 — 이 화면에서 그 노드를 다른 변수로 바꾸거나 지우고, 아니면 4단계에서 그 변수를 다시 만드세요.`,
+    },
+    hypotheses: {
+      cannotMake: '가설을 만들 수 없습니다. 아래 문제를 고치세요.',
+      notMatched: (why: string) =>
+        `연구모형이 PROCESS 모형·회귀로 판정되지 않습니다 (${why}). 6단계에서 구조를 고치세요.`,
+      expandedNotMatched:
+        'X·Y 가 여럿인 연구모형에서 나눈 그래프 가운데 PROCESS 모형·회귀로 판정되지 않는 것이 있습니다. 6단계에서 구조를 고치세요.',
+      emptySubFactors: (names: string) =>
+        `변수 매핑에서 ${names} 의 하위요인 목록이 비어 있습니다 — 4단계에서 하위요인을 채우세요.`,
+      unknownSubFactors: (names: string) =>
+        `하위요인을 보낸 변수 ${names} 이(가) 연구모형에 없습니다 — 6단계 연구모형이나 4단계 매핑을 확인하세요.`,
+      structure: (text: string) => `연구모형 구조 문제: ${text} 6단계에서 고치세요.`,
+      other: (code: string) =>
+        `서버가 가설 목록을 만들지 못했습니다 (오류 코드: ${code}). 6단계 연구모형과 4단계 매핑을 확인한 뒤 다시 여세요.`,
+      saveBlocked: '연구모형의 변수가 변수 매핑에 없어 가설을 저장할 수 없습니다.',
+    },
+  },
   // F9: 서비스 관리 화면에서 실행 — 로컬 접속 방식 (ANALYSIS03_ACCESS=local)
   serviceAccess: {
     pendingTitle: '접속하는 중',
