@@ -86,6 +86,24 @@ describe('토큰·시작 흐름 (T-43)', () => {
     expect(store.has(TOKEN_STORAGE_KEY)).toBe(false);
   });
 
+  it('예전 실행 코드가 주소에 남아 있어도 로컬 접속 방식 서버면 열린다 (401 뒤 로컬 세션)', async () => {
+    const { env } = fakeEnv(`#launch=${CODE}`);
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(`${API}/session`, async ({ request }) => {
+        const body = (await request.json()) as { code?: string; mode?: string };
+        bodies.push(body);
+        if (body.mode === 'local')
+          return HttpResponse.json({ token: 'local-session-token-0123456789abcdef', token_type: 'Bearer' });
+        return reply(fx6.sessionReused);
+      }),
+    );
+    await startSession(env);
+    expect(bodies).toEqual([{ code: CODE }, { mode: 'local' }]);
+    expect(getSessionPhase()).toBe('ready');
+    expect(getToken()).toBe('local-session-token-0123456789abcdef');
+  });
+
   it('서버에 닿지 못하면 launch_failed, 같은 코드로 다시 시도할 수 있다', async () => {
     const { env } = fakeEnv(`#launch=${CODE}`);
     let calls = 0;

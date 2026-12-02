@@ -30,7 +30,15 @@ async function exchange(code: string, env: Env): Promise<void> {
   } catch (err) {
     if (err instanceof ApiError && (err.status === 401 || err.code === 'invalid_launch_code')) {
       // 401 invalid_launch_code (틀림·이미 씀·5분 지남): 같은 코드로 다시 해도 소용없다.
+      // 다만 서버가 로컬 접속 방식이면 코드가 필요 없다 — 브라우저 주소창이 예전 '#launch=…' 주소를 자동 완성해 넣은
+      // 경우에도 열리도록 로컬 세션을 한 번 요청한다. launch 방식 서버(403 local_access_off)면 원래 안내 그대로.
       pendingCode = null;
+      try {
+        const res = await api.createLocalSession();
+        if (acceptSessionToken(res.token, env.storage)) return;
+      } catch {
+        // 아래 안내로
+      }
       failLaunch('launch_invalid', env.storage);
     } else {
       failLaunch('launch_failed', env.storage);
