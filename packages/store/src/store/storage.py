@@ -13,6 +13,10 @@
 - 정책 (``StoragePolicy``) 은 데이터베이스의 사이트 설정 ``storage_policy`` 에 있다 (서버가 계정 모드로 시작할 때 쓰고,
   launch·local 모드로 시작하면 지운다). 그래서 API·무거운 계산 하위 프로세스·워커·작업 하위 프로세스가 모두 같은 규칙을
   따른다 (프로세스마다 넘겨 주는 것을 잊을 수 없음). 정책이 없거나 소유자가 없는 프로젝트(로컬 모드)는 한도 없음.
+- T-56 (N4) 하루 쓰기 예산: 업로드·스냅숏·변경 기록·문서 쓰기 (``daily=True``) 는 소유자마다 움직이는 24시간에 쓴 바이트를
+  (지운 자료도 그대로) ``rate_counter`` 의 ``write_day:<소유자>`` 에 KiB 단위로 센다. 합 + 더할 바이트가 저장 한도 ×
+  ``WRITE_BUDGET_FACTOR`` (3) 를 넘으면 ``QuotaExceeded("daily_write_quota")`` (413, ``retry_after``·``reset_at``) —
+  올리고 지우기를 되풀이해 데이터베이스를 잠깐씩 키우는 일(초당 40 MB)을 하루 몫으로 묶는다.
 - T-56 (N1) 계정 수준 행 (project_id 없는 감사 기록): 사용자가 일으키는 계정 감사 기록은 모두 ``_audit_account`` 한
   곳을 지난다 (Store.append_audit 의 project_id 없는 길 = audit_user). 주체(사용자 id, 없으면 이메일 HMAC, 둘 다 없으면
   "anon") × 종류(action) 마다 움직이는 24시간에 ``AUDIT_KIND_DAY`` (20) 행까지 새로 쓰고, 넘는 것은 그 주체·종류의
@@ -51,6 +55,7 @@ GIB = 1024 ** 3
 ACCOUNTED_TABLES = ("project", "upload", "snapshot", "change_log", "doc", "analysis_run", "job", "audit")
 # T-56 (N1): 사이트 사용량에 더하는 계정 수준 표 (행 전체 크기)
 ACCOUNT_LEVEL_TABLES = ("app_user", "session", "auth_token", "rate_counter", "invite", "mail_outbox")
+WRITE_BUDGET_FACTOR = 3  # T-56 (N4): 하루 쓰기 예산 = 저장 한도 × 3
 AUDIT_KIND_DAY = 20  # 주체·종류마다 움직이는 24시간에 새로 쓰는 계정 감사 기록 행 수
 AUDIT_ANON_KIND_DAY = 2000  # 사용자 id 없는 계정 감사 기록: 종류마다 사이트 전체 하루 행 수
 AUDIT_CAP_EXEMPT = ("admin.", "invite.")  # 관리자만 일으키는 기록 (관리자 = 믿는 사람) 은 모으지 않음
@@ -140,6 +145,19 @@ SELECT (COALESCE((SELECT sum(COALESCE(pg_column_size(name), 0) + COALESCE(pg_col
       + COALESCE((SELECT sum(pg_column_size(x.*)) FROM rate_counter x), 0)
       + COALESCE((SELECT sum(pg_column_size(x.*)) FROM invite x), 0)
       + COALESCE((SELECT sum(pg_column_size(x.*)) FROM mail_outbox x), 0))::bigint
+"""
+# T-56 (N4): 하루 쓰기 예산 (KiB 단위; 움직이는 24시간, 한 시간 조각)
+_WRITE_DAY_ADD = """
+INSERT INTO rate_counter (key, window_start, count, last_at)
+VALUES (%s, to_timestamp(floor(extract(epoch FROM clock_timestamp()) / 3600) * 3600), %s, clock_timestamp())
+ON CONFLICT (key, window_start) DO UPDATE SET count = rate_counter.count + EXCLUDED.count, last_at = clock_timestamp()
+"""
+_WRITE_DAY_BUCKETS = """
+SELECT extract(epoch FROM (window_start + interval '24 hours' - clock_timestamp()))::float8, count
+FROM rate_counter
+WHERE key = %s AND window_start > to_timestamp(floor(extract(epoch FROM clock_timestamp()) / 3600) * 3600)
+                                   - interval '24 hours'
+ORDER BY window_start
 """
 # T-56 (N1): 계정 감사 기록의 한 곳 (_audit_account)
 _AUDIT_CAP_LOCK = "SELECT pg_advisory_xact_lock(%s, hashtext(%s))"
@@ -252,7 +270,7 @@ class StorageMixin:
 
     # -- 한 함수 ---------------------------------------------------------------------
     def _account(self, cur, project_id: uuid.UUID | None, adding: int, *, owner: uuid.UUID | None = None,
-                 soft: bool = False, limits=None) -> None:
+                 soft: bool = False, limits=None, daily: bool = False) -> None:
         """쓰기 **전에** 부른다 (같은 트랜잭션). 모듈 설명. ``limits`` (store.accounts.StorageLimits) 를 주면 정책 대신 그
         한도 (예전 add_upload(storage=…) 호환). 한도가 없으면 아무것도 하지 않는다."""
         if isinstance(adding, bool) or not isinstance(adding, int) or adding < 0:
@@ -278,6 +296,8 @@ class StorageMixin:
             limit = int(override) if override is not None else policy.owner_bytes
         if used + adding > limit:
             raise QuotaExceeded("storage_quota", {"limit_bytes": limit, "used_bytes": used, "adding_bytes": adding})
+        if daily:  # T-56 (N4): 하루 쓰기 예산 (지운 자료도 셈)
+            self._daily_write(cur, owner, adding, WRITE_BUDGET_FACTOR * limit)
         site_limit = int(limits.max_site_bytes) if limits is not None else policy.site_bytes
         state = self._site_state(cur, policy, site_limit)
         if state["low"] or state["stored_bytes"] + adding > site_limit:
@@ -293,6 +313,33 @@ class StorageMixin:
         if state["low"]:
             self._site_alert(state)
             raise QuotaExceeded("site_storage_low", {"reason": state["reason"] or "site_total"})
+
+    @staticmethod
+    def _daily_write(cur, owner: uuid.UUID, adding: int, day_limit: int) -> None:
+        key = f"write_day:{owner}"
+        kib = -(-adding // 1024)
+        cur.execute(_WRITE_DAY_BUCKETS, (key,))
+        rows = [(float(a), int(n)) for a, n in cur.fetchall()]
+        used_kib = sum(n for _a, n in rows)
+        limit_kib = day_limit // 1024
+        if used_kib + kib > limit_kib:
+            left, retry = used_kib, 86400
+            for secs, n in rows:  # 가장 오래된 조각부터 창에서 빠짐
+                left -= n
+                if left + kib <= limit_kib:
+                    retry = max(1, int(secs) + 1)
+                    break
+            reset_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + retry))
+            raise QuotaExceeded("daily_write_quota", {"limit_bytes": day_limit, "written_bytes": used_kib * 1024,
+                                                      "adding_bytes": adding, "retry_after": retry,
+                                                      "reset_at": reset_at})
+        cur.execute(_WRITE_DAY_ADD, (key, kib))
+
+    def written_today(self, owner: Any) -> int:
+        """T-56 (N4): 소유자가 지난 24시간에 쓴 바이트 (업로드·스냅숏·변경 기록·문서; 지운 것 포함; KiB 단위로 올림)."""
+        with self._tx() as cur:
+            cur.execute(_WRITE_DAY_BUCKETS, (f"write_day:{owner}",))
+            return sum(int(n) for _a, n in cur.fetchall()) * 1024
 
     # -- 계정 감사 기록의 한 곳 (T-56 N1) ---------------------------------------------------
     def _audit_account(self, cur, action: str, detail: dict, detail_json: str, user_id: uuid.UUID | None) -> bool:

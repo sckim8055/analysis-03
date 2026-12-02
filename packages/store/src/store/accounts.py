@@ -1277,8 +1277,10 @@ class AccountsMixin:
             active, running = cur.fetchone()
             day = self._rate_moving(cur, f"jobs_day:{uid}", 86400, 3600)
             exports = self._rate_state(cur, f"exports:{uid}", 3600)
+        written = self.written_today(uid)  # type: ignore[attr-defined]  # T-56 (N4)
         return {"projects": int(projects), "stored_bytes": int(stored), "jobs_active": int(active),
-                "jobs_queued": int(active) - int(running), "jobs_running": int(running), "jobs_today": day.current, "exports_this_hour": exports.current}
+                "jobs_queued": int(active) - int(running), "jobs_running": int(running), "jobs_today": day.current,
+                "exports_this_hour": exports.current, "written_bytes_today": written}
 
     def site_storage_bytes(self) -> int:
         with self._tx() as cur:

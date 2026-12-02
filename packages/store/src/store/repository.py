@@ -919,7 +919,7 @@ class Store(StorageMixin, AccountsMixin):
             if storage is not None:  # 예전 호출 (한도를 직접 줌) — 같은 회계 함수
                 self._check_storage(cur, pid, storage, adding)
             else:
-                self._account(cur, pid, adding)  # T-55
+                self._account(cur, pid, adding, daily=True)  # T-55; T-56 (N4) 하루 쓰기 예산
             cur.execute(_UPLOAD_INSERT, (uid, pid, kind, name_env, mac, len(data), content_env, sha_env, meta_env))
             created_at = cur.fetchone()[0]
             self._audit(
@@ -1046,7 +1046,7 @@ class Store(StorageMixin, AccountsMixin):
             adding = 0 if exists else len(sealed) + len(sha_env) + ROW_OVERHEAD_BYTES
             if entries_json is not None:
                 adding += len(entries_json.encode("utf-8")) + 28 + ROW_OVERHEAD_BYTES  # 28 = 봉투 (nonce + 태그)
-            self._account(cur, pid, adding)
+            self._account(cur, pid, adding, daily=True)  # T-56 (N4)
             cur.execute(_SNAPSHOT_INSERT, (sid, pid, step, parent, mac, sealed, n_rows, n_cols, sha_env))
             row = cur.fetchone()
             created = row is not None
@@ -1158,7 +1158,7 @@ class Store(StorageMixin, AccountsMixin):
             if from_id is not None:
                 self._require_snapshot(cur, from_id, pid)
             key = self._key(cur, pid)
-            self._account(cur, pid, len(entries_json.encode("utf-8")) + 28 + ROW_OVERHEAD_BYTES)  # T-55
+            self._account(cur, pid, len(entries_json.encode("utf-8")) + 28 + ROW_OVERHEAD_BYTES, daily=True)  # T-55; T-56 (N4)
             return self._insert_change_log(cur, key, pid, to_id, from_id, entries_json)
 
     def _chain_entries(self, cur, key: DataKey, pid: uuid.UUID, log_id: uuid.UUID) -> list:
@@ -1248,7 +1248,7 @@ class Store(StorageMixin, AccountsMixin):
             sealed = self._seal(key, "doc", doc_row_id(kind, version), "body", body_json.encode("utf-8"))
             # T-55: 종류마다 최근 DOC_KEEP_VERSIONS 개만 — 오래된 것을 먼저 지우고 (같은 트랜잭션) 회계
             cur.execute(_DOC_PRUNE, (pid, kind, version - DOC_KEEP_VERSIONS))
-            self._account(cur, pid, len(sealed) + ROW_OVERHEAD_BYTES)
+            self._account(cur, pid, len(sealed) + ROW_OVERHEAD_BYTES, daily=True)  # T-56 (N4)
             cur.execute(_DOC_INSERT, (pid, kind, version, sealed, digest))
             created_at = cur.fetchone()[0]
         return Doc(pid, kind, version, json.loads(body_json), digest, created_at), True

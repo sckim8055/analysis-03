@@ -48,6 +48,7 @@ import store as store_pkg
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
+from store.storage import WRITE_BUDGET_FACTOR
 
 from server.accounts import passwords
 from server.accounts.context import principal
@@ -295,6 +296,8 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
                 "status": user.status, "has_password": user.has_password, "access_mode": "accounts",
                 "first_password_allowed": first_password, "new_account": s.is_new_account(user),
                 "terms_version": user.terms_version, "quotas": q.as_dict(), "usage": s.st.user_usage(user.id),
+                # T-56 (N4): 하루 쓰기 예산 (저장 한도 × 3; 사용량 usage.written_bytes_today)
+                "daily_write_bytes": WRITE_BUDGET_FACTOR * q.stored_bytes,
                 "created_at": user.created_at.isoformat(),
                 "last_login_at": None if user.last_login_at is None else user.last_login_at.isoformat()}
 

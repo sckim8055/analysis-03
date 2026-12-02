@@ -1934,6 +1934,7 @@ export const ko = {
         jobs_queued: '대기 중인 분석 작업',
         jobs_running: '실행 중인 분석 작업',
         exports_this_hour: '이번 시간 내보내기',
+        written_bytes_today: '오늘(24시간) 쓴 양 (지운 자료 포함)',
       } as Record<string, string>,
       deleteTitle: '계정 삭제',
       deleteWarning:
@@ -2109,6 +2110,8 @@ export const ko = {
       cannot_disable_self: '자기 계정은 중지할 수 없습니다.',
       project_quota: '프로젝트 수 한도에 닿았습니다. 쓰지 않는 프로젝트를 지우세요.',
       storage_quota: '저장 용량 한도를 넘습니다. 쓰지 않는 프로젝트를 지우세요.',
+      daily_write_quota:
+        '오늘(지난 24시간) 저장할 수 있는 양을 다 썼습니다 (올리고 지운 자료도 셈). 하루가 지나면 다시 쓸 수 있습니다.',
       site_storage_full: '서버 저장 공간 한도에 닿았습니다. 운영자에게 알려 주세요.',
       site_storage_low: '서버 저장 공간이 부족해 지금은 저장할 수 없습니다. 운영자에게 알려 주세요.',
       password_locked:
@@ -2229,7 +2232,8 @@ function accountsLimitMessage(code: string, d: Detail): string | null {
       return sec === null ? null : L.busy(sec);
     }
     case 'too_many_attempts':
-    case 'too_many_requests': {
+    case 'too_many_requests':
+    case 'daily_write_quota': {
       const wait = retryMinutes(d.retry_after);
       return wait === null ? null : `${errorText(code)} ${ko.accounts.retryIn(wait)}`;
     }

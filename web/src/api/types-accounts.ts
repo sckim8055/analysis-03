@@ -101,6 +101,8 @@ export interface Usage {
   jobs_running: number;
   jobs_today: number;
   exports_this_hour: number;
+  /** T-56 (N4): 지난 24시간에 쓴 바이트 (업로드·스냅숏·변경 기록·문서; 지운 것도 셈). 예전 서버에는 없음. */
+  written_bytes_today?: number;
 }
 
 export interface Me {
@@ -118,6 +120,8 @@ export interface Me {
   terms_version: string | null;
   quotas: Quotas;
   usage: Usage;
+  /** T-56 (N4): 하루 쓰기 예산 (저장 한도 × 3). 예전 서버에는 없음. */
+  daily_write_bytes?: number;
   created_at: string;
   last_login_at: string | null;
 }

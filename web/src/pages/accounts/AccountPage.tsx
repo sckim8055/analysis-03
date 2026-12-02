@@ -176,6 +176,15 @@ function UsageSection({ me }: { me: Me }) {
         ]),
     ['jobs_running', formatCount(usage.jobs_running), formatCount(quotas.jobs_running)],
     ['exports_this_hour', formatCount(usage.exports_this_hour), formatCount(quotas.exports_per_hour)],
+    ...(usage.written_bytes_today === undefined || me.daily_write_bytes === undefined
+      ? []
+      : [
+          [
+            'written_bytes_today',
+            formatBytes(usage.written_bytes_today),
+            formatBytes(me.daily_write_bytes),
+          ] as [string, string, string],
+        ]),
   ];
   return (
     <section className="account-section" aria-labelledby="acc-usage">
