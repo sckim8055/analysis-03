@@ -21,7 +21,8 @@ import {
   useVerdictsDoc,
 } from './api';
 import { ApiErrorView } from './ApiErrorView';
-import { describeError, edgeLabels, hypothesisElements } from './describe';
+import { edgeLabels, hypothesisElements } from './describe';
+import { hypothesesProblems, missingVariablesOf } from './hypothesisProblems';
 import { FlowCanvas } from './FlowCanvas';
 import { autoLayout, nodeName, normalizeGraph } from './graphState';
 import { HypothesisPanel } from './HypothesisPanel';
@@ -40,6 +41,7 @@ import {
   type Edits,
 } from './hypothesisEdits';
 import { PlanPreview } from './PlanPreview';
+import { useStepActions } from '../actions/StepActions';
 import { qk } from '../../../api/hooks';
 import type { Criterion, Graph, HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
 import { stableJson } from './util';
@@ -62,26 +64,39 @@ export function HypothesesStep() {
   } else if (modelDoc.data === null) {
     body = <p className="notice notice-warn">{ko.hypotheses.needModel}</p>;
   } else if (graph && hyps.data && hypDoc.data !== undefined && verdicts.data !== undefined) {
+    // F11: 오류 코드마다 다른 문장 (구조 오류·하위요인·매핑에 없는 변수), 코드만 보여 주지 않음
+    const problems = hypothesesProblems(hyps.data, graph);
+    const missing = missingVariablesOf(hyps.data);
     body =
       hyps.data.hypotheses.status === 'ok' ? (
-        <HypothesesEditor
-          key={`${graphJson}|${hypDoc.data?.version ?? 0}`}
-          pid={pid}
-          graph={graph}
-          graphJson={graphJson}
-          response={hyps.data}
-          stored={hypDoc.data}
-          verdicts={verdicts.data?.body.criteria ?? {}}
-        />
+        <>
+          {problems.length > 0 ? (
+            <div className="notice notice-danger" role="alert" data-testid="hyp-problems">
+              <ul>
+                {problems.map((p, i) => (
+                  <li key={i}>{p}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <HypothesesEditor
+            key={`${graphJson}|${hypDoc.data?.version ?? 0}`}
+            pid={pid}
+            graph={graph}
+            graphJson={graphJson}
+            response={hyps.data}
+            stored={hypDoc.data}
+            verdicts={verdicts.data?.body.criteria ?? {}}
+            saveBlocked={missing.length > 0 ? ko.f11.hypotheses.saveBlocked : null}
+          />
+        </>
       ) : (
-        <div className="notice notice-warn">
-          <p>{ko.hypotheses.notMatched}</p>
+        <div className="notice notice-warn" data-testid="hyp-problems">
+          <p>{ko.f11.hypotheses.cannotMake}</p>
           <ul>
-            {[...hyps.data.match.errors, ...hyps.data.hypotheses.errors]
-              .filter((e) => e.code !== 'not_matched')
-              .map((e, i) => (
-                <li key={i}>{describeError(e, graph)}</li>
-              ))}
+            {problems.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
           </ul>
         </div>
       );
@@ -104,9 +119,19 @@ interface EditorProps {
   stored: { version: number; body: HypothesesDocBody } | null;
   /** verdicts 문서의 가설 id 별 판정 기준 (저장된 것) */
   verdicts: Record<string, Criterion>;
+  /** F11: 저장을 막는 이유 (모형 변수가 매핑에 없음), 없으면 null */
+  saveBlocked?: string | null;
 }
 
-function HypothesesEditor({ pid, graph, graphJson, response, stored, verdicts }: EditorProps) {
+function HypothesesEditor({
+  pid,
+  graph,
+  graphJson,
+  response,
+  stored,
+  verdicts,
+  saveBlocked = null,
+}: EditorProps) {
   const qc = useQueryClient();
   const afterSaved = useAfterDocSaved(pid);
   const toast = useToast();
@@ -248,6 +273,22 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored, verdicts }:
     }
   }
 
+  // F11: 단계 이동 막대와 아래 저장 단추가 같은 저장 (성공하면 true)
+  const saveHypotheses = async () => {
+    try {
+      await save.mutateAsync();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  useStepActions({
+    dirty: differsFromStored,
+    save: saveHypotheses,
+    saving: save.isPending,
+    saveBlocked: saveBlocked ?? (empty.length > 0 ? ko.f11.actions.hypothesesEmptyText : null),
+  });
+
   const unsavedCriteria = Object.keys(criteriaToSend(list, criteria, sentCriteria)).filter(
     (id) => !savedIds.has(id),
   );
@@ -264,8 +305,9 @@ function HypothesesEditor({ pid, graph, graphJson, response, stored, verdicts }:
         <Button
           variant="primary"
           busy={save.isPending}
-          disabled={empty.length > 0}
-          onClick={() => save.mutate()}
+          disabled={empty.length > 0 || saveBlocked !== null}
+          title={saveBlocked ?? undefined}
+          onClick={() => void saveHypotheses()}
         >
           {ko.hypotheses.save}
         </Button>

@@ -23,6 +23,7 @@ import { useToast } from '../../../components/Toast';
 import { errorText, jobErrorMessage, ko } from '../../../i18n/ko';
 import { formatCount, percent } from '../../../lib/counts';
 import { useWorkspace } from '../../../state/WorkspaceContext';
+import { useStepActions } from '../actions/StepActions';
 import {
   analysisId,
   efaGroups,
@@ -552,8 +553,9 @@ function MeasurementWork({
   const inBlocks = new Set(groups.flatMap((g) => g.variables));
   const activeCount = [...Object.values(efa.states), ...Object.values(rel.states)].filter(isActive).length;
 
-  async function confirm() {
-    if (sampleId === undefined) return;
+  /** 측정 모형 확정 (아래 단추와 단계 이동 막대의 저장이 같이 씀). 성공하면 true. */
+  async function confirm(): Promise<boolean> {
+    if (sampleId === undefined) return false;
     setBusy(true);
     setConfirmError(null);
     try {
@@ -573,12 +575,25 @@ function MeasurementWork({
         refreshWorkspace(),
         qc.invalidateQueries({ queryKey: qk.doc(project.id, 'measurement', 'latest') }),
       ]);
+      return true;
     } catch (err) {
       setConfirmError(err);
+      return false;
     } finally {
       setBusy(false);
     }
   }
+  // F11: 단계 이동 막대 — 확정한 뒤 설정을 바꿨으면 "저장하지 않은 변경", 저장 = 확정
+  useStepActions({
+    dirty: changedSinceConfirm,
+    save: confirm,
+    saving: busy,
+    saveBlocked: !sampleMatches
+      ? ko.f11.actions.measurementOtherSample
+      : !allDone
+        ? ko.f11.actions.measurementNotReady
+        : null,
+  });
 
   return (
     <>
@@ -672,7 +687,12 @@ function MeasurementWork({
             ) : null}
           </p>
         ) : null}
-        <Button variant="primary" busy={busy} disabled={!allDone || !sampleMatches} onClick={confirm}>
+        <Button
+          variant="primary"
+          busy={busy}
+          disabled={!allDone || !sampleMatches}
+          onClick={() => void confirm()}
+        >
           {ko.measurement.confirmButton}
         </Button>
       </section>

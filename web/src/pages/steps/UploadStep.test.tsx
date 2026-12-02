@@ -57,8 +57,11 @@ describe('1단계 업로드', () => {
     expect(within(firstTable).getAllByRole('row')).toHaveLength(6);
     const last = screen.getByRole('heading', { name: '뒤 5행' }).parentElement!.querySelector('table')!;
     expect(within(last).getAllByRole('row').at(-1)!.textContent).toContain('320');
-    // 역할 표: 서버 업로드 기록(GET P/uploads/{id})의 제안 값으로 채움
-    await waitFor(() => expect((screen.getByLabelText('xa1 역할') as HTMLSelectElement).value).toBe('item'));
+    // 역할 표: 서버 업로드 기록(GET P/uploads/{id})의 제안 값으로 채움 (F11: 같은 무늬 열은 묶음 한 줄)
+    await waitFor(() =>
+      expect((screen.getByLabelText('xa1–xa4 역할 (묶음 전체)') as HTMLSelectElement).value).toBe('item'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '모두 펼치기' }));
     expect((screen.getByLabelText('xa1 척도 최대') as HTMLInputElement).value).toBe('7');
     expect((screen.getByLabelText('gender 역할') as HTMLSelectElement).value).toBe('demographic');
     expect((screen.getByLabelText('id 역할') as HTMLSelectElement).value).toBe('other');
@@ -98,8 +101,12 @@ describe('1단계 업로드', () => {
   it('역할 저장: 바뀐 것만 set_role·set_scale 로 보내고 서버에 1단계 완료 표시', async () => {
     useF2({ workspace: fx2.wsUploaded });
     renderApp(`/projects/${PROJECT2.id}/upload`);
-    const select = await screen.findByLabelText('nrm1 역할');
-    await waitFor(() => expect((screen.getByLabelText('xa1 역할') as HTMLSelectElement).value).toBe('item'));
+    await waitFor(() =>
+      expect((screen.getByLabelText('xa1–xa4 역할 (묶음 전체)') as HTMLSelectElement).value).toBe('item'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '모두 펼치기' }));
+    const select = screen.getByLabelText('nrm1 역할');
+    expect((screen.getByLabelText('xa1 역할') as HTMLSelectElement).value).toBe('item');
     fireEvent.change(select, { target: { value: 'item' } });
     fireEvent.click(screen.getByRole('button', { name: '역할 저장' }));
     // nrm1 을 문항으로 바꾸고 척도를 비우면 저장하지 않는다

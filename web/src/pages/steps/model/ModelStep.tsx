@@ -11,6 +11,7 @@ import { useWorkspace } from '../../../state/WorkspaceContext';
 import { useAfterDocSaved, useMappingDoc, useMatch, useModelDoc } from './api';
 import { ApiErrorView, graphErrorsOf } from './ApiErrorView';
 import { errorsByElement } from './describe';
+import { missingVariablesOf, missingVariablesText } from './hypothesisProblems';
 import { FlowCanvas } from './FlowCanvas';
 import {
   graphKey,
@@ -22,6 +23,7 @@ import {
   type Pos,
 } from './graphState';
 import { MatchPanel } from './MatchPanel';
+import { useStepActions } from '../actions/StepActions';
 import { Palette } from './Palette';
 import { StructureForm } from './StructureForm';
 import { TemplatePicker } from './TemplatePicker';
@@ -140,7 +142,20 @@ function ModelEditor({ pid, variables, saved, debounceMs }: EditorProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pickerOpen]);
 
+  // F11: 단계 이동 막대와 아래 저장 단추가 같은 저장 (성공하면 true)
+  const saveModel = useCallback(async () => {
+    try {
+      await save.mutateAsync();
+      return true;
+    } catch {
+      return false;
+    }
+  }, [save]);
+  useStepActions({ dirty, save: saveModel, saving: save.isPending });
+
   const covariates = graph.nodes.filter((n) => n.role === 'COV');
+  // F11: 서버가 알려 준, 노드가 가리키지만 지금 매핑에 없는 변수 (마지막 판정 결과 기준)
+  const missingText = match.data ? missingVariablesText(missingVariablesOf(match.data), true) : null;
   return (
     <div className="mv-editor">
       <p className="muted mv-small">{ko.modelF7.canvasHint}</p>
@@ -167,7 +182,7 @@ function ModelEditor({ pid, variables, saved, debounceMs }: EditorProps) {
         >
           {ko.model.deleteSelected}
         </Button>
-        <Button variant="primary" busy={save.isPending} onClick={() => save.mutate()}>
+        <Button variant="primary" busy={save.isPending} onClick={() => void saveModel()}>
           {ko.model.save}
         </Button>
       </div>
@@ -176,6 +191,11 @@ function ModelEditor({ pid, variables, saved, debounceMs }: EditorProps) {
           <ApiErrorView error={save.error} />
           {saveErrors.length > 0 ? <p className="notice notice-danger">{ko.model.saveRefused}</p> : null}
         </>
+      ) : null}
+      {missingText ? (
+        <p className="notice notice-danger" role="alert" data-testid="model-missing-variables">
+          {missingText}
+        </p>
       ) : null}
       <div className="mv-layout">
         <Palette variables={variables} graph={graph} onPlace={(v) => place(v)} />

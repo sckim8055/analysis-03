@@ -647,6 +647,8 @@ class MatchResponse(Out):
     match: MatchResult
     expanded: list[ExpandedGraph]
     supported: bool
+    # F11: 모형 노드의 변수 중 지금 mapping(변수·열 변수)에 없는 것 (노드 순서; mapping 이 없으면 빈 목록)
+    missing_variables: list[str]
 
 
 class HypothesesResponse(Out):
@@ -657,6 +659,8 @@ class HypothesesResponse(Out):
     numbers: dict[str, NumberSpec]
     display_numbers: dict[str, str]
     expansions: list[ExpansionSummary]
+    # F11: 모형 노드의 변수 중 지금 mapping(변수·열 변수)에 없는 것
+    missing_variables: list[str]
 
 
 class TemplateCard(Out):
