@@ -755,6 +755,7 @@ class AccountsMixin:
         uid = _uuid(user_id, "user_id")
         name = _check_display_name(display_name)
         with self._tx() as cur:
+            self._site_guard(cur)  # type: ignore[attr-defined]  # T-56 (N1): 507 보호
             key = self._server_key(cur)
             cur.execute(_USER_SET_NAME, (None if name is None else self._seal_user(key, uid, "display_name", name), uid))
             if cur.fetchone() is None:

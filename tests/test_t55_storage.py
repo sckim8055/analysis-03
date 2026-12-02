@@ -69,6 +69,8 @@ _STATE_ONLY = {
     "_AUDIT_INSERT_USER": "계정 감사 기록 (project_id 없음)",
     "_AUDIT_ANONYMISE": "계정 삭제 때 감사 기록에서 사용자 id 를 지움 (줄어듦)",
     "_ALERT_AUDIT": "사이트 감사 기록 (project_id NULL)",
+    "_AUDIT_ACCOUNT_INSERT": "T-56: 계정 감사 기록 (project_id NULL) — _audit_account 의 주체·종류별 하루 상한, 사이트 사용량",
+    "_AUDIT_REPEAT_BUMP": "T-56: 되풀이 행의 수만 올림 (고정 크기)",
     "_ASSIGN_ORPHANS": "운영자 CLI (assign-orphans) 가 이미 있는 프로젝트의 소유자만 바꿈 (새 바이트 없음)",
 }
 # 쓰기 SQL 을 직접 쓰지만 회계는 부르는 쪽이 하는 도우미

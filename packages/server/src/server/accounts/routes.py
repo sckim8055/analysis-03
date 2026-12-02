@@ -219,6 +219,7 @@ def _verify(s: AuthService, res: Reservation, check) -> bool:
         raise
 
 
+PROFILE_EDITS_DAY = 20  # T-56 (N1): 사용자마다 하루 표시 이름 바꾸기
 CONFIRM_EMAIL_TRIES = 5  # T-54 (N9): 링크 하나에 주소 입력 시도 수 (1시간)
 
 
@@ -680,7 +681,16 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
     def patch_me(body: ProfilePatch):
         s = svc()
         p = me_principal()
-        user = s.st.set_display_name(p.user.id, (body.display_name or "").strip() or None)
+        name = (body.display_name or "").strip() or None
+        current = s.st.get_user(p.user.id)
+        if name == current.display_name:  # T-56 (N1 a): 바뀌는 것이 없으면 쓰지도 기록하지도 않음
+            return me_body(s, current, first_password=s.first_password_allowed(p))
+        # T-56 (N1 b): 표시 이름 바꾸기는 사용자마다 움직이는 24시간에 PROFILE_EDITS_DAY (20) 번 — 넘으면 429
+        if s.st.rate_add_moving(f"profile_edit:{p.user.id}").current > PROFILE_EDITS_DAY:
+            retry = max(1, s.st.rate_moving_retry(f"profile_edit:{p.user.id}", PROFILE_EDITS_DAY + 1))
+            raise ApiError(429, "too_many_requests", "표시 이름은 하루에 20번까지 바꿀 수 있습니다. 나중에 다시 하세요",
+                           {"retry_after": retry}, headers={"Retry-After": str(retry)})
+        user = s.st.set_display_name(p.user.id, name)
         s.st.audit_user("account.profile", {"display_name": True}, p.user.id)
         return me_body(s, user, first_password=s.first_password_allowed(p))
 

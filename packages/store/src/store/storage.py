@@ -13,6 +13,14 @@
 - 정책 (``StoragePolicy``) 은 데이터베이스의 사이트 설정 ``storage_policy`` 에 있다 (서버가 계정 모드로 시작할 때 쓰고,
   launch·local 모드로 시작하면 지운다). 그래서 API·무거운 계산 하위 프로세스·워커·작업 하위 프로세스가 모두 같은 규칙을
   따른다 (프로세스마다 넘겨 주는 것을 잊을 수 없음). 정책이 없거나 소유자가 없는 프로젝트(로컬 모드)는 한도 없음.
+- T-56 (N1) 계정 수준 행 (project_id 없는 감사 기록): 사용자가 일으키는 계정 감사 기록은 모두 ``_audit_account`` 한
+  곳을 지난다 (Store.append_audit 의 project_id 없는 길 = audit_user). 주체(사용자 id, 없으면 이메일 HMAC, 둘 다 없으면
+  "anon") × 종류(action) 마다 움직이는 24시간에 ``AUDIT_KIND_DAY`` (20) 행까지 새로 쓰고, 넘는 것은 그 주체·종류의
+  "되풀이" 행 하나 (detail ``{"repeated": n}``) 의 수만 올린다 (거절하지 않음 — 로그인 실패 같은 보안 기록도 사라지지
+  않고 세어짐). 사용자 id 가 없는 기록은 종류마다 사이트 전체 하루 ``AUDIT_ANON_KIND_DAY`` (2,000) 행 뒤로 사이트 전체
+  되풀이 행 하나에 모은다. 사이트 저장 보호가 켜져 있으면 (507 상태) 새 행을 쓰지 않고 모두 되풀이 행으로.
+  계정 수준 표(감사 기록 전체·세션·토큰·횟수·초대·메일 대기열·계정)도 사이트 사용량 (``_USAGE_SITE``) 에 든다.
+  모든 표의 규칙: ``TABLE_RULES`` (표 → 규칙; 시험이 스키마의 모든 표가 여기 있는지 봄).
 - 사이트 보호: DB 볼륨의 여유 공간이 ``min_free_bytes`` 아래이거나 사이트 전체 저장 바이트가 ``site_bytes`` 를 넘으면
   모든 (soft 가 아닌) 쓰기를 ``QuotaExceeded("site_storage_low")`` (서버 507) 로 거절하고, 한 시간에 한 번 감사 기록
   ``alert.site_storage`` 를 남긴다. 두 값은 프로세스마다 ``SITE_CHECK_S`` 초 동안 기억한다 (매 쓰기마다 전체를 재지 않음).
@@ -41,6 +49,34 @@ GIB = 1024 ** 3
 
 # 프로젝트에 딸린 표 (사용량을 세는 표). project_id 열이 있는 표가 여기 없으면 시험이 실패한다.
 ACCOUNTED_TABLES = ("project", "upload", "snapshot", "change_log", "doc", "analysis_run", "job", "audit")
+# T-56 (N1): 사이트 사용량에 더하는 계정 수준 표 (행 전체 크기)
+ACCOUNT_LEVEL_TABLES = ("app_user", "session", "auth_token", "rate_counter", "invite", "mail_outbox")
+AUDIT_KIND_DAY = 20  # 주체·종류마다 움직이는 24시간에 새로 쓰는 계정 감사 기록 행 수
+AUDIT_ANON_KIND_DAY = 2000  # 사용자 id 없는 계정 감사 기록: 종류마다 사이트 전체 하루 행 수
+AUDIT_CAP_EXEMPT = ("admin.", "invite.")  # 관리자만 일으키는 기록 (관리자 = 믿는 사람) 은 모으지 않음
+
+# T-56 (N1 c): 스키마의 모든 표 → 규칙. owner = 소유자마다 회계 (storage_quota 한도), cap = 사용자마다 명시한 상한,
+# retention = 보존 기간 + 전역 비율로 묶임, site = 사이트 설정 (운영자). 새 표를 더하면 여기 없을 때 시험이 실패한다.
+TABLE_RULES: dict[str, tuple[str, str]] = {
+    "project": ("owner", "_USAGE_OWNER (프로젝트 수 한도 + 저장 한도)"),
+    "upload": ("owner", "_USAGE_OWNER"),
+    "snapshot": ("owner", "_USAGE_OWNER"),
+    "change_log": ("owner", "_USAGE_OWNER (스냅숏마다 500 연산)"),
+    "doc": ("owner", "_USAGE_OWNER (종류마다 판 20개)"),
+    "analysis_run": ("owner", "_USAGE_OWNER"),
+    "job": ("owner", "_USAGE_OWNER (+ 하루 작업 수)"),
+    "audit": ("cap", "프로젝트 행은 _USAGE_OWNER; 계정 행은 _audit_account — 주체·종류마다 하루 20 + 되풀이 행 1, "
+                     "익명은 종류마다 사이트 하루 2,000 + 1; 180일 보존"),
+    "app_user": ("cap", "확인한 계정 SITE_MAX_USERS, 확인 대기 SITE_MAX_PENDING (24시간 뒤 지움)"),
+    "session": ("cap", "사용자마다 활성 MAX_SESSIONS (20) — 만들 때 넘는 것·폐기된 것을 지움; 만료 하루 뒤 지움"),
+    "auth_token": ("cap", "메일 한도로 묶임 (받는 주소 하루 15 + 시간당 1, 가입 3) — 만료 하루 뒤 지움"),
+    "rate_counter": ("retention", "키마다 (조각마다) 한 행, 3일 뒤 지움; 새 키는 요청 수(클라이언트 한도·Turnstile)에 묶임"),
+    "invite": ("site", "관리자만 만듦"),
+    "mail_outbox": ("retention", "메일 예산(하루 95)에 묶이고 하루 뒤 지움"),
+    "site_setting": ("site", "고정 키 몇 개 (운영자·관리자)"),
+    "worker_heartbeat": ("site", "워커마다 한 행"),
+    "schema_migrations": ("site", "이전(migration) 번호"),
+}
 
 _OWNER_LOCK = "SELECT pg_advisory_xact_lock(%s, hashtext(%s))"
 _OWNER_LOCK_CLASS = 0x0A03_0051  # store.accounts 와 같은 잠금 (프로젝트 수·작업 수 검사와 한 줄로)
@@ -95,7 +131,42 @@ SELECT (COALESCE((SELECT sum(COALESCE(pg_column_size(name), 0) + COALESCE(pg_col
       + COALESCE((SELECT sum(COALESCE(pg_column_size(payload), 0) + COALESCE(pg_column_size(result), 0)
                            + COALESCE(pg_column_size(error), 0) + 100) FROM job), 0)
       + COALESCE((SELECT sum(COALESCE(pg_column_size(detail), 0) + 100) FROM audit WHERE project_id IS NOT NULL),
-                 0))::bigint
+                 0)
+      -- T-56 (N1): 계정 수준 행 (행 전체 크기)
+      + COALESCE((SELECT sum(pg_column_size(x.*)) FROM audit x WHERE x.project_id IS NULL), 0)
+      + COALESCE((SELECT sum(pg_column_size(x.*)) FROM app_user x), 0)
+      + COALESCE((SELECT sum(pg_column_size(x.*)) FROM session x), 0)
+      + COALESCE((SELECT sum(pg_column_size(x.*)) FROM auth_token x), 0)
+      + COALESCE((SELECT sum(pg_column_size(x.*)) FROM rate_counter x), 0)
+      + COALESCE((SELECT sum(pg_column_size(x.*)) FROM invite x), 0)
+      + COALESCE((SELECT sum(pg_column_size(x.*)) FROM mail_outbox x), 0))::bigint
+"""
+# T-56 (N1): 계정 감사 기록의 한 곳 (_audit_account)
+_AUDIT_CAP_LOCK = "SELECT pg_advisory_xact_lock(%s, hashtext(%s))"
+_AUDIT_CAP_LOCK_CLASS = 0x0A03_0056
+_AUDIT_CAP_ADD = """
+INSERT INTO rate_counter (key, window_start, count, last_at)
+VALUES (%s, to_timestamp(floor(extract(epoch FROM clock_timestamp()) / 3600) * 3600), 1, clock_timestamp())
+ON CONFLICT (key, window_start) DO UPDATE SET count = rate_counter.count + 1, last_at = clock_timestamp()
+"""
+_AUDIT_CAP_SUM = """
+SELECT COALESCE(sum(count), 0)::int FROM rate_counter
+WHERE key = %s AND window_start > to_timestamp(floor(extract(epoch FROM clock_timestamp()) / 3600) * 3600)
+                                   - interval '24 hours'
+"""
+_AUDIT_ACCOUNT_INSERT = """
+INSERT INTO audit (id, project_id, action, detail, user_id) VALUES (%s, NULL, %s, %s::jsonb, %s)
+"""
+# 그 주체·종류의 지난 24시간 되풀이 행 하나의 수를 올린다 (없으면 0 행)
+_AUDIT_REPEAT_BUMP = """
+UPDATE audit SET detail = jsonb_set(detail, '{repeated}', to_jsonb((detail->>'repeated')::bigint + 1)),
+                 at = clock_timestamp()
+WHERE id = (SELECT id FROM audit
+            WHERE project_id IS NULL AND action = %s AND user_id IS NOT DISTINCT FROM %s AND detail ? 'repeated'
+              AND COALESCE(detail->>'email_hmac', '') = %s AND COALESCE(detail->>'scope', '') = %s
+              AND at > clock_timestamp() - interval '24 hours'
+            ORDER BY at DESC LIMIT 1)
+RETURNING id
 """
 _ALERT_ADD = """
 INSERT INTO rate_counter (key, window_start, count)
@@ -213,6 +284,57 @@ class StorageMixin:
             self._site_alert(state)
             raise QuotaExceeded("site_storage_low", {"reason": state["reason"] or "site_total"})
 
+    def _site_guard(self, cur) -> None:
+        """T-56 (N1): 계정 수준의 사용자 쓰기 (표시 이름 등) 도 사이트 저장 보호를 따른다 → QuotaExceeded (507)."""
+        policy = self._policy(cur)
+        if policy is None:
+            return
+        state = self._site_state(cur, policy)
+        if state["low"]:
+            self._site_alert(state)
+            raise QuotaExceeded("site_storage_low", {"reason": state["reason"] or "site_total"})
+
+    # -- 계정 감사 기록의 한 곳 (T-56 N1) ---------------------------------------------------
+    def _audit_account(self, cur, action: str, detail: dict, detail_json: str, user_id: uuid.UUID | None) -> bool:
+        """project_id 없는 감사 기록 한 행을 쓰거나 되풀이 행에 모은다 (모듈 설명). 새 행을 썼으면 True. 거절하지 않는다."""
+        from store.canonical import canonical_json
+
+        email = detail.get("email_hmac") if isinstance(detail.get("email_hmac"), str) else ""
+        email = email[:64]
+        if action.startswith(AUDIT_CAP_EXEMPT):
+            cur.execute(_AUDIT_ACCOUNT_INSERT, (uuid.uuid4(), action, detail_json, user_id))
+            return True
+        subject = f"u:{user_id}" if user_id is not None else (f"e:{email[:40]}" if email else "anon")
+        key = f"audit_cap:{action[:80]}:{subject}"
+        cur.execute(_AUDIT_CAP_LOCK, (_AUDIT_CAP_LOCK_CLASS, key))
+        cur.execute(_AUDIT_CAP_ADD, (key,))
+        cur.execute(_AUDIT_CAP_SUM, (key,))
+        n = int(cur.fetchone()[0])
+        scope = ""
+        coalesce = n > AUDIT_KIND_DAY
+        if not coalesce and user_id is None:  # 사용자 id 없는 기록: 종류마다 사이트 전체 하루 한도
+            gkey = f"audit_cap:{action[:80]}:anon_all"
+            cur.execute(_AUDIT_CAP_ADD, (gkey,))
+            cur.execute(_AUDIT_CAP_SUM, (gkey,))
+            if int(cur.fetchone()[0]) > AUDIT_ANON_KIND_DAY:
+                coalesce, scope, email = True, "all", ""
+        if not coalesce:
+            policy = self._policy(cur)
+            if policy is not None and self._site_state(cur, policy)["low"]:
+                coalesce = True  # 사이트 저장 보호 중: 새 행 없이 수만 (보안 기록도 사라지지 않음)
+        if not coalesce:
+            cur.execute(_AUDIT_ACCOUNT_INSERT, (uuid.uuid4(), action, detail_json, user_id))
+            return True
+        cur.execute(_AUDIT_REPEAT_BUMP, (action, user_id, email, scope))
+        if cur.fetchone() is None:
+            first: dict[str, Any] = {"repeated": 1}
+            if email:
+                first["email_hmac"] = email
+            if scope:
+                first["scope"] = scope
+            cur.execute(_AUDIT_ACCOUNT_INSERT, (uuid.uuid4(), action, canonical_json(first), user_id))
+        return False
+
     # -- 사이트 상태 ---------------------------------------------------------------------
     def _site_state(self, cur, policy: StoragePolicy | None, site_limit: int | None = None) -> dict:
         now = time.monotonic()
@@ -287,5 +409,5 @@ class StorageMixin:
         return int(cur.fetchone()[0])
 
 
-__all__ = ["ACCOUNTED_TABLES", "ROW_OVERHEAD_BYTES", "SOFT_WRITE_MAX", "STORAGE_POLICY_SETTING", "StorageMixin",
+__all__ = ["ACCOUNTED_TABLES", "ACCOUNT_LEVEL_TABLES", "AUDIT_ANON_KIND_DAY", "AUDIT_KIND_DAY", "TABLE_RULES", "ROW_OVERHEAD_BYTES", "SOFT_WRITE_MAX", "STORAGE_POLICY_SETTING", "StorageMixin",
            "StoragePolicy"]

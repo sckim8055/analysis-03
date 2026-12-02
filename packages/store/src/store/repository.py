@@ -1658,8 +1658,11 @@ class Store(StorageMixin, AccountsMixin):
                     new_key, label = _AUDIT_HASH_KEYS[k]
                     detail[new_key] = key.mac(label, detail.pop(k))
             detail_json = self._json(detail, "detail")
-            if pid is not None:  # T-55: 프로젝트 감사 기록 — 묶인 크기는 거절하지 않고 (사용량에는 들어감) 큰 것은 한도를 봄
-                self._account(cur, pid, len(detail_json.encode("utf-8")) + ROW_OVERHEAD_BYTES, soft=True)
+            if pid is None:  # T-56 (N1): 계정 감사 기록은 모두 한 곳 (주체·종류마다 하루 상한, 넘으면 되풀이 행에 모음)
+                self._audit_account(cur, action, detail, detail_json, uid)
+                return
+            # T-55: 프로젝트 감사 기록 — 묶인 크기는 거절하지 않고 (사용량에는 들어감) 큰 것은 한도를 봄
+            self._account(cur, pid, len(detail_json.encode("utf-8")) + ROW_OVERHEAD_BYTES, soft=True)
             cur.execute(_AUDIT_INSERT, (uuid.uuid4(), pid, action, detail_json, uid))
 
     def list_audit(self, project_id: Any = None) -> list[AuditEntry]:
