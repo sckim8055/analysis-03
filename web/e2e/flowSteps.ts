@@ -1,7 +1,7 @@
 // 연기 시험 공용: 1 → 9단계를 한 흐름으로 화면에서 진행한다 (launch·local 실행과 F10 계정 모드 실행이 같이 씀).
 // 프로젝트 목록 화면이 그려진 App 에서 부른다. 만든 프로젝트 id 는 projectIds 에 쌓인다.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import { ko } from '../src/i18n/ko';
@@ -9,6 +9,29 @@ import { ko } from '../src/i18n/ko';
 // npm 스크립트는 web/ 에서 실행. T-55: ANALYSIS03_E2E_SAV 로 다른 합성 자료 (같은 변수 + 열을 더한 것; 행 수는 같아야 함)
 const SAV = resolve(process.cwd(), process.env.ANALYSIS03_E2E_SAV || '../golden/synthetic/s1/syn_a.sav');
 export const projectIds: string[] = [];
+
+/**
+ * T-56: 기대값은 자료에서 계산한 것 (`tools/e2e_synthetic.py spec`): `<자료>.e2e.json` 이 있으면 그것, 없으면 syn_a 의
+ * `e2e/syn_a.e2e.json` (tests/test_t56_e2e_spec.py 가 syn_a.sav 에서 다시 계산해 같은지 확인). 화면 문구의 수는 서버가
+ * 만든 문자열이므로 여기서는 그 수만 비교한다 (숫자를 만들거나 반올림하지 않음).
+ */
+interface E2eSpec {
+  rows: number;
+  items: number;
+  scales: string[];
+  reverse: string[];
+  small_groups: Record<string, number>;
+}
+const SPEC_PATH = existsSync(`${SAV}.e2e.json`)
+  ? `${SAV}.e2e.json`
+  : resolve(process.cwd(), 'e2e/syn_a.e2e.json');
+export const SPEC: E2eSpec = JSON.parse(readFileSync(SPEC_PATH, 'utf-8')) as E2eSpec;
+
+/** T-56: 화면에 사용자에게 보이는 오류가 없는지 (ErrorNotice 등 role=alert). */
+export function expectNoVisibleErrors(where: string): void {
+  const alerts = screen.queryAllByRole('alert').map((a) => a.textContent ?? '');
+  expect(alerts, `${where}: 화면의 오류`).toEqual([]);
+}
 
 export async function openNewProject(name: string): Promise<void> {
   const input = await screen.findByLabelText('새 프로젝트 이름');
@@ -54,17 +77,18 @@ export async function runSteps1to9(): Promise<void> {
 
   // 1단계: 업로드 → 역할 저장
   await screen.findByRole('heading', { name: '1단계 · 업로드' });
-  const file = new File([readFileSync(SAV)], 'syn_a.sav');
+  const file = new File([readFileSync(SAV)], basename(SAV));
   fireEvent.change(screen.getByTestId('filedrop-input'), { target: { files: [file] } });
   // 한도(GET /meta)를 받기 전에는 올리기 단추가 꺼져 있다 (F10: 계정 모드에서 가끔 늦음)
   const submitUpload = screen.getByRole('button', { name: '올리기' });
   await waitFor(() => expect(submitUpload).toHaveProperty('disabled', false), MID);
   fireEvent.click(submitUpload);
   await screen.findByRole('heading', { name: '자료 구조' }, MID);
-  expect(screen.getByTestId('structure-n').textContent).toBe('320');
+  expect(screen.getByTestId('structure-n').textContent).toBe(String(SPEC.rows));
   await screen.findByRole('heading', { name: '뒤 5행' }, { timeout: 20000 });
   fireEvent.click(await screen.findByRole('button', { name: '역할 저장' }, MID));
   await screen.findByText('열 역할을 저장했습니다.', undefined, MID);
+  expectNoVisibleErrors('1단계');
 
   // 2단계: 클린징 완료
   goStep(/클린징/);
@@ -75,45 +99,59 @@ export async function runSteps1to9(): Promise<void> {
   await waitFor(() => expect(reverseChip).toHaveProperty('disabled', false), { timeout: 20000 });
   fireEvent.click(reverseChip);
   const reverse = await screen.findByRole('region', { name: /역코딩 후보/ }, { timeout: 20000 });
-  expect(reverse.textContent).toContain('xa3');
+  for (const item of SPEC.reverse) expect(reverse.textContent).toContain(item);
   fireEvent.click(screen.getByRole('button', { name: '클린징 완료' }));
   await screen.findByText('클린징을 완료로 표시했습니다.');
+  expectNoVisibleErrors('2단계');
 
   // 3단계: 분석 표본 확정
   goStep(/인구통계/);
   await screen.findByRole('heading', { name: '3단계 · 인구통계·분석 표본' });
-  const region = await screen.findByRole('article', { name: 'region' }, MID);
-  await waitFor(() => expect(region.querySelectorAll('tr.is-small').length).toBe(2), { timeout: 20000 });
+  for (const [column, small] of Object.entries(SPEC.small_groups)) {
+    const card = await screen.findByRole('article', { name: column }, MID);
+    await waitFor(() => expect(card.querySelectorAll('tr.is-small').length).toBe(small), { timeout: 20000 });
+  }
   fireEvent.click(screen.getByRole('button', { name: '분석 표본 확정' }));
-  await screen.findByText('분석 표본을 확정했습니다 (N = 320).', undefined, MID);
-  expect(screen.getByTestId('topbar-n').textContent).toBe('N = 320');
+  await screen.findByText(`분석 표본을 확정했습니다 (N = ${SPEC.rows}).`, undefined, MID);
+  expect(screen.getByTestId('topbar-n').textContent).toBe(`N = ${SPEC.rows}`);
   await waitFor(() => expect(within(nav()).queryAllByText('잠김')).toHaveLength(0), { timeout: 20000 });
+  expectNoVisibleErrors('3단계');
 
   // 4단계: 자동 제안 적용 → m4 역문항 → 저장
   goStep(/변수 매핑/);
   await screen.findByRole('heading', { name: '4단계 · 변수 매핑' });
-  await waitFor(() => expect(screen.getByTestId('unmapped-count').textContent).toBe('25개'), {
+  // T-56: 매핑되지 않은 문항 수 = 자료의 문항 수 (서버 문자열 "N개" 의 수만 비교)
+  await waitFor(() => expect(screen.getByTestId('unmapped-count').textContent).toBe(`${SPEC.items}개`), {
     timeout: 20000,
   });
   fireEvent.click(screen.getByRole('button', { name: '자동 제안 보기' }));
   fireEvent.click(await screen.findByRole('button', { name: '제안 적용' }, MID));
   expect(screen.getByTestId('unmapped-count').textContent).toBe('0개');
-  fireEvent.click(within(screen.getByRole('region', { name: 'm › m' })).getByLabelText('m4 역문항'));
+  // 역문항: 자료의 역코딩 후보를 모두 표시 (이미 표시된 것은 그대로)
+  for (const item of SPEC.reverse) {
+    const scale = item.replace(/\d+$/, '');
+    const box = within(screen.getByRole('region', { name: `${scale} › ${scale}` })).getByLabelText(
+      `${item} 역문항`,
+    ) as HTMLInputElement;
+    if (!box.checked) fireEvent.click(box);
+  }
   fireEvent.click(screen.getByRole('button', { name: '매핑 저장' }));
   await screen.findByText('매핑을 저장했습니다 (버전 1).', undefined, MID);
+  expectNoVisibleErrors('4단계');
 
   // 5단계: 요인분석·신뢰도 (워커) → 확정
   goStep(/요인분석/);
   await screen.findByRole('heading', { name: '5단계 · 요인분석·신뢰도 (측정 모형 확정)' });
-  // F7: 기본 범위 = 변수별 → 서버 제안의 변수 6개 (xa, xb, xc, m, w, y) 마다 요인분석 블록
-  await waitFor(() => expect(screen.getAllByText('KMO 와 Bartlett 의 검정')).toHaveLength(6), LONG);
-  // 신뢰도: 서버 제안의 변수 6개 (xa, xb, xc, m, w, y)
-  await waitFor(() => expect(screen.getAllByText('신뢰도 통계')).toHaveLength(6), LONG);
+  // F7: 기본 범위 = 변수별 → 서버 제안의 변수 (자료의 척도 수; syn_a 는 xa, xb, xc, m, w, y) 마다 요인분석 블록
+  const nScales = SPEC.scales.length;
+  await waitFor(() => expect(screen.getAllByText('KMO 와 Bartlett 의 검정')).toHaveLength(nScales), LONG);
+  await waitFor(() => expect(screen.getAllByText('신뢰도 통계')).toHaveLength(nScales), LONG);
   const confirm = screen.getByRole('button', { name: '분석 확정 및 승인' });
   await waitFor(() => expect(confirm).toHaveProperty('disabled', false), MID);
   fireEvent.click(confirm);
   await screen.findByText('측정 모형을 확정했습니다 (버전 1).', undefined, MID);
   await screen.findByText('최초 → 최종 문항 수', undefined, MID);
+  expectNoVisibleErrors('5단계');
 
   // 6단계: 템플릿 Model 4 단순매개 (X=x, M=m, Y=y) → 판정 → 저장
   goStep(/연구모형/);
@@ -130,6 +168,7 @@ export async function runSteps1to9(): Promise<void> {
   await within(panel).findByText('PROCESS 모형 4', {}, MID);
   fireEvent.click(screen.getByRole('button', { name: ko.model.save }));
   await screen.findByText(ko.model.saved('1'), undefined, MID);
+  expectNoVisibleErrors('6단계');
 
   // 7단계: 서버가 만든 가설 → 저장 → 계획 미리보기
   goStep(/가설/);
@@ -140,6 +179,7 @@ export async function runSteps1to9(): Promise<void> {
   const planBox = screen.getByRole('region', { name: ko.hypotheses.planTitle });
   fireEvent.click(await within(planBox).findByRole('button', { name: ko.hypotheses.makePlan }, MID));
   await screen.findByText(ko.hypotheses.planMade('1'), undefined, MID);
+  expectNoVisibleErrors('7단계');
 
   // 8단계: 부트스트랩 1,000 으로 계획 → 모두 실행 (워커) → 결과표 → 가설 요약
   goStep(/분석·결과/);
@@ -168,6 +208,7 @@ export async function runSteps1to9(): Promise<void> {
 
   fireEvent.click(screen.getAllByRole('link', { name: ko.analysis.tabs.hypotheses })[0]!);
   await screen.findByTestId('hyp-H1', undefined, MID);
+  expectNoVisibleErrors('8단계');
 
   // 9단계: report.docx 내려받기 (서버 파일 이름, 비어 있지 않음, 빠진 분석 0)
   goStep(/보고서/);
@@ -182,4 +223,5 @@ export async function runSteps1to9(): Promise<void> {
   expect(docx.size).toBeGreaterThan(1000);
   // docx = zip (PK 머리)
   expect([...new Uint8Array(await docx.slice(0, 2).arrayBuffer())]).toEqual([0x50, 0x4b]);
+  expectNoVisibleErrors('9단계');
 }

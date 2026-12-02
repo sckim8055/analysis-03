@@ -1,0 +1,10 @@
+{
+  "rows": 320,
+  "columns": 32,
+  "items": 25,
+  "scales": ["m", "w", "xa", "xb", "xc", "y"],
+  "reverse": ["xa3", "m4"],
+  "small_groups": {
+    "region": 2
+  }
+}

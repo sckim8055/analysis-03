@@ -140,6 +140,10 @@ API 계약이 바뀌면 `npm run gen:api` 로 `src/api/schema.d.ts` 를 다시 �
   (`e2e/accounts.e2e.test.tsx`; jsdom 에는 쿠키 저장이 없어 `e2e/cookies.ts` 가 같은 출처 요청에 쿠키를 붙임). 인증 경로는
   주소마다 분당 30번이라 연달아 여러 번 돌리면 429 가 날 수 있다 (1분 기다림). T-53: 새 확인 대기 계정은 클라이언트마다
   하루 3개라 (한 번에 2개 가입) 같은 날 두 번째 실행부터는 서버를 `SIGNUP_PENDING_PER_CLIENT_DAY=50` 로 띄운다.
+- T-56: 연기 시험의 기대값(행 수·문항 수·척도·역코딩 후보·작은 집단)은 자료에서 계산한 `<자료>.e2e.json` 을 쓴다
+  (없으면 `e2e/syn_a.e2e.json`; `tools/e2e_synthetic.py spec` 이 만들고 `tests/test_t56_e2e_spec.py` 가 syn_a.sav 와 맞는지
+  확인). 넓은 합성 자료 (320 × 80): `uv run python tools/e2e_synthetic.py wide <저장소 밖 폴더>` →
+  `ANALYSIS03_E2E_SAV=<폴더>/syn_wide.sav` 로 같은 시험. 단계마다 화면에 오류(role=alert)가 없는지도 본다.
 
 ## 구조
 
