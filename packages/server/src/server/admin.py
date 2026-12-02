@@ -14,6 +14,7 @@
 - ``assign-orphans <email>``       소유자 없는 기존 프로젝트(launch·local 시절)를 이 활성 관리자에게 넘김
 - ``disable <email>``              계정 사용 중지 (세션을 모두 끊음)
 - ``signup open|close``            가입 받기·닫기 (사이트 설정)
+- ``usage``                        T-56 (N5): 사이트 저장 상태 + 저장 바이트 상위 10 사용자 (사이트 보호가 켜졌을 때 볼 것)
 
 종료 코드: 0 성공, 1 대상 없음·할 수 없음·확인하지 않음, 2 설정·연결 오류.
 
@@ -43,6 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
                                      description="analysis-03 계정 모드 관리 (이 PC 에서만; .env 를 읽음)")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("list-users", help="계정 목록", parents=[common])
+    sub.add_parser("usage", help="사이트 저장 상태와 저장 바이트 상위 10 사용자 (T-56)", parents=[common])
     for name, text in (("promote", "관리자로"), ("demote", "관리자 해제"),
                        ("assign-orphans", "소유자 없는 프로젝트를 이 관리자에게"), ("disable", "계정 사용 중지")):
         p = sub.add_parser(name, help=text, parents=[common])
@@ -149,6 +151,17 @@ def run(argv, *, st, out=None, err=None, stdin_=None, access: str = "accounts", 
             print(f"{u.id}  {u.email}  {u.role}  {u.status}  확인:{verified}  프로젝트:{projects}", file=out)
         print(f"계정 {len(users)}개, 소유자 없는 프로젝트 {st.count_orphan_projects()}개", file=out)
         st.audit_user("admin.cli.list_users", {"count": len(users)})
+        return EXIT_OK
+    if cmd == "usage":  # T-56 (N5)
+        state = st.storage_state()
+        print(f"사이트 저장: {state.get('stored_bytes')} 바이트 (한도 {state.get('limit_bytes')}), DB 볼륨 여유 "
+              f"{state.get('free_bytes')} 바이트, 보호 중: {'예 (' + str(state.get('reason')) + ')' if state.get('low') else '아니요'}",
+              file=out)
+        emails = {str(u.id): u.email for u in st.list_users()}
+        for i, row in enumerate(st.top_users_by_storage(10), 1):
+            print(f"{i:2d}. {row['user_id']}  {emails.get(row['user_id'], '-')}  {row['stored_bytes']} 바이트  "
+                  f"프로젝트 {row['projects']}", file=out)
+        st.audit_user("admin.cli.usage", {})
         return EXIT_OK
     if cmd == "signup":
         st.set_site_setting("signup_open", args.state == "open")

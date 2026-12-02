@@ -308,6 +308,9 @@ class AccountSettings:
     max_queue: int = 3000  # T-52: 사이트 전체 대기열 — 받아들이는 규칙이 아니라 관리자 알림 기준일 뿐
     new_quotas: dict = field(default_factory=lambda: dict(DEFAULT_NEW_QUOTAS))
     new_account_s: int = 24 * 3600
+    # T-56 (N5): 확인한 지 NEW_STORAGE_DAYS (7) 일이 안 된 계정의 저장 한도 (QUOTA_NEW_STORED_BYTES, 기본 50 MiB)
+    new_stored_bytes: int = 50 * 1024 * 1024
+    new_storage_s: int = 7 * 86400
     # T-52: 무거운 동기 끝점 (server.middleware.HEAVY_ROUTES) — 전체 동시 3, 응답 시간 한도 20초
     # T-53: 사용자마다 동시 1. 계산은 하위 프로세스 묶음(server.heavy; 크기 = heavy_global)에서 — 시간 한도를 넘으면
     # 그 프로세스를 죽여 자리를 바로 돌려준다. 하위 프로세스 메모리 상한 HEAVY_MEMORY_MB (POSIX RLIMIT_AS).
@@ -389,7 +392,7 @@ class AccountSettings:
                      "password_unknown_day", "mail_notice_day",
                      "max_users", "max_pending", "heavy_memory_mb",
                      "site_storage_bytes", "site_min_free_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
-                     "unverified_purge_s", "new_account_s", "heavy_per_user", "heavy_global", "auth_inflight",
+                     "unverified_purge_s", "new_account_s", "new_stored_bytes", "new_storage_s", "heavy_per_user", "heavy_global", "auth_inflight",
                      "hash_concurrency", "hash_queue"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, int) or v < 1:
@@ -503,6 +506,8 @@ class AccountSettings:
                    mail_signup_per_client_day=get_int("MAIL_SIGNUP_PER_CLIENT_DAY", 5),
                    turnstile_site_key=get("TURNSTILE_SITE_KEY"), turnstile_secret=get("TURNSTILE_SECRET"),
                    quotas=quotas, new_quotas=new_quotas, new_account_s=get_int("NEW_ACCOUNT_HOURS", 24) * 3600,
+                   new_stored_bytes=get_int("QUOTA_NEW_STORED_BYTES", 50 * 1024 * 1024),
+                   new_storage_s=get_int("NEW_STORAGE_DAYS", 7) * 86400,
                    max_users=get_int("SITE_MAX_USERS", 500), max_pending=get_int("SITE_MAX_PENDING", 200),
                    site_storage_bytes=get_int("SITE_STORAGE_BYTES", 0) or get_int("SITE_MAX_STORED_GB", 20) * 1024 ** 3,
                    site_min_free_bytes=get_int("SITE_MIN_FREE_GB", 5) * 1024 ** 3,

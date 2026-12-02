@@ -181,6 +181,10 @@ export interface SiteUsage {
     mail_auth_today?: number;
     mail_outbox?: number;
   };
+  /** T-56 (N5): 사이트 저장 보호 상태 */
+  storage?: { low: boolean; reason: string | null };
+  /** T-56 (N5): 저장 바이트 상위 10 사용자 */
+  top_users?: { user_id: string; email: string | null; projects: number; stored_bytes: number }[];
   limits: {
     max_users: number;
     max_pending?: number;

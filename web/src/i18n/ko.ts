@@ -1969,6 +1969,13 @@ export const ko = {
         mail_outbox: '보내기 대기 중인 메일',
       } as Record<string, string>,
       queueAlert: (n: string) => `${n} (알림 기준)`,
+      // T-56 (N5): 사이트 저장 보호와 상위 사용자
+      storageLow:
+        '서버 저장 공간 보호가 켜져 있어 모든 저장을 거절하고 있습니다. 아래 상위 사용자를 확인하고 정리하거나 SITE_MAX_STORED_GB 를 늘리세요.',
+      topUsersTitle: '저장 용량 상위 10 사용자',
+      topUsersEmail: '계정',
+      topUsersProjects: '프로젝트',
+      topUsersStored: '저장 용량',
       siteLimit: '한도',
       siteValue: '값',
       siteItem: '항목',

@@ -700,7 +700,15 @@ class AuthService:
         if self.is_new_account(user):
             lowered = {k: min(getattr(base, k), v) for k, v in self.cfg.new_quotas.items() if k in NEW_ACCOUNT_QUOTA_NAMES}
             base = base.with_overrides(lowered)
+        if self.is_new_storage_account(user):  # T-56 (N5): 확인한 지 7일 안 — 저장 50 MiB (store 의 정책과 같은 규칙)
+            base = base.with_overrides({"stored_bytes": min(base.stored_bytes, self.cfg.new_stored_bytes)})
         return base.with_overrides(user.quota_overrides)
+
+    def is_new_storage_account(self, user, now: float | None = None) -> bool:
+        if user.verified_at is None:
+            return True
+        now_ts = time.time() if now is None else now
+        return now_ts - user.verified_at.timestamp() < self.cfg.new_storage_s
 
     def job_limits(self, user) -> JobLimits:
         q = self.quotas_of(user)

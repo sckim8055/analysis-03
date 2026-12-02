@@ -867,7 +867,12 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
     @admin.get("/usage")
     def admin_usage():
         s = svc()
-        return {"site": s.st.site_usage(), "limits": {"max_users": s.cfg.max_users,
+        top = s.st.top_users_by_storage(10)  # T-56 (N5): 저장 바이트 상위 10 사용자 (+ 주소; 관리자만)
+        emails = {str(u.id): u.email for u in s.st.list_users()}
+        for row in top:
+            row["email"] = emails.get(row["user_id"])
+        return {"site": s.st.site_usage(), "storage": s.st.storage_state(), "top_users": top,
+                "limits": {"max_users": s.cfg.max_users,
                                                       "site_storage_bytes": s.cfg.site_storage_bytes,
                                                       "max_pending": s.cfg.max_pending,
                                                       "max_queue": s.cfg.max_queue,

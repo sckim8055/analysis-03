@@ -342,7 +342,8 @@ def apply_storage_policy(settings: Settings, st) -> None:
         log.warning("DB 볼륨의 여유 공간을 잴 수 없음 — SITE_DB_VOLUME 에 PostgreSQL 데이터 폴더를 적으세요 "
                     "(docs/accounts.md); 사이트 전체 저장 한도(SITE_MAX_STORED_GB)만 봅니다")
     st.set_storage_policy(store_pkg.StoragePolicy(cfg.quotas.stored_bytes, cfg.site_storage_bytes,
-                                                  cfg.site_min_free_bytes, volume))
+                                                  cfg.site_min_free_bytes, volume,
+                                                  cfg.new_stored_bytes, cfg.new_storage_s))  # T-56 (N5)
 
 
 def make_auth_service(settings: Settings, st, *, mailer=None, outbox=None, turnstile=None, legal_dir=None):

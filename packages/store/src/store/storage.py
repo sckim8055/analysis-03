@@ -92,6 +92,7 @@ INSERT INTO site_setting (key, value) VALUES (%s, %s::jsonb)
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
 """
 _SITE_DELETE = "DELETE FROM site_setting WHERE key = %s"
+_OWNERS = "SELECT DISTINCT owner_id FROM project WHERE owner_id IS NOT NULL"
 _DATA_DIRECTORY = "SELECT current_setting('data_directory')"
 
 # 소유자의 (프로젝트 수, 사용 바이트, 관리자가 정한 저장 한도 또는 NULL)
@@ -117,7 +118,8 @@ SELECT (SELECT count(*) FROM ps)::bigint,
             FROM job x JOIN ps ON ps.id = x.project_id), 0)
 + COALESCE((SELECT sum(COALESCE(pg_column_size(x.detail), 0) + 100)
             FROM audit x JOIN ps ON ps.id = x.project_id), 0))::bigint,
- (SELECT (u.quota_overrides->>'stored_bytes')::bigint FROM app_user u WHERE u.id = %s)
+ (SELECT (u.quota_overrides->>'stored_bytes')::bigint FROM app_user u WHERE u.id = %s),
+ (SELECT extract(epoch FROM (now() - u.verified_at))::float8 FROM app_user u WHERE u.id = %s)
 """
 # 사이트 전체 (이 스키마의 모든 프로젝트 행; 소유자 없는 프로젝트 포함)
 _USAGE_SITE = """
@@ -203,27 +205,47 @@ class StoragePolicy:
     site_bytes: int  # 사이트 전체 저장 바이트 한도 (SITE_MAX_STORED_GB)
     min_free_bytes: int  # DB 볼륨 여유 공간 하한 (SITE_MIN_FREE_GB)
     volume: str | None = None  # 여유 공간을 잴 경로 (DB 데이터 폴더가 있는 볼륨; None 이면 재지 않음)
+    # T-56 (N5): 확인한 지 new_account_s (7일) 가 안 된 계정의 저장 한도 (QUOTA_NEW_STORED_BYTES 50 MiB; None = 같음)
+    new_owner_bytes: int | None = None
+    new_account_s: int = 7 * 86400
 
     def __post_init__(self) -> None:
         for name in ("owner_bytes", "site_bytes", "min_free_bytes"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                 raise InvalidArgument(f"{name} 는 0 이상의 정수")
+        if self.new_owner_bytes is not None and (isinstance(self.new_owner_bytes, bool)
+                                                 or not isinstance(self.new_owner_bytes, int)
+                                                 or self.new_owner_bytes < 0):
+            raise InvalidArgument("new_owner_bytes 는 0 이상의 정수")
+        if isinstance(self.new_account_s, bool) or not isinstance(self.new_account_s, int) or self.new_account_s < 0:
+            raise InvalidArgument("new_account_s 는 0 이상의 정수")
         if self.volume is not None and (not isinstance(self.volume, str) or not self.volume.strip()
                                         or "\x00" in self.volume or len(self.volume) > 1024):
             raise InvalidArgument("volume 은 경로 문자열")
 
     def to_json(self) -> dict[str, Any]:
         return {"owner_bytes": self.owner_bytes, "site_bytes": self.site_bytes,
-                "min_free_bytes": self.min_free_bytes, "volume": self.volume}
+                "min_free_bytes": self.min_free_bytes, "volume": self.volume,
+                "new_owner_bytes": self.new_owner_bytes, "new_account_s": self.new_account_s}
+
+    def owner_limit(self, override: int | None, verified_age_s: float | None) -> int:
+        """T-56 (N5): 소유자의 저장 한도 — 관리자 재정의 > 새 계정(확인한 지 new_account_s 안; 확인 전 포함) > 기본."""
+        if override is not None:
+            return int(override)
+        if self.new_owner_bytes is not None and (verified_age_s is None or verified_age_s < self.new_account_s):
+            return min(self.owner_bytes, self.new_owner_bytes)
+        return self.owner_bytes
 
     @classmethod
     def from_json(cls, value: Any) -> StoragePolicy | None:
         if not isinstance(value, dict):
             return None
         try:
+            new = value.get("new_owner_bytes")
             return cls(int(value["owner_bytes"]), int(value["site_bytes"]), int(value["min_free_bytes"]),
-                       value.get("volume"))
+                       value.get("volume"), None if new is None else int(new),
+                       int(value.get("new_account_s", 7 * 86400)))
         except (KeyError, TypeError, ValueError, InvalidArgument):
             log.warning("저장 정책(site_setting.storage_policy) 형식이 올바르지 않음 — 가장 엄한 값으로")
             return cls(0, 0, 0, None)  # 깨진 정책: 열어 두지 않고 모두 거절 (안전한 쪽)
@@ -287,13 +309,13 @@ class StorageMixin:
         if owner is None:
             return  # 소유자 없는 프로젝트 (launch·local 모드에서 만든 것)
         cur.execute(_OWNER_LOCK, (_OWNER_LOCK_CLASS, str(owner)))
-        cur.execute(_USAGE_OWNER, (owner, owner))
-        _n, used, override = cur.fetchone()
+        cur.execute(_USAGE_OWNER, (owner, owner, owner))
+        _n, used, override, age = cur.fetchone()
         used = int(used)
         if limits is not None:
             limit = int(limits.max_owner_bytes)
         else:
-            limit = int(override) if override is not None else policy.owner_bytes
+            limit = policy.owner_limit(override, age)  # T-56 (N5): 새 계정은 작은 한도
         if used + adding > limit:
             raise QuotaExceeded("storage_quota", {"limit_bytes": limit, "used_bytes": used, "adding_bytes": adding})
         if daily:  # T-56 (N4): 하루 쓰기 예산 (지운 자료도 셈)
@@ -436,19 +458,41 @@ class StorageMixin:
             with self._tx() as cur:
                 cur.execute(_ALERT_ADD, ("alert:site_storage",))
                 if int(cur.fetchone()[0]) == 1:
+                    top = []
+                    cur.execute(_OWNERS)
+                    for (owner,) in cur.fetchall():  # T-56 (N5): 알림에 저장 바이트 상위 10 사용자 (id·수만)
+                        cur.execute(_USAGE_OWNER, (owner, owner, owner))
+                        top.append([str(owner), int(cur.fetchone()[1])])
+                    top.sort(key=lambda r: -r[1])
                     cur.execute(_ALERT_AUDIT, (uuid.uuid4(), "alert.site_storage",
                                                canonical_json({"reason": state.get("reason") or "site_total",
                                                                "stored_bytes": state.get("stored_bytes"),
-                                                               "free_bytes": state.get("free_bytes")})))
+                                                               "free_bytes": state.get("free_bytes"),
+                                                               "top_users": top[:10]})))
         except Exception as exc:  # noqa: BLE001 — 알림 실패가 거절을 바꾸지 않음
             log.warning("저장 공간 알림을 남기지 못함: %s", type(exc).__name__)
 
     # -- 사용량 ---------------------------------------------------------------------------
     @staticmethod
     def _owner_usage(cur, owner: uuid.UUID) -> tuple[int, int]:
-        cur.execute(_USAGE_OWNER, (owner, owner))
-        n, used, _override = cur.fetchone()
+        cur.execute(_USAGE_OWNER, (owner, owner, owner))
+        n, used, _override, _age = cur.fetchone()
         return int(n), int(used)
+
+    def top_users_by_storage(self, limit: int = 10) -> list[dict]:
+        """T-56 (N5): 저장 바이트가 가장 많은 사용자 (관리 화면·CLI·사이트 보호 알림). 사용자 id 와 수만 (주소 없음)."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise InvalidArgument("limit 은 1~100")
+        with self._tx() as cur:
+            cur.execute(_OWNERS)
+            owners = [r[0] for r in cur.fetchall()]
+            rows = []
+            for owner in owners:
+                cur.execute(_USAGE_OWNER, (owner, owner, owner))
+                n, used, _o, _a = cur.fetchone()
+                rows.append({"user_id": str(owner), "projects": int(n), "stored_bytes": int(used)})
+        rows.sort(key=lambda r: (-r["stored_bytes"], r["user_id"]))
+        return rows[:limit]
 
     @staticmethod
     def _site_usage(cur) -> int:

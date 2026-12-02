@@ -258,6 +258,34 @@ function SiteSection() {
             </table>
           </div>
         ) : null}
+        {u?.storage?.low ? (
+          <p className="notice notice-danger" role="alert">
+            {A.storageLow}
+          </p>
+        ) : null}
+        {u?.top_users && u.top_users.length > 0 ? (
+          <div className="table-scroll">
+            <table className="simple-table compact">
+              <caption>{A.topUsersTitle}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{A.topUsersEmail}</th>
+                  <th scope="col">{A.topUsersProjects}</th>
+                  <th scope="col">{A.topUsersStored}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {u.top_users.map((t) => (
+                  <tr key={t.user_id}>
+                    <th scope="row">{t.email ?? t.user_id}</th>
+                    <td className="num">{formatCount(t.projects)}</td>
+                    <td className="num">{formatBytes(t.stored_bytes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </section>
     </>
   );
