@@ -1754,6 +1754,30 @@ export const ko = {
       noneShown: '이 역할의 열이 없습니다.',
       previewSummary: (n: string) => `앞 5행 · 뒤 5행 미리보기 (열 ${n}개)`,
     },
+    actions: {
+      bar: '단계 이동',
+      title: (n: string, name: string) => `${n}단계 · ${name}`,
+      unsaved: '이 단계에 저장하지 않은 변경',
+      save: '저장',
+      saveNothing: '바뀐 것이 없습니다.',
+      needSample: '분석 표본을 확정해야 저장할 수 있습니다 (3단계).',
+      hypothesesEmptyText: '문장이 빈 가설이 있어 저장할 수 없습니다.',
+      measurementNotReady: '요인분석·신뢰도 실행이 모두 끝나야 확정(저장)할 수 있습니다.',
+      measurementOtherSample:
+        '매핑이 지금 분석 표본의 것이 아니어서 확정(저장)할 수 없습니다 (4단계에서 다시 저장).',
+      next: '다음 단계 →',
+      prev: '← 이전',
+      last: '마지막 단계입니다.',
+      nextLocked: (name: string) =>
+        `다음 단계(${name})가 아직 잠겨 있습니다. 이 단계에서 할 일을 마치세요 (4단계부터는 지금 스냅숏의 분석 표본을 확정해야 열립니다).`,
+      saveFailed: '저장하지 못해 이동하지 않았습니다. 화면의 오류를 확인하세요.',
+      shortcuts: '단축키: Ctrl+S 저장, Alt+→ 다음 단계, Alt+← 이전 단계',
+      leaveTitle: '저장하지 않은 변경이 있습니다',
+      leaveBody: '이 단계에서 바꾼 내용을 아직 저장하지 않았습니다. 어떻게 할까요?',
+      saveAndGo: '저장하고 이동',
+      discardAndGo: '버리고 이동',
+      cancel: '취소',
+    },
   },
   // F9: 서비스 관리 화면에서 실행 — 로컬 접속 방식 (ANALYSIS03_ACCESS=local)
   serviceAccess: {

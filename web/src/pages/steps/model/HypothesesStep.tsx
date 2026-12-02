@@ -41,6 +41,7 @@ import {
   type Edits,
 } from './hypothesisEdits';
 import { PlanPreview } from './PlanPreview';
+import { useStepActions } from '../actions/StepActions';
 import { qk } from '../../../api/hooks';
 import type { Criterion, Graph, HypothesesDocBody, HypothesesResponse } from '../../../api/types-model';
 import { stableJson } from './util';
@@ -272,6 +273,22 @@ function HypothesesEditor({
     }
   }
 
+  // F11: 단계 이동 막대와 아래 저장 단추가 같은 저장 (성공하면 true)
+  const saveHypotheses = async () => {
+    try {
+      await save.mutateAsync();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  useStepActions({
+    dirty: differsFromStored,
+    save: saveHypotheses,
+    saving: save.isPending,
+    saveBlocked: saveBlocked ?? (empty.length > 0 ? ko.f11.actions.hypothesesEmptyText : null),
+  });
+
   const unsavedCriteria = Object.keys(criteriaToSend(list, criteria, sentCriteria)).filter(
     (id) => !savedIds.has(id),
   );
@@ -290,7 +307,7 @@ function HypothesesEditor({
           busy={save.isPending}
           disabled={empty.length > 0 || saveBlocked !== null}
           title={saveBlocked ?? undefined}
-          onClick={() => save.mutate()}
+          onClick={() => void saveHypotheses()}
         >
           {ko.hypotheses.save}
         </Button>

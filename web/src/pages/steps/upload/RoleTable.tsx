@@ -12,6 +12,7 @@ import { ko } from '../../../i18n/ko';
 import { parseStrictNumber } from '../../../lib/cells';
 import { formatCount } from '../../../lib/counts';
 import { useWorkspace } from '../../../state/WorkspaceContext';
+import { useStepActions } from '../actions/StepActions';
 import {
   differing,
   groupColumns,
@@ -264,7 +265,21 @@ export function RoleTable({ suggested }: { suggested: Record<string, SuggestedRo
   const counts = roleCounts(ROLES, drafts);
   const shows = (c: string) => filter === 'all' || drafts[c]?.role === filter;
 
-  async function save() {
+  // F11: 저장하지 않은 변경 = 지금 값이 저장된 코드북과 다른 열이 있음 (처음 제안도 저장 전이면 변경)
+  // 저장한 직후 새 스냅숏(코드북)을 다시 받기 전에도 "저장하지 않은 변경" 으로 보이지 않게, 마지막으로 저장한 값을 기억한다
+  const [savedDrafts, setSavedDrafts] = useState<Record<string, RoleDraft> | null>(null);
+  const dirty =
+    drafts !== savedDrafts &&
+    columns.some((c) => {
+      const d = drafts[c];
+      const meta = codebook[c];
+      if (!d) return false;
+      if ((meta?.role ?? 'other') !== d.role) return true;
+      return d.role === 'item' && (numText(meta?.scale_min) !== d.min || numText(meta?.scale_max) !== d.max);
+    });
+
+  /** 역할 저장 (아래 단추와 단계 이동 막대가 같이 씀). 성공하면 true. */
+  async function save(): Promise<boolean> {
     const ops: ChangeOperation[] = [];
     const bad: string[] = [];
     for (const c of columns) {
@@ -285,7 +300,7 @@ export function RoleTable({ suggested }: { suggested: Record<string, SuggestedRo
       }
     }
     setProblems(bad);
-    if (bad.length > 0) return;
+    if (bad.length > 0) return false;
     setBusy(true);
     setError(null);
     try {
@@ -297,12 +312,16 @@ export function RoleTable({ suggested }: { suggested: Record<string, SuggestedRo
         await markStep(1);
         toast.show(ko.upload.rolesSaved, 'ok');
       }
+      setSavedDrafts(drafts);
+      return true;
     } catch (err) {
       setError(err);
+      return false;
     } finally {
       setBusy(false);
     }
   }
+  useStepActions({ dirty, save, saving: busy });
 
   function rowsOf(entry: RoleEntry) {
     if (entry.kind === 'single') {
@@ -404,7 +423,7 @@ export function RoleTable({ suggested }: { suggested: Record<string, SuggestedRo
         </ul>
       ) : null}
       <ErrorNotice error={error} />
-      <Button variant="primary" onClick={save} busy={busy}>
+      <Button variant="primary" onClick={() => void save()} busy={busy}>
         {ko.upload.saveRoles}
       </Button>
     </section>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ko } from '../../i18n/ko';
 import { useWorkspace } from '../../state/WorkspaceContext';
+import { StepActionBar } from './actions/StepActions';
 
 /** 서버 사유 코드 → 한국어 (earlier_step_N, plan_outdated:… 포함). 모르는 코드는 그대로. */
 export function staleReasonText(code: string): string {
@@ -18,15 +19,19 @@ export function StepGate({ n, children }: { n: number; children: ReactNode }) {
   if (headLoading) return <p className="muted">{ko.common.loading}</p>;
   if (state?.locked) {
     return (
-      <section className="step">
-        <h1>{ko.steps.names[n - 1]}</h1>
-        <p className="notice notice-warn">{ko.steps.lockedHint}</p>
-      </section>
+      <>
+        <StepActionBar n={n} />
+        <section className="step">
+          <h1>{ko.steps.names[n - 1]}</h1>
+          <p className="notice notice-warn">{ko.steps.lockedHint}</p>
+        </section>
+      </>
     );
   }
   const help = ko.steps.help[n - 1];
   return (
     <>
+      <StepActionBar n={n} />
       {help && state?.status === 'not_started' ? (
         <details className="step-help" open aria-label={ko.steps.helpLabel(ko.steps.names[n - 1] ?? '')}>
           <summary>{ko.steps.helpToggle}</summary>

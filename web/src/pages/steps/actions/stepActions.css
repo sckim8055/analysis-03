@@ -1,0 +1,65 @@
+/* F11 단계 이동 막대: 내용 영역 위에 붙음 (스크롤해도 보임), 좁은 화면에서는 줄바꿈 (가로 스크롤 없음) */
+.step-action-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-5)) var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 2px 6px rgba(15, 20, 28, 0.06);
+}
+.sab-left,
+.sab-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.sab-title {
+  overflow-wrap: anywhere;
+}
+.sab-dirty {
+  color: var(--color-warn);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+.sab-tip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.step-action-bar .btn.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.sab-tip {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 30;
+  display: none;
+  width: max-content;
+  max-width: min(22rem, 80vw);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: var(--font-size-sm);
+  white-space: normal;
+}
+.sab-tip-wrap:hover .sab-tip,
+.sab-tip-wrap:focus-within .sab-tip {
+  display: block;
+}
+@media (max-width: 40rem) {
+  .sab-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

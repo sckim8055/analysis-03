@@ -10,6 +10,7 @@ import { doneCount, STEP_COUNT } from '../lib/steps';
 import { STEP_ROUTES, stepPath } from '../routes';
 import { useWorkspace, WorkspaceProvider } from '../state/WorkspaceContext';
 import { ComparisonGroupSelect } from './steps/analysis/ComparisonGroupSelect';
+import { StepActionsProvider } from './steps/actions/StepActions';
 
 function TopBar() {
   const { project, ws } = useWorkspace();
@@ -52,22 +53,25 @@ function Shell() {
   const done = doneCount(steps);
   const pct = percent(done, STEP_COUNT);
   return (
-    <div className="workspace">
-      <TopBar />
-      <aside className="sidebar">
-        <Stepper items={items} label={ko.steps.navLabel} />
-      </aside>
-      <main className="workspace-main" id="main">
-        <Outlet />
-      </main>
-      <footer className="workspace-footer">
-        <ProgressBar
-          value={pct}
-          label={ko.progress.label}
-          text={ko.progress.text(formatCount(done), formatCount(STEP_COUNT), formatCount(pct))}
-        />
-      </footer>
-    </div>
+    // F11: 단계 이동 막대의 상태·떠날 때 묻기 (작업 공간 하나에 하나)
+    <StepActionsProvider>
+      <div className="workspace">
+        <TopBar />
+        <aside className="sidebar">
+          <Stepper items={items} label={ko.steps.navLabel} />
+        </aside>
+        <main className="workspace-main" id="main">
+          <Outlet />
+        </main>
+        <footer className="workspace-footer">
+          <ProgressBar
+            value={pct}
+            label={ko.progress.label}
+            text={ko.progress.text(formatCount(done), formatCount(STEP_COUNT), formatCount(pct))}
+          />
+        </footer>
+      </div>
+    </StepActionsProvider>
   );
 }
 

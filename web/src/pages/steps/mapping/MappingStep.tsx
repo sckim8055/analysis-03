@@ -12,6 +12,7 @@ import { ErrorNotice } from '../../../components/ErrorNotice';
 import { useToast } from '../../../components/Toast';
 import { errorText, ko } from '../../../i18n/ko';
 import { useWorkspace } from '../../../state/WorkspaceContext';
+import { useStepActions } from '../actions/StepActions';
 import {
   COL_DROP_PREFIX,
   DRAG_PREFIX,
@@ -209,11 +210,14 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
     [pool, draft],
   );
   const sampleId = ws.sample?.snapshotId;
+  // F11: 저장한 직후(문서를 다시 받기 전)에도 "저장하지 않은 변경" 으로 보이지 않게, 마지막으로 저장한 초안을 기억
+  const [savedDraft, setSavedDraft] = useState<Draft | null>(null);
   const dirty =
-    savedDoc === null
+    draft !== savedDraft &&
+    (savedDoc === null
       ? draft.vars.length > 0
       : JSON.stringify(toDoc(draft, savedDoc.sample_snapshot_id)) !==
-        JSON.stringify(toDoc(fromDoc(savedDoc), savedDoc.sample_snapshot_id));
+        JSON.stringify(toDoc(fromDoc(savedDoc), savedDoc.sample_snapshot_id)));
 
   function change(next: Draft) {
     setDraft(next);
@@ -328,13 +332,15 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
     }
   }
 
-  async function save() {
-    if (sampleId === undefined) return;
+  /** 매핑 저장 (아래 단추와 단계 이동 막대가 같이 씀). 성공하면 true. */
+  async function save(): Promise<boolean> {
+    if (sampleId === undefined) return false;
     setBusy(true);
     setSaveError(null);
     setErrors(noErrors());
     try {
       const res = await api.putDoc<MappingDoc>(project.id, 'mapping', toDoc(draft, sampleId));
+      setSavedDraft(draft);
       toast.show(
         res.created ? ko.mapping.saved(String(res.version)) : ko.mapping.savedSame(String(res.version)),
         'ok',
@@ -344,6 +350,7 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
         qc.invalidateQueries({ queryKey: ['doc', project.id, 'mapping'] }),
         refreshWorkspace(),
       ]);
+      return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 422) {
         const el = errorsFromServer(
@@ -357,10 +364,17 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
       } else {
         setSaveError(err);
       }
+      return false;
     } finally {
       setBusy(false);
     }
   }
+  useStepActions({
+    dirty,
+    save,
+    saving: busy,
+    saveBlocked: sampleId === undefined ? ko.f11.actions.needSample : null,
+  });
 
   const byType = (t: VariableType) => draft.vars.filter((v) => v.type === t);
   return (
@@ -431,7 +445,7 @@ function MappingBoard({ initial, savedDoc }: { initial: Draft; savedDoc: Mapping
       ) : null}
       <ErrorNotice error={saveError} />
       <div className="step-actions">
-        <Button variant="primary" onClick={save} busy={busy} disabled={sampleId === undefined}>
+        <Button variant="primary" onClick={() => void save()} busy={busy} disabled={sampleId === undefined}>
           {ko.mapping.save}
         </Button>
         {dirty ? <Badge tone="warn">{ko.mapping.unsaved}</Badge> : null}
