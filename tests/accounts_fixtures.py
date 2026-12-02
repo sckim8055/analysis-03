@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import re
 import secrets
+import tempfile
 import threading
 from dataclasses import dataclass, field
 
@@ -54,7 +55,8 @@ def account_settings(**kw) -> AccountSettings:
     base = dict(public_origin=PUBLIC, session_pepper=secrets.token_hex(32), mail_from="analysis-03 <noreply@example.org>",
                 admin_emails=(ADMIN_EMAIL,), resend_api_key="re_dummy_not_a_real_key", trusted_ip_header="cf-connecting-ip",
                 turnstile_site_key="test-site-key", turnstile_secret="test-secret-not-real",
-                auth_per_minute=10_000, requests_per_minute=100_000, auth_floor_s=0.0, mail_provider_day=100_000)
+                auth_per_minute=10_000, requests_per_minute=100_000, auth_floor_s=0.0, mail_provider_day=100_000,
+                site_db_volume=tempfile.gettempdir())  # T-56 (N7): 공개 주소면 DB 볼륨이 반드시 (시험은 임시 폴더)
     base.update(kw)
     return AccountSettings(**base)
 

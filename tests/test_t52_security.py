@@ -287,6 +287,7 @@ def test_2_check_config_refuses_public_origin_without_turnstile(monkeypatch, tmp
     assert check_config() == 2
     assert "TRUSTED_IP_HEADER" in capsys.readouterr().err
     monkeypatch.setenv("ANALYSIS03_TRUSTED_IP_HEADER", "cf-connecting-ip")
+    monkeypatch.setenv("ANALYSIS03_SITE_DB_VOLUME", str(tmp_path))  # T-56 (N7): 공개 주소면 DB 볼륨이 반드시
     assert check_config() == 0
     out = capsys.readouterr().out
     assert out.startswith("OK") and "secret-not-real" not in out and "re_dummy" not in out

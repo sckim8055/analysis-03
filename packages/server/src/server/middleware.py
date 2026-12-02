@@ -318,6 +318,18 @@ class HeavyBudget:
         self.clock = clock
         self._spans: dict[str, collections.deque] = {}
         self._lock = threading.Lock()
+        self._limits: dict[str, float] = {}  # T-56 (N6): 사용자마다 예산 (새 계정은 절반)
+
+    def set_limit(self, user: str, budget_s: float) -> None:
+        """T-56 (N6): 이 사용자의 예산 (요청마다 계정 상태로 정함). 기본과 같으면 기록하지 않음."""
+        with self._lock:
+            if budget_s == self.budget_s:
+                self._limits.pop(user, None)
+            else:
+                self._limits[user] = float(budget_s)
+
+    def limit(self, user: str) -> float:
+        return self._limits.get(user, self.budget_s)
 
     def _prune(self, user: str, now: float) -> collections.deque:
         q = self._spans.get(user)
@@ -340,10 +352,10 @@ class HeavyBudget:
             return sum(d for _t, d in self._prune(user, self.clock()))
 
     def over(self, user: str) -> bool:
-        return self.used(user) >= self.budget_s
+        return self.used(user) >= self.limit(user)
 
     def under_half(self, user: str) -> bool:
-        return self.used(user) < self.budget_s / 2
+        return self.used(user) < self.limit(user) / 2
 
     def retry_after(self, user: str) -> int:
         """예산 아래로 내려갈 때까지 초 (오래된 기록부터 창 밖으로 나감)."""
@@ -351,12 +363,13 @@ class HeavyBudget:
             now = self.clock()
             q = list(self._prune(user, now))
         total = sum(d for _t, d in q)
+        budget = self.limit(user)
         for t_end, d in q:
-            if total < self.budget_s:
+            if total < budget:
                 break
             total -= d
             wait = t_end + self.window_s - now
-            if total < self.budget_s:
+            if total < budget:
                 return max(1, int(wait + 0.999))
         return 1
 
@@ -948,12 +961,16 @@ class SecurityMiddleware:
                                    {"retry_after": wait, "reason": "heavy_cooldown"},
                                    [*extra, (b"retry-after", str(wait).encode())])
                 return
+            # T-56 (N6): 새 계정 (확인한 지 NEW_ACCOUNT_HOURS 안) 은 예산 절반
+            self.budget.set_limit(heavy_user, self.budget.budget_s / 2 if self.auth.is_new_account(found.user)
+                                  else self.budget.budget_s)
             if self.budget.over(heavy_user):  # T-55 (F4): 사용자마다 10분에 계산 90초
                 wait = self.budget.retry_after(heavy_user)
+                budget = self.budget.limit(heavy_user)
                 await self._reject(send, 429, "heavy_budget",
                                    f"짧은 시간에 계산을 많이 했습니다 ({int(self.budget.window_s // 60)}분에 "
-                                   f"{int(self.budget.budget_s)}초까지). {wait}초 뒤 다시 하세요",
-                                   {"retry_after": wait, "budget_s": self.budget.budget_s,
+                                   f"{int(budget)}초까지). {wait}초 뒤 다시 하세요",
+                                   {"retry_after": wait, "budget_s": budget,
                                     "window_s": self.budget.window_s},
                                    [*extra, (b"retry-after", str(wait).encode())])
                 return

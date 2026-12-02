@@ -72,6 +72,49 @@ SPOOL_MIN_BYTES = 256 * 1024
 SPOOL_CHUNK = 64 * 1024
 SPOOL_PREFIX = "a03-spool-"
 _SPOOL_STALE_S = 86400.0
+SPOOL_MIN_FREE_BYTES = 512 * 1024 * 1024  # T-56 (N7): 임시 폴더 볼륨의 여유가 (본문 + 이것) 보다 작으면 쓰지 않음
+
+
+def spool_space_ok(spool_dir: str, n_bytes: int) -> bool:
+    """T-56 (N7): 임시 폴더의 볼륨에 본문 + SPOOL_MIN_FREE_BYTES 만큼 여유가 있는지 (잴 수 없으면 False)."""
+    import shutil
+
+    try:
+        return shutil.disk_usage(spool_dir).free >= n_bytes + SPOOL_MIN_FREE_BYTES
+    except OSError:
+        return False
+
+
+def pid_alive(pid: int) -> bool | None:
+    """T-56 (N7): 프로세스가 살아 있는지 (모르면 None). Windows 에서 os.kill 은 프로세스를 끝내므로 쓰지 않는다."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":  # pragma: no cover - Windows
+        try:
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+            handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not handle:
+                return False
+            try:
+                code = ctypes.c_ulong()
+                if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                    return None
+                return code.value == 259  # STILL_ACTIVE
+            finally:
+                kernel32.CloseHandle(handle)
+        except Exception:  # noqa: BLE001
+            return None
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return None
+    return True
 
 
 def write_spool(spool_dir: str, body: bytes) -> tuple[str, bytes, int]:
@@ -134,25 +177,30 @@ def _unlink(path: str) -> None:
         pass
 
 
-def make_spool_dir() -> str:
-    """새 임시 폴더 (0700). 같은 이름표의 하루 넘은 폴더(죽은 서버가 남긴 것; 키가 없어 읽을 수 없음)는 지운다."""
+def make_spool_dir(base: str | None = None) -> str:
+    """새 임시 폴더 (0700) ``<base>/a03-spool-<pid>-…``. T-56 (N7): base = 설정 SPOOL_DIR (없으면 시스템 임시 폴더).
+    시작할 때마다 같은 이름표의 폴더 가운데 프로세스가 죽은 것 (이름의 pid) 은 나이와 관계없이, 그 밖은 하루 넘은 것을
+    지운다 (죽은 서버가 남긴 것; 키가 없어 읽을 수 없음)."""
     import shutil
     import tempfile
 
-    base = tempfile.gettempdir()
+    base = base or tempfile.gettempdir()
+    os.makedirs(base, mode=0o700, exist_ok=True)
     now = time.time()
     try:
         for name in os.listdir(base):
             if name.startswith(SPOOL_PREFIX):
                 full = os.path.join(base, name)
+                pid_text = name[len(SPOOL_PREFIX):].split("-", 1)[0]
+                alive = pid_alive(int(pid_text)) if pid_text.isdigit() else None
                 try:
-                    if now - os.path.getmtime(full) > _SPOOL_STALE_S:
+                    if alive is False or now - os.path.getmtime(full) > _SPOOL_STALE_S:
                         shutil.rmtree(full, ignore_errors=True)
                 except OSError:
                     pass
     except OSError:
         pass
-    return tempfile.mkdtemp(prefix=SPOOL_PREFIX)
+    return tempfile.mkdtemp(prefix=f"{SPOOL_PREFIX}{os.getpid()}-", dir=base)
 
 
 class HeavyTimeout(Exception):
@@ -284,6 +332,14 @@ async def _call(app, req: HeavyRequest, spool_dir: str | None = None) -> HeavyRe
     body = b"".join(chunks)
     del chunks
     if spool_dir is not None and len(body) > SPOOL_MIN_BYTES:  # T-55 (F2): 큰 본문은 암호화한 임시 파일로
+        if not spool_space_ok(spool_dir, len(body)):  # T-56 (N7): 여유 공간이 없으면 쓰지도 파이프로 넘기지도 않음
+            import json
+
+            msg = json.dumps({"error": {"code": "site_storage_low", "message": "서버 임시 공간이 부족해 지금은 답할 수 "
+                                        "없습니다. 운영자에게 알려 주세요", "detail": {"reason": "spool_free_space"}}},
+                             ensure_ascii=False).encode("utf-8")
+            return HeavyResponse(507, [(b"content-type", b"application/json"),
+                                       (b"content-length", str(len(msg)).encode())], msg)
         return HeavyResponse(status, headers, b"", write_spool(spool_dir, body))
     return HeavyResponse(status, headers, body)
 
@@ -348,7 +404,8 @@ class HeavyPool:
             self._started = True
             if self.spool_dir is None and self.spool:
                 try:
-                    self.spool_dir = make_spool_dir()
+                    acct = getattr(self.settings, "accounts", None)
+                    self.spool_dir = make_spool_dir(getattr(acct, "spool_dir", None))  # T-56 (N7)
                 except OSError:
                     log.warning("응답 임시 폴더를 만들지 못함 — 큰 응답도 메모리로 보냄")
             n = self.size - len(self._idle) - len(self._busy) - self._spawning

@@ -269,7 +269,8 @@ def test_n5_check_config_refuses_budget_over_provider(monkeypatch, tmp_path, cap
                  "SESSION_PEPPER": secrets.token_hex(32), "MAIL_FROM": "a <noreply@example.org>",
                  "RESEND_API_KEY": "re_dummy", "TRUSTED_IP_HEADER": "cf-connecting-ip",
                  "TURNSTILE_SITE_KEY": "site", "TURNSTILE_SECRET": "secret-not-real",
-                 "KEYSTORE": f"file:{tmp_path / 'keys'}", "MAIL_PROVIDER_DAY": "100", "MAIL_AUTH_DAY": "80"}.items():
+                 "KEYSTORE": f"file:{tmp_path / 'keys'}", "MAIL_PROVIDER_DAY": "100", "MAIL_AUTH_DAY": "80",
+                 "SITE_DB_VOLUME": str(tmp_path)}.items():  # T-56 (N7)
         monkeypatch.setenv("ANALYSIS03_" + k, v)
     for k in ("DEV", "TOKEN", "MAIL_SIGNUP_DAY", "MAIL_PROVIDER_MONTH"):
         monkeypatch.delenv("ANALYSIS03_" + k, raising=False)

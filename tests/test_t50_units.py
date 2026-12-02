@@ -7,25 +7,39 @@ import io
 import json
 import logging
 import secrets
+import tempfile
 import time
 import urllib.error
 import uuid
 
 import pytest
-from store_fixtures import connect_raw, migrated_schema, pg_dsn, pg_schema, store  # noqa: F401
-
 import store as store_pkg
 from server.accounts import mailer as mail_mod
 from server.accounts import passwords
 from server.accounts.service import IpLimiter, backoff_seconds
 from server.accounts.turnstile import TurnstileVerifier
-from server.settings import AccountSettings, Quotas, Settings, SettingsError, decode_pepper, normalize_email
+from server.settings import (
+    AccountSettings,
+    Quotas,
+    Settings,
+    SettingsError,
+    decode_pepper,
+    normalize_email,
+)
+from store_fixtures import (  # noqa: F401
+    connect_raw,
+    migrated_schema,
+    pg_dsn,
+    pg_schema,
+    store,
+)
 
 PEPPER = secrets.token_hex(32)
 BASE = dict(public_origin="https://a03.example.org", session_pepper=PEPPER, mail_from="a <noreply@example.org>",
             admin_emails=("admin@example.org",), resend_api_key="re_dummy_not_real",
             trusted_ip_header="cf-connecting-ip", turnstile_site_key="site-key", turnstile_secret="secret-not-real",
-            mail_provider_day=100)  # T-54 (N5): resend 면 메일 서비스의 하루 한도가 반드시
+            mail_provider_day=100,  # T-54 (N5): resend 면 메일 서비스의 하루 한도가 반드시
+            site_db_volume=tempfile.gettempdir())  # T-56 (N7): 공개 주소면 DB 볼륨이 반드시
 
 
 # ---------------------------------------------------------------------------
@@ -98,6 +112,10 @@ def test_from_env_reports_missing_names_without_values(monkeypatch):
         Settings.from_env(keystore="file:/x")
     monkeypatch.setenv("ANALYSIS03_TURNSTILE_SITE_KEY", "site-key")
     monkeypatch.setenv("ANALYSIS03_TURNSTILE_SECRET", "secret-not-real")
+    monkeypatch.delenv("ANALYSIS03_SITE_DB_VOLUME", raising=False)
+    with pytest.raises(SettingsError, match="SITE_DB_VOLUME"):  # T-56 (N7)
+        Settings.from_env(keystore="file:/x")
+    monkeypatch.setenv("ANALYSIS03_SITE_DB_VOLUME", tempfile.gettempdir())
     s = Settings.from_env(keystore="file:/x")
     assert s.accounts_mode and s.accounts.admin_emails == ("admin@example.org", "second@example.org")
     assert s.accounts.quotas.projects == 7 and s.accounts.mail_signup_day == 30 and s.accounts.mail_auth_day == 65  # T-54 (N5); T-56 (N2) 65

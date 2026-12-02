@@ -185,6 +185,29 @@ NEW_ACCOUNT_QUOTA_NAMES = ("projects", "jobs_active", "jobs_per_day")
 DEFAULT_NEW_QUOTAS = {"projects": 2, "jobs_active": 40, "jobs_per_day": 150}
 
 
+def default_spool_dir(keystore: str | None) -> str | None:
+    """T-56 (N7): ``file:<폴더>`` 키 저장소면 그 폴더 옆의 ``a03-spool``, 아니면 None (시스템 임시 폴더)."""
+    v = (keystore or "").strip()
+    if v.startswith("file:") and v[5:].strip():
+        folder = os.path.abspath(v[5:].strip())
+        return os.path.join(os.path.dirname(folder.rstrip("/\\")) or folder, "a03-spool")
+    return None
+
+
+def db_volume_problem(volume: str | None) -> str | None:
+    """T-56 (N7): DB 볼륨 여유 공간을 잴 수 없으면 이유 (공개 주소의 계정 모드는 시작하지 않음)."""
+    import shutil
+
+    if not volume:
+        return ("SITE_DB_VOLUME 이 없음 — 공개 주소의 계정 모드에서는 PostgreSQL 데이터 폴더(또는 그 볼륨의 폴더)를 적어야 "
+                "함 (DB 볼륨 여유 공간을 재어 디스크가 차기 전에 쓰기를 멈춤)")
+    try:
+        shutil.disk_usage(volume)
+    except OSError:
+        return "SITE_DB_VOLUME 의 여유 공간을 잴 수 없음 (폴더가 없거나 읽을 수 없음)"
+    return None
+
+
 def is_loopback_host(host: str) -> bool:
     return host in LOOPBACK_NAMES
 
@@ -305,6 +328,8 @@ class AccountSettings:
     # 볼륨 = SITE_DB_VOLUME (DB 데이터 폴더가 있는 경로) 또는 데이터베이스가 알려 주는 data_directory (권한이 있으면).
     site_min_free_bytes: int = 5 * 1024 * 1024 * 1024
     site_db_volume: str | None = None
+    # T-56 (N7): 무거운 계산의 큰 응답 임시 폴더 (SPOOL_DIR; 없으면 file: 키 저장소 폴더 옆 a03-spool, 아니면 시스템 임시 폴더)
+    spool_dir: str | None = None
     max_queue: int = 3000  # T-52: 사이트 전체 대기열 — 받아들이는 규칙이 아니라 관리자 알림 기준일 뿐
     new_quotas: dict = field(default_factory=lambda: dict(DEFAULT_NEW_QUOTAS))
     new_account_s: int = 24 * 3600
@@ -381,6 +406,9 @@ class AccountSettings:
             if not self.turnstile_secret:
                 raise SettingsError("PUBLIC_ORIGIN 이 공개 주소인데 Turnstile 키가 없음 — 공개 서버에서는 TURNSTILE_SITE_KEY 와 "
                                     "TURNSTILE_SECRET 이 반드시 필요함 (Cloudflare 대시보드 → Turnstile 에서 만듦; 끄는 설정 없음)")
+            problem = db_volume_problem(self.site_db_volume)  # T-56 (N7)
+            if problem is not None:
+                raise SettingsError(problem)
         for name in ("mail_signup_day", "mail_auth_day", "mail_signup_per_client_day", "mail_auth_per_client_day",
                      "mail_address_day", "mail_auth_address_day", "mail_signup_per_48_day", "mail_auth_per_48_day",
                      "requests_per_minute", "auth_per_minute",
@@ -512,6 +540,7 @@ class AccountSettings:
                    site_storage_bytes=get_int("SITE_STORAGE_BYTES", 0) or get_int("SITE_MAX_STORED_GB", 20) * 1024 ** 3,
                    site_min_free_bytes=get_int("SITE_MIN_FREE_GB", 5) * 1024 ** 3,
                    site_db_volume=get("SITE_DB_VOLUME"),
+                   spool_dir=get("SPOOL_DIR") or default_spool_dir(env.get(KEYSTORE_ENV)),
                    max_queue=get_int("SITE_MAX_QUEUE", 3000),
                    heavy_per_user=get_int("HEAVY_PER_USER", 1),
                    heavy_global=get_int("HEAVY_GLOBAL", default_heavy_global()),
