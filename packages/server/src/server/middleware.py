@@ -103,7 +103,34 @@ CREDENTIAL_PATHS = frozenset({"/api/v1/auth/reauth", "/api/v1/auth/password/chan
 HSTS = (b"strict-transport-security", b"max-age=31536000")
 BODY_CHUNK_TIMEOUT_S = 30.0
 MIB = 1024 * 1024
-LIGHT_JSON_BYTES = MIB  # T-55 (F1)
+LIGHT_JSON_BYTES = 64 * 1024  # T-55 (F1) 1 MiB → T-56 (N3) 64 KiB (light 경로의 JSON 은 부모 이벤트 루프에서 풂)
+# T-56 (N3): JSON 모양 한도 (pydantic 전에) — 중첩 32, 원소 20,000. 사용자마다 처리 중 요청 본문 바이트 2 MiB (업로드 제외)
+JSON_MAX_DEPTH = 32
+JSON_MAX_ELEMENTS = 20_000
+# light 경로 (부모 이벤트 루프에서 풂) 는 더 좁게 — 그 경로들의 본문은 이름·설정 몇 개뿐 (인증·프로젝트·가설 판정·관리)
+LIGHT_JSON_MAX_ELEMENTS = 2_000
+USER_BODY_INFLIGHT_BYTES = 2 * MIB
+_JSON_STRING = re.compile(rb'"[^"\\]*(?:\\.[^"\\]*)*"')  # 풀어 쓴 반복 (문자마다 갈림 없음 — 빠름)
+_JSON_BRACKETS = re.compile(rb"[\[\]{}]")
+
+
+def json_shape_error(body: bytes, max_elements: int = JSON_MAX_ELEMENTS) -> str | None:
+    """T-56 (N3): JSON 본문의 중첩 깊이·원소 수를 파싱 전에 본다 (문자열을 지우는 정규식 + 괄호만 훑기 — C 속도 위주,
+    파이썬 반복은 괄호 수 ≤ 원소 한도). 넘으면 이유 문자열, 아니면 None. 잘못된 JSON 은 여기서 판단하지 않는다 (파서가)."""
+    stripped = _JSON_STRING.sub(b'""', body)
+    opens = stripped.count(b"[") + stripped.count(b"{")
+    elements = opens + stripped.count(b",")
+    if elements > max_elements:
+        return "elements"
+    depth = 0
+    for b in _JSON_BRACKETS.findall(stripped):
+        if b in (b"[", b"{"):
+            depth += 1
+            if depth > JSON_MAX_DEPTH:
+                return "depth"
+        else:
+            depth -= 1
+    return None
 # T-55 (F2): 응답 보내기
 MAX_JSON_RESPONSE_BYTES = 8 * MIB
 SEND_CHUNK = 64 * 1024
@@ -532,6 +559,7 @@ class SecurityMiddleware:
         self.user_active: dict[str, int] = {}
         self.auth_client_active: dict[str, int] = {}
         self.user_downloads: dict[str, int] = {}  # T-55 (F2): 사용자마다 보내는 중인 내려받기 수
+        self.user_body_bytes: dict[str, int] = {}  # T-56 (N3): 사용자마다 처리 중 요청 본문 바이트 (예약)
         # T-55 (F4): (사용자, 프로젝트) → (지문, 상태, 머리글, 본문) — GET …/workspace 를 열 때마다 계산하지 않게
         self.workspace_cache: collections.OrderedDict = collections.OrderedDict()
         self.workspace_hits = 0
@@ -828,6 +856,17 @@ class SecurityMiddleware:
         if download_user is not None and self.user_downloads.get(download_user, 0) >= cfg.user_downloads:
             await self._busy(send, extra, "내려받기")  # T-55 (F2): 사용자마다 동시 내려받기 2
             return
+        # T-56 (N3): JSON 본문 (업로드 아님) — 사용자마다 처리 중 본문 바이트 USER_BODY_INFLIGHT_BYTES (2 MiB).
+        # 선언한 길이 (없으면 경로 한도) 를 받아들일 때 예약하고 끝날 때 돌려준다.
+        req_ctype = (_header(scope, b"content-type") or "").split(";", 1)[0].strip().lower()
+        is_json = method in STATE_CHANGING and req_ctype == "application/json" and not is_upload_path(path)
+        body_reserve = 0
+        if user_key is not None and is_json:
+            body_reserve = declared if length is not None else limit
+            if self.user_body_bytes.get(user_key, 0) + body_reserve > USER_BODY_INFLIGHT_BYTES:
+                await self._busy(send, extra, "사용자의 요청 본문")
+                return
+            self.user_body_bytes[user_key] = self.user_body_bytes.get(user_key, 0) + body_reserve
         if download_user is not None:
             _inc(self.user_downloads, download_user)
         if not exempt:
@@ -846,7 +885,8 @@ class SecurityMiddleware:
         try:
             receive_fn = limited_receive
             body = b""
-            pre_read = auth_path or (heavy_user is not None and self.heavy_pool is not None)
+            # T-56 (N3): JSON 본문은 모두 먼저 읽어 모양(중첩·원소 수)을 본다 (light 는 64 KiB 까지라 싸다)
+            pre_read = auth_path or is_json or (heavy_user is not None and self.heavy_pool is not None)
             if pre_read:  # 본문을 먼저 다 읽는다 (전체 시간 한도 안에서)
                 try:
                     body = await _read_body(limited_receive)
@@ -857,6 +897,14 @@ class SecurityMiddleware:
                     await self._reject(send, 408, "request_timeout", "요청 본문을 너무 오래 기다림", extra=extra)
                     return
                 if body is None:  # 클라이언트가 끊음
+                    return
+                max_el = JSON_MAX_ELEMENTS if is_heavy_path(path, method) else LIGHT_JSON_MAX_ELEMENTS
+                shape = json_shape_error(body, max_el) if is_json and body else None
+                if shape is not None:  # T-56 (N3): pydantic·json 파서 전에 거절
+                    await self._reject(send, 422, "json_too_complex",
+                                       f"요청 JSON 이 너무 복잡합니다 (중첩 {JSON_MAX_DEPTH}단계·원소 {max_el:,}개까지)",
+                                       {"reason": shape, "max_depth": JSON_MAX_DEPTH, "max_elements": max_el},
+                                       extra=extra)
                     return
                 receive_fn = _replay(body, receive)
             if auth_path:
@@ -956,6 +1004,12 @@ class SecurityMiddleware:
                 self.send_timeouts += 1
             if download_user is not None:
                 _dec(self.user_downloads, download_user)
+            if body_reserve:
+                left = self.user_body_bytes.get(user_key, 0) - body_reserve
+                if left <= 0:
+                    self.user_body_bytes.pop(user_key, None)
+                else:
+                    self.user_body_bytes[user_key] = left
             if counted_auth:
                 self.auth_inflight -= 1
             _dec(self.client_active, bucket)

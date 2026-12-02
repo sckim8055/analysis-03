@@ -99,6 +99,7 @@ export const ko = {
     invalid_host: '허용하지 않는 주소로 접속했습니다.',
     unsupported_media_type: '요청 형식(Content-Type)이 올바르지 않습니다.',
     payload_too_large: '파일 또는 요청이 크기 한도를 넘습니다.',
+    json_too_complex: '요청이 너무 복잡합니다 (항목 수 또는 중첩 단계가 한도를 넘음).',
     unsupported_file_type: 'csv, xlsx, sav 파일만 올릴 수 있습니다.',
     missing_file: '파일이 없습니다.',
     invalid_header:
