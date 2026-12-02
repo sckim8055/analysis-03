@@ -171,6 +171,7 @@ function CodeForm({ email, setEmail, onSwitch }: FormProps) {
   const finish = useFinishLogin();
   const siteKey = getAccountsConfig()?.turnstile_site_key ?? null;
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [limited, setLimited] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -185,7 +186,8 @@ function CodeForm({ email, setEmail, onSwitch }: FormProps) {
     setBusy(true);
     setError(null);
     try {
-      await accountsApi.requestCode(target, turnstile ?? undefined);
+      const res = await accountsApi.requestCode(target, turnstile ?? undefined);
+      setLimited(res.mail_limited === true);
       setSentTo(target);
       setCode('');
       startCountdown(RESEND_AFTER_S);
@@ -253,9 +255,15 @@ function CodeForm({ email, setEmail, onSwitch }: FormProps) {
         void verify(code);
       }}
     >
-      <p className="notice notice-ok" role="status">
-        {ko.accounts.login.codeSent}
-      </p>
+      {limited ? (
+        <p className="notice notice-warn" role="status">
+          {ko.accounts.authMail.recipientLimited}
+        </p>
+      ) : (
+        <p className="notice notice-ok" role="status">
+          {ko.accounts.login.codeSent}
+        </p>
+      )}
       <Field label={ko.accounts.fields.code} hint={ko.accounts.login.codeHint}>
         {(c) => (
           <CodeInput

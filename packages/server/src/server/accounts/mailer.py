@@ -296,19 +296,39 @@ def reset_message(to: str, link: str) -> Message:
     return Message(to, subject, text, _html(lines, link=link), "reset")
 
 
-def code_message(to: str, code: str) -> Message:
+def _html_multi(paragraphs: list[str], code: str | None, link_intro: str, link: str) -> str:
+    """코드와 링크를 함께 (T-56 N2)."""
+    body = _html(paragraphs, code=code)
+    safe = html.escape(link, quote=True)
+    extra = f"<p>{html.escape(link_intro)}</p><p><a href=\"{safe}\">{safe}</a></p>"
+    return body.replace("<p style=\"color:#666\">", extra + "<p style=\"color:#666\">", 1)
+
+
+RECOVERY_INTRO = ("로그인이 안 되면: 아래 '비밀번호 재설정' 링크는 어느 브라우저에서나 열 수 있습니다 (24시간 안에, 한 번만; "
+                  "이 메일을 받은 주소 전체를 입력해야 함). 재설정하면 그 기기는 바로 로그인되고 이 계정의 다른 로그인은 "
+                  "모두 끊깁니다.")
+
+
+def code_message(to: str, code: str, reset_link: str | None = None) -> Message:
+    """T-56 (N2): ``reset_link`` 가 있으면 (그 주소로 오늘 4번째 이후 메일) 어느 브라우저에서나 쓸 수 있는 재설정 링크도."""
     subject = "[analysis-03] 로그인 코드"
-    lines = ["analysis-03 로그인 코드입니다 (10분 안에, 한 번만 쓸 수 있음). 이 코드를 다른 사람에게 알려 주지 마세요."]
-    text = "\n\n".join([*lines, code, _FOOTER])
-    return Message(to, subject, text, _html(lines, code=code), "code")
+    lines = ["analysis-03 로그인 코드입니다 (10분 안에, 한 번만 쓸 수 있음; 코드를 요청한 브라우저에서만). 이 코드를 다른 "
+             "사람에게 알려 주지 마세요."]
+    if reset_link is None:
+        text = "\n\n".join([*lines, code, _FOOTER])
+        return Message(to, subject, text, _html(lines, code=code), "code")
+    text = "\n\n".join([*lines, code, RECOVERY_INTRO, reset_link, _FOOTER])
+    return Message(to, subject, text, _html_multi(lines, code, RECOVERY_INTRO, reset_link), "code")
 
 
-def lock_notice_message(to: str) -> Message:
-    """T-55 (F3d): 알려지지 않은 기기에서 비밀번호가 하루 한도만큼 틀려 그 기기들의 비밀번호 로그인을 닫았다는 알림."""
+def lock_notice_message(to: str, reset_link: str) -> Message:
+    """T-55 (F3d): 알려지지 않은 기기에서 비밀번호가 하루 한도만큼 틀려 그 기기들의 비밀번호 로그인을 닫았다는 알림.
+    T-56 (N2): 어느 브라우저에서나 쓸 수 있는 재설정 링크를 함께 (재설정하면 그 기기가 알려진 기기가 되고 잠금이 풀림)."""
     subject = "[analysis-03] 비밀번호 로그인 시도가 많았습니다"
     lines = ["지난 24시간 동안 처음 보는 기기에서 이 계정의 비밀번호가 여러 번 틀렸습니다. 그래서 처음 보는 기기의 비밀번호 "
              "로그인을 잠시 닫았습니다.",
              "전에 로그인한 기기, 이메일 코드 로그인, 비밀번호 재설정은 그대로 쓸 수 있습니다. 직접 한 시도가 아니라면 "
-             "비밀번호를 길고 다른 곳에서 쓰지 않는 것으로 바꾸세요."]
-    text = "\n\n".join([*lines, _FOOTER])
-    return Message(to, subject, text, _html(lines), "notice")
+             "비밀번호를 길고 다른 곳에서 쓰지 않는 것으로 바꾸세요.",
+             RECOVERY_INTRO]
+    text = "\n\n".join([*lines, reset_link, _FOOTER])
+    return Message(to, subject, text, _html(lines, link=reset_link), "notice")

@@ -166,9 +166,10 @@ def test_d_password_guessing_bounded_for_unknown_devices(env, fake_hash, pg_dsn,
     r = attacker.post(API + "/auth/login", json={"email": "guess@example.org", "password": GOOD_PASSWORD,
                                                  "turnstile": "t"}, headers=ip4(1100))
     assert r.status_code == 429 and r.json()["error"]["detail"]["alternatives"] == ["code_login", "password_reset"]
-    # 주인에게 알림 메일 한 통 (관리자 몫)
+    # 주인에게 알림 메일 한 통 (T-56 N2: 알림 몫 — 관리자 몫이 아님)
     notices = [m for m in env.mailer.sent if m.kind == "notice" and m.to == "guess@example.org"]
-    assert len(notices) == 1 and env.store.rate_state_moving("mail_share:admin").current == 1
+    assert len(notices) == 1 and env.store.rate_state_moving("mail_share:notice").current == 1
+    assert env.store.rate_state_moving("mail_share:admin").current == 0
     # 없는 주소도 같은 규칙 (계정이 있는지 알려 주지 않음)
     for i in range(51):
         r = attacker.post(API + "/auth/login", json={"email": "nobody@example.org", "password": f"g {i}",

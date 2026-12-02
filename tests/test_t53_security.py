@@ -245,7 +245,7 @@ def test_f2_pending_and_disabled_addresses_get_no_auth_mail(env):
 
 def test_f2_attacker_cannot_starve_normal_user_and_admin_always_gets_mail(store, migrated_schema):  # noqa: F811
     # T-55 (F3b·F7): 인증 메일은 몫으로 — 알려진 기기 15, 익명 20, 관리자 5 (단단함)
-    env = build_env(store, account_kw={"mail_auth_day": 40, "mail_admin_reserve": 5, "mail_auth_known_day": 15,
+    env = build_env(store, account_kw={"mail_auth_day": 45, "mail_admin_reserve": 5, "mail_auth_known_day": 15,
                                        "mail_auth_anonymous_day": 20, "mail_auth_per_48_day": 15})
     try:
         admin = env.register(ADMIN_EMAIL)

@@ -229,7 +229,7 @@ class AccountSettings:
     # T-52: 메일 한도를 용도별로 (가입 메일이 로그인 코드·재설정 메일을 굶기지 못하게) + 요청한 클라이언트 주소(/64)별
     # T-54 (N5): 기본 가입 30 / 인증 60 (합 90) — 메일 서비스의 하루 한도(MAIL_PROVIDER_DAY; Resend 무료 = 100) 안에서.
     mail_signup_day: int = 30
-    mail_auth_day: int = 60
+    mail_auth_day: int = 65  # T-56 (N2): 60 → 65 (잠금 알림 몫 5 를 더함; 가입 30 + 65 = 95 ≤ Resend 무료 100)
     # T-54 (N5): 메일 서비스(공급자)의 실제 하루 한도 — resend 면 반드시 (가입 + 인증 예산 ≤ 이 값이어야 시작).
     # 달 한도(MAIL_PROVIDER_MONTH; Resend 무료 3,000)는 주면 30 × (가입 + 인증) ≤ 달 한도 를 검사.
     mail_provider_day: int | None = None
@@ -241,6 +241,8 @@ class AccountSettings:
     # 관리자 계정의 메일과 잠금 알림). 익명 요청은 다른 몫을 쓸 수 없다. 합 ≤ MAIL_AUTH_DAY (60).
     mail_auth_known_day: int = 25
     mail_auth_anonymous_day: int = 25
+    # T-56 (N2): 비밀번호 잠금 알림의 몫 (MAIL_NOTICE_DAY; 관리자 몫이 아님). 합 (알려진 + 익명 + 관리자 + 알림) ≤ MAIL_AUTH_DAY.
+    mail_notice_day: int = 5
     # T-55 (F3d): 알려진 기기가 아닌 요청의 비밀번호 실패는 계정마다 움직이는 24시간 50 번까지 (넘으면 그 계정의 비밀번호
     # 로그인은 알려지지 않은 기기에서만 닫힘 — 알려진 기기·코드 로그인·재설정은 열림; 주인에게 하루 한 번 알림 메일)
     password_unknown_day: int = 50
@@ -384,7 +386,7 @@ class AccountSettings:
                      "client_waiters", "user_waiters", "global_waiters", "global_inflight", "mail_auth_rcpt_net_day",
                      "user_downloads",
                      "known_device_mail_day", "mail_auth_known_day", "mail_auth_anonymous_day",
-                     "password_unknown_day",
+                     "password_unknown_day", "mail_notice_day",
                      "max_users", "max_pending", "heavy_memory_mb",
                      "site_storage_bytes", "site_min_free_bytes", "max_queue", "session_idle_s", "session_absolute_s", "reauth_s",
                      "unverified_purge_s", "new_account_s", "heavy_per_user", "heavy_global", "auth_inflight",
@@ -398,9 +400,10 @@ class AccountSettings:
         v = self.mail_admin_reserve
         if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v < self.mail_auth_day:
             raise SettingsError("MAIL_AUTH_ADMIN_RESERVE 는 0 이상, MAIL_AUTH_DAY 보다 작은 정수")
-        shares = self.mail_auth_known_day + self.mail_auth_anonymous_day + self.mail_admin_reserve
-        if shares > self.mail_auth_day:  # T-55 (F3b·F7): 몫은 단단함 — 합이 인증 예산을 넘지 않아야 함
-            raise SettingsError(f"MAIL_AUTH_KNOWN_DAY + MAIL_AUTH_ANONYMOUS_DAY + MAIL_AUTH_ADMIN_RESERVE ({shares}) 가 "
+        shares = self.mail_auth_known_day + self.mail_auth_anonymous_day + self.mail_admin_reserve + self.mail_notice_day
+        if shares > self.mail_auth_day:  # T-55 (F3b·F7): 몫은 단단함 — 합이 인증 예산을 넘지 않아야 함 (T-56: + 알림 몫)
+            raise SettingsError(f"MAIL_AUTH_KNOWN_DAY + MAIL_AUTH_ANONYMOUS_DAY + MAIL_AUTH_ADMIN_RESERVE + MAIL_NOTICE_DAY "
+                                f"({shares}) 가 "
                                 f"MAIL_AUTH_DAY ({self.mail_auth_day}) 보다 큼")
         if self.mail_auth_per_48_day >= self.mail_auth_anonymous_day:
             raise SettingsError("MAIL_AUTH_PER_48_DAY 는 MAIL_AUTH_ANONYMOUS_DAY 보다 한참 작아야 함 (한 곳에서 익명 몫을 "
@@ -488,7 +491,7 @@ class AccountSettings:
                    admin_emails=tuple(a for a in (get("ADMIN_EMAILS") or "").split(",") if a.strip()),
                    resend_api_key=get("RESEND_API_KEY"), mail_backend=backend,
                    trusted_ip_header=get("TRUSTED_IP_HEADER"),
-                   mail_signup_day=get_int("MAIL_SIGNUP_DAY", 30), mail_auth_day=get_int("MAIL_AUTH_DAY", 60),
+                   mail_signup_day=get_int("MAIL_SIGNUP_DAY", 30), mail_auth_day=get_int("MAIL_AUTH_DAY", 65),
                    mail_provider_day=get_int("MAIL_PROVIDER_DAY", 0) or None,
                    mail_provider_month=get_int("MAIL_PROVIDER_MONTH", 0) or None,
                    mail_auth_rcpt_net_day=get_int("MAIL_AUTH_PER_ADDRESS_NETWORK_DAY", 5),
@@ -514,6 +517,7 @@ class AccountSettings:
                    mail_auth_per_client_day=get_int("MAIL_AUTH_PER_CLIENT_DAY", 6),
                    mail_auth_known_day=get_int("MAIL_AUTH_KNOWN_DAY", 25),
                    mail_auth_anonymous_day=get_int("MAIL_AUTH_ANONYMOUS_DAY", 25),
+                   mail_notice_day=get_int("MAIL_NOTICE_DAY", 5),
                    password_unknown_day=get_int("PASSWORD_UNKNOWN_DEVICE_DAY", 50),
                    mail_admin_reserve=get_int("MAIL_AUTH_ADMIN_RESERVE", 10),
                    mail_signup_per_48_day=get_int("MAIL_SIGNUP_PER_48_DAY", 15),

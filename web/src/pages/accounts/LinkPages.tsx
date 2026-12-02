@@ -233,13 +233,15 @@ export function ForgotPage() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [limited, setLimited] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await accountsApi.resetRequest(email.trim(), turnstile ?? undefined);
+      const res = await accountsApi.resetRequest(email.trim(), turnstile ?? undefined);
+      setLimited(res.mail_limited === true); // T-56 (N2): 받는 주소 상한 (없는 주소도 같은 답)
       setSent(true); // 있는 주소든 없는 주소든 같은 화면
     } catch (err) {
       setError(err);
@@ -255,7 +257,13 @@ export function ForgotPage() {
   if (sent) {
     return (
       <AuthCard title={ko.accounts.forgot.sentTitle}>
-        <p>{ko.accounts.forgot.sentBody}</p>
+        {limited ? (
+          <p className="notice notice-warn" role="status">
+            {ko.accounts.authMail.recipientLimited}
+          </p>
+        ) : (
+          <p>{ko.accounts.forgot.sentBody}</p>
+        )}
         <div className="auth-links">
           <Link to="/login">{ko.accounts.signup.toLogin}</Link>
         </div>

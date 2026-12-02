@@ -351,6 +351,33 @@ describe('메일 링크', () => {
     renderAccounts('/forgot');
     expect((await screen.findByRole('status')).textContent).toBe(ko.accounts.authMail.allOut);
   });
+
+  it('받는 주소 상한이면 (202 mail_limited) 코드·재설정 화면이 최근 메일의 재설정 링크를 안내 (T-56 N2)', async () => {
+    // T-56 서버의 202 에 더해진 필드 mail_limited 만 바꾼 응답 (그 밖은 기록한 202 그대로)
+    const limited = (rec: typeof fx10.codeRequested) => ({
+      ...rec,
+      body: { ...(rec.body as Record<string, unknown>), mail_limited: true },
+    });
+    useAccounts({ codeRequest: limited(fx10.codeRequested), resetRequest: limited(fx10.resetRequested) });
+    const r = renderAccounts('/login');
+    fireEvent.click(await screen.findByRole('tab', { name: L.tabCode }));
+    type(ko.accounts.fields.email, 'victim@example.org');
+    fireEvent.click(screen.getByRole('button', { name: L.sendCode }));
+    expect((await screen.findByText(ko.accounts.authMail.recipientLimited)).getAttribute('role')).toBe(
+      'status',
+    );
+    expect(screen.queryByText(L.codeSent)).toBeNull();
+    r.unmount();
+    renderAccounts('/forgot');
+    type(
+      await screen.findByLabelText(ko.accounts.fields.email).then(() => ko.accounts.fields.email),
+      'victim@example.org',
+    );
+    fireEvent.click(screen.getByRole('button', { name: ko.accounts.forgot.submit }));
+    await screen.findByRole('heading', { name: ko.accounts.forgot.sentTitle });
+    expect(screen.getByText(ko.accounts.authMail.recipientLimited)).toBeTruthy();
+    expect(screen.queryByText(ko.accounts.forgot.sentBody)).toBeNull();
+  });
 });
 
 describe('위 막대·내 계정', () => {

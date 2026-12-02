@@ -82,6 +82,13 @@ FIRST_PASSWORD_WINDOW_S = 15 * 60  # T-52: 확인 링크로 로그인한 뒤 메
 VERIFY_RESEND_GAP_S = 10 * 60  # T-52: 같은 주소로 확인 메일은 10분에 한 번
 MAIL_PURPOSES = ("signup", "auth")
 AUTH_MAIL_SHARES = ("known", "anonymous", "admin")  # T-55 (F3b)
+# T-56 (N2): 받는 주소마다 하루 이 수보다 많은 인증 메일(코드)에는 어느 브라우저에서나 쓸 수 있는 재설정 링크를 넣는다
+RECOVERY_LINK_AFTER = 3
+RECOVERY_TTL_S = 24 * 3600  # 메일 속 재설정 링크(코드 메일·잠금 알림)의 유효 시간 — 주소 전체 입력은 그대로 필요
+# T-56 (N2): 받는 주소 상한 뒤의 "한 시간에 한 통" 은 그 주소로 오늘 이미 이만큼 받게 한 곳(/48·IPv4 /24)에는 주지 않음
+HOUR_SLOT_NET_MAX = 3
+MAIL_LIMITED_MESSAGE = ("이 주소로는 오늘 보낼 수 있는 메일을 거의 다 썼습니다 — 최근에 받은 메일의 '비밀번호 재설정' 링크를 "
+                        "쓰거나 한 시간 뒤 다시 하세요")
 
 
 def client_bucket(ip: str | None) -> str:
@@ -447,26 +454,39 @@ class AuthService:
         메일 폭탄은 받는 주소마다 하루 15 + 시간마다 1, 모두 익명 몫 25 안)."""
         if purpose not in MAIL_PURPOSES:
             raise ValueError("purpose")
-        cfg = self.cfg
-        signup = purpose == "signup"
-        if signup:
+        if purpose == "signup":
             return self._admit_signup_mail(email_hmac, ip, real=real, invite=invite)
+        return self.admit_auth_mail(email_hmac, ip, real=real, admin=admin, device=device) == "ok"
+
+    def admit_auth_mail(self, email_hmac: str, ip: str | None, *, real: bool = True, admin: bool = False,
+                        device: str | None = None, phantom: bool = False) -> str:
+        """인증 메일 한 통을 세고 판단한다 → ``"ok"`` (보냄), ``"ceiling"`` (받는 주소 상한 때문에 못 보냄 — 화면이 정직하게
+        알려도 됨), ``"refused"`` (그 밖: 클라이언트 한도·몫 바닥·보낼 것 없음).
+
+        T-56 (N2): ``phantom=True`` = 보낼 메일은 없지만 (없는 주소·확인 전·중지 계정) 받는 주소 횟수는 있는 계정과 **똑같이**
+        센다 — 그래서 "ceiling" 답이 계정이 있는지 알려 주지 않는다 (있는·없는 주소가 같은 수에서 같은 답). 몫은 더하지
+        않고 상태만 본다 (몫이 바닥이면 있는 계정처럼 받는 주소 수를 돌려줌). 이 행들은 rate_counter 의 보존 기간(3일
+        purge)과 클라이언트 한도(/64·/48 하루 6, Turnstile)로 묶인다.
+        상한 뒤의 한 시간 한 통 (T-55 F3c) 은 그 받는 주소로 오늘 이미 HOUR_SLOT_NET_MAX (3) 통 이상을 보내게 한 곳(/48,
+        IPv4 는 /24)에서 온 요청에는 주지 않는다 — 공격자가 그 자리를 먼저 차지하지 못하게."""
+        cfg = self.cfg
+        counting = real or phantom
         known = device is not None and self.device_ok(device, email_hmac)
         share = "known" if known else ("admin" if admin else "anonymous")
         client = self.st.rate_add_moving(f"mail_client:auth:{self.ip_key(ip)}")
         wide = self.st.rate_add_moving(f"mail_client48:auth:{self.ip_key48(ip)}")
         share_key = f"mail_share:{share}"
-        if client.current > cfg.mail_auth_per_client_day or wide.current > cfg.mail_auth_per_48_day or not real:
+        if client.current > cfg.mail_auth_per_client_day or wide.current > cfg.mail_auth_per_48_day or not counting:
             self.st.rate_state_moving(f"mail_rcpt:auth:{email_hmac[:40]}")
             self.st.rate_state_moving(share_key)
-            return False
+            return "refused"
         released: list[str] = []
         if share == "known":
             # T-54 (N4): 그 주소로 로그인한 적이 있는 브라우저 — 받는 주소 한도 대신 그 기기 몫 (하루 5)
             dev_key = f"mail_dev:{self.mac('dev', device)[:40]}"
             if self.st.rate_add_moving(dev_key).current > cfg.known_device_mail_day:
                 self.st.rate_state_moving(share_key)
-                return False
+                return "refused"
             released.append(dev_key)
         else:
             net_key = f"mail_rcpt_net:{email_hmac[:40]}:{self.ip_key48(ip)}"
@@ -474,17 +494,28 @@ class AuthService:
             net = self.st.rate_add_moving(net_key)
             rcpt = self.st.rate_add_moving(rcpt_key)
             if net.current > cfg.mail_auth_rcpt_net_day or rcpt.current > cfg.mail_auth_address_day:
-                self.st.rate_release(net_key)
                 self.st.rate_release(rcpt_key)
-                # T-55 (F3c): 상한 뒤에도 받는 주소마다 한 시간에 한 통 (Turnstile 을 통과한 요청만 여기 옴)
+                # T-55 (F3c): 상한 뒤에도 받는 주소마다 한 시간에 한 통 (Turnstile 을 통과한 요청만 여기 옴).
+                # T-56 (N2): 이 곳이 이미 HOUR_SLOT_NET_MAX 통 이상을 받게 했으면 그 자리를 주지 않음
+                if net.current - 1 >= HOUR_SLOT_NET_MAX:
+                    self.st.rate_release(net_key)
+                    self.st.rate_state_moving(share_key)
+                    return "ceiling"
                 hour = self.st.rate_add(f"mail_rcpt_hour:{email_hmac[:40]}", 3600)
                 if hour.current > 1:
+                    self.st.rate_release(net_key)
                     self.st.rate_state_moving(share_key)
-                    return False
+                    return "ceiling"
+                released.append(net_key)  # 한 시간 자리로 보내면 이 곳의 수에 남는다
             else:
                 released += [net_key, rcpt_key]
         limit = {"known": cfg.mail_auth_known_day, "admin": cfg.mail_admin_reserve,
                  "anonymous": cfg.mail_auth_anonymous_day}[share]
+        if not real:  # phantom: 몫은 보기만 (더하지 않음) — 바닥이면 있는 계정처럼 돌려줌
+            if self.st.rate_state_moving(share_key).current >= limit:
+                for key in released:
+                    self.st.rate_release(key)
+            return "refused"
         site = self.st.rate_add_moving(share_key)
         if site.current > limit:
             self.st.rate_release(share_key)
@@ -492,9 +523,22 @@ class AuthService:
                 self.st.rate_release(key)
             self.alert_once(ALERT_SITE_MAIL, {"limit": limit, "purpose": "auth", "share": share})
             log.warning("인증 메일 몫(%s, %d)에 닿아 메일을 보내지 않음", share, limit)
-            return False
+            return "refused"
         self.st.rate_add_moving("mail_day:auth")  # 사이트 합계 (관리 화면의 오늘 보낸 인증 메일)
-        return True
+        return "ok"
+
+    def recovery_link_due(self, email_hmac: str) -> bool:
+        """T-56 (N2): 보낸 인증 메일을 받는 주소마다 세고, 오늘 RECOVERY_LINK_AFTER (3) 통을 넘으면 True — 그 메일에는
+        어느 브라우저에서나 쓸 수 있는 재설정 링크를 넣는다 (공격자가 부른 메일로도 주인이 바로 되찾게)."""
+        return self.st.rate_add_moving(f"mail_sent:{email_hmac[:40]}").current > RECOVERY_LINK_AFTER
+
+    def new_recovery_link(self, user) -> str:
+        """T-56 (N2): 재설정 링크 하나 (RECOVERY_TTL_S; 앞선 재설정 링크를 없애지 않음 — 공격자가 부른 새 메일이 주인이
+        열고 있는 링크를 끊지 못하게)."""
+        token = secrets.token_urlsafe(32)
+        self.st.create_token(user.id, "reset_password", self.mac("reset_password", token), RECOVERY_TTL_S,
+                             retire=False)
+        return self.link("reset", token)
 
     def _admit_signup_mail(self, email_hmac: str, ip: str | None, *, real: bool, invite: bool) -> bool:
         cfg = self.cfg
@@ -541,17 +585,18 @@ class AuthService:
                 "anonymous": self.st.rate_state_moving("mail_share:anonymous").current < cfg.mail_auth_anonymous_day}
 
     def notify_password_lock(self, user) -> bool:
-        """T-55 (F3d): 알려지지 않은 기기의 비밀번호 실패가 하루 한도에 닿았음을 주인에게 알린다 — 계정마다 하루 한 통,
-        관리자 몫(단단함)에서. 보냈으면 True."""
+        """T-55 (F3d): 알려지지 않은 기기의 비밀번호 실패가 하루 한도에 닿았음을 주인에게 알린다 — 계정마다 하루 한 통.
+        T-56 (N2): 몫은 알림 몫 (MAIL_NOTICE_DAY 5; 관리자 몫이 아님), 알림에는 어느 브라우저에서나 쓸 수 있는 재설정 링크.
+        보냈으면 True."""
         if self.st.rate_add_moving(f"pw_lock_notice:{user.id}").current > 1:
             return False
-        share_key = "mail_share:admin"
-        if self.st.rate_add_moving(share_key).current > self.cfg.mail_admin_reserve:
+        share_key = "mail_share:notice"
+        if self.st.rate_add_moving(share_key).current > self.cfg.mail_notice_day:
             self.st.rate_release(share_key)
-            self.alert_once(ALERT_SITE_MAIL, {"limit": self.cfg.mail_admin_reserve, "purpose": "notice"})
+            self.alert_once(ALERT_SITE_MAIL, {"limit": self.cfg.mail_notice_day, "purpose": "notice"})
             return False
         self.st.rate_add_moving("mail_day:auth")
-        self.outbox.put(lock_notice_message(user.email), "notice")
+        self.outbox.put(lock_notice_message(user.email, self.new_recovery_link(user)), "notice")
         return True
 
     # -- 비밀번호 실패: 알려지지 않은 기기 (T-55 F3d) ------------------------------------------------
@@ -561,12 +606,23 @@ class AuthService:
     def password_closed_for_unknown(self, email_hmac: str) -> bool:
         return self.st.rate_state_moving(self.password_unknown_key(email_hmac)).current >= self.cfg.password_unknown_day
 
+    def password_locked_retry(self, email_hmac: str) -> int:
+        """T-56 (N2): 닫힌 비밀번호 방법이 다시 열리기까지의 실제 초 (움직이는 24시간 창에서 실패 수가 한도 아래로)."""
+        return max(1, self.st.rate_moving_retry(self.password_unknown_key(email_hmac), self.cfg.password_unknown_day))
+
+    def clear_password_lock(self, email_hmac: str) -> None:
+        """T-56 (N2): 재설정을 마치면 알려지지 않은 기기의 비밀번호 잠금을 푼다."""
+        self.st.rate_reset(self.password_unknown_key(email_hmac))
+
     # -- 알려진 기기·코드 브라우저 (T-54 N4) -----------------------------------------------------------
     def device_cookie(self, email_hmac: str, now: float | None = None) -> str:
-        """서명한 알려진 기기 쿠키 값 = 무작위 id . 만료(초) . HMAC(주소 HMAC|id|만료) 앞 32자."""
+        """서명한 알려진 기기 쿠키 값 = 무작위 id . 만료(초) . HMAC(주소 HMAC|계정 시대|id|만료) 앞 32자.
+        T-56 (N7): 계정 시대 (store.device_epoch — 비밀번호 해시에서 유도) 가 서명에 들어가 비밀번호를 바꾸거나 재설정하면
+        앞서 준 쿠키가 모두 무효가 된다 (재설정한 기기는 그 응답에서 새 쿠키를 받음)."""
         rid = secrets.token_urlsafe(12)
         exp = int((time.time() if now is None else now) + DEVICE_TTL_S)
-        sig = self.mac("device", f"{email_hmac}|{rid}|{exp}")[:32]
+        epoch = self.st.device_epoch(email_hmac)
+        sig = self.mac("device", f"{email_hmac}|{epoch}|{rid}|{exp}")[:32]
         return f"{rid}.{exp}.{sig}"
 
     def device_ok(self, value: str | None, email_hmac: str, now: float | None = None) -> bool:
@@ -575,7 +631,8 @@ class AuthService:
         rid, exp, sig = value.split(".")
         if not exp.isdigit() or int(exp) < (time.time() if now is None else now):
             return False
-        return hmac.compare_digest(sig, self.mac("device", f"{email_hmac}|{rid}|{exp}")[:32])
+        epoch = self.st.device_epoch(email_hmac)
+        return hmac.compare_digest(sig, self.mac("device", f"{email_hmac}|{epoch}|{rid}|{exp}")[:32])
 
     def device_cookie_header(self, value: str) -> str:
         return f"{DEVICE_COOKIE}={value}; Path=/; Max-Age={DEVICE_TTL_S}; HttpOnly; Secure; SameSite=Strict"

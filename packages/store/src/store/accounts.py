@@ -206,6 +206,16 @@ UPDATE auth_token SET attempts = attempts + 1,
 WHERE id = %s
 """
 _TOKEN_PURGE = "DELETE FROM auth_token WHERE expires_at < now() - interval '1 day'"
+# T-56 (N2): 알려진 기기 쿠키의 계정 시대(epoch) — 비밀번호 해시가 바뀌면 (변경·재설정) 앞서 준 쿠키가 모두 무효
+_USER_PW_BY_HMAC = "SELECT password_hash FROM app_user WHERE email_hmac = %s"
+# T-56 (N2): 움직이는 창의 조각마다 (그 조각이 창에서 빠지기까지 남은 초, 수) — 가장 오래된 것부터
+_RATE_BUCKETS_SINCE = """
+SELECT extract(epoch FROM (window_start + make_interval(secs => %s) - clock_timestamp()))::float8, count
+FROM rate_counter
+WHERE key = %s AND window_start > to_timestamp(floor(extract(epoch FROM clock_timestamp()) / %s) * %s)
+                                   - make_interval(secs => %s)
+ORDER BY window_start
+"""
 # T-52: 아직 쓸 수 있는 같은 용도 토큰 수와 가장 최근 토큰 시각 (확인 메일 10분에 한 번)
 _TOKEN_RECENT = """
 SELECT count(*) FILTER (WHERE consumed_at IS NULL AND expires_at > clock_timestamp()),
@@ -888,6 +898,26 @@ class AccountsMixin:
                 cur.execute(_CODE_BAD, (max_attempts, row[0]))
             return False
 
+    def retire_tokens(self, user_id: Any, purpose: str) -> None:
+        """T-56 (N2): 사용자의 같은 용도 토큰을 모두 못 쓰게 한다 (재설정을 마친 뒤 남은 재설정 링크)."""
+        uid = _uuid(user_id, "user_id")
+        if purpose not in TOKEN_PURPOSES:
+            raise InvalidArgument("purpose 가 올바르지 않음")
+        with self._tx() as cur:
+            cur.execute(_TOKEN_RETIRE, (uid, purpose))
+
+    def device_epoch(self, email_hmac: str) -> str:
+        """T-56 (N2·N7): 알려진 기기 쿠키에 넣는 계정 시대 — 비밀번호 해시의 SHA-256 앞 16자 (해시가 바뀌면 = 비밀번호
+        변경·재설정 → 바뀜). 계정이 없거나 비밀번호가 없으면 ``"-"``. 해시 자체는 밖으로 내지 않는다."""
+        import hashlib
+
+        with self._tx() as cur:
+            cur.execute(_USER_PW_BY_HMAC, (_hex64(email_hmac, "email_hmac"),))
+            row = cur.fetchone()
+        if row is None or row[0] is None:
+            return "-"
+        return hashlib.sha256(row[0].encode("utf-8")).hexdigest()[:16]
+
     def has_code_challenge(self, user_id: Any, challenge_hmac: str, max_attempts: int) -> bool:
         """T-54 (N4): 이 브라우저(challenge)로 요청한 쓸 수 있는 코드가 있는지 (시도 횟수를 건드리지 않음)."""
         uid = _uuid(user_id, "user_id")
@@ -1056,6 +1086,23 @@ class AccountsMixin:
         span = self._span(span_s, bucket)
         with self._tx() as cur:
             return self._rate_moving(cur, key, span, bucket)
+
+    def rate_moving_retry(self, key: str, below: int, span_s: int = 86400, bucket_s: int = 3600) -> int:
+        """T-56 (N2): 움직이는 창의 합이 ``below`` 아래로 내려가기까지 남은 초 (지금 이미 아래면 0). 가장 오래된 조각부터
+        창에서 빠지는 시각을 따라간다 — ``Retry-After`` 를 실제 값으로."""
+        key, bucket = self._rate_args(key, bucket_s)
+        span = self._span(span_s, bucket)
+        with self._tx() as cur:
+            cur.execute(_RATE_BUCKETS_SINCE, (span, key, bucket, bucket, span))
+            rows = [(float(a), int(n)) for a, n in cur.fetchall()]
+        total = sum(n for _a, n in rows)
+        if total < below:
+            return 0
+        for left, n in rows:
+            total -= n
+            if total < below:
+                return max(1, int(left) + 1)
+        return 0
 
     @staticmethod
     def _span(span_s: Any, bucket: int) -> int:

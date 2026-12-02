@@ -56,6 +56,8 @@ export interface TokenPeek {
 export interface Accepted {
   status: 'accepted';
   message: string;
+  /** T-56 (N2): 받는 주소 상한 때문에 보내지 않음 (없는 주소도 같은 수에서 같은 답 — 계정 유무를 알리지 않음) */
+  mail_limited?: boolean;
 }
 
 /** 사용자 한도 (server.settings.Quotas). jobs_active = 대기(queued) 작업 수 한도 (F10). */

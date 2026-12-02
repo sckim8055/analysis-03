@@ -54,15 +54,16 @@ from server.accounts.context import principal
 from server.accounts.mailer import code_message, reset_message, verify_message
 from server.accounts.service import (
     ALERT_PENDING,
+    CODE_COOKIE,
     CODE_MAX_ATTEMPTS,
     CODE_REQ_PER_DAY,
     CODE_REQ_PER_WINDOW,
     CODE_REQ_WINDOW_S,
-    CODE_COOKIE,
     CODE_TTL_S,
     COOKIE_NAME,
     DEVICE_COOKIE,
     FIRST_PASSWORD_WINDOW_S,
+    MAIL_LIMITED_MESSAGE,
     RESET_TTL_S,
     SIGNUP_OPEN_SETTING,
     VERIFY_RESEND_GAP_S,
@@ -195,7 +196,12 @@ def _ua(request: Request) -> str | None:
     return request.headers.get("user-agent")
 
 
-def _accepted() -> JSONResponse:
+def _accepted(verdict: str | None = None) -> JSONResponse:
+    """T-56 (N2): 받는 주소 상한 때문에 보내지 않았으면 (verdict == "ceiling") 정직하게 알린다 — 없는 주소도 같은 수에서
+    같은 답 (service.admit_auth_mail 의 phantom 세기) 이라 계정이 있는지 알려 주지 않는다."""
+    if verdict == "ceiling":
+        return JSONResponse({"status": "accepted", "message": MAIL_LIMITED_MESSAGE, "mail_limited": True},
+                            status_code=202)
     return JSONResponse(ACCEPTED, status_code=202)
 
 
@@ -499,11 +505,12 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         # 넘으면 비밀번호 방법만 그런 기기에서 닫힘 (알려진 기기·코드 로그인·재설정은 열림). 있는·없는 주소가 같다.
         known = s.device_ok(request.cookies.get(DEVICE_COOKIE), mac)
         if not known and s.password_closed_for_unknown(mac):
+            retry = s.password_locked_retry(mac)  # T-56 (N2): 움직이는 24시간 창의 실제 값
             raise ApiError(429, "password_locked",
                            "이 계정은 처음 보는 기기에서 비밀번호가 너무 많이 틀려 비밀번호 로그인을 잠시 닫았습니다. "
                            "이메일 코드로 로그인하거나 비밀번호를 재설정하세요 (전에 로그인한 기기에서는 그대로 됩니다)",
-                           {"alternatives": ["code_login", "password_reset"], "retry_after": 3600},
-                           headers={"Retry-After": "3600"})
+                           {"alternatives": ["code_login", "password_reset"], "retry_after": retry},
+                           headers={"Retry-After": str(retry)})
         with s.login_slot(mac, ip):  # T-53: 같은 계정·같은 클라이언트는 동시에 하나 (예약도 이 안에서)
             res = s.reserve_attempt(mac, ip, body.turnstile, method="pw")  # T-52: 검증 전에 원자적으로 예약
             user = s.st.find_user(norm) if norm else None
@@ -547,13 +554,8 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         day = s.st.rate_add_moving(f"code_day:{pair}")
         within = window.current <= CODE_REQ_PER_WINDOW and day.current <= CODE_REQ_PER_DAY
         user = s.st.find_user(norm) if norm else None
-        message = None
-        code = None
         # T-53: 활성 계정에만 (확인 전 → 확인 메일 다시 보내기를 쓰게; 중지 계정 → 보내지 않음). 같은 202.
         active = user is not None and user.status == "active"
-        if within and active:
-            code = s.new_code()
-            message = code_message(norm, code)
         admin = active and user.role == "admin"
         # T-54 (N4): 언제나 쿠키를 준다 (있는·없는 계정이 같은 응답). 이 브라우저가 이미 쿠키를 가졌으면 그 값을 그대로 —
         # 보내지 않은 요청(한도)이 앞서 받은 코드와 브라우저의 묶음을 끊지 않게
@@ -563,11 +565,18 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         else:
             chal_mac = s.code_challenge_mac(chal_value)
         device = request.cookies.get(DEVICE_COOKIE)
-        if s.queue_mail("auth", mac, ip, message, admin=admin, device=device) and code is not None:
+        # T-56 (N2): 없는·확인 전·중지 계정도 받는 주소 수는 똑같이 센다 (phantom) — 상한 안내가 계정 유무를 알리지 않게
+        verdict = s.admit_auth_mail(mac, ip, real=within and active, phantom=within and not active, admin=admin,
+                                    device=device)
+        if verdict == "ok":
+            code = s.new_code()
+            # T-56 (N2): 그 주소로 오늘 4번째 이후 메일이면 어느 브라우저에서나 쓰는 재설정 링크도 넣는다
+            link = s.new_recovery_link(user) if s.recovery_link_due(mac) else None
             tid = uuid.uuid4()  # T-53: 앞선 코드를 없애지 않음 (가장 최근 3개를 받음)
             s.st.create_token(user.id, "login_code", s.code_mac(tid, user.id, code), CODE_TTL_S, token_id=tid,
                               retire=False, challenge_hmac=chal_mac)
-        resp = _accepted()
+            s.outbox.put(code_message(norm, code, link), "auth")
+        resp = _accepted(verdict)
         resp.headers.append("set-cookie", s.code_cookie_header(chal_value))
         return resp
 
@@ -614,16 +623,17 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
         pair = f"{mac[:40]}:{s.ip_key(ip)}"
         day = s.st.rate_add_moving(f"reset_day:{pair}")
         user = s.st.find_user(norm) if norm else None
-        message = None
-        token = None
         active = user is not None and user.status == "active"  # T-53: 활성 계정에만
-        if day.current <= CODE_REQ_PER_DAY and active:
+        within = day.current <= CODE_REQ_PER_DAY
+        verdict = s.admit_auth_mail(mac, ip, real=within and active, phantom=within and not active,
+                                    admin=active and user.role == "admin", device=request.cookies.get(DEVICE_COOKIE))
+        if verdict == "ok":
+            s.recovery_link_due(mac)  # 받는 주소마다 보낸 수 (코드 메일의 재설정 링크 판단과 같은 수)
             token = _new_token()
-            message = reset_message(norm, s.link("reset", token))
-        if s.queue_mail("auth", mac, ip, message, admin=active and user.role == "admin",
-                        device=request.cookies.get(DEVICE_COOKIE)) and token is not None:
-            s.st.create_token(user.id, "reset_password", s.mac("reset_password", token), RESET_TTL_S)
-        return _accepted()
+            # T-56 (N2): 앞선 재설정 링크를 없애지 않는다 (남이 부른 새 메일이 주인이 열고 있는 링크를 끊지 못하게)
+            s.st.create_token(user.id, "reset_password", s.mac("reset_password", token), RESET_TTL_S, retire=False)
+            s.outbox.put(reset_message(norm, s.link("reset", token)), "auth")
+        return _accepted(verdict)
 
     @auth.post("/password/reset")
     def reset(body: ResetRequest, request: Request):
@@ -650,9 +660,11 @@ def build_router(settings: Settings, st, service_of) -> tuple[APIRouter, APIRout
             raise ApiError(400, "invalid_token", "링크가 맞지 않거나 이미 썼거나 만료되었습니다")
         if user.status == "disabled":
             raise ApiError(403, "account_disabled", "사용이 중지된 계정입니다")
-        s.st.set_password_hash(uid, new_hash)
+        s.st.set_password_hash(uid, new_hash)  # T-56 (N7): 해시가 바뀌면 앞서 준 알려진 기기 쿠키가 모두 무효
         s.st.revoke_user_sessions(uid)
+        s.st.retire_tokens(uid, "reset_password")  # T-56 (N2): 남은 재설정 링크도 끝
         s.clear_account_failures(s.st.email_hmac(user.email))
+        s.clear_password_lock(s.st.email_hmac(user.email))  # T-56 (N2): 이 기기는 아래 응답에서 알려진 기기가 됨
         s.st.touch_login(uid)
         s.st.audit_user("auth.password_reset", {}, uid)
         return session_response(s, me_body(s, s.st.get_user(uid)), user, request, via="reset", revoke_current=False)

@@ -100,7 +100,7 @@ def test_from_env_reports_missing_names_without_values(monkeypatch):
     monkeypatch.setenv("ANALYSIS03_TURNSTILE_SECRET", "secret-not-real")
     s = Settings.from_env(keystore="file:/x")
     assert s.accounts_mode and s.accounts.admin_emails == ("admin@example.org", "second@example.org")
-    assert s.accounts.quotas.projects == 7 and s.accounts.mail_signup_day == 30 and s.accounts.mail_auth_day == 60  # T-54 (N5)
+    assert s.accounts.quotas.projects == 7 and s.accounts.mail_signup_day == 30 and s.accounts.mail_auth_day == 65  # T-54 (N5); T-56 (N2) 65
 
 
 def test_quotas_overrides():

@@ -249,7 +249,7 @@ def test_n5_budget_must_fit_provider_and_defaults():
     from accounts_fixtures import account_settings
 
     cfg = account_settings(mail_provider_day=100)
-    assert (cfg.mail_signup_day, cfg.mail_auth_day) == (30, 60)
+    assert (cfg.mail_signup_day, cfg.mail_auth_day) == (30, 65)  # T-56 (N2): + 잠금 알림 몫 5
     with pytest.raises(SettingsError, match="MAIL_PROVIDER_DAY"):
         account_settings(mail_provider_day=None)
     with pytest.raises(SettingsError, match="보다 큼"):
@@ -275,7 +275,7 @@ def test_n5_check_config_refuses_budget_over_provider(monkeypatch, tmp_path, cap
         monkeypatch.delenv("ANALYSIS03_" + k, raising=False)
     assert check_config() == 2
     assert "MAIL_PROVIDER_DAY" in capsys.readouterr().err
-    monkeypatch.setenv("ANALYSIS03_MAIL_AUTH_DAY", "60")
+    monkeypatch.setenv("ANALYSIS03_MAIL_AUTH_DAY", "65")  # T-56 (N2): 몫 합 25+25+10+5
     assert check_config() == 0
 
 
