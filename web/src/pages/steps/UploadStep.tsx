@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api, extensionOf, UPLOAD_EXTENSIONS, type UploadOutcome } from '../../api/client';
 import { useEdgeRows, useUploadDetail, useUploads } from '../../api/hooks';
-import type { ChangeOperation, Codebook, Role, RowsPage, SuggestedRole, UploadResult } from '../../api/types';
+import type { RowsPage, UploadResult } from '../../api/types';
 import type { Meta, UploadAccepted, UploadListItem, UploadStatus } from '../../api/types-workspace';
-import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Collapsible } from '../../components/Collapsible';
 import { ErrorNotice } from '../../components/ErrorNotice';
@@ -11,17 +10,19 @@ import { Field } from '../../components/Field';
 import { FileDrop } from '../../components/FileDrop';
 import { useToast } from '../../components/Toast';
 import { ko } from '../../i18n/ko';
-import { displayCell, parseStrictNumber } from '../../lib/cells';
+import { displayCell } from '../../lib/cells';
 import { formatBytes, formatCount } from '../../lib/counts';
 import { saveDownload } from '../../lib/download';
 import { useWorkspace } from '../../state/WorkspaceContext';
 import { waitForIngest } from './upload/ingest';
+import { RoleTable } from './upload/RoleTable';
 import './upload/upload.css';
 import './f7/upload.css';
 import { WorkerOfflineNotice } from '../../components/WorkerOfflineNotice';
 
 const ENCODINGS = ['utf-8', 'utf-8-sig', 'cp949', 'euc_kr'];
-const ROLES: Role[] = ['item', 'demographic', 'other'];
+/** F11: 열이 이보다 많으면 미리보기 표를 접어 둔다 */
+const PREVIEW_FOLD_COLUMNS = 30;
 
 interface HeaderProblems {
   empty: string[];
@@ -341,177 +342,6 @@ function RowsPreview({ title, page }: { title: string; page: RowsPage | undefine
   );
 }
 
-interface RoleDraft {
-  role: Role;
-  min: string;
-  max: string;
-}
-
-function numText(v: number | null | undefined): string {
-  return v === null || v === undefined ? '' : String(v);
-}
-
-function rolesSaved(codebook: Codebook): boolean {
-  return Object.values(codebook).some((m) => m.role !== 'other' || m.scale_min !== null);
-}
-
-function initialDrafts(
-  columns: string[],
-  codebook: Codebook,
-  suggested: Record<string, SuggestedRole> | undefined,
-): Record<string, RoleDraft> {
-  const useCodebook = rolesSaved(codebook) || !suggested;
-  const out: Record<string, RoleDraft> = {};
-  for (const c of columns) {
-    const meta = codebook[c];
-    const s = suggested?.[c];
-    out[c] =
-      useCodebook || !s
-        ? { role: meta?.role ?? 'other', min: numText(meta?.scale_min), max: numText(meta?.scale_max) }
-        : { role: s.role, min: numText(s.scale_min), max: numText(s.scale_max) };
-  }
-  return out;
-}
-
-function RoleTable({ suggested }: { suggested: Record<string, SuggestedRole> | undefined }) {
-  const { head, applyChanges, markStep } = useWorkspace();
-  const toast = useToast();
-  const columns = useMemo(() => head?.columns ?? [], [head]);
-  const codebook = useMemo(() => head?.codebook ?? {}, [head]);
-  const [drafts, setDrafts] = useState<Record<string, RoleDraft>>(() =>
-    initialDrafts(columns, codebook, suggested),
-  );
-  const [problems, setProblems] = useState<string[]>([]);
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-
-  function set(col: string, patch: Partial<RoleDraft>) {
-    setDrafts((d) => ({ ...d, [col]: { ...d[col]!, ...patch } }));
-  }
-
-  async function save() {
-    const ops: ChangeOperation[] = [];
-    const bad: string[] = [];
-    for (const c of columns) {
-      const d = drafts[c]!;
-      const meta = codebook[c];
-      if (meta?.role !== d.role)
-        ops.push({ op: 'set_role', params: { column: c, role: d.role }, reason: '' });
-      if (d.role === 'item') {
-        const lo = parseStrictNumber(d.min);
-        const hi = parseStrictNumber(d.max);
-        if (lo === null || hi === null || !(lo < hi)) {
-          bad.push(ko.upload.scaleInvalid(c));
-          continue;
-        }
-        if (meta?.scale_min !== lo || meta?.scale_max !== hi) {
-          ops.push({ op: 'set_scale', params: { column: c, scale_min: lo, scale_max: hi }, reason: '' });
-        }
-      }
-    }
-    setProblems(bad);
-    if (bad.length > 0) return;
-    setBusy(true);
-    setError(null);
-    try {
-      if (ops.length === 0) {
-        await markStep(1);
-        toast.show(ko.upload.rolesUnchanged, 'info');
-      } else {
-        await applyChanges(ops);
-        await markStep(1);
-        toast.show(ko.upload.rolesSaved, 'ok');
-      }
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="panel" aria-labelledby="roles-title">
-      <h2 id="roles-title">{ko.upload.rolesTitle}</h2>
-      <p className="muted">{ko.upload.rolesHint}</p>
-      <p className="muted" data-testid="role-other-hint">
-        {ko.upload.roleOtherHint}
-      </p>
-      <div className="scroll-x">
-        <table className="simple-table compact role-table">
-          <thead>
-            <tr>
-              <th scope="col">{ko.upload.roleColumn}</th>
-              <th scope="col">{ko.upload.roleSuggested}</th>
-              <th scope="col">{ko.upload.role}</th>
-              <th scope="col">{ko.upload.scaleMin}</th>
-              <th scope="col">{ko.upload.scaleMax}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {columns.map((c) => {
-              const d = drafts[c];
-              if (!d) return null;
-              const s = suggested?.[c];
-              return (
-                <tr key={c}>
-                  <th scope="row">
-                    <code>{c}</code>
-                  </th>
-                  <td>{s ? <Badge tone="info">{ko.upload.roleNames[s.role]}</Badge> : ko.common.none}</td>
-                  <td>
-                    <select
-                      aria-label={`${c} ${ko.upload.role}`}
-                      value={d.role}
-                      onChange={(e) => set(c, { role: e.target.value as Role })}
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {ko.upload.roleNames[r]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      aria-label={`${c} ${ko.upload.scaleMin}`}
-                      className="num-input"
-                      inputMode="decimal"
-                      disabled={d.role !== 'item'}
-                      value={d.min}
-                      onChange={(e) => set(c, { min: e.target.value })}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      aria-label={`${c} ${ko.upload.scaleMax}`}
-                      className="num-input"
-                      inputMode="decimal"
-                      disabled={d.role !== 'item'}
-                      value={d.max}
-                      onChange={(e) => set(c, { max: e.target.value })}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {problems.length > 0 ? (
-        <ul className="field-error" role="alert">
-          {problems.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-      ) : null}
-      <ErrorNotice error={error} />
-      <Button variant="primary" onClick={save} busy={busy}>
-        {ko.upload.saveRoles}
-      </Button>
-    </section>
-  );
-}
-
 function Structure({ upload }: { upload: UploadListItem | undefined }) {
   const { project, head, headId } = useWorkspace();
   const toast = useToast();
@@ -564,8 +394,21 @@ function Structure({ upload }: { upload: UploadListItem | undefined }) {
           </dd>
         </dl>
       </Collapsible>
-      <RowsPreview title={ko.upload.firstRows} page={edges.data?.head} />
-      <RowsPreview title={ko.upload.lastRows} page={edges.data?.tail} />
+      {head.columns.length > PREVIEW_FOLD_COLUMNS ? (
+        // F11: 열이 많으면 앞·뒤 5행 미리보기는 접어 둔다
+        <Collapsible
+          summary={ko.f11.roles.previewSummary(formatCount(head.columns.length))}
+          testId="preview-collapse"
+        >
+          <RowsPreview title={ko.upload.firstRows} page={edges.data?.head} />
+          <RowsPreview title={ko.upload.lastRows} page={edges.data?.tail} />
+        </Collapsible>
+      ) : (
+        <>
+          <RowsPreview title={ko.upload.firstRows} page={edges.data?.head} />
+          <RowsPreview title={ko.upload.lastRows} page={edges.data?.tail} />
+        </>
+      )}
       <ErrorNotice error={edges.error ?? error} />
       <Button onClick={download}>{ko.upload.download}</Button>
     </section>

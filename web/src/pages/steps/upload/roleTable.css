@@ -1,0 +1,41 @@
+/* F11 1단계 열 역할 표: 묶음 줄·도구 줄 */
+.role-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0;
+}
+.role-filter select {
+  padding: 1px var(--space-1);
+}
+.role-counts {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.role-table tr.role-group > th,
+.role-table tr.role-group > td {
+  background: var(--color-surface-alt);
+}
+.role-table tr.role-group > th {
+  white-space: nowrap;
+}
+.role-table tr.role-member > th {
+  padding-left: var(--space-6);
+}
+.role-table tr.role-differs > th code {
+  font-weight: 600;
+}
+.role-toggle {
+  min-width: 1.75rem;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.role-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

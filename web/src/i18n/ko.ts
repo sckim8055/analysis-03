@@ -1733,6 +1733,27 @@ export const ko = {
         `서버가 가설 목록을 만들지 못했습니다 (오류 코드: ${code}). 6단계 연구모형과 4단계 매핑을 확인한 뒤 다시 여세요.`,
       saveBlocked: '연구모형의 변수가 변수 매핑에 없어 가설을 저장할 수 없습니다.',
     },
+    roles: {
+      toolbar: '열 역할 표 도구',
+      expandAll: '모두 펼치기',
+      collapseAll: '모두 접기',
+      filter: '역할로 거르기',
+      filterAll: '전체',
+      count: (role: string, n: string) => `${role} ${n}`,
+      countsLabel: '역할별 열 수',
+      groupSummary: (range: string, n: string, role: string, scale: string) =>
+        scale ? `${range} (${n}개) · ${role} · ${scale}` : `${range} (${n}개) · ${role}`,
+      scaleRange: (min: string, max: string) => `${min}–${max}`,
+      expand: (range: string) => `${range} 묶음 펼치기`,
+      collapse: (range: string) => `${range} 묶음 접기`,
+      groupField: (range: string, field: string) => `${range} ${field} (묶음 전체)`,
+      mixed: (n: string) => `일부 다름 (${n}개)`,
+      mixedOption: '일부 다름',
+      groupHint:
+        '이름이 같은 앞붙이 + 번호이고 제안된 역할·척도가 같은 이웃 열은 한 줄로 묶었습니다. 묶음 줄에서 고르면 묶음의 모든 열에 적용되고, 펼쳐서 열마다 따로 고칠 수도 있습니다 (따로 고친 열은 접어도 보입니다).',
+      noneShown: '이 역할의 열이 없습니다.',
+      previewSummary: (n: string) => `앞 5행 · 뒤 5행 미리보기 (열 ${n}개)`,
+    },
   },
   // F9: 서비스 관리 화면에서 실행 — 로컬 접속 방식 (ANALYSIS03_ACCESS=local)
   serviceAccess: {
