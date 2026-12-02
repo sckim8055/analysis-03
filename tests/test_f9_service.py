@@ -662,6 +662,9 @@ def test_health_worker_seen_survives_store_error():
         def worker_seen_s(self):
             raise store_pkg.StoreConnectionError("x")
 
+        def set_storage_policy(self, policy):  # T-55: 시작할 때 저장 정책을 적는다 (여기서는 하는 일 없음)
+            pass
+
     with TestClient(create_app(Settings(token="t" * 40, port=PORT, web_dist=None), Broken()), base_url=OWN) as c:
         h = c.get(f"{API}/health")
         assert h.status_code == 200 and h.json()["worker_seen_s"] is None
