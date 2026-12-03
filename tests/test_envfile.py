@@ -75,6 +75,32 @@ def test_env_lookup_never_goes_above_repo_root(tmp_path):
     assert find_env_file(repo / "packages" / "p") == repo / ".env"
     from store.envfile import ACCOUNT_NAMES  # T-50: 계정 모드 설정 이름 (파일의 값만 ANALYSIS03_ 이름으로)
 
-    assert set(ALIASES.values()) <= {"ANALYSIS03_DSN", "ANALYSIS03_PORT", "ANALYSIS03_PG_BIN", "ANALYSIS03_KEYSTORE",
+    assert set(ALIASES.values()) <= {"ANALYSIS03_ACCESS", "ANALYSIS03_DSN", "ANALYSIS03_PORT", "ANALYSIS03_PG_BIN", "ANALYSIS03_KEYSTORE",
                                      "ANALYSIS03_BACKUP_PASSPHRASE", "ANALYSIS03_WEB_DIST",
                                      *("ANALYSIS03_" + n for n in ACCOUNT_NAMES)}
+
+
+def test_unlisted_names_are_prefixed_and_example_names_all_reach_settings(tmp_path):
+    """목록(ACCOUNT_NAMES)에 없는 이름도 ANALYSIS03_ 로 옮긴다 — 예전에는 .env 의 SIGNUP_MODE=invite 가 소리 없이 무시됐다."""
+    import re
+    from pathlib import Path
+
+    from store.envfile import load_env_file
+
+    f = tmp_path / ".env"
+    f.write_text("SIGNUP_MODE=invite\nMAIL_PROVIDER_DAY=100\nANALYSIS03_PORT=1\nPORT=2\n", encoding="utf-8")
+    env: dict = {}
+    load_env_file(f, environ=env)
+    assert env["ANALYSIS03_SIGNUP_MODE"] == "invite" and env["ANALYSIS03_MAIL_PROVIDER_DAY"] == "100"
+    assert env["ANALYSIS03_PORT"] == "1"  # 파일에 직접 적은 ANALYSIS03_* 가 우선
+    # .env.example 의 모든 이름: 서버 설정 코드가 읽는 이름이어야 한다 (오타·빠진 설정을 잡음)
+    root = Path(__file__).resolve().parents[1]
+    names = re.findall(r"^([A-Z][A-Z0-9_]*)=", (root / ".env.example").read_text(encoding="utf-8"), re.M)
+    src = (root / "packages/server/src/server/settings.py").read_text(encoding="utf-8")
+    src += (root / "packages/store/src/store/envfile.py").read_text(encoding="utf-8")
+    src += "".join(p.read_text(encoding="utf-8") for p in (root / "packages").rglob("*.py") if "ANALYSIS03_" in p.read_text(encoding="utf-8"))
+    from server.settings import QUOTA_NAMES
+
+    quota = {"QUOTA_" + n.upper() for n in QUOTA_NAMES} | {"QUOTA_NEW_" + n.upper() for n in QUOTA_NAMES}
+    missing = [n for n in names if n not in quota and n not in src]
+    assert not missing, missing

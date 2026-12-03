@@ -364,6 +364,7 @@ class AccountSettings:
     # T-54 (N8): open (기본; 누구나 가입) | invite (초대 링크가 있어야 가입). 초대 링크로 한 가입은 클라이언트별 대기 계정·
     # 메일 한도를 쓰지 않고 그 초대의 몫을 쓴다 (Turnstile 과 주소마다 10분에 한 통은 그대로).
     signup_mode: str = "open"
+    allow_no_turnstile: bool = False  # 시험 기간 전용 (초대 방식에서만 효력; 위 검사)
 
     def __post_init__(self) -> None:
         canonical, host, hosts = _parse_origin(self.public_origin)
@@ -404,8 +405,14 @@ class AccountSettings:
                                     "127.0.0.1 로 보여 한 사람이 모두의 로그인을 막을 수 있음 (Cloudflare Tunnel 이면 "
                                     "TRUSTED_IP_HEADER=cf-connecting-ip)")
             if not self.turnstile_secret:
-                raise SettingsError("PUBLIC_ORIGIN 이 공개 주소인데 Turnstile 키가 없음 — 공개 서버에서는 TURNSTILE_SITE_KEY 와 "
-                                    "TURNSTILE_SECRET 이 반드시 필요함 (Cloudflare 대시보드 → Turnstile 에서 만듦; 끄는 설정 없음)")
+                # 운영자 결정 (시험 기간): ALLOW_NO_TURNSTILE=1 이고 초대 방식일 때만 Turnstile 없이 시작한다. 그러면 사람
+                # 확인이 없으므로 (1) 코드·재설정 메일의 익명 몫을 누구나 비울 수 있고 (2) 비밀번호 실패 물러서기가
+                # "Turnstile 요구" 대신 "거부" 가 되어 남의 주소로 틀린 비밀번호를 보내 그 계정 로그인을 막을 수 있다.
+                if not (self.allow_no_turnstile and self.signup_mode == "invite"):
+                    raise SettingsError(
+                        "PUBLIC_ORIGIN 이 공개 주소인데 Turnstile 키가 없음 — TURNSTILE_SITE_KEY 와 TURNSTILE_SECRET 을 넣거나 "
+                        "(Cloudflare 대시보드 → Turnstile), 시험 기간에 한해 SIGNUP_MODE=invite 와 ALLOW_NO_TURNSTILE=1 을 "
+                        "함께 설정 (사람 확인 없이 여는 위험은 docs/accounts.md)")
             problem = db_volume_problem(self.site_db_volume)  # T-56 (N7)
             if problem is not None:
                 raise SettingsError(problem)
@@ -531,6 +538,7 @@ class AccountSettings:
                    global_waiters=get_int("GLOBAL_WAITERS", 32), global_inflight=get_int("GLOBAL_INFLIGHT", 150),
                    user_downloads=get_int("USER_DOWNLOADS", 2),
                    signup_mode=(get("SIGNUP_MODE") or "open").lower(),
+                   allow_no_turnstile=(get("ALLOW_NO_TURNSTILE") or "").lower() in ("1", "true", "yes"),
                    mail_signup_per_client_day=get_int("MAIL_SIGNUP_PER_CLIENT_DAY", 5),
                    turnstile_site_key=get("TURNSTILE_SITE_KEY"), turnstile_secret=get("TURNSTILE_SECRET"),
                    quotas=quotas, new_quotas=new_quotas, new_account_s=get_int("NEW_ACCOUNT_HOURS", 24) * 3600,

@@ -24,6 +24,7 @@ ALIASES = {
     "KEYSTORE": "ANALYSIS03_KEYSTORE",
     "BACKUP_PASSPHRASE": "ANALYSIS03_BACKUP_PASSPHRASE",
     "WEB_DIST": "ANALYSIS03_WEB_DIST",
+    "ACCESS": "ANALYSIS03_ACCESS",
 }
 # T-50: 계정 모드 설정 (server.settings.AccountSettings). 파일의 ``이름`` → ``ANALYSIS03_이름``.
 ACCOUNT_NAMES = (
@@ -99,9 +100,17 @@ def load_env_file(path: str | os.PathLike | None = None, *, environ: dict | None
     for name, value in values.items():
         if value == "":
             continue
-        target = ALIASES.get(name, name)
+        # 목록에 없는 이름도 ``ANALYSIS03_이름`` 으로 옮긴다 — 설정이 늘 때 ACCOUNT_NAMES 에 빠뜨리면 .env 의 값이 소리 없이
+        # 무시되던 문제 (SIGNUP_MODE·MAIL_PROVIDER_DAY·SITE_DB_VOLUME 등). 이미 ANALYSIS03_ 로 시작하면 그대로.
+        target = ALIASES.get(name) or (name if name.startswith("ANALYSIS03_") else "ANALYSIS03_" + name)
         if target in values and target != name and values[target] != "":
             continue  # 파일에 ANALYSIS03_* 가 직접 있으면 그쪽이 우선
+        if name not in ALIASES and not name.startswith("ANALYSIS03_"):
+            if name not in env:
+                env[name] = value  # 예전 동작 그대로: 목록에 없는 이름은 그 이름으로 두고 (돌려주는 목록에도 이 이름)
+                applied.append(name)
+            env.setdefault(target, value)  # … ANALYSIS03_ 를 붙인 이름으로도 둔다
+            continue
         if target not in env:
             env[target] = value
             applied.append(target)

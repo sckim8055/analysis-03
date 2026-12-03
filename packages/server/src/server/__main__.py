@@ -138,6 +138,10 @@ def serve(settings, app, *, run=None, out=None, err=None, supervisor=None, log_l
         if settings.accounts_mode:
             if not settings.accounts.trusted_ip_header:
                 print(ACCOUNTS_IP_WARNING, file=err, flush=True)
+            if not settings.accounts.turnstile_enabled and settings.accounts.allow_no_turnstile:
+                print("경고: Turnstile 없이 시작 (ALLOW_NO_TURNSTILE=1, 초대 방식) — 사람 확인이 없어 로그인 코드·재설정 메일의 "
+                      "하루 몫을 누구나 비울 수 있고, 남의 주소로 틀린 비밀번호를 보내 그 계정 로그인을 한동안 막을 수 "
+                      "있습니다. 시험 기간에만 쓰고 Turnstile 키를 넣은 뒤 이 설정을 지우세요.", file=err, flush=True)
             print(f"analysis-03 (계정 모드): {settings.accounts.public_origin}/ (로컬 {settings.plain_url})", file=out,
                   flush=True)
         elif settings.local_access:

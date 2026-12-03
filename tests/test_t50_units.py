@@ -347,3 +347,18 @@ def test_store_tokens_sessions_and_purge(store, pg_dsn, migrated_schema):  # noq
     with pytest.raises(store_pkg.InvalidArgument):
         store.rate_add("bad key with spaces", 60)
     assert uuid.UUID(str(u.id))
+
+
+def test_no_turnstile_only_with_invite_and_explicit_flag():
+    """운영자 결정 (시험 기간): 공개 주소에서 Turnstile 없이 시작하려면 초대 방식 + ALLOW_NO_TURNSTILE 둘 다."""
+    import pytest
+    from accounts_fixtures import account_settings
+    from server.settings import SettingsError
+
+    kw = {"turnstile_site_key": None, "turnstile_secret": None}
+    for extra in ({}, {"allow_no_turnstile": True}, {"signup_mode": "invite"},
+                  {"allow_no_turnstile": True, "signup_mode": "open"}):
+        with pytest.raises(SettingsError, match="Turnstile"):
+            account_settings(**kw, **extra)
+    cfg = account_settings(**kw, allow_no_turnstile=True, signup_mode="invite")
+    assert not cfg.turnstile_enabled
