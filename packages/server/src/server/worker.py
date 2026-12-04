@@ -57,6 +57,7 @@ from __future__ import annotations
 
 import logging
 import multiprocessing
+import os
 import sys
 import threading
 import time
@@ -225,12 +226,29 @@ def _child_main(store_factory, kind: str, payload, conn, handler_factory=None,
         signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C 는 부모가 받는다
     except (ValueError, OSError):
         pass
+    # 진단 (ANALYSIS03_JOB_DEBUG_DIR): 작업 프로세스가 멈췄을 때 어디서 멈췄는지 — 20초 뒤에도 살아 있으면 모든 스레드의
+    # 호출 위치를 그 폴더의 파일에 쓴다 (자료 값은 들어가지 않음: 파일·줄·함수 이름만). 설정하지 않으면 아무것도 쓰지 않음.
+    debug_file = None
+    debug_dir = (os.environ.get("ANALYSIS03_JOB_DEBUG_DIR") or "").strip()
+    if debug_dir:
+        try:
+            import faulthandler
+
+            debug_file = open(os.path.join(debug_dir, f"a03-jobchild-{os.getpid()}.log"), "w", encoding="utf-8")  # noqa: SIM115
+            debug_file.write(f"start kind={kind}\n")
+            debug_file.flush()
+            faulthandler.dump_traceback_later(20, repeat=True, file=debug_file)
+        except OSError:
+            debug_file = None
     from server.incident import install_worker_logging
 
     install_worker_logging(logging.WARNING)
     st = None
     try:
         st = store_factory()
+        if debug_file is not None:
+            debug_file.write("store opened\n")
+            debug_file.flush()
         handlers = (handler_factory or default_handlers)(st)
         if memory_mb:  # T-55: POSIX 메모리 상한 (라이브러리를 읽은 뒤)
             from server.heavy import _limit_memory
@@ -548,7 +566,14 @@ def _main() -> None:  # pragma: no cover - 프로세스 진입점
     if args.supervised:
         watch_parent(sys.stdin.buffer, stop, busy=lambda: console.current is not None)
     isolated = None
-    if (os.environ.get("ANALYSIS03_ACCESS") or "").strip().lower() == "accounts":  # T-50: 작업마다 하위 프로세스
+    accounts = (os.environ.get("ANALYSIS03_ACCESS") or "").strip().lower() == "accounts"
+    isolation_off = (os.environ.get("ANALYSIS03_JOB_ISOLATION") or "").strip().lower() in ("0", "off", "false", "no")
+    if accounts and isolation_off:
+        # 운영자 결정 (시험 기간·Windows 문제 우회): 작업을 워커 프로세스 안에서 실행한다 (로컬 방식과 같음). 작업 시간 한도로
+        # 죽이기·작업 메모리 상한이 없다 — 믿는 사용자만 있을 때만.
+        print("경고: JOB_ISOLATION=off — 작업을 하위 프로세스로 나누지 않습니다 (작업 시간 한도·메모리 상한 없음). "
+              "믿는 사용자만 쓰는 시험 기간에만 쓰세요.", file=sys.stderr, flush=True)
+    if accounts and not isolation_off:  # T-50: 작업마다 하위 프로세스
         from server.settings import AccountSettings
 
         try:
