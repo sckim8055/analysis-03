@@ -52,6 +52,10 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "promote":
             p.add_argument("--create", action="store_true",
                            help="계정이 없으면 비밀번호 없는 활성 관리자 계정을 만듦 (공개 전 로컬에서; 주소를 다시 입력해 확인)")
+    p = sub.add_parser("add-user", parents=[common],
+                       help="비밀번호가 있는 활성 계정을 만들거나 (있으면) 비밀번호를 바꿈 — 메일 없이 운영할 때 (MAIL_BACKEND=none)")
+    p.add_argument("email")
+    p.add_argument("--admin", action="store_true", help="관리자로")
     p = sub.add_parser("signup", help="가입 받기(open)·닫기(close)", parents=[common])
     p.add_argument("state", choices=("open", "close"))
     p = sub.add_parser("invite", help="초대 링크 만들기 (T-54; 교실 등 한 주소 뒤의 여러 사람)", parents=[common])
@@ -61,7 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-MUTATING = frozenset({"promote", "demote", "assign-orphans", "disable", "signup", "invite"})
+MUTATING = frozenset({"add-user", "promote", "demote", "assign-orphans", "disable", "signup", "invite"})
 
 
 def describe_target(dsn: str | None) -> str:
@@ -113,6 +117,50 @@ def _create_admin(st, email: str, out, err):
     return user
 
 
+def _read_password(stdin_, out) -> str:
+    """비밀번호를 읽는다 — 터미널이면 화면에 보이지 않게 (getpass), 아니면 (시험·파이프) 한 줄."""
+    if stdin_ is sys.stdin and sys.stdin.isatty():  # pragma: no cover - 실제 터미널
+        import getpass
+
+        return getpass.getpass("비밀번호 (화면에 보이지 않음): ")
+    print("비밀번호:", file=out, flush=True)
+    return stdin_.readline().rstrip("\r\n")
+
+
+def _add_user(st, args, out, err, stdin_) -> int:
+    """비밀번호가 있는 활성 계정을 만든다 (있으면 비밀번호를 바꾸고 그 계정의 세션을 모두 끊음). 비밀번호는 출력·기록하지 않음."""
+    from server.accounts import legal, passwords
+    from server.settings import normalize_email
+
+    norm = normalize_email(args.email)
+    if norm is None:
+        print("이메일 주소 형식이 올바르지 않습니다", file=err)
+        return EXIT_FAILED
+    first = _read_password(stdin_, out)
+    try:
+        pw = passwords.check(first, norm)
+    except passwords.PasswordRejected as exc:
+        print(f"비밀번호를 쓸 수 없습니다: {exc.message}", file=err)
+        return EXIT_FAILED
+    if stdin_ is sys.stdin and sys.stdin.isatty():  # pragma: no cover - 실제 터미널: 한 번 더
+        if _read_password(stdin_, out) != first:
+            print("두 번 입력한 비밀번호가 다릅니다", file=err)
+            return EXIT_FAILED
+    user = st.find_user(norm)
+    created = user is None
+    if created:
+        user, _ = st.create_user(norm, display_name=None, terms_version=legal.load().version)
+    user, _ = st.activate_user(user.id)
+    if args.admin:
+        st.set_user_role(user.id, "admin", source="cli", action="admin.cli.promote")
+    st.set_password_hash(user.id, passwords.hash_password(pw))
+    st.revoke_user_sessions(user.id)
+    st.audit_user("admin.cli.add_user", {"target": str(user.id), "created": created, "admin": bool(args.admin)})
+    print(f"{'계정을 만들었습니다' if created else '비밀번호를 바꿨습니다'}: {norm}"
+          f"{' (관리자)' if args.admin else ''} — 이 이메일과 비밀번호로 로그인합니다", file=out)
+    return EXIT_OK
+
+
 def _confirm(prompt: str, expected: str, stdin_, out) -> bool:
     print(prompt, file=out, flush=True)
     try:
@@ -143,6 +191,8 @@ def run(argv, *, st, out=None, err=None, stdin_=None, access: str = "accounts", 
         if not _confirm(f"이 데이터베이스에서 '{what}' 을(를) 합니다. 계속하려면 y 를 입력하세요:", "y", stdin_, out):
             print("하지 않았습니다 (확인하지 않음)", file=err)
             return EXIT_FAILED
+    if cmd == "add-user":
+        return _add_user(st, args, out, err, stdin_)
     if cmd == "list-users":
         users = st.list_users()
         for u in users:

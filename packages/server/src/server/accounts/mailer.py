@@ -102,6 +102,13 @@ class ResendMailer(Mailer):
             raise MailError(f"메일 발송 실패 (HTTP {status})")
 
 
+class NullMailer(Mailer):
+    """MAIL_BACKEND=none: 메일을 보내지 않는다. 서비스가 넣기 전에 막으므로 (AuthService.mail_off) 여기까지 오지 않아야 함."""
+
+    def send(self, message: Message) -> None:
+        raise MailError("메일을 보내지 않는 설정 (MAIL_BACKEND=none)")
+
+
 class LogMailer(Mailer):
     """개발용: 받는 사람 없이 제목과 본문(링크·코드)을 로그에 쓴다."""
 

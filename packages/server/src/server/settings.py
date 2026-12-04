@@ -60,7 +60,7 @@ ENV_PREFIX = "ANALYSIS03_"
 LOOPBACK_NAMES = ("127.0.0.1", "localhost")
 PUBLIC_IP_HEADER = "cf-connecting-ip"  # T-53: 공개 주소에서 받는 유일한 TRUSTED_IP_HEADER
 MIN_PEPPER_BYTES = 32
-MAIL_BACKENDS = ("resend", "log")
+MAIL_BACKENDS = ("resend", "log", "none")  # none: 메일을 보내지 않음 (계정은 운영자가 CLI 로 만듦)
 _HEADER_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$")
 LOG_LEVELS = ("debug", "info", "warning", "error")
@@ -383,7 +383,7 @@ class AccountSettings:
             raise SettingsError("ADMIN_EMAILS 가 올바르지 않음 (쉼표로 구분한 이메일 주소)")
         object.__setattr__(self, "admin_emails", tuple(dict.fromkeys(admins)))
         if self.mail_backend not in MAIL_BACKENDS:
-            raise SettingsError("MAIL_BACKEND 는 resend 또는 log")
+            raise SettingsError("MAIL_BACKEND 는 resend, log, none 가운데 하나")
         if self.mail_backend == "resend" and not (self.resend_api_key or "").strip():
             raise SettingsError("RESEND_API_KEY 가 없음 (메일 발송에 필요)")
         if self.mail_backend == "log" and host not in LOOPBACK_NAMES:

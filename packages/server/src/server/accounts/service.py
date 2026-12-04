@@ -438,6 +438,11 @@ class AuthService:
         return self.turnstile.verify(token, ip)
 
     # -- 메일 ----------------------------------------------------------------------------------
+    @property
+    def mail_off(self) -> bool:
+        """MAIL_BACKEND=none — 어떤 메일도 보내지 않는다 (가입·코드·재설정·알림 모두; 화면에는 "보낼 수 없음" 으로 알림)."""
+        return self.cfg.mail_backend == "none"
+
     def admit_mail(self, purpose: str, email_hmac: str, ip: str | None, *, real: bool = True,
                    admin: bool = False, device: str | None = None, invite: bool = False) -> bool:
         """T-52·T-53: 메일 한 통을 보내도 되는지 세고 판단한다 (넣지는 않음). real=False 이면 (없는 주소 등) 같은 횟수
@@ -454,6 +459,8 @@ class AuthService:
         메일 폭탄은 받는 주소마다 하루 15 + 시간마다 1, 모두 익명 몫 25 안)."""
         if purpose not in MAIL_PURPOSES:
             raise ValueError("purpose")
+        if self.mail_off:
+            return False
         if purpose == "signup":
             return self._admit_signup_mail(email_hmac, ip, real=real, invite=invite)
         return self.admit_auth_mail(email_hmac, ip, real=real, admin=admin, device=device) == "ok"
@@ -470,6 +477,8 @@ class AuthService:
         상한 뒤의 한 시간 한 통 (T-55 F3c) 은 그 받는 주소로 오늘 이미 HOUR_SLOT_NET_MAX (3) 통 이상을 보내게 한 곳(/48,
         IPv4 는 /24)에서 온 요청에는 주지 않는다 — 공격자가 그 자리를 먼저 차지하지 못하게."""
         cfg = self.cfg
+        if self.mail_off:
+            return "refused"
         counting = real or phantom
         known = device is not None and self.device_ok(device, email_hmac)
         share = "known" if known else ("admin" if admin else "anonymous")
@@ -576,11 +585,15 @@ class AuthService:
 
     def signup_mail_available(self) -> bool:
         """T-54 (N5): 오늘(움직이는 24시간) 가입 메일 예산이 남았는지 — 공개 상태 (주소마다의 정보는 없음)."""
+        if self.mail_off:
+            return False
         return self.st.rate_state_moving("mail_day:signup").current < self.cfg.mail_signup_day
 
     def auth_mail_available(self) -> dict[str, bool]:
         """T-55 (F3b): 인증 메일 몫이 남았는지 — 공개 상태 {known, anonymous} (주소마다의 정보는 없음)."""
         cfg = self.cfg
+        if self.mail_off:
+            return {"known": False, "anonymous": False}
         return {"known": self.st.rate_state_moving("mail_share:known").current < cfg.mail_auth_known_day,
                 "anonymous": self.st.rate_state_moving("mail_share:anonymous").current < cfg.mail_auth_anonymous_day}
 

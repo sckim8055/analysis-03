@@ -361,7 +361,12 @@ def make_auth_service(settings: Settings, st, *, mailer=None, outbox=None, turns
     elif outbox is not None:
         raise TypeError("outbox 는 server.accounts.mailer.Outbox 여야 함")
     if mailer is None:
-        mailer = LogMailer() if cfg.mail_backend == "log" else ResendMailer(cfg.resend_api_key, cfg.mail_from)
+        if cfg.mail_backend == "none":
+            from server.accounts.mailer import NullMailer
+
+            mailer = NullMailer()
+        else:
+            mailer = LogMailer() if cfg.mail_backend == "log" else ResendMailer(cfg.resend_api_key, cfg.mail_from)
     db_outbox = DbOutbox(st, mailer, sync=sync)
     if turnstile is None and cfg.turnstile_enabled:
         turnstile = TurnstileVerifier(cfg.turnstile_secret)
